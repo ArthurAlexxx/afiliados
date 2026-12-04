@@ -195,26 +195,14 @@ export async function pollTelegram(): Promise<string> {
   if (g.__tgRunning) return "ocupado";
   g.__tgRunning = true;
   try {
-    let dest = generalGroup();
-    if (!dest) {
-      // Arthur renomeou o grupo de casa para "2R Promos": marca sozinho na primeira vez que aparecer
-      const found = db()
-        .prepare("SELECT jid, name FROM groups WHERE role = 'none' AND upper(name) LIKE '%2R PROMO%' LIMIT 1")
-        .get() as { jid: string; name: string } | undefined;
-      if (found && getState("generalAutoV1") !== "1") {
-        db().prepare("UPDATE groups SET role = 'general' WHERE jid = ?").run(found.jid);
-        setState("generalAutoV1", "1");
-        log("info", `Grupo geral: "${found.name}" marcado como Geral (recebe os canais do Telegram)`);
-        dest = found;
-      }
-    }
+    const dest = generalGroup();
     if (!dest) return "sem grupo geral";
     const out: string[] = [];
     for (const u of telegramChannels()) {
       try {
         const ch = await fetchChannel(u);
         setState(`tg:title:${u}`, ch.title);
-        setState(`tg:checked:${u}`, new Date().toISOString());
+        setState(`tg:checked:${u}`, new Date().toISOString().slice(0, 19).replace("T", " "));
         const last = Number(getState(`tg:last:${u}`) || 0);
         const maxId = ch.messages.at(-1)?.id || last;
         if (!last) {
