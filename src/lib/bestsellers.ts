@@ -431,13 +431,16 @@ export type Achado = {
 };
 
 /** Busca no ML, escolhe o anúncio que é o mesmo produto, confere o gênero e gera o link de afiliado. */
-/** Buscas em ordem: marca + título; sem a marca; só o código do modelo (ex.: "Co2036kvmsk3j"). */
+/** Código do modelo no título (palavra com letras e números, ex.: "Co2036kvmsk3j"), se houver. */
+export function codigoModelo(titulo: string): string | null {
+  const t = titulo.length === 40 ? titulo.replace(/\s+\S*$/, "") : titulo; // última palavra pode estar cortada
+  const c = t.split(/[\s/+]+/).find((w) => w.length >= 5 && /\d/.test(w) && /[a-z]/i.test(w));
+  return c ? norm(c) : null;
+}
+
+/** Buscas em ordem: marca + título; depois sem a marca. (O código do modelo tem busca própria, ver acharAnuncio.) */
 export function buscasDoProduto(p: Pick<Produto, "titulo" | "marca">): string[] {
-  const out = [textoBusca(p), textoBusca({ titulo: p.titulo, marca: null })];
-  const titulo = p.titulo.length === 40 ? p.titulo.replace(/\s+\S*$/, "") : p.titulo; // última palavra pode estar cortada
-  const codigo = titulo.split(/[\s/+]+/).find((w) => w.length >= 5 && /\d/.test(w) && /[a-z]/i.test(w));
-  if (codigo) out.push(norm(codigo));
-  return [...new Set(out.filter(Boolean))];
+  return [...new Set([textoBusca(p), textoBusca({ titulo: p.titulo, marca: null })].filter(Boolean))];
 }
 
 const urlDaBusca = (b: string) => `https://lista.mercadolivre.com.br/${encodeURIComponent(b.replace(/\s+/g, "-"))}`;
@@ -457,15 +460,27 @@ export async function acharAnuncio(p: Produto, opts: { gerarLink?: boolean } = {
   try {
     let bons: Candidato[] = [];
     let algumCard = false;
+    // Título com código de modelo: a busca só pelo código põe o modelo certo no topo (o ML casa pelo atributo,
+    // mesmo quando o código não está no título do anúncio). Os 2 primeiros dela ganham bônus e entram na disputa.
+    const codigo = codigoModelo(p.titulo);
+    const doCodigo = codigo ? lerBusca(await html(urlDaBusca(codigo))) : [];
+    const doModelo = new Set(doCodigo.slice(0, 2).map((c) => c.id));
+    if (codigo) buscas.push(codigo);
     for (const busca of buscas) {
-      const cards = lerBusca(await html(urlDaBusca(busca)));
+      const daBusca = busca === codigo ? doCodigo : lerBusca(await html(urlDaBusca(busca)));
+      const vistos = new Set(daBusca.map((c) => c.id));
+      const cards = [...daBusca, ...doCodigo.slice(0, 2).filter((c) => !vistos.has(c.id))];
       if (!cards.length) continue;
       algumCard = true;
       // patrocinado que repete um anúncio comum some; os outros ficam com nota menor
       const ids = new Set(cards.filter((c) => !c.patrocinado).map((c) => c.id));
       const candidatos = cards
         .filter((c) => !(c.patrocinado && ids.has(c.id)))
-        .map((c) => ({ ...c, ...notaCandidato(p, c) }))
+        .map((c) => {
+          const n = notaCandidato(p, c);
+          if (doModelo.has(c.id)) Object.assign(n, { nota: Math.min(100, n.nota + 20), motivo: `${n.motivo}, mesmo modelo (busca pelo código)` });
+          return { ...c, ...n };
+        })
         .sort((a, b) => b.nota - a.nota || (a.preco ?? 1e9) - (b.preco ?? 1e9))
         .slice(0, 8);
       bons = candidatos.filter((c) => c.nota >= 60);
