@@ -654,6 +654,30 @@ export async function gerarLote(opts: { categorias?: string[]; porLista?: number
   return r;
 }
 
+/**
+ * Recebe um lote gerado fora do servidor (no PC do Arthur, onde o ML não pede captcha) e grava como o último lote,
+ * para as prévias aparecerem no painel e poderem ir para a fila. Não envia nada.
+ */
+export function importarLote(posts: PostPronto[]) {
+  const lote = new Date().toISOString();
+  const ins = db().prepare(
+    `INSERT INTO bestseller_posts (lote, cat, tipo, posicao, key, titulo_radar, marca, anuncio_id, anuncio_url, preco, link, texto, foto, erro, dados_json, ms)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  );
+  const tipos: Tipo[] = ["explodindo", "comecando", "campeoes"];
+  let n = 0;
+  for (const x of posts) {
+    if (!CATEGORIAS.some((c) => c.id === x.cat) || !tipos.includes(x.tipo)) continue;
+    ins.run(
+      lote, x.cat, x.tipo, x.posicao, x.key, x.tituloRadar, x.marca, x.anuncioId, x.anuncioUrl, x.preco, x.link, x.texto, x.foto, x.erro,
+      JSON.stringify({ produto: x.produto, achado: x.achado }), x.ms,
+    );
+    n++;
+  }
+  log("info", `Mais vendidos: lote do PC importado (${n} produtos, ${posts.filter((x) => x.texto).length} prévias, ${posts.filter((x) => x.link).length} links)`);
+  return { lote, total: n };
+}
+
 /** Baixa a foto do anúncio (em JPG) para mandar junto com o post. */
 async function baixarFoto(url: string): Promise<string | null> {
   try {

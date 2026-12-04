@@ -6,3 +6,5 @@ data/*
 !data/.gitkeep
 *.tsbuildinfo
 next-env.d.ts
+.env.pc
+data-pc/
