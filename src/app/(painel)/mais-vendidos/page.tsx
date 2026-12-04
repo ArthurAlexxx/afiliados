@@ -180,7 +180,7 @@ export default function MaisVendidosPage() {
                       <div>
                         <dt className="text-muted-foreground">Crescimento</dt>
                         <dd className={cn("font-semibold", (p.crescimento ?? 0) > 0 ? "text-green-600" : "text-red-600")}>
-                          {p.crescimento == null ? "—" : `${p.crescimento > 0 ? "+" : ""}${Math.round(p.crescimento * 100)}%`}
+                          {p.crescimento == null ? "—" : p.mediaAntes < 1 ? "estreou agora" : `${p.crescimento > 0 ? "+" : ""}${Math.round(p.crescimento * 100)}%`}
                         </dd>
                       </div>
                       <div><dt className="text-muted-foreground">Preço no Radar</dt><dd className="font-semibold">{p.precoMin === p.precoMax ? brl(p.precoMin) : `${brl(p.precoMin)} a ${brl(p.precoMax)}`}</dd></div>

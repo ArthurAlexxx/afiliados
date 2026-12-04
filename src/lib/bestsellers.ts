@@ -213,20 +213,20 @@ export async function ranking(catId: string, opts: { dias?: number; fresh?: bool
   // Explodindo: último dia forte e pelo menos o dobro da média anterior.
   const explodindo = lista
     .filter((p) => p.ontem >= 20 && p.crescimento != null && p.crescimento >= 1)
-    .map((p) => ({ ...p, score: p.ontem * Math.min(1 + (p.crescimento || 0), 6) }))
+    .map((p) => ({ ...p, score: p.ontem * Math.min(1 + (p.crescimento || 0), 6) * (p.conferirGenero ? 0.4 : 1) }))
     .sort((a, b) => b.score - a.score)
     .slice(0, 15);
   const jaExplodindo = new Set(explodindo.map((p) => p.key));
   // Começando: anúncio com até 45 dias, já vendendo e subindo.
   const comecando = lista
     .filter((p) => !jaExplodindo.has(p.key) && p.diasCadastro != null && p.diasCadastro <= 45 && p.ontem >= 10 && p.ontem >= p.mediaAntes)
-    .map((p) => ({ ...p, score: p.ontem * (1 + Math.max(0, p.crescimento || 0)) * (1 + (45 - (p.diasCadastro || 45)) / 45) }))
+    .map((p) => ({ ...p, score: p.ontem * Math.min(1 + Math.max(0, p.crescimento || 0), 6) * (1 + (45 - (p.diasCadastro || 45)) / 45) * (p.conferirGenero ? 0.4 : 1) }))
     .sort((a, b) => b.score - a.score)
     .slice(0, 15);
   // Campeões: mais unidades no período, vendendo em (quase) todos os dias.
   const campeoes = lista
     .filter((p) => p.diasComVenda >= Math.max(1, n - 1))
-    .map((p) => ({ ...p, score: p.total }))
+    .map((p) => ({ ...p, score: p.total * (p.conferirGenero ? 0.4 : 1) }))
     .sort((a, b) => b.score - a.score)
     .slice(0, 15);
 
@@ -453,7 +453,7 @@ export function textoPost(tipo: Tipo, cat: Categoria, p: Produto, a: Achado): st
   const antes = a.anuncio?.precoAntes;
   const chamada =
     tipo === "explodindo"
-      ? `🔥 *Explodiu de vender ontem no Mercado Livre*${p.crescimento != null ? ` (${p.ontem} vendidos, +${Math.round(p.crescimento * 100)}%)` : ""}`
+      ? `🔥 *Explodiu de vender ontem no Mercado Livre*${p.mediaAntes < 1 ? ` (${p.ontem} vendidos no primeiro dia forte)` : p.crescimento != null ? ` (${p.ontem} vendidos, +${Math.round(p.crescimento * 100)}%)` : ""}`
       : tipo === "comecando"
         ? `🚀 *Novidade que está começando a bombar* (${p.ontem} vendidos ontem)`
         : `🏆 *Um dos ${cat.nome.toLowerCase()} mais vendidos da semana* (${p.total} vendidos em ${p.serie.length} dias)`;
