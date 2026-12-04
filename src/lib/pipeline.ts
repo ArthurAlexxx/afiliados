@@ -489,7 +489,7 @@ export function startWorker() {
     processDeals().catch((e) => log("error", `Ofertas boas: ${(e as Error).message}`));
   }, 15000);
   // não existe mais aprovação manual: o que ficou parado esperando aprovação é descartado
-  const old = db().prepare("UPDATE posts SET status='skipped', reason='Descartado: aprovação manual não existe mais (o agente decide)' WHERE status='pending'").run();
+  const old = db().prepare("UPDATE posts SET status='skipped', reason='Descartado: aprovação manual não existe mais (o agente decide)' WHERE status='pending' AND origin != 'mais_vendidos'").run();
   if (old.changes) log("info", `${old.changes} post(s) parados esperando aprovação foram descartados`);
   log("info", "Worker da fila iniciado (verifica a cada 15s)");
   // ajustes vindos de variáveis do Railway (aplicados uma vez por valor, depois o painel manda)

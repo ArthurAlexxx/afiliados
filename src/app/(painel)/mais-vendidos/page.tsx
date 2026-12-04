@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { WaPreview } from "@/components/wa-preview";
 import { api } from "@/lib/client";
 import { cn } from "@/lib/utils";
+import { LoteMaisVendidos } from "./lote";
 
 type Categoria = { id: string; nome: string; emoji: string; grupo: string };
 type Produto = {
@@ -61,6 +62,7 @@ export default function MaisVendidosPage() {
   const [rank, setRank] = React.useState<Ranking | null>(null);
   const [loading, setLoading] = React.useState(false);
   const [previas, setPrevias] = React.useState<Record<string, Previa>>({});
+  const [aba, setAba] = React.useState<"todos" | "categoria">("todos");
 
   React.useEffect(() => {
     api<{ categorias: Categoria[] }>("/api/mais-vendidos").then((r) => setCats(r.categorias)).catch((e) => toast.error(e.message));
@@ -78,8 +80,8 @@ export default function MaisVendidosPage() {
     }
   }, [cat]);
   React.useEffect(() => {
-    load();
-  }, [load]);
+    if (aba === "categoria") load();
+  }, [load, aba]);
 
   const gerar = async (p: Produto) => {
     const id = `${cat}|${tipo}|${p.key}`;
@@ -107,6 +109,22 @@ export default function MaisVendidosPage() {
         }
       />
 
+      <div className="mb-4 inline-flex rounded-lg border bg-card p-1 text-[13px] font-medium">
+        {([["todos", "Todos de uma vez"], ["categoria", "Por categoria"]] as const).map(([id, nome]) => (
+          <button
+            key={id}
+            onClick={() => setAba(id)}
+            className={cn("rounded-md px-3 py-1.5 transition", aba === id ? "bg-violet-500 text-white" : "text-muted-foreground hover:text-foreground")}
+          >
+            {nome}
+          </button>
+        ))}
+      </div>
+
+      {aba === "todos" ? (
+        <LoteMaisVendidos cats={cats} />
+      ) : (
+      <>
       <div className="mb-4 flex flex-wrap gap-2">
         {cats.map((c) => (
           <button
@@ -228,6 +246,8 @@ export default function MaisVendidosPage() {
             );
           })}
         </div>
+      )}
+      </>
       )}
     </>
   );

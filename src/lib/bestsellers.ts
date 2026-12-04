@@ -12,7 +12,10 @@
  */
 import { convertMeliLink } from "./affiliate.ts";
 import { UA } from "./links.ts";
-import { getSettings } from "./settings.ts";
+import fs from "node:fs";
+import path from "node:path";
+import { db, log, MEDIA_DIR } from "./db.ts";
+import { getSettings, getState, setState } from "./settings.ts";
 
 /* ---------------- categorias ---------------- */
 
@@ -57,6 +60,13 @@ async function radar<T>(path: string): Promise<T> {
 async function vendas(cat: string, dias: number): Promise<{ linhas: Linha[]; dias: string[] }> {
   type Resp = { dias: { dia: string; itens: number }[]; paginas: number; itens: Linha[] };
   const first = await radar<Resp>(`/api/v1/vendas?categoria=${cat}&dias=${dias}&pagina=1`);
+  // A coleta do Radar é diária: se os dias e a contagem por dia não mudaram, usa o que está no banco
+  // (evita puxar dezenas de páginas toda vez).
+  const assinatura = JSON.stringify({ dias: first.dias, paginas: first.paginas });
+  const salvo = db().prepare("SELECT assinatura, dias_json, linhas_json FROM radar_vendas WHERE cat = ? AND dias = ?").get(cat, dias) as
+    | { assinatura: string; dias_json: string; linhas_json: string }
+    | undefined;
+  if (salvo && salvo.assinatura === assinatura) return { linhas: JSON.parse(salvo.linhas_json), dias: JSON.parse(salvo.dias_json) };
   const linhas = [...first.itens];
   const pages = Array.from({ length: Math.max(0, first.paginas - 1) }, (_, i) => i + 2);
   // 4 páginas por vez para não sobrecarregar a API
@@ -65,6 +75,12 @@ async function vendas(cat: string, dias: number): Promise<{ linhas: Linha[]; dia
     for (const c of chunk) linhas.push(...c.itens);
   }
   const comDados = first.dias.filter((d) => d.itens > 0).map((d) => d.dia).sort();
+  db()
+    .prepare(
+      `INSERT INTO radar_vendas (cat, dias, assinatura, dias_json, linhas_json, updated_at) VALUES (?, ?, ?, ?, ?, datetime('now'))
+       ON CONFLICT(cat, dias) DO UPDATE SET assinatura = excluded.assinatura, dias_json = excluded.dias_json, linhas_json = excluded.linhas_json, updated_at = excluded.updated_at`,
+    )
+    .run(cat, dias, assinatura, JSON.stringify(comDados), JSON.stringify(linhas));
   return { linhas, dias: comDados };
 }
 
@@ -242,8 +258,18 @@ export async function ranking(catId: string, opts: { dias?: number; fresh?: bool
 
 export type Candidato = {
   id: string; url: string; titulo: string; preco: number | null; patrocinado: boolean;
-  lojaOficial: boolean; nota: number; motivo: string;
+  lojaOficial: boolean;
+  vendedor: string | null;          // loja que aparece no card ("ROMANTIC CROWN")
+  vendidos: number | null;          // "Mais de 10mil produtos vendidos" → 10000
+  nota: number; motivo: string;
 };
+
+/** "Mais de 10mil produtos vendidos" / "+500 vendidos" → número. */
+export function vendidosDoTexto(t: string | null | undefined): number | null {
+  const m = t?.match(/(\d+(?:[.,]\d+)?)\s*(mil|k)?\s*(?:produtos\s+)?vendid/i);
+  if (!m) return null;
+  return Math.round(Number(m[1].replace(",", ".")) * (m[2] ? 1000 : 1));
+}
 
 const norm = (s: string) =>
   s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
@@ -284,7 +310,11 @@ export function lerBusca(html: string): Omit<Candidato, "nota" | "motivo">[] {
     const dedupe = `${id}|${titulo}`;
     if (seen.has(dedupe)) continue;
     seen.add(dedupe);
-    out.push({ id, url, titulo, preco: prc ? Number(prc) : null, patrocinado, lojaOficial });
+    const card = s.slice(0, 8000);
+    // componente seller: {"type":"seller",...,"label":{"text":"ROMANTIC CROWN"}}
+    const vendedor = card.match(/"type":"seller"[\s\S]{0,300}?"label":\{"text":"([^"]{1,60})"/)?.[1]?.replace(/^(Por|Vendido por)\s+/i, "") ?? null;
+    const vendidos = vendidosDoTexto(card.match(/"alt_text":"([^"]*vendid[^"]*)"/)?.[1] ?? card.match(/"text":"([^"]*vendid[^"]*)"/)?.[1]);
+    out.push({ id, url, titulo, preco: prc ? Number(prc) : null, patrocinado, lojaOficial, vendedor, vendidos });
   }
   return out;
 }
@@ -318,6 +348,18 @@ export function notaCandidato(p: Pick<Produto, "titulo" | "marca" | "precoMin" |
     motivos.push("título começa igual");
   }
   if (p.marca && norm(c.titulo).includes(norm(p.marca))) nota += 5;
+  // loja do card × marca do Radar: a marca costuma ser a própria loja. Outra loja sem a marca no título = cópia.
+  const marcas = (p.marca || "").split(",").map(norm).filter((m) => m.length >= 3);
+  if (marcas.length && c.vendedor) {
+    const v = norm(c.vendedor);
+    if (marcas.some((m) => v.includes(m) || m.includes(v))) {
+      nota += 10;
+      motivos.push("loja da marca");
+    } else if (!marcas.some((m) => norm(c.titulo).includes(m))) {
+      nota -= 10;
+      motivos.push(`outra loja (${c.vendedor})`);
+    }
+  }
   if (c.preco != null && p.precoMin != null && p.precoMax != null) {
     const lo = p.precoMin * 0.8, hi = p.precoMax * 1.2;
     if (c.preco >= lo && c.preco <= hi) {
@@ -389,32 +431,59 @@ export type Achado = {
 };
 
 /** Busca no ML, escolhe o anúncio que é o mesmo produto, confere o gênero e gera o link de afiliado. */
+/** Buscas em ordem: marca + título; sem a marca; só o código do modelo (ex.: "Co2036kvmsk3j"). */
+export function buscasDoProduto(p: Pick<Produto, "titulo" | "marca">): string[] {
+  const out = [textoBusca(p), textoBusca({ titulo: p.titulo, marca: null })];
+  const titulo = p.titulo.length === 40 ? p.titulo.replace(/\s+\S*$/, "") : p.titulo; // última palavra pode estar cortada
+  const codigo = titulo.split(/[\s/+]+/).find((w) => w.length >= 5 && /\d/.test(w) && /[a-z]/i.test(w));
+  if (codigo) out.push(norm(codigo));
+  return [...new Set(out.filter(Boolean))];
+}
+
+const urlDaBusca = (b: string) => `https://lista.mercadolivre.com.br/${encodeURIComponent(b.replace(/\s+/g, "-"))}`;
+
+/** Entre anúncios com preço parecido (menos de 5% de diferença), o que mais vendeu ganha; senão, o mais barato. */
+function ordemFinalistas(a: Candidato, b: Candidato) {
+  if (a.preco != null && b.preco != null && Math.abs(a.preco - b.preco) / Math.min(a.preco, b.preco) < 0.05) {
+    const v = (b.vendidos ?? 0) - (a.vendidos ?? 0);
+    if (v) return v;
+  }
+  return (a.preco ?? 1e9) - (b.preco ?? 1e9) || Number(b.lojaOficial) - Number(a.lojaOficial);
+}
+
 export async function acharAnuncio(p: Produto, opts: { gerarLink?: boolean } = {}): Promise<Achado> {
-  const busca = textoBusca(p);
-  const urlBusca = `https://lista.mercadolivre.com.br/${encodeURIComponent(busca.replace(/\s+/g, "-"))}`;
-  const res: Achado = { busca, urlBusca, candidatos: [], escolhido: null, anuncio: null, generoOk: false, link: null, erro: null };
+  const buscas = buscasDoProduto(p);
+  const res: Achado = { busca: buscas[0], urlBusca: urlDaBusca(buscas[0]), candidatos: [], escolhido: null, anuncio: null, generoOk: false, link: null, erro: null };
   try {
-    const cards = lerBusca(await html(urlBusca));
-    if (!cards.length) {
+    let bons: Candidato[] = [];
+    let algumCard = false;
+    for (const busca of buscas) {
+      const cards = lerBusca(await html(urlDaBusca(busca)));
+      if (!cards.length) continue;
+      algumCard = true;
+      // patrocinado que repete um anúncio comum some; os outros ficam com nota menor
+      const ids = new Set(cards.filter((c) => !c.patrocinado).map((c) => c.id));
+      const candidatos = cards
+        .filter((c) => !(c.patrocinado && ids.has(c.id)))
+        .map((c) => ({ ...c, ...notaCandidato(p, c) }))
+        .sort((a, b) => b.nota - a.nota || (a.preco ?? 1e9) - (b.preco ?? 1e9))
+        .slice(0, 8);
+      bons = candidatos.filter((c) => c.nota >= 60);
+      if (bons.length || !res.candidatos.length) Object.assign(res, { busca, urlBusca: urlDaBusca(busca), candidatos });
+      if (bons.length) break;
+    }
+    if (!algumCard) {
       res.erro = "A busca do Mercado Livre não devolveu anúncios (cookie do ML vencido?).";
       return res;
     }
-    // patrocinado que repete um anúncio comum some; os outros ficam com nota menor
-    const ids = new Set(cards.filter((c) => !c.patrocinado).map((c) => c.id));
-    res.candidatos = cards
-      .filter((c) => !(c.patrocinado && ids.has(c.id)))
-      .map((c) => ({ ...c, ...notaCandidato(p, c) }))
-      .sort((a, b) => b.nota - a.nota || (a.preco ?? 1e9) - (b.preco ?? 1e9))
-      .slice(0, 8);
-    const bons = res.candidatos.filter((c) => c.nota >= 60);
     if (!bons.length) {
-      res.erro = "Nenhum anúncio bateu com o produto do Radar (título e preço).";
+      res.erro = `Nenhum anúncio bateu com o produto do Radar (tentei: ${buscas.join(" · ")}).`;
       return res;
     }
-    // entre os que batem, o mais barato; loja oficial desempata
+    // entre os que batem: preço parecido → mais vendidos; senão o mais barato; loja oficial desempata
     const melhorNota = bons[0].nota;
     const finalistas = bons.filter((c) => c.nota >= melhorNota - 10);
-    finalistas.sort((a, b) => (a.preco ?? 1e9) - (b.preco ?? 1e9) || Number(b.lojaOficial) - Number(a.lojaOficial));
+    finalistas.sort(ordemFinalistas);
     for (const c of finalistas.slice(0, 3)) {
       const an = await lerAnuncio(c.url);
       if (an.semEstoque) continue;
@@ -469,4 +538,151 @@ export function textoPost(tipo: Tipo, cat: Categoria, p: Produto, a: Achado): st
     `🛒 ${a.link || "(link de afiliado)"}`,
   ];
   return linhas.filter((l) => l !== null).join("\n").replace(/\n{3,}/g, "\n\n");
+}
+
+/* ---------------- lote: todas as categorias de uma vez ---------------- */
+
+export type PostPronto = {
+  id: number; lote: string; cat: string; tipo: Tipo; posicao: number; key: string;
+  tituloRadar: string; marca: string | null; anuncioId: string | null; anuncioUrl: string | null;
+  preco: number | null; link: string | null; texto: string | null; foto: string | null; erro: string | null;
+  ms: number | null; postId: number | null; createdAt: string;
+  produto: Produto; achado: Achado;
+};
+
+type Row = {
+  id: number; lote: string; cat: string; tipo: Tipo; posicao: number; key: string; titulo_radar: string; marca: string | null;
+  anuncio_id: string | null; anuncio_url: string | null; preco: number | null; link: string | null; texto: string | null;
+  foto: string | null; erro: string | null; dados_json: string; ms: number | null; post_id: number | null; created_at: string;
+};
+
+const deRow = (r: Row): PostPronto => {
+  const d = JSON.parse(r.dados_json || "{}") as { produto: Produto; achado: Achado };
+  return {
+    id: r.id, lote: r.lote, cat: r.cat, tipo: r.tipo, posicao: r.posicao, key: r.key, tituloRadar: r.titulo_radar, marca: r.marca,
+    anuncioId: r.anuncio_id, anuncioUrl: r.anuncio_url, preco: r.preco, link: r.link, texto: r.texto, foto: r.foto, erro: r.erro,
+    ms: r.ms, postId: r.post_id, createdAt: r.created_at, produto: d.produto, achado: d.achado,
+  };
+};
+
+/** Prévias do último lote gerado. */
+export function ultimoLote(): { lote: string | null; posts: PostPronto[] } {
+  const last = db().prepare("SELECT lote FROM bestseller_posts ORDER BY id DESC LIMIT 1").get() as { lote: string } | undefined;
+  if (!last) return { lote: null, posts: [] };
+  const rows = db().prepare("SELECT * FROM bestseller_posts WHERE lote = ? ORDER BY id").all(last.lote) as Row[];
+  return { lote: last.lote, posts: rows.map(deRow) };
+}
+
+async function emParalelo<T>(itens: T[], n: number, fn: (x: T) => Promise<void>) {
+  let i = 0;
+  await Promise.all(Array.from({ length: Math.min(n, itens.length) }, async () => {
+    while (i < itens.length) await fn(itens[i++]);
+  }));
+}
+
+/**
+ * Gera de uma vez as prévias dos `porLista` primeiros de cada lista (Explodindo, Começando, Campeões) nas categorias
+ * pedidas: busca no ML, escolhe o anúncio, gera o link e monta o texto. Até 4 buscas ao mesmo tempo (para o ML não bloquear).
+ * Produto sem gênero no título em categoria unissex (conferirGenero) fica de fora. Grava em bestseller_posts. Não envia nada.
+ */
+export async function gerarLote(opts: { categorias?: string[]; porLista?: number; gerarLink?: boolean; paralelo?: number } = {}) {
+  const t0 = Date.now();
+  const lote = new Date().toISOString();
+  const cats = CATEGORIAS.filter((c) => !opts.categorias?.length || opts.categorias.includes(c.id));
+  const tipos: Tipo[] = ["explodindo", "comecando", "campeoes"];
+  const n = Math.max(1, Math.min(15, opts.porLista ?? 3));
+  const rankings = await Promise.all(cats.map((c) => ranking(c.id).catch((e) => (log("warn", `Mais vendidos ${c.nome}: ${(e as Error).message}`), null))));
+
+  type Job = { cat: Categoria; tipo: Tipo; posicao: number; p: Produto };
+  const jobs: Job[] = [];
+  rankings.forEach((r, i) => {
+    if (!r) return;
+    for (const tipo of tipos) r[tipo].filter((p) => !p.conferirGenero).slice(0, n).forEach((p, k) => jobs.push({ cat: cats[i], tipo, posicao: k + 1, p }));
+  });
+
+  // o mesmo produto pode estar em duas listas: busca uma vez só
+  const porProduto = new Map<string, Promise<Achado>>();
+  const ins = db().prepare(
+    `INSERT INTO bestseller_posts (lote, cat, tipo, posicao, key, titulo_radar, marca, anuncio_id, anuncio_url, preco, link, texto, foto, erro, dados_json, ms)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  );
+  await emParalelo(jobs, opts.paralelo ?? 4, async (j) => {
+    const t = Date.now();
+    const chave = `${j.cat.id}|${j.p.key}`;
+    if (!porProduto.has(chave)) porProduto.set(chave, acharAnuncio(j.p, { gerarLink: opts.gerarLink }));
+    const a = await porProduto.get(chave)!;
+    const texto = a.escolhido ? textoPost(j.tipo, j.cat, j.p, a) : null;
+    ins.run(
+      lote, j.cat.id, j.tipo, j.posicao, j.p.key, j.p.titulo, j.p.marca,
+      a.anuncio?.id || a.escolhido?.id || null, a.anuncio?.url || a.escolhido?.url || null,
+      a.anuncio?.preco ?? a.escolhido?.preco ?? null, a.link, texto, a.anuncio?.foto ?? null,
+      a.erro ?? (a.escolhido && !a.link && opts.gerarLink !== false ? "link pendente" : null),
+      JSON.stringify({ produto: j.p, achado: a }), Date.now() - t,
+    );
+  });
+
+  const ordem = (x: PostPronto) => `${String(CATEGORIAS.findIndex((c) => c.id === x.cat)).padStart(2, "0")}|${tipos.indexOf(x.tipo)}|${String(x.posicao).padStart(2, "0")}`;
+  const posts = (db().prepare("SELECT * FROM bestseller_posts WHERE lote = ?").all(lote) as Row[]).map(deRow).sort((a, b) => ordem(a).localeCompare(ordem(b)));
+  const r = {
+    lote, ms: Date.now() - t0, total: posts.length,
+    comPost: posts.filter((x) => x.texto).length, comLink: posts.filter((x) => x.link).length, posts,
+  };
+  log("info", `Mais vendidos: lote com ${r.total} produtos, ${r.comPost} prévias, ${r.comLink} links, em ${Math.round(r.ms / 1000)}s`);
+  return r;
+}
+
+/** Baixa a foto do anúncio (em JPG) para mandar junto com o post. */
+async function baixarFoto(url: string): Promise<string | null> {
+  try {
+    const jpg = url.replace(/\.webp(\?.*)?$/i, ".jpg");
+    const r = await fetch(jpg, { headers: { "user-agent": UA }, signal: AbortSignal.timeout(20e3) });
+    if (!r.ok) return null;
+    const file = path.join(MEDIA_DIR, `maisvendidos-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`);
+    fs.writeFileSync(file, Buffer.from(await r.arrayBuffer()));
+    return file;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * "Mandar para a fila": cria um post PENDENTE (status 'pending', origin 'mais_vendidos'). Nada sai sozinho:
+ * o post só vai para o WhatsApp quando alguém aprovar na fila.
+ */
+export async function mandarParaFila(id: number, texto?: string): Promise<{ postId: number; jaEstava: boolean }> {
+  const r = db().prepare("SELECT * FROM bestseller_posts WHERE id = ?").get(id) as Row | undefined;
+  if (!r) throw new Error("prévia não encontrada");
+  if (r.post_id) return { postId: r.post_id, jaEstava: true };
+  const corpo = (texto ?? r.texto ?? "").trim();
+  if (!corpo) throw new Error("essa prévia não tem texto (o anúncio não foi achado)");
+  if (!r.link) throw new Error("essa prévia ainda não tem link de afiliado");
+  const foto = r.foto ? await baixarFoto(r.foto) : null;
+  const info = db()
+    .prepare(
+      `INSERT INTO posts (message_id, source_name, original_text, formatted_text, data_json, media_path, media_mime, product_key, origin, status, reason)
+       VALUES (?, 'Mais vendidos', '', ?, ?, ?, ?, ?, 'mais_vendidos', 'pending', ?)`,
+    )
+    .run(
+      `maisvendidos-${r.id}-${Date.now()}`, corpo,
+      JSON.stringify({ maisVendidos: { previa: r.id, cat: r.cat, tipo: r.tipo, key: r.key, anuncio: r.anuncio_url, link: r.link } }),
+      foto, foto ? "image/jpeg" : null, r.anuncio_id, `Mais vendidos (${r.tipo}): aguardando sua aprovação`,
+    );
+  const postId = Number(info.lastInsertRowid);
+  db().prepare("UPDATE bestseller_posts SET post_id = ? WHERE id = ?").run(postId, id);
+  log("info", `Mais vendidos: prévia #${id} foi para a fila como post #${postId} (pendente)`);
+  return { postId, jaEstava: false };
+}
+
+/**
+ * Rodada automática (só com BESTSELLERS_AUTO=1, chamada pelo worker, que não roda com DISABLE_WORKER=1):
+ * uma vez por dia, a partir das 08:00 de São Paulo, gera o lote e deixa as prévias prontas. Não manda nada para a fila.
+ */
+export async function loteDiario() {
+  if (process.env.BESTSELLERS_AUTO !== "1" || process.env.DISABLE_WORKER === "1") return;
+  const tz = "America/Sao_Paulo";
+  const hoje = new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(new Date());
+  const agora = new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date());
+  if (agora < "08:00" || getState("bestsellersDate") === hoje) return;
+  setState("bestsellersDate", hoje);
+  await gerarLote();
 }
