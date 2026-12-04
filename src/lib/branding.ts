@@ -7,6 +7,10 @@ export type BrandOptions = {
   instagram?: string;
   /** foto do grupo (qualquer formato). */
   avatar?: Buffer | null;
+  /** "bold": etiqueta de desconto em cor forte (vermelho → laranja) em vez de vidro. Grupo geral (Arthur, 04/dez). */
+  discountStyle?: "glass" | "bold";
+  /** sem desconto: card com outro texto verdadeiro (ex: "OFERTA" / "R$ 210"). Só no estilo "bold". */
+  card?: { top: string; main: string } | null;
   /** lado da imagem final quadrada (px). Todos os posts saem do mesmo tamanho. */
   maxSize?: number;
 };
@@ -262,15 +266,18 @@ export async function brandImage(input: Buffer, o: BrandOptions): Promise<Buffer
   }
 
   // ---------- etiqueta de desconto (inferior esquerda): "BAIXOU" em cima, seta + porcentagem embaixo
-  if (o.discountPct && o.discountPct > 0) {
-    const big = Math.round(66 * s);
+  const hasPct = Boolean(o.discountPct && o.discountPct > 0);
+  const alt = !hasPct && o.discountStyle === "bold" && o.card ? o.card : null;
+  if (hasPct || alt) {
+    const big = Math.round((alt ? 58 : 66) * s);
     const small = Math.round(20 * s);
-    const label = `-${Math.round(o.discountPct)}%`;
+    const label = alt ? alt.main : `-${Math.round(o.discountPct || 0)}%`;
+    const topText = alt ? alt.top : "BAIXOU";
     const tw = await textWidth(label, big, 800);
     const padX = Math.round(24 * s);
     const padTop = Math.round(20 * s);
-    const arrow = Math.round(46 * s);
-    const gap = Math.round(14 * s);
+    const arrow = alt ? 0 : Math.round(46 * s);
+    const gap = alt ? 0 : Math.round(14 * s);
     const rowY = padTop + small + Math.round(12 * s); // topo da linha principal
     const rowH = Math.round(big * 0.95);
     const h = rowY + rowH + Math.round(18 * s);
@@ -288,8 +295,34 @@ export async function brandImage(input: Buffer, o: BrandOptions): Promise<Buffer
       <text x="${padX + arrow + gap}" y="${rowY + rowH * 0.86}" ${font} font-size="${big}" font-weight="800" letter-spacing="${-1 * s}" fill="#fff">${esc(label)}</text>`;
     const sh = dropShadow(w, h, r, s);
     layers.push({ input: sh.svg, left: Math.max(0, x - sh.pad), top: Math.max(0, y - sh.pad) });
-    layers.push({ input: await glassTile(base, x, y, w, h, r), left: x, top: y });
-    layers.push({ input: glassChrome(w, h, r, inner, s, await tintFor(base, x, y, w, h)), left: x, top: y });
+    if (o.discountStyle === "bold") {
+      // cor forte: fundo vermelho → laranja, texto branco, seta vermelha num círculo branco
+      const boldInner = `
+      <text x="${padX}" y="${padTop + small * 0.85}" ${font} font-size="${small}" font-weight="800" letter-spacing="${2.2 * s}" fill="#fff">${esc(topText)}</text>
+      <g transform="translate(${padX},${ay})" ${alt ? 'display="none"' : ""}>
+        <circle cx="${arrow / 2}" cy="${arrow / 2}" r="${arrow / 2}" fill="#fff"/>
+        <path d="M ${arrow / 2} ${arrow * 0.24} L ${arrow / 2} ${arrow * 0.72} M ${arrow * 0.3} ${arrow * 0.52} L ${arrow / 2} ${arrow * 0.74} L ${arrow * 0.7} ${arrow * 0.52}" stroke="#dc2626" stroke-width="${4.6 * s}" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      </g>
+      <text x="${padX + arrow + gap}" y="${rowY + rowH * 0.86}" ${font} font-size="${big}" font-weight="800" letter-spacing="${-1 * s}" fill="#fff">${esc(label)}</text>`;
+      layers.push({
+        input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e11d1d"/>
+      <stop offset="1" stop-color="#f97316"/>
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="${w}" height="${h}" rx="${r}" ry="${r}" fill="url(#bg)"/>
+  <rect x="${1.5 * s}" y="${1.5 * s}" width="${w - 3 * s}" height="${h - 3 * s}" rx="${r - 1.5 * s}" ry="${r - 1.5 * s}" fill="none" stroke="#fff" stroke-opacity="0.35" stroke-width="${2 * s}"/>
+  ${boldInner}
+</svg>`),
+        left: x,
+        top: y,
+      });
+    } else {
+      layers.push({ input: await glassTile(base, x, y, w, h, r), left: x, top: y });
+      layers.push({ input: glassChrome(w, h, r, inner, s, await tintFor(base, x, y, w, h)), left: x, top: y });
+    }
   }
 
   return sharp(base).composite(layers).jpeg({ quality: 90, mozjpeg: true }).toBuffer();
