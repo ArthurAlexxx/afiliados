@@ -2,21 +2,21 @@
 // Este script roda no PC: pega o ranking do Radar, busca cada produto no ML, gera o link de afiliado
 // e manda as prévias prontas para o painel oficial. Nada é enviado ao WhatsApp.
 //
-// Uso (na pasta do projeto):
-//   node --experimental-strip-types --no-warnings --env-file=.env.pc scripts/mais-vendidos-pc.ts [porLista]
+// Uso (na pasta do projeto), com as variáveis vindo direto do Railway (nada para colar no PC):
+//   railway run --service Painel node --experimental-strip-types --no-warnings scripts/mais-vendidos-pc.ts [porLista]
 //
-// .env.pc (não vai para o git) precisa de:
-//   PAINEL_URL=https://painel-production-70761ccd.up.railway.app
-//   BESTSELLERS_IMPORT_TOKEN=...        (o mesmo valor colocado no Railway)
-//   RADARHUB_URL=...  RADARHUB_TOKEN=... (os mesmos do Railway)
-//   MELI_COOKIE=...                     (cookie do ML do seu Chrome)
-//   DATA_DIR=./data-pc                  (banco local só deste script)
-process.env.DATA_DIR ||= "./data-pc";
+// Usa do Railway: RADARHUB_URL, RADARHUB_TOKEN, MELI_COOKIE, RAILWAY_PUBLIC_DOMAIN e
+// BESTSELLERS_IMPORT_TOKEN (ou, se não existir, SESSION_SECRET) para o painel aceitar o lote.
+// O banco do script fica no PC (./data-pc), nunca no DATA_DIR do servidor.
+process.env.DATA_DIR = process.env.PC_DATA_DIR || "./data-pc";
+delete process.env.DATABASE_FILE;
 process.env.DISABLE_WORKER = "1";
+process.env.PAINEL_URL ||= process.env.RAILWAY_PUBLIC_DOMAIN ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}` : "";
+process.env.BESTSELLERS_IMPORT_TOKEN ||= process.env.SESSION_SECRET || "";
 
 const faltando = ["PAINEL_URL", "BESTSELLERS_IMPORT_TOKEN", "RADARHUB_URL", "RADARHUB_TOKEN", "MELI_COOKIE"].filter((k) => !process.env[k]);
 if (faltando.length) {
-  console.error(`Faltam no .env.pc: ${faltando.join(", ")}`);
+  console.error(`Faltam variáveis: ${faltando.join(", ")} (rode com railway run --service Painel)`);
   process.exit(1);
 }
 
