@@ -329,9 +329,16 @@ function mlHeaders() {
   };
 }
 
+/** O que a última página do ML devolveu (para o erro dizer por que veio vazia). Nada de cookie aqui. */
+let ultimaResposta = "";
+
 async function html(url: string) {
   const r = await fetch(url, { headers: mlHeaders(), signal: AbortSignal.timeout(20e3), redirect: "follow" });
-  return await r.text();
+  const t = await r.text();
+  const fim = new URL(r.url || url);
+  const titulo = t.match(/<title>([^<]*)/i)?.[1]?.trim().slice(0, 60) || "";
+  ultimaResposta = `HTTP ${r.status}, ${Math.round(t.length / 1024)} KB, ${fim.host}${fim.pathname.slice(0, 40)}${titulo ? `, "${titulo}"` : ""}`;
+  return t;
 }
 
 /** Nota de 0 a 100: quanto o anúncio parece ser o produto da linha do Radar. */
@@ -488,7 +495,8 @@ export async function acharAnuncio(p: Produto, opts: { gerarLink?: boolean } = {
       if (bons.length) break;
     }
     if (!algumCard) {
-      res.erro = "A busca do Mercado Livre não devolveu anúncios (cookie do ML vencido?).";
+      res.erro = `A busca do Mercado Livre não devolveu anúncios (${ultimaResposta || "sem resposta"}).`;
+      log("warn", `Mais vendidos: busca vazia no ML para "${p.titulo}": ${ultimaResposta}`);
       return res;
     }
     if (!bons.length) {
