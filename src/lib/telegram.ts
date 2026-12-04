@@ -183,7 +183,7 @@ async function ingest(ch: TgChannel, m: TgMessage, dest: { jid: string; name: st
         const raw = Buffer.from(await r.arrayBuffer());
         const pct = Number(built.data.desconto_pct) || null;
         const { brand } = await import("./curation.ts");
-        const out = await brand(raw, pct, s).catch((e) => {
+        const out = await brand(raw, pct, s, "bold").catch((e) => {
           log("warn", `Telegram: não consegui pôr a marca na foto de ${m.post}: ${(e as Error).message}`);
           return null;
         });
