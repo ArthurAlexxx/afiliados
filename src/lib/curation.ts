@@ -1223,10 +1223,6 @@ export function startCuration() {
     try {
       const s = getSettings();
       // vendas do RadarHub a cada 6h, quando ele estiver acessível
-      // Mais vendidos: prévias prontas uma vez por dia às 08:00 (só com BESTSELLERS_AUTO=1; não manda para a fila)
-      if (process.env.BESTSELLERS_AUTO === "1") {
-        import("./bestsellers.ts").then((m) => m.loteDiario()).catch((e) => log("warn", `Mais vendidos (rodada diária): ${(e as Error).message}`));
-      }
       if (process.env.RADARHUB_URL && Date.now() - Number(getState("radarHubAt") || 0) > 6 * 3600e3) {
         setState("radarHubAt", String(Date.now()));
         pullRadarHub().catch((e) => log("warn", `RadarHub: ${(e as Error).message}`));
