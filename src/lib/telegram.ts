@@ -178,9 +178,22 @@ async function ingest(ch: TgChannel, m: TgMessage, dest: { jid: string; name: st
     try {
       const r = await fetch(img, { headers: { "user-agent": UA }, signal: AbortSignal.timeout(20000) });
       const mime = (r.headers.get("content-type") || "image/jpeg").split(";")[0];
-      if (r.ok && mime.startsWith("image/") && !mime.includes("webp")) {
-        mediaPath = saveMedia(messageId, Buffer.from(await r.arrayBuffer()), mime);
-        mediaMime = mime;
+      if (r.ok && mime.startsWith("image/")) {
+        // mesma identidade do grupo de perfumes: marca 2R PROMOS + etiqueta "BAIXOU -X%" (Arthur, 04/dez)
+        const raw = Buffer.from(await r.arrayBuffer());
+        const pct = Number(built.data.desconto_pct) || null;
+        const { brand } = await import("./curation.ts");
+        const out = await brand(raw, pct, s).catch((e) => {
+          log("warn", `Telegram: não consegui pôr a marca na foto de ${m.post}: ${(e as Error).message}`);
+          return null;
+        });
+        if (out) {
+          mediaPath = saveMedia(messageId, out, "image/jpeg");
+          mediaMime = "image/jpeg";
+        } else if (!mime.includes("webp")) {
+          mediaPath = saveMedia(messageId, raw, mime);
+          mediaMime = mime;
+        }
       }
     } catch (e) {
       log("warn", `Telegram: não consegui baixar a foto de ${m.post}: ${(e as Error).message}`);
