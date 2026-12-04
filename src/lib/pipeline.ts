@@ -26,7 +26,7 @@ export type BuildResult = {
 export async function buildPost(
   text: string,
   s: Settings,
-  ctx: { groupName?: string; wantImage?: boolean } = {},
+  ctx: { groupName?: string; wantImage?: boolean; titulo?: string } = {},
 ): Promise<BuildResult> {
   const urls = extractUrls(text);
   const meliUrls = urls.filter(isMeliUrl);
@@ -67,6 +67,7 @@ export async function buildPost(
       if (p > 0 && o > p) parsed.desconto = `(-${Math.round((1 - p / o) * 100)}%)`;
     }
   }
+  if (ctx.titulo) parsed.titulo = ctx.titulo;
   const first = ok[0];
   if (!parsed.titulo && first?.title) parsed.titulo = first.title;
 
