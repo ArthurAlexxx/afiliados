@@ -83,6 +83,29 @@ export function htmlToText(html: string) {
     .trim();
 }
 
+/**
+ * Nome do produto no padrão dos canais: 1º bloco em CAIXA ALTA é chamada ("HOJE NAO DENGOSO",
+ * "BAIXOU!"), o nome vem depois, às vezes com "- " na frente. Pula preço, link, loja, cupom e frete.
+ */
+export function telegramTitle(text: string): string {
+  const plain = text.replace(/[*_~]/g, "");
+  const paras = plain.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+  const isHook = (l: string) => {
+    const letters = l.replace(/[^\p{L}]/gu, "");
+    return letters.length > 0 && letters.replace(/[^\p{Lu}]/gu, "").length / letters.length >= 0.6;
+  };
+  const start = paras.length > 1 && isHook(paras[0].split("\n")[0]) ? 1 : 0;
+  const BAD = /https?:\/\/|R\$|^\s*(de|por|ou)\b.*\d|\d+x\b|\bloja\b|vendido|cupom|frete|link|oferta regional|selecione|programe e poupe|à vista|no pix|menor valor/i;
+  for (const para of paras.slice(start)) {
+    for (const raw of para.split("\n")) {
+      const l = raw.replace(/^[\s\-–•▪️➡️👉🔥]+/u, "").replace(/^[^\p{L}\p{N}]+/u, "").trim();
+      if (l.length < 8 || !/\p{Ll}/u.test(l) || BAD.test(l)) continue;
+      return l;
+    }
+  }
+  return "";
+}
+
 export function parseChannelPage(html: string, username: string): TgChannel {
   const title = decode((html.match(/<div class="tgme_channel_info_header_title"[^>]*>([\s\S]*?)<\/div>/)?.[1] || username).replace(/<[^>]+>/g, "")).trim();
   const messages: TgMessage[] = [];
@@ -126,7 +149,7 @@ async function ingest(ch: TgChannel, m: TgMessage, dest: { jid: string; name: st
   if (m.date && Date.now() - Date.parse(m.date) > 90 * 60_000) return "velha";
 
   const s = getSettings();
-  const built = await buildPost(m.text, s, { groupName: ch.title, wantImage: s.sendImage && !m.photo });
+  const built = await buildPost(m.text, s, { groupName: ch.title, wantImage: s.sendImage && !m.photo, titulo: telegramTitle(m.text) || undefined });
   let status: string = built.status === "pending" ? "queued" : built.status;
   let reason = built.reason;
   const ml = built.conversions.filter((c) => c.ok && c.affiliateUrl);
