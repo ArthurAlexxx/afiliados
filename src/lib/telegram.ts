@@ -161,6 +161,17 @@ async function ingest(ch: TgChannel, m: TgMessage, dest: { jid: string; name: st
   const messageId = `tg-${m.post.replace("/", "-")}`;
   if (db().prepare("SELECT 1 FROM posts WHERE message_id = ?").get(messageId)) return "repetida";
   if (!m.text) return "sem texto";
+  // aviso de cupom/lista (não é produto): o link abre uma lista e o 1º item dela vira um produto aleatório
+  // (Arthur, 04/dez: "Válido na Lista" virou um travesseiro)
+  if (/produtos selecionados|v[áa]lido (na|em) (lista|produtos)|limite de R\$\s*[\d.]+\s*(de\s*)?OFF|resgate o cupom/i.test(m.text)) {
+    db()
+      .prepare(
+        `INSERT OR IGNORE INTO posts (message_id, source_jid, source_name, original_text, formatted_text, origin, status, reason, dest)
+         VALUES (?, ?, ?, ?, '', 'telegram', 'skipped', 'Aviso de cupom/lista, não é um produto', ?)`,
+      )
+      .run(messageId, `tg:${ch.username}`, ch.title, m.text, dest.jid);
+    return "skipped (cupom/lista)";
+  }
   // oferta velha (canal voltou a responder depois de um tempo): não posta
   if (m.date && Date.now() - Date.parse(m.date) > 90 * 60_000) return "velha";
 
