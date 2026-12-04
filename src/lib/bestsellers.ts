@@ -347,24 +347,33 @@ export async function lerAnuncio(url: string): Promise<Anuncio> {
   const h = await html(url);
   const u = decodeMl(h);
   const og = (p: string) => h.match(new RegExp(`<meta[^>]+property=["']og:${p}["'][^>]+content=["']([^"']+)`, "i"))?.[1] ?? null;
-  const attr = (nome: string) => {
+  // Ficha técnica: {"id":"Gênero","text":"Feminino"}. Seletor de variação: "label":{"text":"Cor:"...},"selected_option":{"text":"Marrom"}.
+  const spec = (nome: string) => u.match(new RegExp(`"id":"${nome}","text":"([^"]{1,40})"`))?.[1] ?? null;
+  const picker = (nome: string) => u.match(new RegExp(`"label":\\{"text":"${nome}:"[^}]*\\},"selected_option":\\{"text":"([^"]{1,40})"`))?.[1] ?? null;
+  const attrAntigo = (nome: string) => {
     const re = new RegExp(`${nome}"?\\s*[,:]?[^A-Za-zÀ-ú]{0,60}"(?:value_name|text|value)":"([^"]{2,40})"`, "i");
     return u.match(re)?.[1] ?? u.match(new RegExp(`>${nome}</[^>]+>\\s*<[^>]+>([^<]{2,40})<`, "i"))?.[1] ?? null;
   };
+  const attr = (nome: string) => spec(nome) ?? picker(nome) ?? attrAntigo(nome);
+  // "Sem estoque" aparece em todo anúncio como mensagem de erro do seletor de quantidade: tira antes de olhar
+  const semModelos = u.replace(/"(?:min_)?error_message":\{"text":"[^"]*"/g, "");
   const precoMeta = h.match(/<meta[^>]+itemprop=["']price["'][^>]+content=["']([\d.]+)/i)?.[1] ?? u.match(/"price":([\d.]+)/)?.[1];
   const antes = u.match(/"original_price":([\d.]+)/)?.[1];
   const id = u.match(/"(?:item_id|id)":"(MLB\d{6,})"/)?.[1] ?? url.match(/MLB-?U?\d+/)?.[0]?.replace("-", "") ?? "";
   return {
     id,
     url,
-    titulo: (og("title") || "").replace(/\s*\|\s*Mercado\s*Livre.*$/i, ""),
+    // og:title vem como "Título - R$ 39,9" (preço às vezes desatualizado): tira o preço
+    titulo: (og("title") || "").replace(/\s*\|\s*Mercado\s*Livre.*$/i, "").replace(/\s+-\s+R\$\s*[\d.,]+\s*$/, ""),
     preco: precoMeta ? Number(precoMeta) : null,
     precoAntes: antes ? Number(antes) : null,
     genero: attr("Gênero") || attr("G\\\\u00eanero"),
-    cor: attr("Cor") ,
+    cor: picker("Cor") ?? spec("Cor") ?? picker("Cor principal") ?? spec("Cor principal") ?? attrAntigo("Cor"),
     vendidos: u.match(/\+?\d+(?:[.,]\d+)?\s?(?:mil\s)?vendidos/)?.[0] ?? null,
     foto: og("image"),
-    semEstoque: /Sem estoque|Anúncio pausado|Este produto não está disponível/i.test(h) && !/Estoque disponível/i.test(h),
+    semEstoque:
+      /Sem estoque|Anúncio pausado|Este produto não está disponível/i.test(semModelos) &&
+      !/Estoque disponível|\d+\s+disponíveis|Comprar agora/i.test(semModelos),
   };
 }
 
