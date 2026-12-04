@@ -10,7 +10,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { db, log, MEDIA_DIR } from "./db.ts";
 import { getSettings, getState, setState } from "./settings.ts";
-import { UA } from "./links.ts";
+import { UA, fetchHtml } from "./links.ts";
+import { formatPrice, manchete, renderTemplate, withSourceNotes } from "./parser.ts";
 import { buildPost } from "./pipeline.ts";
 
 export const DEFAULT_CHANNELS = ["pobres", "urubupromo", "xetdaspromocoes", "cuponsjersu", "promotop"];
@@ -140,6 +141,21 @@ function saveMedia(id: string, buf: Buffer, mime: string) {
   return file;
 }
 
+const num = (x: string) => Number(String(x || "").replace(/\./g, "").replace(",", "."));
+
+/**
+ * Preço riscado real do anúncio no Mercado Livre (o canal às vezes não escreve o "DE").
+ * Só vale se o preço atual do anúncio bate com o do post (±3%). Nunca inventa desconto.
+ */
+export async function meliPrices(url: string): Promise<{ price: number; original: number | null } | null> {
+  const html = await fetchHtml(url, 15000);
+  if (!html) return null;
+  const price = Number(html.match(/<meta[^>]+itemprop=["']price["'][^>]+content=["']([\d.]+)["']/i)?.[1] || NaN);
+  if (!Number.isFinite(price) || price <= 0) return null;
+  const original = Number(html.match(/"original_price":\s*([\d.]+)/)?.[1] || NaN);
+  return { price, original: Number.isFinite(original) && original > price ? original : null };
+}
+
 /** Um post do canal → post na fila do grupo geral. */
 async function ingest(ch: TgChannel, m: TgMessage, dest: { jid: string; name: string }): Promise<string> {
   const messageId = `tg-${m.post.replace("/", "-")}`;
@@ -171,6 +187,30 @@ async function ingest(ch: TgChannel, m: TgMessage, dest: { jid: string; name: st
     }
   }
 
+  // sem "DE" no post: procura o preço riscado no próprio anúncio do ML (desconto real, nunca inventado)
+  if (status === "queued" && !built.data.preco_antigo && ml[0]?.canonical) {
+    try {
+      const mp = await meliPrices(ml[0].canonical);
+      const postPrice = num(built.data.preco);
+      const same = mp && (!postPrice || Math.abs(mp.price - postPrice) / mp.price <= 0.03);
+      if (mp?.original && same) {
+        const pct = Math.round((1 - mp.price / mp.original) * 100);
+        if (pct >= 5) {
+          const d = built.data as typeof built.data & Record<string, string>;
+          d.preco_antigo = formatPrice(mp.original);
+          if (!d.preco) d.preco = formatPrice(mp.price);
+          d.desconto_pct = String(pct);
+          d.desconto = `(-${pct}%)`;
+          d.manchete = manchete(d);
+          built.formatted = withSourceNotes(renderTemplate(s.template, d), m.text, d.cupom);
+          log("info", `Telegram: desconto real do anúncio ML para "${d.titulo}": de R$ ${d.preco_antigo} por R$ ${d.preco} (-${pct}%)`);
+        }
+      }
+    } catch (e) {
+      log("warn", `Telegram: não li o preço do anúncio ML: ${(e as Error).message}`);
+    }
+  }
+
   let mediaPath: string | null = null;
   let mediaMime: string | null = null;
   const img = m.photo || built.productImage;
@@ -183,7 +223,9 @@ async function ingest(ch: TgChannel, m: TgMessage, dest: { jid: string; name: st
         const raw = Buffer.from(await r.arrayBuffer());
         const pct = Number(built.data.desconto_pct) || null;
         const { brand } = await import("./curation.ts");
-        const out = await brand(raw, pct, s, "bold").catch((e) => {
+        // sem desconto real: card forte com o preço (verdadeiro) no lugar do "BAIXOU"
+        const card = !pct && built.data.preco ? { top: "OFERTA", main: `R$ ${built.data.preco}` } : null;
+        const out = await brand(raw, pct, s, "bold", card).catch((e) => {
           log("warn", `Telegram: não consegui pôr a marca na foto de ${m.post}: ${(e as Error).message}`);
           return null;
         });

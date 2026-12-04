@@ -462,11 +462,18 @@ export async function brandAvatar(s: Settings = getSettings()): Promise<Buffer |
 }
 
 /** Aplica as etiquetas (desconto + grupo/@) numa foto. */
-export async function brand(buf: Buffer, discountPct: number | null, s: Settings = getSettings(), discountStyle?: "glass" | "bold") {
+export async function brand(
+  buf: Buffer,
+  discountPct: number | null,
+  s: Settings = getSettings(),
+  discountStyle?: "glass" | "bold",
+  card?: { top: string; main: string } | null,
+) {
   if (!s.brandEnabled) return standardImage(buf);
   return brandImage(buf, {
     discountPct,
     discountStyle,
+    card,
     groupName: brandName(s),
     instagram: s.brandInstagram,
     avatar: await brandAvatar(s),
