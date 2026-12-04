@@ -32,7 +32,6 @@ import {
   Images,
   MessageCircle,
   TrendingUp,
-  Flame,
   Radio,
   BookA,
 } from "lucide-react";
@@ -47,7 +46,6 @@ const NAV = [
       { href: "/curadoria", label: "Curadoria", icon: Sparkles },
       { href: "/precos", label: "Preços", icon: BadgeDollarSign },
       { href: "/nomes", label: "Nomes dos perfumes", icon: BookA },
-      { href: "/mais-vendidos", label: "Mais vendidos", icon: Flame },
       { href: "/mercado", label: "Estudo de Mercado", icon: TrendingUp },
       { href: "/whatsapp", label: "WhatsApp", icon: MessageCircle },
       { href: "/fila", label: "Posts", icon: ListOrdered },
