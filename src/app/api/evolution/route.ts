@@ -30,7 +30,7 @@ export async function GET() {
 export async function POST(req: Request) {
   const s = getSettings();
   const evo = new Evolution(s);
-  const { action, number, text } = (await req.json()) as { action: string; number?: string; text?: string };
+  const { action, number, text, image } = (await req.json()) as { action: string; number?: string; text?: string; image?: string };
   try {
     if (action === "connect") {
       try {
@@ -64,7 +64,9 @@ export async function POST(req: Request) {
     }
     if (action === "testSend") {
       if (!number) throw new Error("Informe o grupo/número");
-      await evo.sendText(number, text || "✅ Teste do painel de afiliados");
+      // com image (link https da foto), manda a foto com o texto de legenda
+      if (image && /^https:\/\//.test(image)) await evo.sendImage(number, image, "image/jpeg", text || "");
+      else await evo.sendText(number, text || "✅ Teste do painel de afiliados");
       return Response.json({ ok: true });
     }
     return Response.json({ error: "ação desconhecida" }, { status: 400 });
