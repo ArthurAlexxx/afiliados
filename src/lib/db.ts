@@ -212,6 +212,41 @@ function migrate(db: DatabaseSync) {
     );
     CREATE INDEX IF NOT EXISTS idx_meliref_product ON meli_refs(product_id);
 
+    -- Mais vendidos: vendas do RadarHub guardadas por categoria (a coleta é diária; só rebusca quando muda)
+    CREATE TABLE IF NOT EXISTS radar_vendas (
+      cat         TEXT NOT NULL,
+      dias        INTEGER NOT NULL,
+      assinatura  TEXT NOT NULL,                -- dias e itens por dia que a API informou na página 1
+      dias_json   TEXT NOT NULL,
+      linhas_json TEXT NOT NULL,
+      updated_at  TEXT NOT NULL DEFAULT (datetime('now')),
+      PRIMARY KEY (cat, dias)
+    );
+
+    -- Mais vendidos: prévias geradas em lote (nada aqui é enviado; "Mandar para a fila" cria um post pendente)
+    CREATE TABLE IF NOT EXISTS bestseller_posts (
+      id           INTEGER PRIMARY KEY AUTOINCREMENT,
+      lote         TEXT NOT NULL,
+      cat          TEXT NOT NULL,
+      tipo         TEXT NOT NULL,
+      posicao      INTEGER NOT NULL,
+      key          TEXT NOT NULL,
+      titulo_radar TEXT NOT NULL,
+      marca        TEXT,
+      anuncio_id   TEXT,
+      anuncio_url  TEXT,
+      preco        REAL,
+      link         TEXT,
+      texto        TEXT,
+      foto         TEXT,
+      erro         TEXT,
+      dados_json   TEXT NOT NULL DEFAULT '{}',  -- produto do Radar + achado (candidatos, anúncio)
+      ms           INTEGER,
+      post_id      INTEGER,                     -- post criado na fila (pendente)
+      created_at   TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE INDEX IF NOT EXISTS idx_bestseller_lote ON bestseller_posts(lote, cat, tipo, posicao);
+
     CREATE TABLE IF NOT EXISTS logs (
       id         INTEGER PRIMARY KEY AUTOINCREMENT,
       level      TEXT NOT NULL,
