@@ -484,6 +484,7 @@ export function startWorker() {
   const w = globalThis as W;
   if (w.__afiliadosWorker) return;
   import("./curation.ts").then((m) => m.startCuration());
+  import("./telegram.ts").then((m) => m.startTelegram());
   w.__afiliadosWorker = setInterval(() => {
     processQueue().catch((e) => log("error", `Worker: ${(e as Error).message}`));
     processDeals().catch((e) => log("error", `Ofertas boas: ${(e as Error).message}`));
