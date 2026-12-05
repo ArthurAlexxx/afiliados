@@ -407,7 +407,12 @@ export async function processDeals(): Promise<string> {
   gd.__dealsQueueRunning = true;
   try {
     const s = getSettings();
-    if (!inActiveWindow(s)) return "fora do horário";
+    // grupo de teste (nome termina com "teste", Arthur 05/dez) posta a qualquer hora
+    const inWindow = inActiveWindow(s);
+    const testGroups = new Set(
+      (db().prepare("SELECT jid FROM groups WHERE lower(name) LIKE '%teste%'").all() as { jid: string }[]).map((r) => r.jid),
+    );
+    if (!inWindow && !testGroups.size) return "fora do horário";
     // oferta que esperou demais (sem foto/aprovação a tempo) pode já ter acabado
     db()
       .prepare(
@@ -416,10 +421,14 @@ export async function processDeals(): Promise<string> {
       )
       .run();
     // cada grupo tem a sua vez: o intervalo de um (ex.: 2R Promos) não segura o outro (ex.: Mamãe & Bebê)
-    const heads = db()
+    let heads = db()
       .prepare("SELECT dest, MIN(id) id FROM posts WHERE status = 'queued' AND dest IS NOT NULL GROUP BY dest ORDER BY id")
       .all() as { id: number; dest: string }[];
     if (!heads.length) return "fila vazia";
+    if (!inWindow) {
+      heads = heads.filter((h) => testGroups.has(h.dest));
+      if (!heads.length) return "fora do horário";
+    }
     const next = heads.find((h) => Date.now() - Number(getState(`lastSentAt:${h.dest}`) || 0) >= s.minIntervalSeconds * 1000);
     if (!next) return "aguardando intervalo";
     return await sendPost(next.id);
