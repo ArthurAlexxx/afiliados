@@ -53,9 +53,18 @@ O que funcionou: o vídeo ficou bom e o ritmo melhorou. As correções abaixo va
 
 ---
 
+## 2026-12-05 07:22: entrada da personagem em partes (feedback do Arthur)
+- **O que aconteceu:** na animação de entrada da personagem (Mari/Ana), a cabeça aparece primeiro e o corpo vem depois. Durante a entrada fica um **vão imenso** entre a cabeça e o corpo com o bebê no sling. Ver [personagem-entrada-separada.png](img/licoes/personagem-entrada-separada.png).
+- **Causa provável:** a cabeça e o corpo são animados como elementos separados, com atrasos (stagger) ou deslocamentos diferentes. A cabeça "cai" no lugar antes do tronco chegar.
+- **Regra:** **a personagem aparece sempre inteira, de uma vez**, como um bloco só: cabeça, pescoço, tronco, braços e bebê juntos. A entrada (escala, fade, deslize ou pop) é aplicada ao **grupo inteiro**, nunca às partes com tempos diferentes. Animações internas, como piscar, balançar a cabeça ou acenar, só começam **depois** que a personagem já está completa na tela, e com amplitude pequena o bastante para nunca abrir espaço entre as partes.
+- **Como checar:** extrair os quadros da entrada da personagem (`ffmpeg -ss <t> -t 0,8 -vf fps=30`) e conferir em cada quadro que o corpo está conectado à cabeça. Isso complementa o item 2 de "Personagens: estilo 2D e anatomia conectada".
+
+---
+
 ## Checklist rápido antes de renderizar
 - [ ] Nenhum elemento de uma cena aparece na cena seguinte (checar quadro a quadro em cada troca).
 - [ ] Personagens em 2D, com o corpo inteiro conectado (cabeça, pescoço, tronco, braços e bebê).
+- [ ] Personagem entra inteira, como um bloco só: nenhum quadro da entrada mostra a cabeça separada do corpo.
 - [ ] Todo texto dentro de botão ou pílula com respiro dos dois lados, sem corte.
 - [ ] Narração no ElevenLabs (Bea, eleven_v4), contínua e sem travas entre as falas, com volume normalizado.
 - [ ] Vídeo visto de verdade no navegador do Arthur antes de entregar (regra do projeto).
