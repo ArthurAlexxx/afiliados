@@ -235,3 +235,4 @@ A logo oficial do **2R Promos Mamãe & Bebê** é a ilustração da mãe com o b
   - Pops, ding, whoosh, click, tique de digitação e thud do carimbo, sempre na ação visível.
   - Gerados por código (`gerar-sfx.py`) e mixados uns 14 dB abaixo da voz, para nunca competir com a narração.
   - Mix final perto de -15 LUFS.
+- **Personagem entra inteiro.** A entrada é sempre do personagem completo, numa peça só: escala com origem nos pés, opacidade e um leve overshoot. Nunca a cabeça primeiro e o corpo depois, porque isso abre um vão entre as partes.

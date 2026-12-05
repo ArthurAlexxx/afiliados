@@ -406,8 +406,8 @@
   tl.set("#bg", { backgroundColor: "#FFF6EC" }, 8.0);
   tl.set("#w-cream", { visibility: "hidden" }, 8.05);
   scene("#s4", 8.0, 10.6);
-  tl.fromTo("#ana-head", { scale: 0, transformOrigin: "300px 250px" }, { scale: 1, duration: 0.45, ease: "back.out(1.8)" }, 7.95);
-  tl.fromTo("#ana-body", { y: 520 }, { y: 0, duration: 0.5, ease: "expo.out" }, 8.1);
+  tl.fromTo("#ana", { scale: 0.4, opacity: 0, transformOrigin: "50% 100%" }, { scale: 1, opacity: 1, duration: 0.45, ease: "back.out(1.7)" }, 7.95);
+  
   tl.fromTo("#s4-name span", { scale: 0, rotation: -8 }, { scale: 1, rotation: 0, duration: 0.35, ease: "back.out(2)" }, 8.3);
   tl.fromTo("#ana", { y: 0 }, { y: -18, duration: 1.2, ease: "sine.inOut", yoyo: true, repeat: 1 }, 8.4);
   ["#pb1", "#pb2", "#pb3", "#pb4"].forEach((p, i) => {
