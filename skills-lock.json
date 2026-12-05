@@ -21,11 +21,25 @@
       "source": "iart-ai/motion-design-skills",
       "sourceType": "github"
     },
+    "papercraft": {
+      "commit": "30e9aaff8aa244e2237f3ea8921952dcd2e8cda8",
+      "computedHash": "0f9cda0c6b2456fe0d9e063134800acdc0bef305e3fd297182414da2156606dc",
+      "skillPath": "skills/papercraft/SKILL.md",
+      "source": "xikhar/papercraft",
+      "sourceType": "github"
+    },
     "remotion-to-hyperframes": {
       "commit": "21019968049fb6ec49a424d16161f43ebeb37e85",
       "computedHash": "9fe6e78f8a3730a6365cf27127e393b75de28b70f1958595fe423f2b5fd2866e",
       "skillPath": "skills/remotion-to-hyperframes/SKILL.md",
       "source": "heygen-com/hyperframes",
+      "sourceType": "github"
+    },
+    "vox-explainer": {
+      "commit": "229022ebca76972e119e36ada23a1648d51665ab",
+      "computedHash": "9f7033b698ad90313818325583b9bdf6db824fe1f385210d4a1b73db7c704676",
+      "skillPath": "skills/vox-explainer/SKILL.md",
+      "source": "charlie947/motion-graphics-skills",
       "sourceType": "github"
     }
   },
