@@ -1,0 +1,200 @@
+/**
+ * Mensagens do dia nos nossos grupos (Arthur, 05/dez):
+ * - bom dia: abre o dia e avisa que as promoções vão começar;
+ * - chamadas durante o dia: "tá atrás de algum produto? chama no privado" (captura de leads);
+ * - boa noite: fecha os posts do dia ("amanhã tem mais").
+ * Cada grupo tem as suas, com texto e horário editáveis no painel (/mensagens).
+ * O bom dia e o boa noite também marcam o horário do grupo: fora deles a fila não posta naquele grupo.
+ */
+import { db, log } from "./db.ts";
+import { getSettings, getState, setState } from "./settings.ts";
+import { Evolution } from "./evolution.ts";
+import { renderTemplate } from "./parser.ts";
+
+export type DailyKind = "morning" | "lead" | "night";
+export type DailyMessage = { id: string; kind: DailyKind; time: string; text: string; enabled: boolean };
+export type DailyConfig = { privateNumber: string; groups: Record<string, DailyMessage[]> };
+
+const STATE_KEY = "dailyMessages";
+export const OUR_ROLES = ["baby", "general", "destination"];
+
+export const KIND_LABEL: Record<DailyKind, string> = { morning: "Bom dia", lead: "Chamada para o privado", night: "Boa noite" };
+
+/** Textos padrão por nicho. {privado} vira o link do nosso WhatsApp (linha some se não tiver número). */
+export function defaultMessages(role: string): DailyMessage[] {
+  if (role === "baby")
+    return [
+      {
+        id: "morning",
+        kind: "morning",
+        time: "07:30",
+        enabled: true,
+        text: `☀️ *Bom dia, mamães!* Como vocês estão?\n\nA partir de agora a gente começa a mandar as promoções do dia: fraldas, lenços, higiene, brinquedos e tudo pro seu bebê. 🍼\n\nFiquem de olho que as melhores acabam rápido! 💕`,
+      },
+      {
+        id: "lead1",
+        kind: "lead",
+        time: "11:00",
+        enabled: true,
+        text: `👶 *Tá procurando algum produto pro seu bebê?*\n\nMarca de fralda, carrinho, cadeirinha, mamadeira... Chama a gente no privado que a gente caça a melhor promoção pra você! 💬\n{privado}`,
+      },
+      {
+        id: "lead2",
+        kind: "lead",
+        time: "16:00",
+        enabled: true,
+        text: `🔎 *Mamãe, tá atrás de alguma promoção específica?*\n\nManda no nosso privado o que você precisa e a gente te avisa quando aparecer com preço bom. 💕\n{privado}`,
+      },
+      {
+        id: "night",
+        kind: "night",
+        time: "22:00",
+        enabled: true,
+        text: `🌙 *Boa noite, mamães!*\n\nPor hoje é só. Esperamos que tenham gostado das promoções! Amanhã tem mais, com produtos diferentes e preços ainda melhores. 💤\n\nUm beijo pra vocês e pros pequenos! 💕`,
+      },
+    ];
+  return [
+    {
+      id: "morning",
+      kind: "morning",
+      time: "07:30",
+      enabled: true,
+      text: `☀️ *Bom dia, pessoal!* Tudo certo com vocês?\n\nA partir de agora a gente começa a mandar as promoções do dia. Fiquem de olho que as melhores acabam rápido! 🔥`,
+    },
+    {
+      id: "lead1",
+      kind: "lead",
+      time: "11:00",
+      enabled: true,
+      text: `🔎 *Tá atrás de algum produto ou promoção específica?*\n\nChama a gente no privado e manda o que você procura. A gente caça o melhor preço pra você! 💬\n{privado}`,
+    },
+    {
+      id: "lead2",
+      kind: "lead",
+      time: "16:00",
+      enabled: true,
+      text: `💬 *Quer uma promoção de algo específico?*\n\nManda no nosso privado o produto que você quer e a gente te avisa quando baixar. 📉\n{privado}`,
+    },
+    {
+      id: "night",
+      kind: "night",
+      time: "22:00",
+      enabled: true,
+      text: `🌙 *Boa noite, pessoal!*\n\nPor hoje é só. Esperamos que tenham gostado das promoções! Amanhã tem mais, com produtos diferentes. 💤`,
+    },
+  ];
+}
+
+export function ourGroups() {
+  return db()
+    .prepare(`SELECT jid, name, role FROM groups WHERE role IN (${OUR_ROLES.map(() => "?").join(",")}) ORDER BY name`)
+    .all(...OUR_ROLES) as { jid: string; name: string; role: string }[];
+}
+
+export function getDaily(): DailyConfig {
+  let saved: Partial<DailyConfig> = {};
+  try {
+    saved = JSON.parse(getState(STATE_KEY) || "{}");
+  } catch {
+    /* padrão */
+  }
+  const groups: Record<string, DailyMessage[]> = {};
+  for (const g of ourGroups()) groups[g.jid] = saved.groups?.[g.jid] || defaultMessages(g.role);
+  // sem número salvo: usa o do WhatsApp conectado no painel
+  return { privateNumber: saved.privateNumber || getState("ownerNumber") || "", groups };
+}
+
+/** Guarda o número do WhatsApp conectado (Evolution) para o link {privado}. */
+export async function refreshOwnerNumber() {
+  if (Date.now() - Number(getState("ownerNumberAt") || 0) < 6 * 3600e3 && getState("ownerNumber")) return;
+  try {
+    const jid = await new Evolution(getSettings()).ownerJid();
+    const num = jid.split("@")[0].replace(/\D/g, "");
+    if (num) setState("ownerNumber", num);
+    setState("ownerNumberAt", String(Date.now()));
+  } catch {
+    /* sem conexão agora */
+  }
+}
+
+const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+export function saveDaily(cfg: DailyConfig) {
+  const clean: DailyConfig = { privateNumber: String(cfg.privateNumber || "").replace(/\D/g, ""), groups: {} };
+  for (const [jid, list] of Object.entries(cfg.groups || {})) {
+    clean.groups[jid] = (list || [])
+      .filter((m) => m && HHMM.test(m.time) && ["morning", "lead", "night"].includes(m.kind))
+      .map((m) => ({ id: String(m.id || crypto.randomUUID().slice(0, 8)), kind: m.kind, time: m.time, text: String(m.text || ""), enabled: Boolean(m.enabled) }));
+  }
+  setState(STATE_KEY, JSON.stringify(clean));
+  return getDaily();
+}
+
+/** Texto final: troca {privado} pelo link wa.me (linha some se não houver número). */
+export function renderDaily(text: string, cfg: DailyConfig = getDaily()) {
+  const privado = cfg.privateNumber ? `👉 wa.me/${cfg.privateNumber}` : "";
+  return renderTemplate(text, { privado } as never);
+}
+
+const nowTz = (tz: string) =>
+  new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date());
+const todayTz = (tz: string) => new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(new Date());
+
+/**
+ * O grupo está aberto para posts? Entre o bom dia e o boa noite ligados.
+ * Sem bom dia/boa noite configurados, vale só a janela geral do painel.
+ */
+export function groupOpen(jid: string, cfg: DailyConfig = getDaily()): boolean {
+  const list = (cfg.groups[jid] || []).filter((m) => m.enabled);
+  const tz = getSettings().timezone || "America/Sao_Paulo";
+  const now = nowTz(tz);
+  const morning = list.find((m) => m.kind === "morning")?.time;
+  const night = list.find((m) => m.kind === "night")?.time;
+  if (morning && now < morning) return false;
+  if (night && now >= night) return false;
+  return true;
+}
+
+export async function sendDaily(jid: string, m: DailyMessage, cfg: DailyConfig = getDaily()) {
+  const text = renderDaily(m.text, cfg);
+  if (!text.trim()) throw new Error("mensagem vazia");
+  await new Evolution(getSettings()).sendText(jid, text);
+}
+
+/** Roda a cada 15s com o worker: manda as mensagens que chegaram na hora (até 30 min de atraso), uma vez por dia. */
+export async function dailyTick(): Promise<string> {
+  const g = globalThis as typeof globalThis & { __dailyBusy?: boolean };
+  if (g.__dailyBusy) return "ocupado";
+  g.__dailyBusy = true;
+  try {
+    await refreshOwnerNumber();
+    const cfg = getDaily();
+    const tz = getSettings().timezone || "America/Sao_Paulo";
+    const now = nowTz(tz);
+    const today = todayTz(tz);
+    const [h, mi] = now.split(":").map(Number);
+    const late = (t: string) => {
+      const [th, tm] = t.split(":").map(Number);
+      return h * 60 + mi - (th * 60 + tm);
+    };
+    for (const grp of ourGroups()) {
+      for (const m of cfg.groups[grp.jid] || []) {
+        if (!m.enabled) continue;
+        const d = late(m.time);
+        if (d < 0 || d > 30) continue;
+        const key = `daily:${grp.jid}:${m.id}:${today}`;
+        if (getState(key)) continue;
+        setState(key, "1");
+        try {
+          await sendDaily(grp.jid, m, cfg);
+          log("info", `Mensagem do dia (${KIND_LABEL[m.kind]} ${m.time}) enviada em ${grp.name}`);
+        } catch (e) {
+          log("warn", `Mensagem do dia em ${grp.name} falhou: ${(e as Error).message}`);
+        }
+      }
+    }
+    return "ok";
+  } finally {
+    g.__dailyBusy = false;
+  }
+}

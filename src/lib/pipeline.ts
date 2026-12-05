@@ -429,6 +429,13 @@ export async function processDeals(): Promise<string> {
       heads = heads.filter((h) => testGroups.has(h.dest));
       if (!heads.length) return "fora do horário";
     }
+    // horário de cada grupo: entre o bom dia e o boa noite (Arthur, 05/dez)
+    {
+      const { getDaily, groupOpen } = await import("./daily.ts");
+      const cfg = getDaily();
+      heads = heads.filter((h) => testGroups.has(h.dest) || groupOpen(h.dest, cfg));
+      if (!heads.length) return "grupos fechados (antes do bom dia ou depois do boa noite)";
+    }
     const next = heads.find((h) => Date.now() - Number(getState(`lastSentAt:${h.dest}`) || 0) >= s.minIntervalSeconds * 1000);
     if (!next) return "aguardando intervalo";
     return await sendPost(next.id);
@@ -518,6 +525,7 @@ export function startWorker() {
   w.__afiliadosWorker = setInterval(() => {
     processQueue().catch((e) => log("error", `Worker: ${(e as Error).message}`));
     processDeals().catch((e) => log("error", `Ofertas boas: ${(e as Error).message}`));
+    import("./daily.ts").then((m) => m.dailyTick()).catch((e) => log("error", `Mensagens do dia: ${(e as Error).message}`));
   }, 15000);
   // não existe mais aprovação manual: o que ficou parado esperando aprovação é descartado
   const old = db().prepare("UPDATE posts SET status='skipped', reason='Descartado: aprovação manual não existe mais (o agente decide)' WHERE status='pending'").run();
