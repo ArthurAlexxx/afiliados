@@ -172,16 +172,27 @@ const CAT_EMOJI: Record<string, string> = {
   chupetas: "🍭",
 };
 
-/** Formato padrão (o da simulação do dia). A "Configuração dos posts" pode trocar depois. */
+/**
+ * Formato padrão do post da grade, em blocos separados por linha em branco (Arthur, 05/dez: "separe as escritas,
+ * tá tudo junto"). O "📉 Baixou X%" em cima entra no envio (sendProductPost).
+ */
 export function buildText(i: GradeInput): string {
   const emoji = CAT_EMOJI[(i.category || "").toLowerCase()] || "⭐";
-  const lines = [`${emoji} *${i.title.trim()}*`];
+  const blocks: string[] = [`${emoji} *${i.title.trim()}*`];
   const pct = i.pct ?? (i.de && i.por && i.de > i.por ? Math.round((1 - i.por / i.de) * 100) : null);
-  if (i.de && i.por && i.de > i.por) lines.push(`~De R$ ${formatPrice(i.de)}~`);
-  if (i.por) lines.push(`🔥 *Por R$ ${formatPrice(i.por)}*${pct ? ` (${pct}% OFF)` : ""}`);
-  if (i.store) lines.push(`🏪 Loja: ${i.store}`);
-  if (i.link) lines.push(`🛒 ${i.link}`);
-  return lines.join("\n");
+  const price: string[] = [];
+  if (i.de && i.por && i.de > i.por) price.push(`❌ ~De R$ ${formatPrice(i.de)}~`);
+  if (i.por) price.push(`✅ *Por R$ ${formatPrice(i.por)}*${pct ? ` (${pct}% OFF)` : ""}`);
+  if (price.length) blocks.push(price.join("\n"));
+  if (i.store) blocks.push(`🏪 Loja: ${i.store}`);
+  if (i.link) blocks.push(`🛒 ${i.link}`);
+  return blocks.join("\n\n");
+}
+
+/** Texto do post na hora de enviar: com título, preço e link, monta no formato padrão (espaçado); senão, a legenda pronta. */
+export function rowText(r: GradeRow): string {
+  if (r.title && r.por && r.link) return buildText({ ...r, image: r.image_url });
+  return r.text;
 }
 
 function keyOf(i: GradeInput) {
@@ -345,11 +356,11 @@ export async function sendRow(row: GradeRow) {
   try {
     const { sendProductPost } = await import("./productpost.ts");
     try {
-      await sendProductPost(row.jid, row.text, { imageUrl: row.image_url, discountPct: row.pct });
+      await sendProductPost(row.jid, rowText(row), { imageUrl: row.image_url, discountPct: row.pct });
     } catch (e) {
       // foto que não baixa não segura o post: vai só o texto
       if (!row.image_url || !/^imagem/.test((e as Error).message)) throw e;
-      await sendProductPost(row.jid, row.text, { discountPct: row.pct });
+      await sendProductPost(row.jid, rowText(row), { discountPct: row.pct });
     }
     d.prepare("UPDATE grade SET status = 'sent', sent_at = datetime('now'), error = NULL WHERE id = ?").run(row.id);
     log("info", `Grade: enviado em ${groupName(row.jid)} · ${row.title.slice(0, 60)}`);
