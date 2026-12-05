@@ -11,7 +11,6 @@ import fs from "node:fs";
 import path from "node:path";
 import { db, log, MEDIA_DIR } from "./db.ts";
 import { getSettings, getState, setState, type Settings } from "./settings.ts";
-import { UA } from "./links.ts";
 
 export type BabyCoupon = {
   campaignId: string;
@@ -25,12 +24,9 @@ export type BabyCoupon = {
   listUrl: string;
 };
 
-const PAGE = "https://www.mercadolivre.com.br/cupons/filter?all=true&tb_vertical=true";
+export const COUPONS_PAGE = "https://www.mercadolivre.com.br/cupons/filter?all=true&tb_vertical=true";
 const BABY = /beb[êe]|baby|infantil|fralda|mam[ãa]e|kids|crian/i;
 
-function headers(s: Settings) {
-  return { "user-agent": UA, "accept-language": "pt-BR,pt;q=0.9", accept: "text/html", ...(s.meliCookie ? { cookie: s.meliCookie } : {}) };
-}
 
 /** Objeto JSON que começa em `start` (respeita strings). */
 function jsonAt(html: string, start: number): unknown {
@@ -99,20 +95,44 @@ export function parseBabyCoupons(html: string): BabyCoupon[] {
   return [...out.values()].sort((a, b) => (b.discountType === "PERCENT" ? b.value : 0) - (a.discountType === "PERCENT" ? a.value : 0));
 }
 
-export async function fetchBabyCoupons(s: Settings = getSettings()): Promise<BabyCoupon[]> {
-  const all: BabyCoupon[] = [];
-  for (let page = 1; page <= 3; page++) {
-    const r = await fetch(page === 1 ? PAGE : `${PAGE}&page=${page}`, { headers: headers(s), signal: AbortSignal.timeout(20000) });
-    if (!r.ok) {
-      if (page === 1) throw new Error(`Cupons do ML responderam ${r.status}`);
-      break;
+/**
+ * O servidor não consegue abrir a página de Cupons do ML (captcha "web-risk-verification"). Os cupons chegam
+ * pelo favorito "Mandar cupons pro painel", clicado na página de Cupons do ML no navegador do Arthur.
+ */
+export function saveBabyCoupons(rows: BabyCoupon[]) {
+  const clean = rows
+    .filter((c) => c && /^\d{5,12}$/.test(String(c.campaignId)) && c.title && c.container)
+    .map((c) => ({
+      campaignId: String(c.campaignId),
+      title: String(c.title).slice(0, 120),
+      discountType: c.discountType === "FIXED" ? ("FIXED" as const) : ("PERCENT" as const),
+      value: Number(c.value) || 0,
+      minAmount: Number(c.minAmount) || null,
+      cap: c.cap ? String(c.cap).slice(0, 60) : null,
+      expires: c.expires ? String(c.expires).slice(0, 40) : null,
+      container: String(c.container).slice(0, 80),
+      listUrl: `https://lista.mercadolivre.com.br/_Container_${String(c.container).trim().replace(/\s+/g, "-")}`,
+    }));
+  setState("babyCoupons", JSON.stringify({ at: new Date().toISOString(), rows: clean }));
+  return clean.length;
+}
+
+export function storedBabyCoupons(): { at: string | null; rows: BabyCoupon[] } {
+  try {
+    const v = JSON.parse(getState("babyCoupons") || "null");
+    if (v && Array.isArray(v.rows)) {
+      const rows = (v.rows as BabyCoupon[]).filter((c) => !c.expires || Date.parse(c.expires) > Date.now());
+      rows.sort((a, b) => (b.discountType === "PERCENT" ? b.value : 0) - (a.discountType === "PERCENT" ? a.value : 0));
+      return { at: v.at || null, rows };
     }
-    const got = parseBabyCoupons(await r.text());
-    const before = all.length;
-    for (const c of got) if (!all.some((x) => x.campaignId === c.campaignId)) all.push(c);
-    if (all.length === before && page > 1) break;
+  } catch {
+    /* nada guardado */
   }
-  return all.sort((a, b) => (b.discountType === "PERCENT" ? b.value : 0) - (a.discountType === "PERCENT" ? a.value : 0));
+  return { at: null, rows: [] };
+}
+
+export async function fetchBabyCoupons(): Promise<BabyCoupon[]> {
+  return storedBabyCoupons().rows;
 }
 
 export function destaque(c: BabyCoupon) {
@@ -149,7 +169,8 @@ export async function queueCouponPost(opts: { force?: boolean; jid?: string } = 
   const s = getSettings();
   const groups = babyGroups().filter((g) => !opts.jid || g.jid === opts.jid);
   if (!groups.length) return "sem grupo Mamãe & Bebê";
-  const list = await fetchBabyCoupons(s);
+  const list = await fetchBabyCoupons();
+  if (!list.length) return "nenhum cupom guardado (use o favorito na página de Cupons do ML)";
   const results: string[] = [];
   for (const g of groups) {
     const c = list.find((x) => opts.force || !getState(`cuponsLiberados:${g.jid}:${x.campaignId}`));
@@ -194,12 +215,15 @@ const hourNow = () =>
  * Roda com o worker: no máximo um post de cupons por dia por grupo, entre 10h e 20h,
  * e só quando há um cupom de bebê que ainda não anunciamos.
  */
-export async function couponTick(): Promise<string> {
+export async function couponTick(opts: { now?: boolean } = {}): Promise<string> {
   if (getState("cuponsLiberadosOff") === "1") return "desligado";
   const h = hourNow();
   if (h < 10 || h >= 20) return "fora do horário";
   const last = Number(getState("cuponsLiberadosCheck") || 0);
-  if (Date.now() - last < 60 * 60_000) return "aguardando";
+  if (!opts.now && Date.now() - last < 15 * 60_000) return "aguardando";
+  // cupons lidos há mais de 36h podem ter acabado
+  const at = Date.parse(storedBabyCoupons().at || "") || 0;
+  if (Date.now() - at > 36 * 3600_000) return "cupons desatualizados";
   setState("cuponsLiberadosCheck", String(Date.now()));
   const t = today();
   const pending = babyGroups().filter((g) => getState(`cuponsLiberadosDay:${g.jid}`) !== t);
@@ -207,4 +231,26 @@ export async function couponTick(): Promise<string> {
   const out: string[] = [];
   for (const g of pending) out.push(await queueCouponPost({ jid: g.jid }).catch((e) => `erro: ${(e as Error).message}`));
   return out.join(" · ");
+}
+
+/**
+ * Código do favorito (bookmarklet). Clicado em qualquer página do mercadolivre.com.br com a conta logada:
+ * lê até 5 páginas de Cupons > Brinquedos, Hobbies e Bebês (mesma lógica de parseBabyCoupons) e manda pro painel.
+ */
+export function bookmarklet(ingestUrl: string): string {
+  const js = `(async()=>{const U=${JSON.stringify(ingestUrl)};const P=${JSON.stringify(COUPONS_PAGE)};
+const toast=t=>{let d=document.getElementById('__2r');if(!d){d=document.createElement('div');d.id='__2r';d.style.cssText='position:fixed;z-index:2147483647;top:16px;left:50%;transform:translateX(-50%);background:#2D3277;color:#fff;padding:12px 18px;border-radius:10px;font:600 14px sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.3)';document.body.appendChild(d)}d.textContent=t};
+const at=(h,st)=>{let d=0,s=false;for(let e=st;e<h.length;e++){const c=h[e];if(s){if(c==='\\\\')e++;else if(c==='"')s=false}else if(c==='"')s=true;else if(c==='{')d++;else if(c==='}'&&--d===0){try{return JSON.parse(h.slice(st,e+1))}catch(x){return null}}}return null};
+const all=(h,m)=>{const o=[];let p=-1;while((p=h.indexOf(m,p+1))>=0){const x=at(h,p);if(x)o.push(x)}return o};
+const B=/beb[êe]|baby|infantil|fralda|mam[ãa]e|kids|crian/i;const out=new Map();
+try{toast('2R: lendo cupons de bebê…');for(let pg=1;pg<=5;pg++){const r=await fetch(pg===1?P:P+'&page='+pg,{credentials:'include'});const h=await r.text();
+if(/captcha|login\\/identification/.test(r.url)){toast('2R: entre na sua conta do ML e tente de novo');return}
+const cards=new Map();for(const c of all(h,'{"campaignId":"'))cards.set(String(c.campaignId),c);const before=out.size;
+for(const o of all(h,'{"campaign_id":"')){const id=String(o.campaign_id);if(o.created_by!=='meli'||out.has(id))continue;const c=cards.get(id);if(!c||c.activationType==='INPUT_CODE')continue;
+const title=(c.title&&c.title.text)||'';const cont=((o.segmentations||{}).containers||[]).map(x=>x.name).find(Boolean);if(!cont||!B.test(title+' '+cont)||/internacional|cbt/i.test(title+' '+cont))continue;
+out.set(id,{campaignId:id,title,discountType:o.discount_type,value:o.discount_value,minAmount:o.min_amount,cap:c.amount&&c.amount.capAmount,expires:c.futureCouponInfo&&c.futureCouponInfo.expiration_date,container:cont})}
+if(pg>1&&out.size===before)break}
+await fetch(U,{method:'POST',mode:'no-cors',headers:{'content-type':'text/plain'},body:JSON.stringify({rows:[...out.values()]})});
+toast('2R: '+out.size+' cupom(ns) de bebê enviados pro painel ✓');setTimeout(()=>{const d=document.getElementById('__2r');d&&d.remove()},6000)}catch(e){toast('2R: erro '+e.message)}})()`;
+  return "javascript:" + encodeURIComponent(js.replace(/\n/g, ""));
 }
