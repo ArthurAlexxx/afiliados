@@ -396,12 +396,13 @@ export async function processDeals(): Promise<string> {
          AND created_at < datetime('now','-90 minutes') AND COALESCE(reason,'') NOT IN ('Foto escolhida por você', 'Liberado por você')`,
       )
       .run();
-    const next = db().prepare("SELECT id, dest FROM posts WHERE status = 'queued' AND dest IS NOT NULL ORDER BY id LIMIT 1").get() as
-      | { id: number; dest: string }
-      | undefined;
-    if (!next) return "fila vazia";
-    const last = Number(getState(`lastSentAt:${next.dest}`) || 0);
-    if (Date.now() - last < s.minIntervalSeconds * 1000) return "aguardando intervalo";
+    // cada grupo tem a sua vez: o intervalo de um (ex.: 2R Promos) não segura o outro (ex.: Mamãe & Bebê)
+    const heads = db()
+      .prepare("SELECT dest, MIN(id) id FROM posts WHERE status = 'queued' AND dest IS NOT NULL GROUP BY dest ORDER BY id")
+      .all() as { id: number; dest: string }[];
+    if (!heads.length) return "fila vazia";
+    const next = heads.find((h) => Date.now() - Number(getState(`lastSentAt:${h.dest}`) || 0) >= s.minIntervalSeconds * 1000);
+    if (!next) return "aguardando intervalo";
     return await sendPost(next.id);
   } finally {
     gd.__dealsQueueRunning = false;

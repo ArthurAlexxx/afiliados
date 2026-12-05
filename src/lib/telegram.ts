@@ -15,23 +15,37 @@ import { formatPrice, manchete, renderTemplate, withSourceNotes } from "./parser
 import { buildPost } from "./pipeline.ts";
 
 export const DEFAULT_CHANNELS = ["pobres", "urubupromo", "xetdaspromocoes", "cuponsjersu", "promotop"];
+/** Canais só de bebê/infantil (Arthur, 05/dez): os que mais postam link do Mercado Livre. */
+export const BABY_CHANNELS = ["babyofertas", "promocaozinha", "alebabykids"];
 
 export type TgMessage = { id: number; post: string; text: string; photo: string | null; date: string | null };
 export type TgChannel = { username: string; title: string; messages: TgMessage[] };
 
-export function telegramChannels(): string[] {
+/**
+ * Cada "feed" é um grupo nosso alimentado por canais do Telegram.
+ * - general: 2R Promos, recebe tudo dos canais gerais.
+ * - baby: 2R Promos Mamãe & Bebê, recebe tudo dos canais de bebê e, dos canais gerais, só o que for do nicho.
+ */
+export const FEEDS = {
+  general: { role: "general", stateKey: "tgChannels", defaults: DEFAULT_CHANNELS, prefix: "tg", label: "Grupo geral" },
+  baby: { role: "baby", stateKey: "tgChannels:baby", defaults: BABY_CHANNELS, prefix: "tgb", label: "Mamãe & Bebê" },
+} as const;
+export type Feed = keyof typeof FEEDS;
+export const isFeed = (f: unknown): f is Feed => typeof f === "string" && f in FEEDS;
+
+export function telegramChannels(feed: Feed = "general"): string[] {
   try {
-    const v = JSON.parse(getState("tgChannels") || "null");
+    const v = JSON.parse(getState(FEEDS[feed].stateKey) || "null");
     if (Array.isArray(v)) return v.map(String);
   } catch {
     /* padrão */
   }
-  return DEFAULT_CHANNELS;
+  return [...FEEDS[feed].defaults];
 }
 
-export function setTelegramChannels(list: string[]) {
+export function setTelegramChannels(list: string[], feed: Feed = "general") {
   const clean = [...new Set(list.map(normalizeChannel).filter(Boolean))];
-  setState("tgChannels", JSON.stringify(clean));
+  setState(FEEDS[feed].stateKey, JSON.stringify(clean));
   return clean;
 }
 
@@ -45,10 +59,24 @@ export function normalizeChannel(s: string) {
     .replace(/[^\w]/g, "");
 }
 
-export function generalGroup() {
-  return db().prepare("SELECT jid, name FROM groups WHERE role = 'general' ORDER BY name LIMIT 1").get() as
+export function feedGroup(feed: Feed = "general") {
+  return db().prepare("SELECT jid, name FROM groups WHERE role = ? ORDER BY name LIMIT 1").get(FEEDS[feed].role) as
     | { jid: string; name: string }
     | undefined;
+}
+
+export function generalGroup() {
+  return feedGroup("general");
+}
+
+const BABY_KW =
+  /\b(beb[êe]s?|baby|rec[ée]m[- ]nascid[oa]s?|infantil|infantis|infanto|crian[çc]as?|kids|fraldas?|len[çc]os? umedecidos?|mamadeiras?|chupetas?|mordedor|ber[çc]os?|carrinhos? de beb[êe]|cadeirinhas?|beb[êe] conforto|moises|enxoval|maternidade|gestantes?|amamenta\w*|bomba extratora|tira[- ]leite|bab[áa] eletr[ôo]nica|brinquedos?|lego|hot ?wheels|barbie|bonecas?|bonecos?|pel[úu]cias?|quebra[- ]cabe[çc]as?|massinha|play-?doh|nerf|velotrol|triciclo|fisher[- ]?price|chicco|pampers|huggies|mamypoko|turma da m[ôo]nica|patrulha canina|peppa|galinha pintadinha)\b/i;
+const BABY_NOT = /\bbaby ?doll|\b(pet|pets|c[ãa]es|cachorros?|gatos?|caninos?)\b/i;
+
+/** Oferta de maternidade, bebê ou brinquedo? (filtra os canais gerais para o grupo Mamãe & Bebê) */
+export function isBabyNiche(text: string, title = "") {
+  const t = `${title}\n${text}`.replace(/https?:\/\/\S+/g, " ");
+  return BABY_KW.test(t) && !BABY_NOT.test(t);
 }
 
 const decode = (s: string) =>
@@ -156,9 +184,9 @@ export async function meliPrices(url: string): Promise<{ price: number; original
   return { price, original: Number.isFinite(original) && original > price ? original : null };
 }
 
-/** Um post do canal → post na fila do grupo geral. */
-async function ingest(ch: TgChannel, m: TgMessage, dest: { jid: string; name: string }): Promise<string> {
-  const messageId = `tg-${m.post.replace("/", "-")}`;
+/** Um post do canal → post na fila do grupo do feed (geral ou Mamãe & Bebê). */
+async function ingest(ch: TgChannel, m: TgMessage, dest: { jid: string; name: string }, feed: Feed = "general"): Promise<string> {
+  const messageId = `${FEEDS[feed].prefix}-${m.post.replace("/", "-")}`;
   if (db().prepare("SELECT 1 FROM posts WHERE message_id = ?").get(messageId)) return "repetida";
   if (!m.text) return "sem texto";
   // aviso de cupom/lista (não é produto): o link abre uma lista e o 1º item dela vira um produto aleatório
@@ -277,16 +305,19 @@ async function ingest(ch: TgChannel, m: TgMessage, dest: { jid: string; name: st
 
 type G = typeof globalThis & { __tgRunning?: boolean };
 
-/** Uma rodada: olha todos os canais e põe os posts novos na fila do grupo geral. */
+/** Uma rodada: olha todos os canais e põe os posts novos na fila do grupo geral e do Mamãe & Bebê. */
 export async function pollTelegram(): Promise<string> {
   const g = globalThis as G;
   if (g.__tgRunning) return "ocupado";
   g.__tgRunning = true;
   try {
-    const dest = generalGroup();
-    if (!dest) return "sem grupo geral";
+    const general = generalGroup();
+    const baby = feedGroup("baby");
+    if (!general && !baby) return "sem grupo geral";
+    const generalList = new Set(telegramChannels("general"));
+    const babyList = new Set(telegramChannels("baby"));
     const out: string[] = [];
-    for (const u of telegramChannels()) {
+    for (const u of new Set([...generalList, ...babyList])) {
       try {
         const ch = await fetchChannel(u);
         setState(`tg:title:${u}`, ch.title);
@@ -301,9 +332,16 @@ export async function pollTelegram(): Promise<string> {
         }
         const fresh = ch.messages.filter((m) => m.id > last);
         for (const m of fresh) {
-          const r = await ingest(ch, m, dest).catch((e) => `erro: ${(e as Error).message}`);
+          if (general && generalList.has(u)) {
+            const r = await ingest(ch, m, general, "general").catch((e) => `erro: ${(e as Error).message}`);
+            if (r !== "repetida") log("info", `Telegram ${ch.title} #${m.id} → ${r}`);
+          }
+          // Mamãe & Bebê: tudo dos canais de bebê; dos gerais, só o que for do nicho
+          if (baby && (babyList.has(u) || (m.text && isBabyNiche(m.text, telegramTitle(m.text))))) {
+            const r = await ingest(ch, m, baby, "baby").catch((e) => `erro: ${(e as Error).message}`);
+            if (r !== "repetida") log("info", `Telegram ${ch.title} #${m.id} → Mamãe & Bebê: ${r}`);
+          }
           setState(`tg:last:${u}`, String(m.id));
-          if (r !== "repetida") log("info", `Telegram ${ch.title} #${m.id} → ${r}`);
         }
         if (fresh.length) out.push(`${u}: ${fresh.length} novo(s)`);
       } catch (e) {

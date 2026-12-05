@@ -14,7 +14,7 @@ import { DealsCard } from "./deals-card";
 import { TelegramCard } from "./telegram-card";
 
 type Group = {
-  jid: string; name: string; size: number; role: "none" | "source" | "destination" | "deals" | "general"; captured: number; sent: number;
+  jid: string; name: string; size: number; role: "none" | "source" | "destination" | "deals" | "general" | "baby"; captured: number; sent: number;
   watermark: number; promo?: number; follow?: number; photo_priority?: number; offers: number; photos: number;
 };
 
@@ -24,6 +24,7 @@ const ROLES = [
   { key: "destination", label: "Destino" },
   { key: "deals", label: "Ofertas boas" },
   { key: "general", label: "Geral" },
+  { key: "baby", label: "Bebê" },
 ] as const;
 
 /** Controle segmentado com pílula animada (mesmo padrão do sidebar do 21st.dev). */
@@ -39,7 +40,7 @@ function RoleSwitch({ jid, value, onChange }: { jid: string; value: Group["role"
             className={cn(
               "relative h-7 rounded-[8px] px-2.5 text-[12px] font-medium transition-colors",
               active
-                ? r.key === "destination" || r.key === "deals" || r.key === "general"
+                ? r.key === "destination" || r.key === "deals" || r.key === "general" || r.key === "baby"
                   ? "text-accent-foreground"
                   : r.key === "source"
                     ? "text-primary-foreground"
@@ -53,7 +54,7 @@ function RoleSwitch({ jid, value, onChange }: { jid: string; value: Group["role"
                 transition={{ type: "spring", stiffness: 520, damping: 42 }}
                 className={cn(
                   "absolute inset-0 rounded-[8px]",
-                  r.key === "destination" || r.key === "deals" || r.key === "general" ? "bg-accent" : r.key === "source" ? "bg-primary" : "bg-muted",
+                  r.key === "destination" || r.key === "deals" || r.key === "general" || r.key === "baby" ? "bg-accent" : r.key === "source" ? "bg-primary" : "bg-muted",
                 )}
               />
             )}
@@ -175,6 +176,7 @@ export default function GruposPage() {
       </div>
 
       <TelegramCard />
+      <TelegramCard feed="baby" />
 
       <DealsCard />
 

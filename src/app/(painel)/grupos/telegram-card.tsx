@@ -17,9 +17,27 @@ type Data = {
 
 const STATUS: Record<string, string> = { queued: "Na fila", sending: "Enviando", sent: "Enviado", skipped: "Descartado", duplicate: "Repetido", failed: "Falhou" };
 
-/** Grupo geral de ofertas: copia os maiores canais de ofertas do Telegram. */
-export function TelegramCard() {
-  const { data, reload } = useApi<Data>("/api/telegram", 30000);
+const FEEDS = {
+  general: {
+    title: "Grupo geral (canais do Telegram)",
+    role: "Geral",
+    description: (g: string) => `Tudo o que esses canais postarem com link do Mercado Livre vai para "${g}", com a foto deles, o nosso modelo e o nosso link.`,
+    postsTitle: "Últimos posts do grupo geral",
+  },
+  baby: {
+    title: "Mamãe & Bebê (canais do Telegram)",
+    role: "Bebê",
+    description: (g: string) =>
+      `Tudo o que esses canais de bebê postarem com link do Mercado Livre vai para "${g}". Dos canais do grupo geral, entra só o que for de maternidade, bebê ou brinquedo.`,
+    postsTitle: "Últimos posts do Mamãe & Bebê",
+  },
+} as const;
+
+/** Grupo alimentado por canais do Telegram: o geral (todas as ofertas) ou o Mamãe & Bebê (só o nicho). */
+export function TelegramCard({ feed = "general" }: { feed?: keyof typeof FEEDS }) {
+  const f = FEEDS[feed];
+  const url = `/api/telegram?feed=${feed}`;
+  const { data, reload } = useApi<Data>(url, 30000);
   const [add, setAdd] = React.useState("");
   const [busy, setBusy] = React.useState(false);
   if (!data) return null;
@@ -27,7 +45,7 @@ export function TelegramCard() {
   const patch = async (json: object, ok: string) => {
     setBusy(true);
     try {
-      await api("/api/telegram", { method: "PATCH", json });
+      await api(url, { method: "PATCH", json });
       toast.success(ok);
       setAdd("");
       reload();
@@ -41,12 +59,8 @@ export function TelegramCard() {
   return (
     <Card className="mb-4">
       <CardHeader
-        title="Grupo geral (canais do Telegram)"
-        description={
-          data.group
-            ? `Tudo o que esses canais postarem com link do Mercado Livre vai para "${data.group.name}", com a foto deles, o nosso modelo e o nosso link.`
-            : 'Marque o seu grupo geral como "Geral" na lista abaixo para começar.'
-        }
+        title={f.title}
+        description={data.group ? f.description(data.group.name) : `Marque o grupo como "${f.role}" na lista abaixo para começar.`}
       />
       <CardContent className="space-y-4">
         <ul className="divide-y rounded-lg border text-[12.5px]">
@@ -88,7 +102,7 @@ export function TelegramCard() {
 
         {data.group && (
           <div>
-            <div className="mb-2 text-[13px] font-medium">Últimos posts do grupo geral</div>
+            <div className="mb-2 text-[13px] font-medium">{f.postsTitle}</div>
             <ul className="divide-y rounded-lg border text-[12.5px]">
               {data.posts.map((p) => (
                 <li key={p.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2">
