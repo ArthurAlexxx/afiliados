@@ -1,0 +1,42 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; font-family: "Nunito", sans-serif; color: #3B2A3F; overflow: hidden; }
+    #c-wash { position: absolute; inset: 0; background: #FFF6EC; }
+    #c-flood { position: absolute; left: 0; right: 0; top: 0; bottom: 0; -webkit-mask: linear-gradient(#000 78%, transparent 92%); mask: linear-gradient(#000 78%, transparent 92%); background: #F8C8D4; transform-origin: 50% 100%; }
+    #c-k { position: absolute; left: 90px; right: 90px; top: 320px; text-align: center; font-size: 60px; font-weight: 800; }
+    #c-v { position: absolute; left: 60px; right: 60px; top: 410px; text-align: center; font-size: 160px; font-weight: 900; color: #0B5E30; letter-spacing: -0.03em; }
+    #c-q { position: absolute; left: 90px; right: 90px; top: 700px; text-align: center; font-size: 96px; font-weight: 900; line-height: 1.02; letter-spacing: -0.02em; }
+    #c-tag { position: absolute; left: 290px; width: 500px; top: 950px; height: 86px; border-radius: 43px; background: #3B2A3F; color: #FFE27A;
+      text-align: center; font-size: 46px; font-weight: 900; line-height: 86px; }
+    #c-btn { position: absolute; left: 170px; width: 740px; top: 1080px; height: 128px; border-radius: 64px; background: #128C4A; color: #fff;
+      text-align: center; font-size: 50px; font-weight: 900; line-height: 128px; box-shadow: 0 18px 40px rgba(31,168,85,0.35); }
+    #c-arrow { position: absolute; left: 510px; top: 1222px; width: 60px; height: 60px; }
+  </style>
+  <div id="root" data-composition-id="chamada" data-width="1080" data-height="1920">
+    
+    <div id="c-flood"></div>
+    <div id="c-k">Só nesses 3, a economia foi de</div>
+    <div id="c-v">R$ 229,95</div>
+    <div id="c-q">Quer fazer parte?</div>
+    <div id="c-tag">Vagas abertas</div>
+    <div id="c-btn">Entrar no grupo grátis</div>
+    <svg id="c-arrow" viewBox="0 0 60 60"><path d="M30 6 V48 M12 32 L30 52 L48 32" stroke="#3B2A3F" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    const land = "back.out(1.5)";
+    const money = { v: 0 };
+    const vEl = document.querySelector("#c-v");
+    const fmt = (n) => "R$ " + n.toFixed(2).replace(".", ",");
+    tl.fromTo("#c-flood", { scaleY: 0 }, { scaleY: 1, duration: 0.4, ease: "power2.inOut" }, 0);
+    tl.fromTo("#c-k", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 0.2);
+    tl.fromTo("#c-v", { opacity: 0 }, { opacity: 1, duration: 0.1 }, 0.3);
+    tl.fromTo(money, { v: 0 }, { v: 229.95, duration: 2.4, ease: "power2.out", onUpdate: () => { vEl.textContent = fmt(money.v); } }, 0.3);
+    tl.fromTo("#c-q", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.4, ease: "expo.out" }, 3.4);
+    tl.fromTo("#c-tag", { scale: 0, rotation: -6 }, { scale: 1, rotation: -3, duration: 0.3, ease: land }, 3.7);
+    tl.fromTo("#c-btn", { scale: 0.7, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.45, ease: land }, 3.9);
+    tl.fromTo("#c-arrow", { y: -20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.3, ease: land }, 4.2);
+    tl.to("#c-arrow", { keyframes: { y: [0, 18, 0, 18, 0] }, duration: 1.6, ease: "sine.inOut" }, 4.6);
+    window.__timelines["chamada"] = tl;
+  </script>
+</template>

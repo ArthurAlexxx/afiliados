@@ -1,0 +1,91 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; font-family: "Nunito", sans-serif; color: #3B2A3F; overflow: hidden; }
+    #r-wash { position: absolute; inset: 0; background: radial-gradient(circle at 50% 55%, #DDF0FA 0%, #FFF6EC 65%); }
+    #r-head { position: absolute; left: 90px; right: 90px; top: 270px; text-align: center; font-size: 86px; font-weight: 900; letter-spacing: -0.02em; }
+    #r-head b { color: #0E7A3E; }
+    #r-phone { position: absolute; left: 130px; top: 400px; width: 820px; height: 1300px; border-radius: 84px; background: #241A27; padding: 22px;
+      box-shadow: 0 40px 90px rgba(36,26,39,0.28); }
+    #r-screen { position: absolute; inset: 22px; border-radius: 56px; overflow: hidden; background: #EFE7DD; }
+    #r-bar { position: absolute; left: 0; right: 0; top: 0; height: 150px; background: #008069; color: #fff; z-index: 3; }
+    #r-ava { position: absolute; left: 34px; top: 34px; width: 86px; height: 86px; border-radius: 43px; background: #F8C8D4; color: #3B2A3F;
+      font-size: 34px; font-weight: 900; text-align: center; line-height: 86px; }
+    #r-name { position: absolute; left: 140px; top: 32px; font-size: 40px; font-weight: 800; white-space: nowrap; }
+    #r-sub { position: absolute; left: 140px; top: 84px; font-size: 30px; opacity: 0.85; white-space: nowrap; }
+    #r-feed { position: absolute; left: 0; right: 0; top: 175px; }
+    .r-msg { position: absolute; left: 26px; width: 724px; border-radius: 28px; background: #fff; padding: 20px; box-shadow: 0 3px 6px rgba(0,0,0,0.08); }
+    .r-img { position: relative; height: 380px; border-radius: 18px; background: #fff; }
+    .r-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+    .r-off { position: absolute; right: 8px; top: 8px; height: 78px; padding: 0 26px; border-radius: 39px; background: #E0475B; color: #fff;
+      font-size: 48px; font-weight: 900; line-height: 78px; }
+    .r-t { margin-top: 16px; font-size: 40px; font-weight: 800; line-height: 1.2; }
+    .r-de { position: relative; display: inline-block; margin-top: 8px; font-size: 36px; color: #6E6573; }
+    .r-strike { position: absolute; left: -4px; right: -4px; top: 52%; height: 4px; background: #E0475B; transform-origin: 0 50%; }
+    .r-por { display: block; font-size: 76px; font-weight: 900; color: #0E7A3E; line-height: 1.1; }
+    .r-por small { font-size: 34px; font-weight: 800; }
+    .r-ml { margin-top: 6px; font-size: 32px; color: #027EB5; font-weight: 700; }
+    #r-m1 { top: 0; }
+    #r-m2 { top: 820px; }
+    #r-m3 { top: 1640px; }
+  </style>
+  <div id="root" data-composition-id="grupo" data-width="1080" data-height="1920">
+    
+    <div id="r-head">Tenta esse <b>grupo</b></div>
+    <div id="r-phone">
+      <div id="r-screen">
+        <div id="r-bar" data-layout-allow-occlusion>
+          <div id="r-ava">2R</div>
+          <div id="r-name">2R Promos Mamãe &amp; Bebê</div>
+          <div id="r-sub">ofertas novas todo dia</div>
+        </div>
+        <div id="r-feed">
+          <div id="r-m1" class="r-msg">
+            <div class="r-img"><img src="assets/fralda.jpg" alt="" /><div class="r-off">-26%</div></div>
+            <div class="r-t">Fralda Huggies G, 136 unidades</div>
+            <span class="r-de">R$ 197,00<i class="r-strike"></i></span>
+            <span class="r-por">R$ 145,69</span>
+            <div class="r-ml">Mercado Livre</div>
+          </div>
+          <div id="r-m2" class="r-msg">
+            <div class="r-img"><img src="assets/mustela.jpg" alt="" /><div class="r-off">-19%</div></div>
+            <div class="r-t">Loção Mustela Hydra Bebê 500 ml</div>
+            <span class="r-de">R$ 142,00<i class="r-strike"></i></span>
+            <span class="r-por">R$ 114,90</span>
+            <div class="r-ml">Mercado Livre</div>
+          </div>
+          <div id="r-m3" class="r-msg">
+            <div class="r-img"><img src="assets/cachorro.jpg" alt="" /><div class="r-off">-40%</div></div>
+            <div class="r-t">Cachorrinho Aprende Comigo Fisher-Price</div>
+            <span class="r-de">R$ 369,99<i class="r-strike"></i></span>
+            <span class="r-por">R$ 218,45 <small>no Pix</small></span>
+            <div class="r-ml">Mercado Livre</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    const land = "back.out(1.4)";
+    tl.fromTo("#r-head", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 0.05);
+    tl.fromTo("#r-phone", { y: 1400 }, { y: 0, duration: 0.7, ease: "expo.out" }, 0.1);
+    // Each post arrives, then its old price is struck and the new price pops.
+    const msgs = ["#r-m1", "#r-m2", "#r-m3"];
+    const at = [1.3, 4.6, 7.7];
+    msgs.forEach((m, i) => {
+      tl.fromTo(m, { y: 160, opacity: 0, scale: 0.92 }, { y: 0, opacity: 1, scale: 1, duration: 0.45, ease: land }, at[i]);
+      tl.fromTo(m + " .r-strike", { scaleX: 0 }, { scaleX: 1, duration: 0.3, ease: "power2.inOut" }, at[i] + 0.7);
+      tl.fromTo(m + " .r-por", { scale: 0.6, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.3, ease: land, transformOrigin: "0% 50%" }, at[i] + 1.0);
+      tl.fromTo(m + " .r-off", { scale: 0, rotation: -20 }, { scale: 1, rotation: 0, duration: 0.3, ease: land }, at[i] + 1.15);
+    });
+    // Feed scrolls up to make room for posts 2 and 3.
+    tl.fromTo("#r-feed", { y: 0 }, { y: -820, duration: 0.6, ease: "power2.inOut" }, 4.3);
+    tl.to("#r-m1", { opacity: 0, duration: 0.3, ease: "power2.in" }, 4.3);
+    tl.to("#r-feed", { y: -1640, duration: 0.6, ease: "power2.inOut" }, 7.4);
+    tl.to("#r-m2", { opacity: 0, duration: 0.3, ease: "power2.in" }, 7.4);
+    // Exit.
+    tl.to("#r-phone", { y: 1500, duration: 0.35, ease: "power3.in" }, 11.3);
+    tl.to("#r-head", { opacity: 0, filter: "blur(8px)", duration: 0.2, ease: "power3.in" }, 11.35);
+    window.__timelines["grupo"] = tl;
+  </script>
+</template>

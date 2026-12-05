@@ -1,0 +1,55 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; font-family: "Nunito", sans-serif; color: #3B2A3F; overflow: hidden; }
+    #g-wash { position: absolute; inset: 0; background: radial-gradient(circle at 50% 42%, #FFE3EC 0%, #FFF6EC 62%); }
+    #g-title { position: absolute; left: 90px; right: 90px; top: 250px; text-align: center; }
+    #g-l1 { display: block; font-size: 84px; font-weight: 900; line-height: 1.02; letter-spacing: -0.02em; }
+    #g-l2 { display: block; font-size: 112px; font-weight: 900; line-height: 1.02; letter-spacing: -0.02em; color: #E0475B; }
+    .g-prod { position: absolute; width: 390px; height: 390px; border-radius: 44px; background: #fff;
+      box-shadow: 0 24px 60px rgba(59,42,63,0.14); overflow: visible; }
+    .g-prod img { position: absolute; inset: 26px; width: 338px; height: 338px; object-fit: contain; }
+    #g-p1 { left: 345px; top: 500px; }
+    #g-p2 { left: 50px; top: 760px; }
+    #g-p3 { left: 640px; top: 760px; }
+    .g-tag { position: absolute; left: 50%; bottom: -40px; margin-left: -135px; width: 270px; height: 92px; border-radius: 46px;
+      background: #E0475B; color: #fff; font-size: 58px; font-weight: 900; text-align: center; line-height: 92px; }
+    #g-total { position: absolute; left: 140px; width: 800px; top: 1230px; height: 150px; border-radius: 36px; background: #3B2A3F;
+      color: #fff; text-align: center; }
+    #g-total-k { display: block; padding-top: 14px; font-size: 36px; font-weight: 700; color: #F8C8D4; }
+    #g-total-v { display: block; font-size: 80px; font-weight: 900; line-height: 1.05; }
+  </style>
+  <div id="root" data-composition-id="gancho" data-width="1080" data-height="1920">
+    
+    <div id="g-title">
+      <span id="g-l1">Produto de bebê</span>
+      <span id="g-l2">tá caro?</span>
+    </div>
+    <div id="g-p1" class="g-prod"><img src="assets/fralda.jpg" alt="" /><div class="g-tag">R$ 197</div></div>
+    <div id="g-p2" class="g-prod"><img src="assets/mustela.jpg" alt="" /><div class="g-tag">R$ 142</div></div>
+    <div id="g-p3" class="g-prod"><img src="assets/cachorro.jpg" alt="" /><div class="g-tag">R$ 369</div></div>
+    <div id="g-total">
+      <span id="g-total-k">na loja, tudo junto</span>
+      <span id="g-total-v">R$ 708,99</span>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    const land = "back.out(1.5)";
+    // Title is on frame 0 (thumbnail); a tiny settle only.
+    tl.fromTo("#g-l2", { scale: 1.08 }, { scale: 1, duration: 0.6, ease: "power4.out" }, 0);
+    // Products drop and land with a playful overshoot, 0.3 s apart.
+    ["#g-p1", "#g-p2", "#g-p3"].forEach((s, i) => {
+      tl.fromTo(s, { y: -1300, rotation: i === 1 ? -8 : i === 2 ? 8 : 0 },
+        { y: 0, rotation: i === 1 ? -4 : i === 2 ? 4 : 0, duration: 0.6, ease: land }, 0.1 + i * 0.25);
+      tl.fromTo(s + " .g-tag", { scale: 0, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.3, ease: land }, 0.6 + i * 0.25);
+    });
+    // Total stamps in.
+    tl.fromTo("#g-total", { scale: 1.5, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.3, ease: "power4.out" }, 4.0);
+    // A short shake on the total: the price hurts.
+    tl.fromTo("#g-total-v", { x: 0 }, { keyframes: { x: [0, -14, 12, -8, 5, 0] }, duration: 0.4, ease: "none" }, 4.35);
+    // Exit: everything drops away fast, ground stays.
+    tl.to(["#g-p1", "#g-p2", "#g-p3", "#g-total"], { y: 1500, duration: 0.35, ease: "power3.in", stagger: 0.04 }, 5.25);
+    tl.to("#g-title", { opacity: 0, filter: "blur(8px)", duration: 0.2, ease: "power3.in" }, 5.4);
+    window.__timelines["gancho"] = tl;
+  </script>
+</template>
