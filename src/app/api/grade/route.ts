@@ -58,7 +58,7 @@ export async function POST(req: Request) {
     replace?: boolean;
     on?: boolean;
     id?: number;
-    config?: Record<string, number>;
+    config?: Record<string, unknown>;
   };
   try {
     const needJid = () => {

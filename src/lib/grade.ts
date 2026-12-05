@@ -60,9 +60,11 @@ export type GradeConfig = {
   repeatDays: number;
   /** passou disso do horário sorteado (painel fora do ar etc.), o post é pulado em vez de sair atrasado */
   lateMaxMin: number;
+  /** horários com mais posts (Arthur: ~12h e ~17h) */
+  peakHours: string[];
 };
 
-export const DEFAULT_GRADE_CONFIG: GradeConfig = { minGapSec: 45, marginMin: 2, repeatDays: 3, lateMaxMin: 10 };
+export const DEFAULT_GRADE_CONFIG: GradeConfig = { minGapSec: 45, marginMin: 2, repeatDays: 3, lateMaxMin: 10, peakHours: ["12:00", "17:00"] };
 
 export function gradeConfig(): GradeConfig {
   try {
@@ -74,10 +76,11 @@ export function gradeConfig(): GradeConfig {
 
 export function saveGradeConfig(p: Partial<GradeConfig>) {
   const next = { ...gradeConfig() };
-  for (const k of Object.keys(DEFAULT_GRADE_CONFIG) as (keyof GradeConfig)[]) {
+  for (const k of ["minGapSec", "marginMin", "repeatDays", "lateMaxMin"] as const) {
     const v = Number(p[k]);
     if (p[k] != null && Number.isFinite(v) && v >= 0) next[k] = v;
   }
+  if (Array.isArray(p.peakHours)) next.peakHours = p.peakHours.filter((h) => /^\d{2}:\d{2}$/.test(String(h)));
   setState("gradeConfig", JSON.stringify(next));
   return next;
 }
@@ -137,20 +140,59 @@ export async function groupWindow(jid: string, day: string) {
 
 /**
  * Sorteia n horários entre start e end, todos diferentes e com pelo menos gapMs entre eles.
- * Sorteia n pontos no espaço que sobra depois de reservar os respiros e soma os respiros de volta:
- * os intervalos ficam bem variados (às vezes 1 min, às vezes 6), sem padrão de "a cada X minutos".
+ * Os intervalos ficam bem variados, sem padrão de "a cada X minutos" (Arthur).
+ * Picos (Arthur, 05/dez): mais posts perto do meio-dia e das 17h. Cada pico é um "morro" (gaussiana)
+ * somado a uma base constante; os horários são sorteados por essa curva.
+ * O primeiro sai logo depois do bom dia e o último logo antes do boa noite (pinStart/pinEnd).
  */
-export function randomSlots(n: number, start: number, end: number, gapMs: number): number[] {
+export function randomSlots(
+  n: number,
+  start: number,
+  end: number,
+  gapMs: number,
+  opts: { peaks?: number[]; peakBoost?: number; peakSigmaMs?: number; pinStart?: boolean; pinEnd?: boolean } = {},
+): number[] {
   if (n <= 0 || end <= start) return [];
-  const free = end - start - (n - 1) * gapMs;
-  if (free < 0) return randomSlots(Math.floor((end - start) / gapMs) + 1, start, end, gapMs);
-  // o primeiro sai logo depois do bom dia e o último logo antes do boa noite (Arthur); o meio é sorteado
-  const pts = Array.from({ length: n }, () => Math.random() * free).sort((a, b) => a - b);
-  if (n >= 2) {
-    pts[0] = 0;
-    pts[n - 1] = free;
-  } else pts[0] = 0;
-  return pts.map((p, i) => Math.round((start + p + i * gapMs) / 1000) * 1000);
+  const maxN = Math.floor((end - start) / gapMs) + 1;
+  if (n > maxN) n = maxN;
+  const { peaks = [], peakBoost = 4, peakSigmaMs = 50 * 60e3, pinStart = true, pinEnd = true } = opts;
+  // curva de densidade num grid de 1 min e a CDF dela
+  const step = 60e3;
+  const cells = Math.max(1, Math.ceil((end - start) / step));
+  const cdf: number[] = new Array(cells);
+  let acc = 0;
+  for (let i = 0; i < cells; i++) {
+    const t = start + (i + 0.5) * step;
+    let w = 1;
+    for (const p of peaks) w += peakBoost * Math.exp(-((t - p) ** 2) / (2 * peakSigmaMs ** 2));
+    acc += w;
+    cdf[i] = acc;
+  }
+  const sample = () => {
+    const u = Math.random() * acc;
+    let lo = 0,
+      hi = cells - 1;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (cdf[mid] < u) lo = mid + 1;
+      else hi = mid;
+    }
+    const prev = lo ? cdf[lo - 1] : 0;
+    return start + (lo + (u - prev) / (cdf[lo] - prev)) * step;
+  };
+  const pts = Array.from({ length: n }, sample).sort((a, b) => a - b);
+  if (pinStart) pts[0] = start;
+  if (pinEnd && n >= 2) pts[n - 1] = end;
+  // respiro mínimo: empurra para frente e, se estourar o fim, puxa de volta
+  for (let i = 1; i < n; i++) pts[i] = Math.max(pts[i], pts[i - 1] + gapMs);
+  pts[n - 1] = Math.min(pts[n - 1], end);
+  for (let i = n - 2; i >= 0; i--) pts[i] = Math.min(pts[i], pts[i + 1] - gapMs);
+  return pts.map((p) => Math.round(p / 1000) * 1000);
+}
+
+/** Horários de pico do grupo (hoje: 12h e 17h para todos) como instantes do dia. */
+export function peakTimes(day: string): number[] {
+  return gradeConfig().peakHours.map((h) => localToDate(day, h).getTime());
 }
 
 /* ---------------- texto do post ---------------- */
@@ -254,7 +296,7 @@ export async function importGrade(jid: string, items: GradeInput[], opts: { day?
   const start = Math.max(w.start.getTime(), Date.now() + c.marginMin * 60e3);
   const lastSent = d.prepare("SELECT MAX(slot_at) t FROM grade WHERE day = ? AND jid = ? AND status = 'sent'").get(day, jid) as { t: string | null };
   const from = Math.max(start, lastSent.t ? new Date(lastSent.t).getTime() + c.minGapSec * 1000 : 0);
-  const slots = randomSlots(keep.length, from, w.end.getTime(), c.minGapSec * 1000);
+  const slots = randomSlots(keep.length, from, w.end.getTime(), c.minGapSec * 1000, { peaks: peakTimes(day), pinStart: from <= w.start.getTime() });
 
   const posBase = (d.prepare("SELECT COALESCE(MAX(pos), -1) + 1 p FROM grade WHERE day = ? AND jid = ?").get(day, jid) as { p: number }).p;
   const ins = d.prepare(
@@ -313,7 +355,7 @@ export async function reshuffle(jid: string, day = todayTz()) {
   const w = await groupWindow(jid, day);
   const lastSent = d.prepare("SELECT MAX(slot_at) t FROM grade WHERE day = ? AND jid = ? AND status = 'sent'").get(day, jid) as { t: string | null };
   const from = Math.max(w.start.getTime(), Date.now() + c.marginMin * 60e3, lastSent.t ? new Date(lastSent.t).getTime() + c.minGapSec * 1000 : 0);
-  const slots = randomSlots(rows.length, from, w.end.getTime(), c.minGapSec * 1000);
+  const slots = randomSlots(rows.length, from, w.end.getTime(), c.minGapSec * 1000, { peaks: peakTimes(day), pinStart: from <= w.start.getTime() });
   const up = d.prepare("UPDATE grade SET slot_at = ?, status = ? WHERE id = ?");
   rows.forEach((r, k) => up.run(slots[k] ? new Date(slots[k]).toISOString() : null, slots[k] ? "queued" : "extra", r.id));
   return { scheduled: slots.length, extra: rows.length - slots.length };
