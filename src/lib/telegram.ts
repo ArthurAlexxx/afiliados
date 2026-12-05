@@ -185,8 +185,12 @@ export async function meliPrices(url: string): Promise<{ price: number; original
 }
 
 /** Um post do canal → post na fila do grupo do feed (geral ou Mamãe & Bebê). */
-async function ingest(ch: TgChannel, m: TgMessage, dest: { jid: string; name: string }, feed: Feed = "general"): Promise<string> {
-  const messageId = `${FEEDS[feed].prefix}-${m.post.replace("/", "-")}`;
+type IngestOpts = { messageId?: string; sourceJid?: string; photoBuf?: Buffer | null; origin?: "telegram" | "whatsapp" };
+
+async function ingest(ch: TgChannel, m: TgMessage, dest: { jid: string; name: string }, feed: Feed = "general", o: IngestOpts = {}): Promise<string> {
+  const messageId = o.messageId || `${FEEDS[feed].prefix}-${m.post.replace("/", "-")}`;
+  const sourceJid = o.sourceJid || `tg:${ch.username}`;
+  const origin = o.origin || "telegram";
   if (db().prepare("SELECT 1 FROM posts WHERE message_id = ?").get(messageId)) return "repetida";
   if (!m.text) return "sem texto";
   // aviso de cupom/lista (não é produto): o link abre uma lista e o 1º item dela vira um produto aleatório
@@ -195,16 +199,16 @@ async function ingest(ch: TgChannel, m: TgMessage, dest: { jid: string; name: st
     db()
       .prepare(
         `INSERT OR IGNORE INTO posts (message_id, source_jid, source_name, original_text, formatted_text, origin, status, reason, dest)
-         VALUES (?, ?, ?, ?, '', 'telegram', 'skipped', 'Aviso de cupom/lista, não é um produto', ?)`,
+         VALUES (?, ?, ?, ?, '', ?, 'skipped', 'Aviso de cupom/lista, não é um produto', ?)`,
       )
-      .run(messageId, `tg:${ch.username}`, ch.title, m.text, dest.jid);
+      .run(messageId, sourceJid, ch.title, m.text, origin, dest.jid);
     return "skipped (cupom/lista)";
   }
   // oferta velha (canal voltou a responder depois de um tempo): não posta
   if (m.date && Date.now() - Date.parse(m.date) > 90 * 60_000) return "velha";
 
   const s = getSettings();
-  const built = await buildPost(m.text, s, { groupName: ch.title, wantImage: s.sendImage && !m.photo, titulo: telegramTitle(m.text) || undefined });
+  const built = await buildPost(m.text, s, { groupName: ch.title, wantImage: s.sendImage && !m.photo && !o.photoBuf, titulo: telegramTitle(m.text) || undefined });
   let status: string = built.status === "pending" ? "queued" : built.status;
   let reason = built.reason;
   const ml = built.conversions.filter((c) => c.ok && c.affiliateUrl);
@@ -253,13 +257,17 @@ async function ingest(ch: TgChannel, m: TgMessage, dest: { jid: string; name: st
   let mediaPath: string | null = null;
   let mediaMime: string | null = null;
   const img = m.photo || built.productImage;
-  if (status === "queued" && s.sendImage && img) {
+  if (status === "queued" && s.sendImage && (o.photoBuf || img)) {
     try {
-      const r = await fetch(img, { headers: { "user-agent": UA }, signal: AbortSignal.timeout(20000) });
-      const mime = (r.headers.get("content-type") || "image/jpeg").split(";")[0];
-      if (r.ok && mime.startsWith("image/")) {
+      let raw: Buffer | null = o.photoBuf || null;
+      let mime = "image/jpeg";
+      if (!raw && img) {
+        const r = await fetch(img, { headers: { "user-agent": UA }, signal: AbortSignal.timeout(20000) });
+        mime = (r.headers.get("content-type") || "image/jpeg").split(";")[0];
+        if (r.ok && mime.startsWith("image/")) raw = Buffer.from(await r.arrayBuffer());
+      }
+      if (raw) {
         // mesma identidade do grupo de perfumes: marca 2R PROMOS + etiqueta "BAIXOU -X%" (Arthur, 04/dez)
-        const raw = Buffer.from(await r.arrayBuffer());
         const pct = Number(built.data.desconto_pct) || null;
         const { brand } = await import("./curation.ts");
         // Arthur (04/dez): sem "OFERTA R$ x". Card só com desconto real; sem desconto, só a marca.
@@ -284,23 +292,37 @@ async function ingest(ch: TgChannel, m: TgMessage, dest: { jid: string; name: st
     .prepare(
       `INSERT INTO posts (message_id, source_jid, source_name, original_text, formatted_text, data_json,
         media_path, media_mime, product_key, origin, status, reason, dest)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'telegram', ?, ?, ?)`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .run(
       messageId,
-      `tg:${ch.username}`,
+      sourceJid,
       ch.title,
       m.text,
       built.formatted,
-      JSON.stringify({ data: built.data, conversions: built.conversions, telegram: `https://t.me/${m.post}` }),
+      JSON.stringify({ data: built.data, conversions: built.conversions, ...(origin === "telegram" ? { telegram: `https://t.me/${m.post}` } : {}) }),
       mediaPath,
       mediaMime,
       built.productKey,
+      origin,
       status,
       reason,
       dest.jid,
     );
   return `${status} #${info.lastInsertRowid}`;
+}
+
+/**
+ * Grupos de WhatsApp de bebê (papel "Fonte bebê", Arthur 05/dez): cada promoção com link do Mercado Livre
+ * vai para o Mamãe & Bebê, com a foto deles, a nossa marca e o nosso link. Não entra no banco de preços de perfumes.
+ */
+export async function ingestBabyWhatsApp(g: { jid: string; name: string }, messageId: string, text: string, photo: Buffer | null): Promise<string> {
+  const dest = feedGroup("baby");
+  if (!dest) return "sem grupo Mamãe & Bebê";
+  const id = `wab-${messageId || Date.now()}`;
+  const ch: TgChannel = { username: g.jid, title: g.name, messages: [] };
+  const m: TgMessage = { id: 0, post: id, text, photo: null, date: null };
+  return ingest(ch, m, dest, "baby", { messageId: id, sourceJid: g.jid, photoBuf: photo, origin: "whatsapp" });
 }
 
 type G = typeof globalThis & { __tgRunning?: boolean };
