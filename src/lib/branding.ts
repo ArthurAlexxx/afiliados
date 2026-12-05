@@ -293,8 +293,10 @@ export async function brandImage(input: Buffer, o: BrandOptions): Promise<Buffer
         <path d="M ${arrow / 2} ${arrow * 0.24} L ${arrow / 2} ${arrow * 0.72} M ${arrow * 0.3} ${arrow * 0.52} L ${arrow / 2} ${arrow * 0.74} L ${arrow * 0.7} ${arrow * 0.52}" stroke="#fff" stroke-width="${4.2 * s}" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
       </g>
       <text x="${padX + arrow + gap}" y="${rowY + rowH * 0.86}" ${font} font-size="${big}" font-weight="800" letter-spacing="${-1 * s}" fill="#fff">${esc(label)}</text>`;
-    const sh = dropShadow(w, h, r, s);
-    layers.push({ input: sh.svg, left: Math.max(0, x - sh.pad), top: Math.max(0, y - sh.pad) });
+    if (o.discountStyle !== "bold") {
+      const sh = dropShadow(w, h, r, s);
+      layers.push({ input: sh.svg, left: Math.max(0, x - sh.pad), top: Math.max(0, y - sh.pad) });
+    }
     if (o.discountStyle === "bold") {
       // cor forte: fundo vermelho → laranja, texto branco, seta vermelha num círculo branco
       const boldInner = `
@@ -304,20 +306,26 @@ export async function brandImage(input: Buffer, o: BrandOptions): Promise<Buffer
         <path d="M ${arrow / 2} ${arrow * 0.24} L ${arrow / 2} ${arrow * 0.72} M ${arrow * 0.3} ${arrow * 0.52} L ${arrow / 2} ${arrow * 0.74} L ${arrow * 0.7} ${arrow * 0.52}" stroke="#dc2626" stroke-width="${4.6 * s}" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
       </g>
       <text x="${padX + arrow + gap}" y="${rowY + rowH * 0.86}" ${font} font-size="${big}" font-weight="800" letter-spacing="${-1 * s}" fill="#fff">${esc(label)}</text>`;
+      // etiqueta presa no canto inferior esquerdo da foto (Arthur, 05/dez: "como se fosse literalmente uma etiqueta"):
+      // encosta na borda de baixo e na esquerda, só o canto de cima à direita é arredondado
+      const ox = Math.round(margin * 0.5); // respiro extra à esquerda, já que encosta na borda
+      const tw2 = w + ox;
+      const th = h + Math.round(6 * s);
+      const tr = Math.round(r * 1.2);
       layers.push({
-        input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">
+        input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${tw2}" height="${th}">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#e11d1d"/>
       <stop offset="1" stop-color="#f97316"/>
     </linearGradient>
   </defs>
-  <rect x="0" y="0" width="${w}" height="${h}" rx="${r}" ry="${r}" fill="url(#bg)"/>
-  <rect x="${1.5 * s}" y="${1.5 * s}" width="${w - 3 * s}" height="${h - 3 * s}" rx="${r - 1.5 * s}" ry="${r - 1.5 * s}" fill="none" stroke="#fff" stroke-opacity="0.35" stroke-width="${2 * s}"/>
-  ${boldInner}
+  <path d="M 0 0 H ${tw2 - tr} Q ${tw2} 0 ${tw2} ${tr} V ${th} H 0 Z" fill="url(#bg)"/>
+  <path d="M 0 ${s} H ${tw2 - tr} Q ${tw2 - s} ${s} ${tw2 - s} ${tr} V ${th}" fill="none" stroke="#fff" stroke-opacity="0.35" stroke-width="${2 * s}"/>
+  <g transform="translate(${ox},${Math.round(4 * s)})">${boldInner}</g>
 </svg>`),
-        left: x,
-        top: y,
+        left: 0,
+        top: H - th,
       });
     } else {
       layers.push({ input: await glassTile(base, x, y, w, h, r), left: x, top: y });
