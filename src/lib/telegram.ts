@@ -72,7 +72,7 @@ export function generalGroup() {
 
 // fronteira de palavra que entende acento: "FÔLEGO" não pode virar "LEGO" (Arthur, 05/dez: placa de vídeo no grupo de bebê)
 const BABY_KW =
-  /(?<![\p{L}\p{N}])(beb[êe]s?|baby|rec[ée]m[- ]nascid[oa]s?|infantil|infantis|infanto|crian[çc]as?|kids|fraldas?|len[çc]os? umedecidos?|mamadeiras?|chupetas?|mordedor|ber[çc]os?|carrinhos? de beb[êe]|cadeirinhas?|beb[êe] conforto|moises|enxoval|maternidade|gestantes?|amamenta\w*|bomba extratora|tira[- ]leite|bab[áa] eletr[ôo]nica|brinquedos?|lego|hot ?wheels|barbie|bonecas?|bonecos?|pel[úu]cias?|quebra[- ]cabe[çc]as?|massinha|play-?doh|nerf|velotrol|triciclo|fisher[- ]?price|chicco|pampers|huggies|mamypoko|turma da m[ôo]nica|patrulha canina|peppa|galinha pintadinha)(?![\p{L}\p{N}])/iu;
+  /(?<![\p{L}\p{N}])(beb[êe]s?|baby|rec[ée]m[- ]nascid[oa]s?|infantil|infantis|infanto|crian[çc]as?|kids|fraldas?|len[çc]os? umedecidos?|mamadeiras?|chupetas?|mordedor|ber[çc]os?|carrinhos? de beb[êe]|cadeirinhas?|beb[êe] conforto|moises|enxoval|maternidade|gestantes?|amamenta\w*|andador(es)?|banheiras?|babador(es)?|bodies|body infantil|macac[ãa]o|sling|canguru|trocador|fraldário|manta|cueiros?|aspirador nasal|assaduras?|talco|pomada|sabonete infantil|col[ôo]nia infantil|tapete de atividades?|cercadinho|cadeira de alimenta[çc][ãa]o|copo de transi[çc][ãa]o|gravidez|gr[áa]vidas?|m[ãa]es?|mam[ãa]e|bomba extratora|tira[- ]leite|bab[áa] eletr[ôo]nica|brinquedos?|lego|hot ?wheels|barbie|bonecas?|bonecos?|pel[úu]cias?|quebra[- ]cabe[çc]as?|massinha|play-?doh|nerf|velotrol|triciclo|fisher[- ]?price|chicco|pampers|huggies|mamypoko|turma da m[ôo]nica|patrulha canina|peppa|galinha pintadinha)(?![\p{L}\p{N}])/iu;
 const BABY_NOT = /(?<![\p{L}\p{N}])(baby ?doll|pet|pets|c[ãa]es|cachorros?|gatos?|caninos?)(?![\p{L}\p{N}])/iu;
 
 /** Oferta de maternidade, bebê ou brinquedo? (filtra os canais gerais para o grupo Mamãe & Bebê) */
@@ -348,6 +348,16 @@ export async function ingestBabyWhatsApp(g: { jid: string; name: string }, messa
   const dest = feedGroup("baby");
   if (!dest) return "sem grupo Mamãe & Bebê";
   const id = `wab-${messageId || Date.now()}`;
+  // grupo de bebê também posta outras coisas (Arthur, 05/dez: cascata de Natal no Mamãe & Bebê): só entra o que for do nicho
+  if (!isBabyNiche(text, telegramTitle(text))) {
+    db()
+      .prepare(
+        `INSERT OR IGNORE INTO posts (message_id, source_jid, source_name, original_text, formatted_text, origin, status, reason, dest)
+         VALUES (?, ?, ?, ?, '', 'whatsapp', 'skipped', 'Fora do nicho de bebê', ?)`,
+      )
+      .run(id, g.jid, g.name, text, dest.jid);
+    return "skipped (fora do nicho)";
+  }
   const ch: TgChannel = { username: g.jid, title: g.name, messages: [] };
   const m: TgMessage = { id: 0, post: id, text, photo: null, date: null };
   return ingest(ch, m, dest, "baby", { messageId: id, sourceJid: g.jid, photoBuf: photo, origin: "whatsapp" });

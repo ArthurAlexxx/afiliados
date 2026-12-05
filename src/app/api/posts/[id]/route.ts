@@ -66,6 +66,21 @@ export async function PATCH(req: Request, ctx: Ctx) {
       if (!msg) return Response.json({ ok: false, error: "Esse perfume ainda não tem foto escolhida" }, { status: 400 });
       return Response.json({ ok: true, msg });
     }
+    case "unsend": {
+      // apaga do grupo (para todos) um post que já saiu (Arthur, 05/dez)
+      const r = db().prepare("SELECT wa_ids FROM posts WHERE id = ?").get(id) as { wa_ids: string | null } | undefined;
+      const ids = JSON.parse(r?.wa_ids || "[]") as { jid: string; id: string }[];
+      if (!ids.length) return Response.json({ ok: false, error: "Não tenho o id da mensagem no WhatsApp" }, { status: 400 });
+      const { Evolution } = await import("@/lib/evolution");
+      const { getSettings } = await import("@/lib/settings");
+      const evo = new Evolution(getSettings());
+      const errs: string[] = [];
+      for (const m of ids) await evo.deleteForEveryone(m.jid, m.id).catch((e) => errs.push((e as Error).message));
+      if (errs.length === ids.length) return Response.json({ ok: false, error: errs.join(" | ") }, { status: 400 });
+      db().prepare("UPDATE posts SET status = 'skipped', reason = 'Apagado do grupo por você' WHERE id = ?").run(id);
+      log("info", `Post #${id} apagado do grupo`);
+      break;
+    }
     case "discard":
       db().prepare("UPDATE posts SET status = 'skipped', reason = 'Descartado manualmente' WHERE id = ?").run(id);
       break;
