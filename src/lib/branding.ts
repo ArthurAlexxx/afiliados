@@ -303,28 +303,27 @@ export async function brandImage(input: Buffer, o: BrandOptions): Promise<Buffer
       <text x="${padX}" y="${padTop + small * 0.85}" ${font} font-size="${small}" font-weight="800" letter-spacing="${2.2 * s}" fill="#fff">${esc(topText)}</text>
       <g transform="translate(${padX},${ay})" ${alt ? 'display="none"' : ""}>
         <circle cx="${arrow / 2}" cy="${arrow / 2}" r="${arrow / 2}" fill="#fff"/>
-        <path d="M ${arrow / 2} ${arrow * 0.24} L ${arrow / 2} ${arrow * 0.72} M ${arrow * 0.3} ${arrow * 0.52} L ${arrow / 2} ${arrow * 0.74} L ${arrow * 0.7} ${arrow * 0.52}" stroke="#dc2626" stroke-width="${4.6 * s}" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <path d="M ${arrow / 2} ${arrow * 0.24} L ${arrow / 2} ${arrow * 0.72} M ${arrow * 0.3} ${arrow * 0.52} L ${arrow / 2} ${arrow * 0.74} L ${arrow * 0.7} ${arrow * 0.52}" stroke="#8f1630" stroke-width="${4.6 * s}" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
       </g>
       <text x="${padX + arrow + gap}" y="${rowY + rowH * 0.86}" ${font} font-size="${big}" font-weight="800" letter-spacing="${-1 * s}" fill="#fff">${esc(label)}</text>`;
-      // etiqueta presa no canto inferior esquerdo da foto (Arthur, 05/dez: "como se fosse literalmente uma etiqueta"):
-      // encosta na borda de baixo e na esquerda, só o canto de cima à direita é arredondado
-      const ox = Math.round(margin * 0.5); // respiro extra à esquerda, já que encosta na borda
-      const tw2 = w + ox;
+      // etiqueta presa na borda de baixo da foto (Arthur, 05/dez: "encostada só na parte de baixo"),
+      // afastada da esquerda; os dois cantos de cima arredondados. Cor vinho → laranja.
       const th = h + Math.round(6 * s);
-      const tr = Math.round(r * 1.2);
+      const tr = Math.round(r * 1.1);
       layers.push({
-        input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${tw2}" height="${th}">
+        input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${th}">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#e11d1d"/>
-      <stop offset="1" stop-color="#f97316"/>
+      <stop offset="0" stop-color="#7a1028"/>
+      <stop offset="0.55" stop-color="#b3261e"/>
+      <stop offset="1" stop-color="#ea6a12"/>
     </linearGradient>
   </defs>
-  <path d="M 0 0 H ${tw2 - tr} Q ${tw2} 0 ${tw2} ${tr} V ${th} H 0 Z" fill="url(#bg)"/>
-  <path d="M 0 ${s} H ${tw2 - tr} Q ${tw2 - s} ${s} ${tw2 - s} ${tr} V ${th}" fill="none" stroke="#fff" stroke-opacity="0.35" stroke-width="${2 * s}"/>
-  <g transform="translate(${ox},${Math.round(4 * s)})">${boldInner}</g>
+  <path d="M 0 ${tr} Q 0 0 ${tr} 0 H ${w - tr} Q ${w} 0 ${w} ${tr} V ${th} H 0 Z" fill="url(#bg)"/>
+  <path d="M ${s} ${th} V ${tr} Q ${s} ${s} ${tr} ${s} H ${w - tr} Q ${w - s} ${s} ${w - s} ${tr} V ${th}" fill="none" stroke="#fff" stroke-opacity="0.3" stroke-width="${2 * s}"/>
+  <g transform="translate(0,${Math.round(4 * s)})">${boldInner}</g>
 </svg>`),
-        left: 0,
+        left: x,
         top: H - th,
       });
     } else {
