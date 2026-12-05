@@ -14,11 +14,13 @@
   .wipe { position: absolute; width: 200px; height: 200px; margin: -100px 0 0 -100px; border-radius: 50%; transform: scale(0); }
 
   /* S1 busca */
-  #s1-title { left: 0; right: 0; top: 360px; text-align: center; font-size: 112px; font-weight: 900; letter-spacing: -0.03em; line-height: 1; }
+  #s1-title { left: 0; right: 0; top: 300px; text-align: center; font-size: 150px; font-weight: 900; letter-spacing: -0.04em; line-height: 1.0; }
+  #s1-pack { left: 300px; top: 900px; width: 480px; height: 480px; object-fit: contain; z-index: 3; filter: drop-shadow(0 30px 40px rgba(43,31,46,0.25)); }
+  #s1-tag { left: 640px; top: 950px; padding: 8px 30px 14px; border-radius: 28px; background: #2B1F2E; color: #fff; font-size: 64px; font-weight: 900; z-index: 4; transform: rotate(8deg); }
   #s1-title em { font-style: normal; color: #fff; background: #E0475B; padding: 0 30px 10px; border-radius: 30px; display: inline-block; transform-origin: 0 50%; }
   #barwrap { left: 80px; width: 920px; top: 420px; height: 860px; filter: drop-shadow(0 24px 40px rgba(43,31,46,0.16)); }
   #bar { position: absolute; inset: 0; background: #fff; clip-path: inset(280px 0px 430px 0px round 75px); }
-  #bar-in { position: absolute; left: 0; top: 280px; width: 920px; height: 150px; }
+  #bar-in { position: absolute; z-index: 1; left: 0; top: 280px; width: 920px; height: 150px; }
   #bar-in svg { position: absolute; left: 50px; top: 43px; width: 64px; height: 64px; fill: none; stroke: #2B1F2E; stroke-width: 9; stroke-linecap: round; }
   #typed { position: absolute; left: 140px; top: 38px; font-size: 54px; font-weight: 800; white-space: nowrap; }
   #typed .ph { color: #BDAFB8; position: absolute; left: 0; top: 0; }
@@ -119,6 +121,10 @@
   #s9-t span { color: #E0475B; }
   #s9-s { left: 0; right: 0; top: 1030px; text-align: center; font-size: 46px; font-weight: 800; color: #6E5A6C; }
   .heart { position: absolute; width: 90px; height: 90px; fill: #E0475B; opacity: 0; }
+  /* legendas */
+  #caps { position: absolute; left: 0; right: 0; top: 1270px; height: 120px; z-index: 40; }
+  .cap { position: absolute; left: 0; right: 0; top: 0; text-align: center; opacity: 0; }
+  .cap span { display: inline-block; padding: 10px 34px 16px; border-radius: 26px; background: rgba(43,31,46,0.9); color: #fff; font-size: 58px; font-weight: 900; letter-spacing: -0.01em; line-height: 1.1; }
 </style>
 </head>
 <body>
@@ -154,7 +160,9 @@
 
   <!-- S1 + S2 : busca que vira card -->
   <div id="s1" class="sc" style="z-index:2">
-    <div id="s1-title" class="abs">Fralda tá <em id="s1-em">cara?</em></div>
+    <div id="s1-title" class="abs">Fralda<br>tá <em id="s1-em">cara?</em></div>
+    <img id="s1-pack" class="abs" src="assets/huggies.jpg">
+    <div id="s1-tag" class="abs">R$ 197?</div>
     <div id="s2-h" class="abs">PREÇO DE PRATELEIRA</div>
     <div id="mini2" class="mini" style="left:40px;top:1060px"><img src="assets/shampoo.jpg"><b>R$ 62,99</b></div>
     <div id="mini3" class="mini" style="left:680px;top:1060px"><img src="assets/lencos.jpg"><b>R$ 39,23</b></div>
@@ -335,6 +343,32 @@
   <!-- bolha que vira botão (fica acima de tudo) -->
   <div id="bubwrap" class="abs" style="z-index:20;opacity:0"><div id="bub"><span class="b1">QUERO ENTRAR</span><span class="b2">Entrar no grupo →</span></div></div>
 
+  <div id="caps">
+    <div class="cap" id="cap1"><span>Na prateleira,</span></div>
+    <div class="cap" id="cap2"><span>esse pacote sai</span></div>
+    <div class="cap" id="cap3"><span>quase duzentos reais.</span></div>
+    <div class="cap" id="cap4"><span>Só o básico do mês?</span></div>
+    <div class="cap" id="cap5"><span>Quase trezentos.</span></div>
+    <div class="cap" id="cap6"><span>A Mari caçava</span></div>
+    <div class="cap" id="cap7"><span>promoção em dez sites.</span></div>
+    <div class="cap" id="cap8"><span>Até que achou…</span></div>
+    <div class="cap" id="cap9"><span>o grupo 2R Promos</span></div>
+    <div class="cap" id="cap10"><span>Mamãe e Bebê,</span></div>
+    <div class="cap" id="cap11"><span>que avisa as ofertas.</span></div>
+    <div class="cap" id="cap12"><span>Huggies,</span></div>
+    <div class="cap" id="cap13"><span>26% off.</span></div>
+    <div class="cap" id="cap14"><span>Shampoo pela metade</span></div>
+    <div class="cap" id="cap15"><span>do preço.</span></div>
+    <div class="cap" id="cap16"><span>Lenço,</span></div>
+    <div class="cap" id="cap17"><span>33% off.</span></div>
+    <div class="cap" id="cap18"><span>Quase cem reais</span></div>
+    <div class="cap" id="cap19"><span>de economia no mês.</span></div>
+    <div class="cap" id="cap20"><span>Quer entrar também?</span></div>
+    <div class="cap" id="cap21"><span>Toca em Saiba mais</span></div>
+    <div class="cap" id="cap22"><span>e entra no grupo.</span></div>
+    <div class="cap" id="cap23"><span>É grátis.</span></div>
+  </div>
+
   <svg id="cursor" class="abs" viewBox="0 0 100 100"><path d="M20 8 L20 78 L38 62 L50 90 L62 85 L50 57 L74 57 Z" fill="#fff" stroke="#2B1F2E" stroke-width="6" stroke-linejoin="round"/></svg>
 </div>
 
@@ -355,7 +389,7 @@
   // ---------------- S1 0–2.5 busca (frame 0 já tem título e barra)
   scene("#s1", 0, 5.3);
   tl.fromTo("#s1-title", { scale: 1.08 }, { scale: 1, duration: 0.6, ease: "power3.out" }, 0);
-  tl.fromTo("#s1-em", { scaleX: 0.2, opacity: 0.4 }, { scaleX: 1, opacity: 1, duration: 0.35, ease: "back.out(1.8)" }, 0.15);
+  tl.fromTo("#s1-em", { scale: 1 }, { scale: 1.08, duration: 0.18, yoyo: true, repeat: 1, ease: "sine.inOut" }, 0.25);
   tl.set("#ph", { opacity: 0 }, 0.35);
   typeInto("#tchars", "fralda huggies xg 112", 0.35, 0.045);
   tl.fromTo("#caret", { opacity: 1 }, { opacity: 0, duration: 0.25, repeat: 7, yoyo: true, ease: "steps(1)" }, 0);
@@ -365,13 +399,21 @@
   ripple("#rip1", 1.82);
   tl.to("#cursor", { ...cur(1150, 1400), duration: 0.4, ease: "power2.in" }, 2.0);
 
+
+  // quadro 1 forte: pacote visível que vira a foto do card
+  tl.fromTo("#s1-pack", { scale: 1, rotation: -6, y: 0 }, { scale: 1.04, rotation: -3, y: -10, duration: 2.0, ease: "sine.inOut" }, 0);
+  tl.fromTo("#s1-tag", { scale: 1, rotation: 8 }, { scale: 1.08, rotation: 4, duration: 0.3, yoyo: true, repeat: 3, ease: "sine.inOut" }, 0.4);
+  tl.to("#s1-tag", { opacity: 0, scale: 0.6, duration: 0.2, ease: "power2.in" }, 2.1);
+  tl.to("#s1-pack", { x: -30, y: -440, scale: 0.96, rotation: 0, duration: 0.5, ease: "expo.inOut" }, 2.15);
+  tl.set("#s1-pack", { opacity: 0 }, 2.56);
+
   // ---------------- S2 2.2–5.3 a barra vira card de preço
   tl.to("#s1-title", { y: -260, opacity: 0, filter: "blur(10px)", duration: 0.35, ease: "power3.in" }, 2.15);
   tl.fromTo("#s2-h", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out" }, 2.45);
   tl.fromTo("#bar", { clipPath: "inset(280px 0px 430px 0px round 75px)" }, { clipPath: "inset(0px 0px 0px 0px round 64px)", duration: 0.6, ease: "expo.inOut" }, 2.2);
   tl.to("#bar-in", { opacity: 0, y: -40, duration: 0.2 }, 2.2);
-  tl.fromTo("#card-in", { opacity: 0 }, { opacity: 1, duration: 0.25 }, 2.55);
-  tl.fromTo("#card-in img", { scale: 0.6, y: 60 }, { scale: 1, y: 0, duration: 0.5, ease: "back.out(1.5)" }, 2.55);
+  tl.fromTo("#card-in", { opacity: 0 }, { opacity: 1, duration: 0.05 }, 2.52);
+  tl.fromTo("#card-in img", { scale: 1.04 }, { scale: 1, duration: 0.3, ease: "power2.out" }, 2.55);
   tl.fromTo("#card-in .pr", { y: 60, opacity: 0 }, { y: 0, opacity: 1, duration: 0.35, ease: "power3.out" }, 2.75);
   // acúmulo: os outros dois produtos encostam atrás
   tl.fromTo("#mini2", { x: -500, rotation: -20, opacity: 0 }, { x: 0, rotation: -7, opacity: 1, duration: 0.45, ease: "back.out(1.4)" }, 3.2);
@@ -503,6 +545,32 @@
   tl.to("#cursor", { ...cur(1150, 1500), duration: 0.4, ease: "power2.in" }, 26.9);
   tl.fromTo("#bubwrap", { scale: 1 }, { scale: 1.05, duration: 0.35, ease: "sine.inOut", yoyo: true, repeat: 1, immediateRender: false }, 27.5);
   tl.set({}, {}, 28.5);
+
+
+  // legendas
+  tl.fromTo("#cap1", { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.12, ease: "power2.out" }, 2.3); tl.set("#cap1", { opacity: 0 }, 3.21);
+  tl.fromTo("#cap2", { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.12, ease: "power2.out" }, 3.21); tl.set("#cap2", { opacity: 0 }, 4.19);
+  tl.fromTo("#cap3", { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.12, ease: "power2.out" }, 4.19); tl.set("#cap3", { opacity: 0 }, 5.6);
+  tl.fromTo("#cap4", { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.12, ease: "power2.out" }, 5.6); tl.set("#cap4", { opacity: 0 }, 6.93);
+  tl.fromTo("#cap5", { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.12, ease: "power2.out" }, 6.93); tl.set("#cap5", { opacity: 0 }, 8.1);
+  tl.fromTo("#cap6", { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.12, ease: "power2.out" }, 8.1); tl.set("#cap6", { opacity: 0 }, 8.99);
+  tl.fromTo("#cap7", { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.12, ease: "power2.out" }, 8.99); tl.set("#cap7", { opacity: 0 }, 10.6);
+  tl.fromTo("#cap8", { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.12, ease: "power2.out" }, 10.6); tl.set("#cap8", { opacity: 0 }, 11.95);
+  tl.fromTo("#cap9", { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.12, ease: "power2.out" }, 11.95); tl.set("#cap9", { opacity: 0 }, 13.12);
+  tl.fromTo("#cap10", { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.12, ease: "power2.out" }, 13.12); tl.set("#cap10", { opacity: 0 }, 14.01);
+  tl.fromTo("#cap11", { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.12, ease: "power2.out" }, 14.01); tl.set("#cap11", { opacity: 0 }, 15.4);
+  tl.fromTo("#cap12", { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.12, ease: "power2.out" }, 15.4); tl.set("#cap12", { opacity: 0 }, 16.0);
+  tl.fromTo("#cap13", { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.12, ease: "power2.out" }, 16.0); tl.set("#cap13", { opacity: 0 }, 17.55);
+  tl.fromTo("#cap14", { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.12, ease: "power2.out" }, 17.55); tl.set("#cap14", { opacity: 0 }, 18.74);
+  tl.fromTo("#cap15", { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.12, ease: "power2.out" }, 18.74); tl.set("#cap15", { opacity: 0 }, 19.3);
+  tl.fromTo("#cap16", { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.12, ease: "power2.out" }, 19.3); tl.set("#cap16", { opacity: 0 }, 19.8);
+  tl.fromTo("#cap17", { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.12, ease: "power2.out" }, 19.8); tl.set("#cap17", { opacity: 0 }, 21.5);
+  tl.fromTo("#cap18", { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.12, ease: "power2.out" }, 21.5); tl.set("#cap18", { opacity: 0 }, 22.45);
+  tl.fromTo("#cap19", { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.12, ease: "power2.out" }, 22.45); tl.set("#cap19", { opacity: 0 }, 23.7);
+  tl.fromTo("#cap20", { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.12, ease: "power2.out" }, 23.7); tl.set("#cap20", { opacity: 0 }, 24.87);
+  tl.fromTo("#cap21", { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.12, ease: "power2.out" }, 25.3); tl.set("#cap21", { opacity: 0 }, 26.58);
+  tl.fromTo("#cap22", { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.12, ease: "power2.out" }, 26.58); tl.set("#cap22", { opacity: 0 }, 27.79);
+  tl.fromTo("#cap23", { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.12, ease: "power2.out" }, 27.79); 
 
   window.__timelines["main"] = tl;
 </script>
