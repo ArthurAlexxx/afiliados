@@ -10,13 +10,40 @@ import fs from "node:fs";
 import path from "node:path";
 import { db, log, MEDIA_DIR } from "./db.ts";
 import { getSettings, getState, setState } from "./settings.ts";
-import { UA, fetchHtml } from "./links.ts";
+import { UA, extractUrls, fetchHtml, isMeliUrl, resolveRedirects } from "./links.ts";
 import { formatPrice, manchete, renderTemplate, withSourceNotes } from "./parser.ts";
 import { buildPost } from "./pipeline.ts";
 
 export const DEFAULT_CHANNELS = ["pobres", "urubupromo", "xetdaspromocoes", "cuponsjersu", "promotop"];
 /** Canais só de bebê/infantil (Arthur, 05/dez): os que mais postam link do Mercado Livre. */
-export const BABY_CHANNELS = ["babyofertas", "promocaozinha", "alebabykids"];
+export const BABY_CHANNELS = [
+  "babyofertas",
+  "promocaozinha",
+  "alebabykids",
+  // pesquisa de 05/dez: maiores canais de bebê/brinquedo do Telegram BR
+  "babypromokids",
+  "fralda",
+  "promobrinquedo",
+  "descontinhodemamae",
+];
+
+const NEW_BABY_0512 = ["babypromokids", "fralda", "promobrinquedo", "descontinhodemamae"];
+
+/**
+ * Encurtadores próprios de canais (ex.: @babypromokids usa aqui.babypromokids.com.br): o link pode levar ao
+ * Mercado Livre ou a outra loja (C&A, farmácia...). Abrimos o link e, se cair no ML, trocamos pelo destino.
+ */
+const OWN_SHORTENERS = /^https?:\/\/aqui\.(babypromokids|promodetudo)\.com\.br\/\S+/i;
+
+export async function expandOwnShorteners(text: string): Promise<string> {
+  let out = text;
+  for (const u of extractUrls(text)) {
+    if (!OWN_SHORTENERS.test(u)) continue;
+    const final = await resolveRedirects(u, 8000);
+    if (isMeliUrl(final)) out = out.split(u).join(final);
+  }
+  return out;
+}
 
 export type TgMessage = { id: number; post: string; text: string; photo: string | null; date: string | null };
 export type TgChannel = { username: string; title: string; messages: TgMessage[] };
@@ -36,7 +63,14 @@ export const isFeed = (f: unknown): f is Feed => typeof f === "string" && f in F
 export function telegramChannels(feed: Feed = "general"): string[] {
   try {
     const v = JSON.parse(getState(FEEDS[feed].stateKey) || "null");
-    if (Array.isArray(v)) return v.map(String);
+    if (Array.isArray(v)) {
+      // lista já salva no painel: soma uma vez só os canais novos de bebê (05/dez); quem remover depois, fica removido
+      if (feed === "baby" && !getState("tgChannels:baby:add-0512")) {
+        setState("tgChannels:baby:add-0512", "1");
+        return setTelegramChannels([...v.map(String), ...NEW_BABY_0512], "baby");
+      }
+      return v.map(String);
+    }
   } catch {
     /* padrão */
   }
@@ -210,7 +244,8 @@ async function ingest(ch: TgChannel, m: TgMessage, dest: { jid: string; name: st
   if (m.date && Date.now() - Date.parse(m.date) > 90 * 60_000) return "velha";
 
   const s = getSettings();
-  const built = await buildPost(m.text, s, { groupName: ch.title, wantImage: s.sendImage && !m.photo && !o.photoBuf, titulo: telegramTitle(m.text) || undefined });
+  const text = await expandOwnShorteners(m.text);
+  const built = await buildPost(text, s, { groupName: ch.title, wantImage: s.sendImage && !m.photo && !o.photoBuf, titulo: telegramTitle(m.text) || undefined });
   let status: string = built.status === "pending" ? "queued" : built.status;
   let reason = built.reason;
   const ml = built.conversions.filter((c) => c.ok && c.affiliateUrl);
