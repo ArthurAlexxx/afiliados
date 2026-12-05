@@ -168,12 +168,14 @@ export class Evolution {
     return (Array.isArray(r) ? r : []) as Record<string, unknown>[];
   }
 
-  sendText(number: string, text: string) {
-    return this.call("POST", `/message/sendText/${this.inst}`, { number, text, linkPreview: true });
+  /** mentionAll: marca todo mundo do grupo (notifica até quem silenciou). Só para cupom e chamadas (Arthur, 05/dez). */
+  sendText(number: string, text: string, opts: { mentionAll?: boolean } = {}) {
+    return this.call("POST", `/message/sendText/${this.inst}`, { number, text, linkPreview: true, ...(opts.mentionAll ? { mentionsEveryOne: true } : {}) });
   }
 
-  sendImage(number: string, base64: string, mimetype: string, caption: string) {
+  sendImage(number: string, base64: string, mimetype: string, caption: string, opts: { mentionAll?: boolean } = {}) {
     return this.call("POST", `/message/sendMedia/${this.inst}`, {
+      ...(opts.mentionAll ? { mentionsEveryOne: true } : {}),
       number,
       mediatype: "image",
       mimetype,
