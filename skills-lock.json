@@ -21,6 +21,13 @@
       "source": "iart-ai/motion-design-skills",
       "sourceType": "github"
     },
+    "onetake": {
+      "commit": "10ca725efa17697e31fd48394df0921b18509d97",
+      "computedHash": "061e851a19f59fedb7b4cedbcc93b2ba3a80e01f01a0b91b5f970db3f0d6b247",
+      "skillPath": "SKILL.md",
+      "source": "feitangyuan/onetake",
+      "sourceType": "github"
+    },
     "papercraft": {
       "commit": "30e9aaff8aa244e2237f3ea8921952dcd2e8cda8",
       "computedHash": "0f9cda0c6b2456fe0d9e063134800acdc0bef305e3fd297182414da2156606dc",

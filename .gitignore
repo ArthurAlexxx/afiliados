@@ -6,3 +6,7 @@ data/*
 !data/.gitkeep
 *.tsbuildinfo
 next-env.d.ts
+
+# onetake: vídeos/GIFs de exemplo (~136 MB) ficam fora do git; `npx skills install` restaura
+.claude/skills/onetake/**/*.mp4
+.claude/skills/onetake/**/*.gif
