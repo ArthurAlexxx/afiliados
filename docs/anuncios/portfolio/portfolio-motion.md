@@ -168,3 +168,9 @@ O guia completo, com tabela beat a beat, vocabulário de movimento e checklist, 
 ## Vídeos já feitos com este portfólio
 
 - `anuncios/bebe/motion-a/`: o primeiro vídeo no estilo da Ficha 01 (sem fala).
+
+## Leituras complementares
+
+No repositório, em `docs/anuncios/`, estão também:
+- `referencia-motion-cartao-central.md`: a leitura da Ficha 01, com curvas de animação e durações para recriar em código.
+- `referencias-motion-lote-2.md`: a linha do tempo de cada vídeo das Fichas 02 a 05. Traz ideias extras, como a caixa de comentário digitando "QUERO" e ícones literais atrás da palavra (cofrinho para economia, sininho para aviso).
