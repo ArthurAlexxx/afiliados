@@ -153,8 +153,22 @@ export type ParsedPromo = Omit<PromoData, "link" | "links" | "texto" | "grupo_or
   loja_vendedor: string;
 };
 
+/**
+ * Tira preço por unidade ("(R$0,85 / Tira)", "(0,87 por unidade)", "- R$ 87,39 cada" depois do preço do kit):
+ * não é o preço do anúncio e virava um "BAIXOU 98%" falso (Arthur, 05/dez: nunca inventar desconto).
+ */
+const UNIT = "(?:tira|tirinha|unidade|unid|un|pacote|pct|fralda|rolo|lata|c[áa]psula|sach[êe]|kg|g|litro|l|ml|metro|m|dose|lavagem)s?\\.?";
+const UNIT_PAREN = new RegExp(`\\(\\s*(?:R\\$\\s*)?[\\d.,]+\\s*(?:/|por|cada|a)\\s*${UNIT}\\s*\\)`, "gi");
+const UNIT_EACH = /(R\$\s*[\d.,]+[^\n]*?)\s[-–]\s*R\$\s*[\d.,]+\s*cada\b/gi;
+export function stripUnitPrices(line: string) {
+  return line.replace(UNIT_PAREN, "").replace(UNIT_EACH, "$1");
+}
+
 export function parsePromo(text: string): ParsedPromo {
-  const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const lines = text
+    .split(/\r?\n/)
+    .map((l) => stripUnitPrices(l).trim())
+    .filter((l) => l && !/^\(?\s*(?:R\$\s*)?[\d.,]+\s*(?:\/|por|cada)\s*\w+\s*\)?$/i.test(l));
 
   // ---- preços
   let preco = NaN;
