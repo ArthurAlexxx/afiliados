@@ -212,6 +212,32 @@ function migrate(db: DatabaseSync) {
     );
     CREATE INDEX IF NOT EXISTS idx_meliref_product ON meli_refs(product_id);
 
+    -- grade do dia: a lista de produtos que o robô posta sozinho em cada grupo, em horários sorteados
+    CREATE TABLE IF NOT EXISTS grade (
+      id         INTEGER PRIMARY KEY AUTOINCREMENT,
+      day        TEXT NOT NULL,              -- AAAA-MM-DD no fuso do painel
+      jid        TEXT NOT NULL,
+      pos        INTEGER NOT NULL DEFAULT 0, -- ordem na lista
+      slot_at    TEXT,                       -- horário sorteado (ISO, UTC); NULL = não coube no dia
+      pkey       TEXT NOT NULL,              -- anúncio/catálogo do ML ou o link: é o que não pode repetir
+      title      TEXT NOT NULL DEFAULT '',
+      category   TEXT,
+      source     TEXT,
+      store      TEXT,
+      de         REAL,
+      por        REAL,
+      pct        INTEGER,
+      link       TEXT,
+      image_url  TEXT,
+      text       TEXT NOT NULL DEFAULT '',
+      status     TEXT NOT NULL DEFAULT 'queued', -- queued | sent | failed | missed | removed | extra
+      error      TEXT,
+      sent_at    TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE INDEX IF NOT EXISTS idx_grade_day ON grade(day, jid, slot_at);
+    CREATE INDEX IF NOT EXISTS idx_grade_key ON grade(pkey, status);
+
     CREATE TABLE IF NOT EXISTS logs (
       id         INTEGER PRIMARY KEY AUTOINCREMENT,
       level      TEXT NOT NULL,

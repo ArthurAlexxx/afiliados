@@ -562,6 +562,7 @@ export function startWorker() {
     processQueue().catch((e) => log("error", `Worker: ${(e as Error).message}`));
     processDeals().catch((e) => log("error", `Ofertas boas: ${(e as Error).message}`));
     import("./daily.ts").then((m) => m.dailyTick()).catch((e) => log("error", `Mensagens do dia: ${(e as Error).message}`));
+    import("./grade.ts").then((m) => m.gradeTick()).catch((e) => log("error", `Grade do dia: ${(e as Error).message}`));
     import("./cuponsliberados.ts").then((m) => m.couponTick()).catch((e) => log("error", `Cupons liberados: ${(e as Error).message}`));
   }, 15000);
   // não existe mais aprovação manual: o que ficou parado esperando aprovação é descartado
