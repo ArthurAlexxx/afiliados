@@ -77,6 +77,11 @@ export class Evolution {
     return this.call("POST", `/group/updateGroupSubject/${this.inst}?groupJid=${encodeURIComponent(jid)}`, { subject });
   }
 
+  /** Descrição do grupo. */
+  updateGroupDescription(jid: string, description: string) {
+    return this.call("POST", `/group/updateGroupDescription/${this.inst}?groupJid=${encodeURIComponent(jid)}`, { description });
+  }
+
   /** Nome do perfil do nosso número. */
   updateProfileName(name: string) {
     return this.call("POST", `/chat/updateProfileName/${this.inst}`, { name });
