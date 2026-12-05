@@ -173,8 +173,9 @@ export class Evolution {
     return this.call("POST", `/message/sendText/${this.inst}`, { number, text, linkPreview: true, ...(opts.mentionAll ? { mentionsEveryOne: true } : {}) });
   }
 
-  sendImage(number: string, base64: string, mimetype: string, caption: string) {
+  sendImage(number: string, base64: string, mimetype: string, caption: string, opts: { mentionAll?: boolean } = {}) {
     return this.call("POST", `/message/sendMedia/${this.inst}`, {
+      ...(opts.mentionAll ? { mentionsEveryOne: true } : {}),
       number,
       mediatype: "image",
       mimetype,

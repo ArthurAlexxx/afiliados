@@ -2,12 +2,82 @@
 
 import * as React from "react";
 import { toast } from "sonner";
-import { Copy, ExternalLink, RefreshCw, EyeOff, Trash2 } from "lucide-react";
+import { Copy, ExternalLink, RefreshCw, EyeOff, Trash2, Send } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
 import { PageHeader } from "@/components/app-shell";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { api, useApi, timeAgo } from "@/lib/client";
+
+type BabyCoupon = { campaignId: string; title: string; discountType: string; value: number; minAmount: number | null; cap: string | null; expires: string | null; container: string; listUrl: string };
+type Liberados = { rows: BabyCoupon[]; preview: string | null; groups: { jid: string; name: string; announced: string[]; lastDay: string | null }[]; off: boolean };
+
+function LiberadosCard() {
+  const { data, reload } = useApi<Liberados>("/api/cupons/liberados");
+  const [busy, setBusy] = React.useState(false);
+  const [imgKey, setImgKey] = React.useState(0);
+  const send = async () => {
+    setBusy(true);
+    try {
+      const r = await api<{ result: string }>("/api/cupons/liberados", { method: "POST", json: { action: "send" } });
+      toast.success(r.result);
+      reload();
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const toggle = async (on: boolean) => {
+    await api("/api/cupons/liberados", { method: "POST", json: { action: "toggle", off: !on } });
+    reload();
+  };
+  const announced = new Set((data?.groups || []).flatMap((g) => g.announced));
+  return (
+    <Card className="mb-6 overflow-hidden">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
+        <div>
+          <div className="text-[15px] font-semibold">Cupons liberados · Mamãe &amp; Bebê</div>
+          <div className="text-[12.5px] text-muted-foreground">
+            Post com a etiqueta “cupons liberados”, onde ativar e o link da lista de produtos. Marca todo mundo do grupo. Sai sozinho no máximo 1x por dia (10h–20h), só quando aparece um cupom de bebê novo.
+          </div>
+        </div>
+        <div className="flex items-center gap-3">
+          {data ? <Switch checked={!data.off} onChange={toggle} label="Automático" /> : null}
+          <Button size="sm" onClick={send} disabled={busy || !data?.rows.length}>
+            <Send className="size-3.5" /> Mandar agora
+          </Button>
+        </div>
+      </div>
+      <div className="grid gap-4 p-4 md:grid-cols-[280px_1fr]">
+        <div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img key={imgKey} src={`/api/cupons/liberados?img=1&k=${imgKey}`} alt="Imagem do post de cupons" className="w-full rounded-lg border" onError={() => setImgKey((k) => k)} />
+          {data?.preview ? (
+            <pre className="mt-3 whitespace-pre-wrap rounded-lg bg-muted/50 p-3 font-sans text-[12.5px] leading-relaxed">{data.preview}</pre>
+          ) : null}
+        </div>
+        <div className="min-w-0">
+          <div className="mb-2 text-[13px] font-medium">Cupons de bebê do ML agora ({data?.rows.length ?? "…"})</div>
+          <ul className="divide-y rounded-lg border">
+            {(data?.rows || []).map((c) => (
+              <li key={c.campaignId} className="flex flex-wrap items-center gap-2 px-3 py-2 text-[12.5px]">
+                <span className="font-semibold">{c.title}</span>
+                {announced.has(c.campaignId) ? <Badge tone="success">já anunciado</Badge> : <Badge tone="info">novo</Badge>}
+                <span className="text-muted-foreground">{[c.minAmount ? `mín. R$ ${c.minAmount}` : null, c.cap, validade(c.expires)].filter(Boolean).join(" · ")}</span>
+                <a className="ml-auto text-sky-600 hover:underline" href={c.listUrl} target="_blank" rel="noreferrer">
+                  produtos
+                </a>
+              </li>
+            ))}
+            {data && !data.rows.length ? <li className="px-3 py-6 text-center text-muted-foreground">Nenhum cupom de bebê liberado agora.</li> : null}
+          </ul>
+        </div>
+      </div>
+    </Card>
+  );
+}
 
 type Coupon = {
   code: string;
@@ -28,7 +98,7 @@ const LABEL = { novo: "Ativar no ML", ativo: "Ativo · entra nos posts", expirad
 
 function validade(iso: string | null) {
   if (!iso) return "";
-  const d = new Date(iso.replace(/Z$/, ":00Z"));
+  const d = new Date(/T\d\d:\d\dZ$/.test(iso) ? iso.replace(/Z$/, ":00Z") : iso);
   return Number.isNaN(d.getTime()) ? "" : `vale até ${d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}`;
 }
 
@@ -63,7 +133,7 @@ export default function CuponsPage() {
     <>
       <PageHeader
         title="Cupons"
-        description="Códigos do Mercado Livre que os canais soltam. Ative o código na sua conta do ML e ele passa a entrar sozinho no post de cada produto em que vale."
+        description="Post de cupons liberados do Mercado Livre e os códigos que os canais soltam."
         actions={
           <>
             <Button size="sm" variant="outline" onClick={() => window.open("https://www.mercadolivre.com.br/cupons", "_blank")}>
@@ -76,6 +146,8 @@ export default function CuponsPage() {
         }
       />
 
+      <LiberadosCard />
+      <div className="mb-2 text-[15px] font-semibold">Códigos dos canais <span className="font-normal text-muted-foreground">(guardados; por enquanto não entram nos posts)</span></div>
       <Card className="mb-4 px-4 py-3 text-[13px] text-muted-foreground">
         {novos.length ? (
           <>

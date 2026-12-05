@@ -501,14 +501,21 @@ export async function sendPost(id: number): Promise<string> {
   const evo = new Evolution(s);
   const errors: string[] = [];
   const waIds: { jid: string; id: string }[] = [];
+  // post de "cupons liberados" marca todo mundo; post de produto nunca (Arthur, 05/dez)
+  let mentionAll = false;
+  try {
+    mentionAll = Boolean(JSON.parse(post.data_json || "{}").mentionAll);
+  } catch {
+    /* sem marcação */
+  }
   for (const d of dests) {
     try {
       let r: unknown;
       if (s.sendImage && post.media_path && fs.existsSync(post.media_path)) {
         const b64 = fs.readFileSync(post.media_path).toString("base64");
-        r = await evo.sendImage(d.jid, b64, post.media_mime || "image/jpeg", post.formatted_text);
+        r = await evo.sendImage(d.jid, b64, post.media_mime || "image/jpeg", post.formatted_text, { mentionAll });
       } else {
-        r = await evo.sendText(d.jid, post.formatted_text);
+        r = await evo.sendText(d.jid, post.formatted_text, { mentionAll });
       }
       const mid = (r as { key?: { id?: string } })?.key?.id;
       if (mid) waIds.push({ jid: d.jid, id: mid });
@@ -555,6 +562,7 @@ export function startWorker() {
     processQueue().catch((e) => log("error", `Worker: ${(e as Error).message}`));
     processDeals().catch((e) => log("error", `Ofertas boas: ${(e as Error).message}`));
     import("./daily.ts").then((m) => m.dailyTick()).catch((e) => log("error", `Mensagens do dia: ${(e as Error).message}`));
+    import("./cuponsliberados.ts").then((m) => m.couponTick()).catch((e) => log("error", `Cupons liberados: ${(e as Error).message}`));
   }, 15000);
   // não existe mais aprovação manual: o que ficou parado esperando aprovação é descartado
   const old = db().prepare("UPDATE posts SET status='skipped', reason='Descartado: aprovação manual não existe mais (o agente decide)' WHERE status='pending'").run();
