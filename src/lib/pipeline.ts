@@ -101,7 +101,8 @@ export async function buildPost(
   }
 
   // cupom com código ativado na conta que vale para este produto (Arthur, 05/dez)
-  if (status === "queued" && !data.cupom && first?.canonical) {
+  // desligado por padrão (Arthur, 05/dez: "a gente não manda cupom de desconto, por enquanto"); liga com state couponsInPosts=1
+  if (status === "queued" && !data.cupom && first?.canonical && getState("couponsInPosts") === "1") {
     const code = await couponForProduct(first.canonical, s).catch(() => "");
     if (code) {
       data.cupom = code;
