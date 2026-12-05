@@ -1,0 +1,67 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; pointer-events: none; }
+    .cap { position: absolute; left: 60px; right: 60px; top: 250px; text-align: center; font-family: "Nunito", sans-serif;
+      font-size: 82px; font-weight: 900; line-height: 1.1; color: #3B2A3F; letter-spacing: -0.01em; opacity: 0;
+      text-shadow: 0 4px 0 rgba(255,255,255,0.9); }
+    .cap .k { display: inline-block; padding: 2px 22px 6px; margin: 0 4px; border-radius: 22px; background: #E0475B; color: #fff;
+      text-shadow: none; transform: rotate(-2deg); box-shadow: 0 8px 0 rgba(59,42,63,0.18); }
+  </style>
+  <div id="root" data-composition-id="legenda" data-width="1080" data-height="1920">
+    <div id="cap0" class="cap">QUASE <span class="k">R$ 300</span></div>
+    <div id="cap1" class="cap">SÓ EM <span class="k">FRALDA</span></div>
+    <div id="cap2" class="cap"><span class="k">SHAMPOO</span></div>
+    <div id="cap3" class="cap">E <span class="k">LENCINHO?!</span></div>
+    <div id="cap4" class="cap"><span class="k">MÃE</span>,</div>
+    <div id="cap5" class="cap">NÃO <span class="k">PRECISA</span></div>
+    <div id="cap6" class="cap">PAGAR ISSO!</div>
+    <div id="cap7" class="cap">AGORA OLHA</div>
+    <div id="cap8" class="cap">ESSE <span class="k">GRUPO</span></div>
+    <div id="cap9" class="cap">FRALDA <span class="k">HUGGIES</span></div>
+    <div id="cap10" class="cap"><span class="k">112</span> UNIDADES</div>
+    <div id="cap11" class="cap"><span class="k">26%</span> DE DESCONTO</div>
+    <div id="cap12" class="cap">SHAMPOO <span class="k">JOHNSON'S</span></div>
+    <div id="cap13" class="cap">DE <span class="k">750 ML</span></div>
+    <div id="cap14" class="cap">PELA <span class="k">METADE</span> DO PREÇO!</div>
+    <div id="cap15" class="cap">E O <span class="k">LENCINHO</span></div>
+    <div id="cap16" class="cap"><span class="k">33%</span> MAIS BARATO</div>
+    <div id="cap17" class="cap">SÓ NESSES TRÊS</div>
+    <div id="cap18" class="cap">QUASE <span class="k">R$ 100</span></div>
+    <div id="cap19" class="cap">DE <span class="k">ECONOMIA</span></div>
+    <div id="cap20" class="cap">QUER FAZER <span class="k">PARTE?</span></div>
+    <div id="cap21" class="cap"><span class="k">ENTRA</span> NO GRUPO</div>
+    <div id="cap22" class="cap">É <span class="k">GRÁTIS!</span></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    const pop = (s, a, b) => {
+      tl.fromTo(s, { opacity: 0, scale: 0.7, y: 20 }, { opacity: 1, scale: 1, y: 0, duration: 0.22, ease: "back.out(2.2)" }, a);
+      tl.fromTo(s + " .k", { scale: 0.6 }, { scale: 1, duration: 0.28, ease: "back.out(2.5)" }, a + 0.05);
+      tl.to(s, { opacity: 0, scale: 0.92, duration: 0.12, ease: "power2.in" }, b - 0.12);
+    };
+    pop("#cap0", 0.02, 1.58);
+    pop("#cap1", 1.53, 2.48);
+    pop("#cap2", 2.43, 3.01);
+    pop("#cap3", 2.96, 3.94);
+    pop("#cap4", 3.89, 4.21);
+    pop("#cap5", 4.16, 5.20);
+    pop("#cap6", 5.15, 6.53);
+    pop("#cap7", 6.48, 7.22);
+    pop("#cap8", 7.17, 8.26);
+    pop("#cap9", 8.21, 9.15);
+    pop("#cap10", 9.10, 10.48);
+    pop("#cap11", 10.43, 12.92);
+    pop("#cap12", 12.87, 14.01);
+    pop("#cap13", 13.96, 15.90);
+    pop("#cap14", 15.85, 17.50);
+    pop("#cap15", 17.45, 18.65);
+    pop("#cap16", 18.60, 20.89);
+    pop("#cap17", 20.84, 21.84);
+    pop("#cap18", 21.79, 22.85);
+    pop("#cap19", 22.80, 23.86);
+    pop("#cap20", 23.81, 25.04);
+    pop("#cap21", 24.99, 26.13);
+    pop("#cap22", 26.08, 27.15);
+    window.__timelines["legenda"] = tl;
+  </script>
+</template>

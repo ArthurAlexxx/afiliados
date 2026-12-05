@@ -1,0 +1,35 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; font-family: "Nunito", sans-serif; color: #3B2A3F; overflow: hidden; }
+    .g-prod { position: absolute; width: 390px; height: 390px; border-radius: 44px; background: #fff; box-shadow: 0 24px 60px rgba(59,42,63,0.14); }
+    .g-prod img { position: absolute; inset: 26px; width: calc(100% - 52px); height: calc(100% - 52px); object-fit: contain; }
+    .g-big { left: 230px; top: 440px; width: 620px; height: 620px; border-radius: 60px; }
+    .g-tag { position: absolute; left: 50%; bottom: -40px; margin-left: -135px; width: 270px; height: 92px; border-radius: 46px;
+      background: #E0475B; color: #fff; font-size: 58px; font-weight: 900; text-align: center; line-height: 92px; }
+    .g-big .g-tag { width: 420px; margin-left: -210px; height: 110px; line-height: 110px; border-radius: 55px; font-size: 70px; bottom: -50px; }
+    .g-box { position: absolute; left: 140px; width: 800px; top: 1165px; height: 150px; border-radius: 36px; background: #3B2A3F; color: #fff; text-align: center; }
+    .g-box .k1 { display: block; padding-top: 14px; font-size: 36px; font-weight: 700; color: #F8C8D4; }
+    .g-box .v { display: block; font-size: 80px; font-weight: 900; line-height: 1.05; }
+    .g-strike { position: absolute; left: 110px; top: 70px; width: 580px; height: 14px; border-radius: 7px; background: #E0475B; transform-origin: 0% 50%; }
+    .g-stamp { position: absolute; padding: 6px 34px 12px; border: 10px solid #E0475B; border-radius: 26px; color: #E0475B; font-size: 120px; font-weight: 900;
+      background: rgba(255,255,255,0.88); letter-spacing: 0.02em; }
+    .g-pill { position: absolute; left: 50%; padding: 18px 44px; border-radius: 60px; background: #128C4A; color: #fff; font-size: 54px; font-weight: 900; white-space: nowrap; }
+  </style>
+  <div id="root" data-composition-id="gancho" data-width="1080" data-height="1920">
+    <div id="g-p1" class="g-prod g-big"><img src="assets/huggies.jpg" alt="" /><div class="g-tag" style="background:#3B2A3F">preço cheio</div></div>
+    <div id="g-total" class="g-box"><span class="k1">na loja</span><span id="g-v" class="v">R$ 0,00</span></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    const vEl = document.querySelector("#g-v"); const money = { v: 0 };
+    const fmt = (n) => "R$ " + n.toFixed(2).replace(".", ",");
+    tl.fromTo("#g-p1", { scale: 0, rotation: 10 }, { scale: 1, rotation: 0, duration: 0.45, ease: "back.out(1.8)" }, 0.1);
+    tl.fromTo("#g-p1 .g-tag", { scale: 0, opacity: 0, rotation: -10 }, { scale: 1, opacity: 1, rotation: -3, duration: 0.3, ease: "back.out(1.8)" }, 0.95);
+    tl.fromTo("#g-p1", { rotation: 0 }, { keyframes: { rotation: [0, -3, 3, -2, 0] }, duration: 0.5, ease: "none" }, 1.65);
+    tl.fromTo("#g-total", { scale: 1.5, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.3, ease: "power4.out" }, 2.99);
+    tl.fromTo(money, { v: 0 }, { v: 197.75, duration: 1.82, ease: "power2.out", onUpdate: () => { vEl.textContent = fmt(money.v); } }, 3.0900000000000003);
+    tl.fromTo("#g-v", { x: 0 }, { keyframes: { x: [0, -14, 12, -8, 5, 0] }, duration: 0.4, ease: "none" }, 4.71);
+    tl.to(["#g-p1", "#g-total"], { y: 1500, duration: 0.35, ease: "power3.in", stagger: 0.04 }, 5.74);
+    window.__timelines["gancho"] = tl;
+  </script>
+</template>
