@@ -216,3 +216,9 @@ Regras fixas para os próximos vídeos:
 ## Marca oficial (05/12)
 
 A logo oficial do **2R Promos Mamãe & Bebê** é a ilustração da mãe com o bebê no colo (rosa e lilás) com "2R Promos" embaixo. O arquivo está em `/mnt/project-files/anuncios/marca/logo-2r-mamae-bebe.png`. Ela vale para todo anúncio, vídeo, foto do grupo e marca d'água do grupo de bebê, no lugar da logo antiga. Usar em card quadrado com cantos arredondados, nunca cortada em círculo, porque o círculo corta o texto.
+
+## Voz da narração (05/12, comparação do Arthur)
+
+- **ElevenLabs (Bea, eleven_v4) ganhou do VoiceStudio.** Ela mantém o contexto entre as frases e a fala soa contínua. No VoiceStudio, cada frase sai isolada e "trava" no fim, como se a narração parasse entre uma fala e outra.
+- Por isso a voz padrão dos anúncios é a do ElevenLabs. O VoiceStudio fica só para testes rápidos e gratuitos.
+- Para manter a fala contínua, gerar a narração como **uma take só**, com o roteiro inteiro, e cortar ou posicionar pelos tempos das palavras. Gerar fala por fala quebra a entonação.
