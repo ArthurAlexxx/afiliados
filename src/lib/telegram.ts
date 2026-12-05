@@ -69,13 +69,15 @@ export function generalGroup() {
   return feedGroup("general");
 }
 
+// fronteira de palavra que entende acento: "FÔLEGO" não pode virar "LEGO" (Arthur, 05/dez: placa de vídeo no grupo de bebê)
 const BABY_KW =
-  /\b(beb[êe]s?|baby|rec[ée]m[- ]nascid[oa]s?|infantil|infantis|infanto|crian[çc]as?|kids|fraldas?|len[çc]os? umedecidos?|mamadeiras?|chupetas?|mordedor|ber[çc]os?|carrinhos? de beb[êe]|cadeirinhas?|beb[êe] conforto|moises|enxoval|maternidade|gestantes?|amamenta\w*|bomba extratora|tira[- ]leite|bab[áa] eletr[ôo]nica|brinquedos?|lego|hot ?wheels|barbie|bonecas?|bonecos?|pel[úu]cias?|quebra[- ]cabe[çc]as?|massinha|play-?doh|nerf|velotrol|triciclo|fisher[- ]?price|chicco|pampers|huggies|mamypoko|turma da m[ôo]nica|patrulha canina|peppa|galinha pintadinha)\b/i;
-const BABY_NOT = /\bbaby ?doll|\b(pet|pets|c[ãa]es|cachorros?|gatos?|caninos?)\b/i;
+  /(?<![\p{L}\p{N}])(beb[êe]s?|baby|rec[ée]m[- ]nascid[oa]s?|infantil|infantis|infanto|crian[çc]as?|kids|fraldas?|len[çc]os? umedecidos?|mamadeiras?|chupetas?|mordedor|ber[çc]os?|carrinhos? de beb[êe]|cadeirinhas?|beb[êe] conforto|moises|enxoval|maternidade|gestantes?|amamenta\w*|bomba extratora|tira[- ]leite|bab[áa] eletr[ôo]nica|brinquedos?|lego|hot ?wheels|barbie|bonecas?|bonecos?|pel[úu]cias?|quebra[- ]cabe[çc]as?|massinha|play-?doh|nerf|velotrol|triciclo|fisher[- ]?price|chicco|pampers|huggies|mamypoko|turma da m[ôo]nica|patrulha canina|peppa|galinha pintadinha)(?![\p{L}\p{N}])/iu;
+const BABY_NOT = /(?<![\p{L}\p{N}])(baby ?doll|pet|pets|c[ãa]es|cachorros?|gatos?|caninos?)(?![\p{L}\p{N}])/iu;
 
 /** Oferta de maternidade, bebê ou brinquedo? (filtra os canais gerais para o grupo Mamãe & Bebê) */
 export function isBabyNiche(text: string, title = "") {
-  const t = `${title}\n${text}`.replace(/https?:\/\/\S+/g, " ");
+  // olha o nome do produto; a chamada do canal ("ATÉ O PC ANTIGO GANHA FÔLEGO") só quando não achamos o nome
+  const t = (title || text).replace(/https?:\/\/\S+/g, " ");
   return BABY_KW.test(t) && !BABY_NOT.test(t);
 }
 
