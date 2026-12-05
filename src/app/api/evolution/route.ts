@@ -30,7 +30,7 @@ export async function GET() {
 export async function POST(req: Request) {
   const s = getSettings();
   const evo = new Evolution(s);
-  const { action, number, text } = (await req.json()) as { action: string; number?: string; text?: string };
+  const { action, number, text, imageUrl } = (await req.json()) as { action: string; number?: string; text?: string; imageUrl?: string };
   try {
     if (action === "connect") {
       try {
@@ -64,6 +64,16 @@ export async function POST(req: Request) {
     }
     if (action === "testSend") {
       if (!number) throw new Error("Informe o grupo/número");
+      if (imageUrl) {
+        // teste com foto: baixa a imagem no servidor e manda como mídia com a legenda
+        if (!/^https:\/\/http2\.mlstatic\.com\//.test(imageUrl)) throw new Error("imagem só do mlstatic");
+        const img = await fetch(imageUrl);
+        if (!img.ok) throw new Error(`imagem: HTTP ${img.status}`);
+        const mime = (img.headers.get("content-type") || "image/jpeg").split(";")[0];
+        const b64 = Buffer.from(await img.arrayBuffer()).toString("base64");
+        await evo.sendImage(number, b64, mime, text || "");
+        return Response.json({ ok: true, image: true });
+      }
       await evo.sendText(number, text || "✅ Teste do painel de afiliados");
       return Response.json({ ok: true });
     }
