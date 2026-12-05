@@ -164,7 +164,12 @@ export function stripUnitPrices(line: string) {
   return line.replace(UNIT_PAREN, "").replace(UNIT_EACH, "$1");
 }
 
+/** Tira espaços invisíveis (zero-width, BOM, word joiner) que alguns grupos colocam no meio de "R$". */
+export const stripInvisible = (t: string) => t.replace(/[\u200B-\u200D\u2060\uFEFF\u00AD]/g, "");
+
 export function parsePromo(text: string): ParsedPromo {
+  // caracteres invisíveis (ex.: "R\u200B$" de alguns grupos) quebravam a leitura do preço (Arthur, 05/dez: post sem DE/POR)
+  text = stripInvisible(text);
   const lines = text
     .split(/\r?\n/)
     .map((l) => stripUnitPrices(l).trim())
