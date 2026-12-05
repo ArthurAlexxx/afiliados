@@ -5,7 +5,7 @@ import sharp from "sharp";
 import { squareCanvas } from "@/lib/branding";
 import { db } from "@/lib/db";
 import { parsePromo } from "@/lib/parser";
-import { babyLogo } from "@/lib/telegram";
+import { BABY_BRAND, babyLogo } from "@/lib/telegram";
 
 export const dynamic = "force-dynamic";
 
@@ -90,7 +90,7 @@ export async function POST(req: Request) {
           const g = db().prepare("SELECT role, name FROM groups WHERE jid = ?").get(number) as { role: string; name: string } | undefined;
           const baby = g?.role === "baby" || /beb[êe]/i.test(g?.name || "");
           const { brand } = await import("@/lib/curation");
-          sq = await brand(raw, pct, s, "bold", null, baby ? babyLogo() : null);
+          sq = await brand(raw, pct, s, "bold", null, baby ? babyLogo() : null, baby ? BABY_BRAND : null);
         } else sq = await sharp(await squareCanvas(raw, 1080)).jpeg({ quality: 88 }).toBuffer();
         await evo.sendImage(number, sq.toString("base64"), "image/jpeg", text || "");
         return Response.json({ ok: true, image: true });

@@ -469,13 +469,15 @@ export async function brand(
   discountStyle?: "glass" | "bold",
   card?: { top: string; main: string } | null,
   avatar?: Buffer | null,
+  /** nome na marca d'água no lugar do padrão (ex: "Achadinhos 2R" no Mamãe & Bebê) */
+  name?: string | null,
 ) {
   if (!s.brandEnabled) return standardImage(buf);
   return brandImage(buf, {
     discountPct,
     discountStyle,
     card,
-    groupName: brandName(s),
+    groupName: name || brandName(s),
     instagram: s.brandInstagram,
     avatar: avatar || (await brandAvatar(s)),
   });

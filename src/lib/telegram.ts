@@ -186,6 +186,9 @@ export async function meliPrices(url: string): Promise<{ price: number; original
   return { price, original: Number.isFinite(original) && original > price ? original : null };
 }
 
+/** Nome na marca d'água do Mamãe & Bebê (Arthur, 05/dez: o grupo agora é "Achadinhos 2R"). */
+export const BABY_BRAND = "Achadinhos 2R";
+
 /** Um post do canal → post na fila do grupo do feed (geral ou Mamãe & Bebê). */
 let babyLogoCache: Buffer | null | undefined;
 /** Logo oficial do 2R Promos Mamãe & Bebê (public/brand/2r-mamae-bebe-640.jpg). */
@@ -288,7 +291,7 @@ async function ingest(ch: TgChannel, m: TgMessage, dest: { jid: string; name: st
         // Arthur (04/dez): sem "OFERTA R$ x". Card só com desconto real; sem desconto, só a marca.
         // Mamãe & Bebê usa a logo própria na marca d'água (Arthur, 05/dez)
         const avatar = feed === "baby" ? babyLogo() : null;
-        const out = await brand(raw, pct, s, "bold", null, avatar).catch((e) => {
+        const out = await brand(raw, pct, s, "bold", null, avatar, feed === "baby" ? BABY_BRAND : null).catch((e) => {
           log("warn", `Telegram: não consegui pôr a marca na foto de ${m.post}: ${(e as Error).message}`);
           return null;
         });
