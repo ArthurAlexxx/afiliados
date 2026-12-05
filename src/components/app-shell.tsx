@@ -35,6 +35,7 @@ import {
   Radio,
   BookA,
   MessagesSquare,
+  Ticket,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -46,6 +47,7 @@ const NAV = [
       { href: "/aovivo", label: "Ao vivo", icon: Radio },
       { href: "/curadoria", label: "Curadoria", icon: Sparkles },
       { href: "/precos", label: "Preços", icon: BadgeDollarSign },
+      { href: "/cupons", label: "Cupons", icon: Ticket },
       { href: "/nomes", label: "Nomes dos perfumes", icon: BookA },
       { href: "/mercado", label: "Estudo de Mercado", icon: TrendingUp },
       { href: "/whatsapp", label: "WhatsApp", icon: MessageCircle },
