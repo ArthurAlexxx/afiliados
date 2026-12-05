@@ -42,8 +42,20 @@ O que funcionou: o vídeo ficou bom e o ritmo melhorou. As correções abaixo va
 
 ---
 
+## 2026-12-05 07:01: narração, ElevenLabs × VoiceStudio (feedback do Arthur)
+- **Comparação:** as mesmas 12 falas do motion v2 foram geradas no VoiceStudio (OmniVoice, `voz/linhas/`) e no ElevenLabs (voz Bea, eleven_v4, `voz/eleven/`).
+- **Feedback do Arthur:** "A versão do Eleven Labs é muito melhor porque ela continua o contexto." A do VoiceStudio diz "Fralda tá cara?", trava, depois diz a frase da prateleira e para de novo: não tem fala contínua.
+- **Regra:**
+  - **A voz padrão dos anúncios é o ElevenLabs** (voz Bea `cabLxBh81HurPAAJfEHo`, modelo eleven_v4). O VoiceStudio fica só como reserva ou rascunho.
+  - **A narração deve soar como uma fala contínua**, com entonação que liga uma frase à outra. De preferência, gerar o roteiro inteiro numa **take única** e cortar ou posicionar as falas pelos tempos, em vez de gerar fala por fala isolada. Se for preciso gerar em partes, ouvir a emenda e garantir que não haja "trava" nem tom de fim de frase no meio da história.
+  - A versão ElevenLabs saiu com volume médio mais baixo (-25,6 dB contra -18,2 dB): **normalizar o volume da voz** antes do render final.
+- **Como checar:** ouvir o vídeo inteiro de uma vez e conferir se a narração flui como uma pessoa contando a história, sem pausas mortas entre as cenas.
+
+---
+
 ## Checklist rápido antes de renderizar
 - [ ] Nenhum elemento de uma cena aparece na cena seguinte (checar quadro a quadro em cada troca).
 - [ ] Personagens em 2D, com o corpo inteiro conectado (cabeça, pescoço, tronco, braços e bebê).
 - [ ] Todo texto dentro de botão ou pílula com respiro dos dois lados, sem corte.
+- [ ] Narração no ElevenLabs (Bea, eleven_v4), contínua e sem travas entre as falas, com volume normalizado.
 - [ ] Vídeo visto de verdade no navegador do Arthur antes de entregar (regra do projeto).
