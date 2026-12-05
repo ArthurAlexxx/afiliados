@@ -7,3 +7,4 @@ Referências estudadas quadro a quadro, para guiar os próximos vídeos. Copiar 
 - [Lote 2: 4 referências (kinetic verde, widgets, persona Amanda, UI branco e cinza)](referencias-motion-lote-2.md): linha do tempo de cada uma, o que levar e síntese dos 5 estudos.
 
 - [Portfólio de motion (índice único, 5 referências)](portfolio/portfolio-motion.md)
+- [Lições aprendidas (checklist obrigatório antes de renderizar)](licoes-aprendidas.md): fantasma entre cenas, personagens 2D conectados e texto apertado em botões.
