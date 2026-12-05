@@ -468,6 +468,7 @@ export async function brand(
   s: Settings = getSettings(),
   discountStyle?: "glass" | "bold",
   card?: { top: string; main: string } | null,
+  avatar?: Buffer | null,
 ) {
   if (!s.brandEnabled) return standardImage(buf);
   return brandImage(buf, {
@@ -476,7 +477,7 @@ export async function brand(
     card,
     groupName: brandName(s),
     instagram: s.brandInstagram,
-    avatar: await brandAvatar(s),
+    avatar: avatar || (await brandAvatar(s)),
   });
 }
 
