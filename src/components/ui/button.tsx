@@ -6,7 +6,7 @@ type Size = "sm" | "md" | "icon";
 
 // botões do Mosaic: escuro (principal), branco com borda, violeta (destaque)
 const variants: Record<Variant, string> = {
-  default: "bg-primary text-primary-foreground hover:bg-gray-800 dark:hover:bg-white shadow-xs",
+  default: "bg-primary text-primary-foreground hover:bg-primary-strong shadow-xs",
   outline: "border-border bg-card text-foreground hover:border-gray-300 dark:hover:border-gray-600 shadow-xs",
   ghost: "text-muted-foreground hover:bg-muted hover:text-foreground",
   danger: "bg-danger text-white hover:brightness-95 shadow-xs",
