@@ -203,6 +203,25 @@ async function ingestMessage(d: UpsertData): Promise<string> {
       replyTo: d.message?.extendedTextMessage?.contextInfo?.stanzaId || null,
     }).catch((e) => `erro no pedido: ${(e as Error).message}`);
   }
+  if (group?.role === "babysource") {
+    // grupo de bebê de outra pessoa: promoções do ML vão para o Mamãe & Bebê (não entra na curadoria de perfumes)
+    const text = extractText(d.message);
+    if (!text) return "ignorado: sem texto";
+    let image: Buffer | null = null;
+    if (d.message?.imageMessage) {
+      try {
+        let b64 = d.message?.base64 || "";
+        if (!b64 && messageId) b64 = (await new Evolution(s).getBase64FromMediaMessage(messageId)).base64 || "";
+        if (b64) image = Buffer.from(b64.replace(/^data:[^,]+,/, ""), "base64");
+      } catch (e) {
+        log("warn", `Não consegui baixar a foto de "${group.name}": ${(e as Error).message}`);
+      }
+    }
+    const { ingestBabyWhatsApp } = await import("./telegram.ts");
+    const r = await ingestBabyWhatsApp({ jid, name: group.name }, messageId, text, image).catch((e) => `erro: ${(e as Error).message}`);
+    if (r !== "repetida") log("info", `Fonte bebê "${group.name}" → Mamãe & Bebê: ${r}`);
+    return `fonte bebê: ${r}`;
+  }
   if (!group || group.role !== "source") return "ignorado: grupo não é de origem";
 
   if (messageId) {

@@ -26,7 +26,7 @@ export function GET(req: Request) {
     ? db()
         .prepare(
           `SELECT id, status, reason, source_name, created_at, sent_at, data_json FROM posts
-           WHERE dest = ? AND origin = 'telegram' ORDER BY id DESC LIMIT 25`,
+           WHERE dest = ? AND origin IN ('telegram','whatsapp') ORDER BY id DESC LIMIT 25`,
         )
         .all(group.jid)
         .map((p) => {

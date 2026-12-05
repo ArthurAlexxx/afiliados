@@ -13,7 +13,7 @@ export function GET() {
          (SELECT COUNT(*) FROM images i WHERE i.group_jid = g.jid) photos,
          (SELECT COUNT(*) FROM posts p WHERE p.source_jid = g.jid) captured,
          (SELECT COUNT(*) FROM posts p WHERE p.source_jid = g.jid AND p.status='sent') sent
-       FROM groups g ORDER BY CASE g.role WHEN 'destination' THEN 0 WHEN 'general' THEN 1 WHEN 'baby' THEN 1 WHEN 'deals' THEN 2 WHEN 'source' THEN 3 ELSE 4 END, g.name COLLATE NOCASE`,
+       FROM groups g ORDER BY CASE g.role WHEN 'destination' THEN 0 WHEN 'general' THEN 1 WHEN 'baby' THEN 1 WHEN 'babysource' THEN 2 WHEN 'deals' THEN 2 WHEN 'source' THEN 3 ELSE 4 END, g.name COLLATE NOCASE`,
     )
     .all();
   return Response.json({ rows });
@@ -66,7 +66,7 @@ export async function PATCH(req: Request) {
     else db().prepare("UPDATE images SET disabled = 0 WHERE group_jid = ?").run(jid);
     return Response.json({ ok: true });
   }
-  if (!jid || !role || !["none", "source", "destination", "deals", "general", "baby"].includes(role)) {
+  if (!jid || !role || !["none", "source", "destination", "deals", "general", "baby", "babysource"].includes(role)) {
     return Response.json({ error: "dados inválidos" }, { status: 400 });
   }
   // só um grupo de ofertas boas por vez
