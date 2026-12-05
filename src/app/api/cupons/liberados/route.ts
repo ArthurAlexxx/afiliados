@@ -8,6 +8,22 @@ export const dynamic = "force-dynamic";
 export async function GET(req: Request) {
   const u = new URL(req.url);
   try {
+    if (u.searchParams.get("debug")) {
+      // diagnóstico: o que o servidor recebe da página de cupons (sem expor o cookie)
+      const { getSettings } = await import("@/lib/settings");
+      const { UA } = await import("@/lib/links");
+      const s = getSettings();
+      const out: Record<string, unknown> = { hasCookie: Boolean(s.meliCookie) };
+      for (const [k, url, ck] of [
+        ["comCookie", "https://www.mercadolivre.com.br/cupons/filter?all=true&tb_vertical=true", true],
+        ["semCookie", "https://www.mercadolivre.com.br/cupons/filter?all=true&tb_vertical=true", false],
+      ] as const) {
+        const r = await fetch(url, { headers: { "user-agent": UA, "accept-language": "pt-BR,pt;q=0.9", accept: "text/html", ...(ck && s.meliCookie ? { cookie: s.meliCookie } : {}) }, signal: AbortSignal.timeout(20000) });
+        const h = await r.text();
+        out[k] = { status: r.status, final: r.url.split("?")[0], len: h.length, title: h.match(/<title>([^<]*)/)?.[1], cards: h.split('{"campaignId":"').length - 1, camps: h.split('{"campaign_id":"').length - 1 };
+      }
+      return Response.json(out);
+    }
     const list = await fetchBabyCoupons();
     if (u.searchParams.get("img")) {
       const c = list[0];
