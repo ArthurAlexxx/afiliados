@@ -35,6 +35,13 @@ O que funcionou: o vídeo ficou bom e o ritmo melhorou. As correções abaixo va
 
 ---
 
+## 2026-12-05 06:22: vídeo motion bebê v2 corrigido (commit 29c8c9d), aprovado
+- **Feedback do Arthur:** "Cara, ficou muito foda."
+- **O que tinha nessa versão (manter como padrão):** troca de cena sem rastro, Ana em 2D com o corpo conectado, botão com folga no texto, e a linguagem de motion do portfólio (cartões, órbita de produtos com o total "só o básico do mês", card com o carimbo "PREÇO CHEIO").
+- **Regra:** esta versão é a **referência de qualidade mínima** para os próximos anúncios do nicho bebê.
+
+---
+
 ## Checklist rápido antes de renderizar
 - [ ] Nenhum elemento de uma cena aparece na cena seguinte (checar quadro a quadro em cada troca).
 - [ ] Personagens em 2D, com o corpo inteiro conectado (cabeça, pescoço, tronco, braços e bebê).
