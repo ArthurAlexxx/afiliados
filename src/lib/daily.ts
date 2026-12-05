@@ -29,28 +29,28 @@ export function defaultMessages(role: string): DailyMessage[] {
         kind: "morning",
         time: "07:30",
         enabled: true,
-        text: `☀️🌸 *Bom diaaa, mamães!* 🌸☀️\n\nComo vocês e os pequenos acordaram hoje? Espero que a noite tenha sido tranquilinha! 😴💕\n\nA partir de agora começam as *promoções do dia* 🛍️✨ Fraldinhas, lencinhos, cuidados com o bebê, brinquedos e muito mais, tudo com preço de mãe pra mãe! 🍼🧸\n\nPega um cafezinho ☕ e fica de olho, que as melhores voam! 💨💖`,
+        text: `☀️ *Bom dia, mamães!*\n\nComo vocês e os pequenos acordaram hoje? Espero que a noite tenha sido tranquilinha.\n\nA partir de agora começam as *promoções do dia*: fraldinhas, lencinhos, cuidados com o bebê, brinquedos e muito mais, tudo com preço de mãe pra mãe.\n\nFica de olho, que as melhores acabam rápido! 💕`,
       },
       {
         id: "lead1",
         kind: "lead",
         time: "11:00",
         enabled: true,
-        text: `👶💭 *Mamãe, tá procurando alguma coisinha pro seu bebê?*\n\nFralda de alguma marca, carrinho, cadeirinha, mamadeira, roupinha… 🛒🍼\n\nChama a gente no privadinho e conta o que você precisa! A gente caça a melhor promoção pra você com todo carinho 🔎💕\n{privado}`,
+        text: `👶 *Mamãe, tá procurando alguma coisinha pro seu bebê?*\n\nFralda de alguma marca, carrinho, cadeirinha, mamadeira, roupinha…\n\nChama a gente no privado e conta o que você precisa. A gente procura a melhor promoção pra você com todo carinho! 💕\n{privado}`,
       },
       {
         id: "lead2",
         kind: "lead",
         time: "16:00",
         enabled: true,
-        text: `🌷 *Oi, mamães! Passando pra lembrar* 🌷\n\nSe tem algum produtinho que vocês estão de olho e esperando baixar, manda pra gente no privado! 💌\n\nA gente fica de olho e te avisa assim que aparecer com preço bom 🥰📉\n{privado}`,
+        text: `🌷 *Oi, mamães! Passando pra lembrar*\n\nSe tem algum produtinho que vocês estão esperando baixar, manda pra gente no privado.\n\nA gente fica de olho e te avisa assim que aparecer com preço bom! 🥰\n{privado}`,
       },
       {
         id: "night",
         kind: "night",
         time: "22:00",
         enabled: true,
-        text: `🌙✨ *Boa noite, mamães!* ✨🌙\n\nPor hoje é só! Esperamos que tenham gostado das promoções e garantido umas coisinhas lindas pros pequenos 🛍️💕\n\nAmanhã tem mais, com produtos diferentes e preços ainda mais fofos 🧸🍼\n\nDescansem bastante, um cheirinho nos bebês e até amanhã! 😴💖`,
+        text: `🌙 *Boa noite, mamães!*\n\nPor hoje é só. Esperamos que tenham gostado das promoções e garantido umas coisinhas lindas pros pequenos.\n\nAmanhã tem mais, com produtos diferentes e preços ainda melhores.\n\nDescansem bastante, um cheirinho nos bebês e até amanhã! 💕`,
       },
     ];
   return [
