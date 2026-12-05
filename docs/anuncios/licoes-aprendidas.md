@@ -61,10 +61,20 @@ O que funcionou: o vídeo ficou bom e o ritmo melhorou. As correções abaixo va
 
 ---
 
+## 2026-12-05 07:45: legenda alta demais na versão Reels (feedback do Arthur)
+- **O que aconteceu:** a versão de feed (4:5, `bebe-motion-b-feed`) ficou boa. Na versão Reels (9:16, 1080×1920, `bebe-motion-b-eleven`) a legenda ficou **muito para cima**: `#caps` começa em `top: 1270px`, mais ou menos 66% da altura, e disputa espaço com o conteúdo do meio da tela.
+- **Regra:** no 9:16, a legenda fica no **terço de baixo, mas dentro da área segura do Reels/Stories**. A faixa de baixo é coberta pela interface (legenda do post, botões, CTA "Saiba mais"), e a lateral direita tem os ícones de curtir, comentar e compartilhar.
+  - Posição de referência em 1080×1920: o centro da legenda fica **entre y ≈ 1380 e 1480 px** (72–77% da altura). Nada abaixo de **y ≈ 1560 px**, e margem de ~120 px à direita.
+  - Posicione a legenda por formato: cada formato (9:16, 4:5, 1:1) tem o seu valor, sem copiar o `top` de um para o outro.
+- **Como checar:** abrir um quadro de cada formato com a moldura da área segura do Reels por cima (ou um print real do Reels) e conferir se a legenda fica baixa, legível e fora da interface.
+
+---
+
 ## Checklist rápido antes de renderizar
 - [ ] Nenhum elemento de uma cena aparece na cena seguinte (checar quadro a quadro em cada troca).
 - [ ] Personagens em 2D, com o corpo inteiro conectado (cabeça, pescoço, tronco, braços e bebê).
 - [ ] Personagem entra inteira, como um bloco só: nenhum quadro da entrada mostra a cabeça separada do corpo.
+- [ ] Legenda posicionada para cada formato. No Reels (9:16), no terço de baixo dentro da área segura (centro em y ≈ 1380–1480 px), e não no meio da tela.
 - [ ] Todo texto dentro de botão ou pílula com respiro dos dois lados, sem corte.
 - [ ] Narração no ElevenLabs (Bea, eleven_v4), contínua e sem travas entre as falas, com volume normalizado.
 - [ ] Vídeo visto de verdade no navegador do Arthur antes de entregar (regra do projeto).
