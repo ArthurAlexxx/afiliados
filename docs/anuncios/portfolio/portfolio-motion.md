@@ -174,3 +174,24 @@ O guia completo, com tabela beat a beat, vocabulário de movimento e checklist, 
 No repositório, em `docs/anuncios/`, estão também:
 - `referencia-motion-cartao-central.md`: a leitura da Ficha 01, com curvas de animação e durações para recriar em código.
 - `referencias-motion-lote-2.md`: a linha do tempo de cada vídeo das Fichas 02 a 05. Traz ideias extras, como a caixa de comentário digitando "QUERO" e ícones literais atrás da palavra (cofrinho para economia, sininho para aviso).
+
+---
+
+## Revisão quadro a quadro (5 quadros/s): o que a primeira versão não pegou
+
+O vídeo motion-a ficou repetitivo: todas as telas eram texto + pill, seguidas de uma saída com desfoque. Quadro a quadro, as referências fazem outra coisa:
+
+1. **Cada cena tem um "dispositivo visual" diferente.** Não é sempre texto: tem personagem (04), grade de widgets (03), celular girando em 3D (05), círculo com anéis (05), gravata atrás de "autoridade" (05), prédio crescendo dentro do celular (05), print de comentário (02), contador com régua (02). A regra prática: **nunca repetir o mesmo dispositivo em duas cenas seguidas.**
+2. **A transição é uma metamorfose, não um corte.** Na 05, o pill clicado pelo cursor vira um círculo. O círculo cresce e vira a cena seguinte ("Lugar certo" com anéis). O contorno do celular vira um card que enche de cor com a marca, e o card azul vira "Você produz". O mesmo objeto atravessa a troca e muda de função.
+3. **A câmera se move num espaço contínuo** (03). Os widgets ficam todos no mesmo plano e a câmera desliza de um para o outro com zoom, sem nenhum corte. Quando muda o assunto, a câmera vai para outro widget.
+4. **A cena se constrói por acúmulo** (04). A personagem fica parada e os elementos vão chegando um a um, a cada 0,4 s (agenda → celular → post-its → seta; depois ícones de problema com "!" em volta da cabeça). Uma cena dura de 2 a 4 s, mas a cada meio segundo entra algo novo.
+5. **Mergulhar dentro do objeto.** A câmera entra na tela do celular, e o conteúdo da tela vira o mundo da próxima cena. Depois sai e o celular volta a ser visto de fora.
+6. **Digitação com sublinhado** (05): o texto é digitado letra a letra enquanto uma linha fina cresce embaixo. O texto pode ser digitado numa caixa de comentário (02).
+7. **Flash tonal** (05): o fundo pisca em 2 ou 3 tons (preto → cinza → claro) em 0,15 s cada, com a palavra no meio. Isso marca a virada sem precisar de corte.
+8. **Ícone literal gigante atrás da palavra** (05): gravata atrás de "autoridade", letra "E" atrás de "AUMENTAR". No nosso caso: cofrinho atrás de "economia", sininho atrás de "aviso", etiqueta atrás de "preço".
+9. **Cursor e interface:** a mão clica no pill, a caixa pontilhada seleciona a frase e o toggle liga. Esses gestos de UI dão ação a cada tela.
+10. **Ritmo:** as cenas da 03 e da 04 duram mais (de 2,5 a 4 s) e são ricas por dentro. A 05 é rápida (de 0,8 a 1,5 s), mas cada tela tem um truque visual diferente. Nenhuma das cinco repete o mesmo truque seguido.
+
+### Receita para o próximo vídeo do 2R
+
+**gancho com cursor clicando** (05) → **o pill vira um círculo que engole a tela** → **número em anéis** (05) → **persona Ana com problemas brotando em volta** (04) → **flash tonal** "pra acabar com isso" (05) → **celular girando em 3D, que enche de rosa com o logo** (05) → **mergulho na tela: bento de ofertas com a câmera passeando** (03) → **sai do bento e a caixa de comentário digita "QUERO"** (02) → **cursor toca "Entrar no grupo"** → **logo**.

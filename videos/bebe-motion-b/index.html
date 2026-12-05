@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1080, height=1920" />
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; background: #FFF6EC; }
+  #root { position: absolute; inset: 0; overflow: hidden; font-family: "Nunito", sans-serif; color: #2B1F2E; }
+  #bg { position: absolute; inset: 0; background: #FFF6EC; }
+  .sc { position: absolute; inset: 0; visibility: hidden; }
+  .abs { position: absolute; }
+  .wipe { position: absolute; width: 200px; height: 200px; margin: -100px 0 0 -100px; border-radius: 50%; transform: scale(0); }
+
+  /* S1 busca */
+  #s1-title { left: 0; right: 0; top: 360px; text-align: center; font-size: 112px; font-weight: 900; letter-spacing: -0.03em; line-height: 1; }
+  #s1-title em { font-style: normal; color: #fff; background: #E0475B; padding: 0 30px 10px; border-radius: 30px; display: inline-block; transform-origin: 0 50%; }
+  #barwrap { left: 80px; width: 920px; top: 420px; height: 860px; filter: drop-shadow(0 24px 40px rgba(43,31,46,0.16)); }
+  #bar { position: absolute; inset: 0; background: #fff; clip-path: inset(280px 0px 430px 0px round 75px); }
+  #bar-in { position: absolute; left: 0; top: 280px; width: 920px; height: 150px; }
+  #bar-in svg { position: absolute; left: 50px; top: 43px; width: 64px; height: 64px; fill: none; stroke: #2B1F2E; stroke-width: 9; stroke-linecap: round; }
+  #typed { position: absolute; left: 140px; top: 38px; font-size: 54px; font-weight: 800; white-space: nowrap; }
+  #typed .ph { color: #BDAFB8; position: absolute; left: 0; top: 0; }
+  #typed .c { opacity: 0; }
+  #caret { display: inline-block; width: 5px; height: 60px; background: #E0475B; vertical-align: -8px; margin-left: 4px; }
+  #go { position: absolute; right: 16px; top: 16px; width: 118px; height: 118px; border-radius: 59px; background: #E0475B; }
+  #go svg { position: absolute; left: 31px; top: 31px; width: 56px; height: 56px; fill: none; stroke: #fff; stroke-width: 10; stroke-linecap: round; stroke-linejoin: round; }
+  #cursor { left: 0; top: 0; width: 110px; height: 110px; z-index: 50; }
+  .ripple { position: absolute; width: 160px; height: 160px; margin: -80px 0 0 -80px; border-radius: 50%; border: 6px solid #E0475B; opacity: 0; visibility: hidden; }
+
+  /* S2 card de preço (a barra vira card) */
+  #card-in { position: absolute; left: 0; top: 0; width: 920px; height: 860px; opacity: 0; }
+  #card-in img { position: absolute; left: 230px; top: 40px; width: 460px; height: 460px; object-fit: contain; }
+  #card-in .nm { position: absolute; left: 0; right: 0; top: 510px; text-align: center; font-size: 46px; font-weight: 800; color: #6E5A6C; }
+  #card-in .pr { position: absolute; left: 0; right: 0; top: 580px; text-align: center; font-size: 150px; font-weight: 900; letter-spacing: -0.04em; }
+  #stamp { left: 540px; top: 1050px; padding: 10px 40px 18px; border: 10px solid #E0475B; border-radius: 26px; color: #E0475B; font-size: 74px; font-weight: 900; letter-spacing: 0.02em; background: rgba(255,246,236,0.92); transform: rotate(-10deg); opacity: 0; }
+  .mini { position: absolute; width: 360px; height: 430px; background: #fff; border-radius: 44px; box-shadow: 0 20px 50px rgba(43,31,46,0.16); }
+  .mini img { position: absolute; left: 40px; top: 30px; width: 280px; height: 260px; object-fit: contain; }
+  .mini b { position: absolute; left: 0; right: 0; top: 310px; text-align: center; font-size: 68px; font-weight: 900; letter-spacing: -0.03em; }
+  #s2-h { left: 0; right: 0; top: 330px; text-align: center; font-size: 56px; font-weight: 900; letter-spacing: 0.2em; color: #E0475B; opacity: 0; }
+
+  /* S3 número em anéis (escuro) */
+  #s3 { color: #fff; }
+  .ring { position: absolute; border-radius: 50%; border: 4px solid rgba(248,200,212,0.5); opacity: 0; }
+  #s3-lab { left: 0; right: 0; top: 560px; text-align: center; font-size: 58px; font-weight: 800; color: #F8C8D4; }
+  #s3-num { left: 0; right: 0; top: 640px; text-align: center; font-size: 210px; font-weight: 900; letter-spacing: -0.05em; line-height: 1; }
+  #s3-sub { left: 0; right: 0; top: 880px; text-align: center; font-size: 54px; font-weight: 800; color: #fff; }
+  #s3-sub i { font-style: normal; color: #2B1F2E; background: #F8C8D4; padding: 0 22px 6px; border-radius: 20px; }
+  #orbit { left: 540px; top: 780px; width: 0; height: 0; }
+  .orb { position: absolute; width: 180px; height: 180px; margin: -90px 0 0 -90px; border-radius: 50%; background: #fff; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.35); }
+  .orb img { width: 100%; height: 100%; object-fit: contain; padding: 18px; }
+
+  /* S4 Ana */
+  #ana { left: 315px; top: 450px; width: 450px; height: 675px; }
+  #s4-name { left: 0; right: 0; top: 300px; text-align: center; }
+  #s4-name span { display: inline-block; padding: 8px 40px 16px; border-radius: 50px; background: #2B1F2E; color: #fff; font-size: 60px; font-weight: 900; }
+  .prob { position: absolute; width: 170px; height: 170px; margin: -85px 0 0 -85px; border-radius: 50%; background: #fff; box-shadow: 0 16px 40px rgba(43,31,46,0.18); }
+  .prob svg { position: absolute; left: 35px; top: 35px; width: 100px; height: 100px; fill: none; stroke: #2B1F2E; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+  .prob b { position: absolute; right: -8px; top: -8px; width: 64px; height: 64px; border-radius: 32px; background: #E0475B; color: #fff; font-size: 48px; font-weight: 900; text-align: center; line-height: 60px; }
+  #s4-txt { left: 60px; right: 60px; top: 1150px; text-align: center; font-size: 66px; font-weight: 900; line-height: 1.05; letter-spacing: -0.02em; }
+  #s4-txt .w { display: inline-block; }
+  #s4-txt em { font-style: normal; color: #E0475B; }
+
+  /* S5 flash */
+  #s5-t { left: 0; right: 0; top: 700px; text-align: center; font-size: 190px; font-weight: 900; letter-spacing: -0.04em; color: #fff; line-height: 1; }
+
+  /* S6 celular 3D */
+  #s6 { perspective: 1800px; }
+  #s6-h { left: 0; right: 0; top: 300px; text-align: center; font-size: 60px; font-weight: 900; color: #fff; }
+  #phone { left: 280px; top: 420px; width: 520px; height: 1040px; border-radius: 80px; border: 14px solid #fff; transform-style: preserve-3d; }
+  #screen { position: absolute; inset: 0; border-radius: 66px; background: #FFF6EC; overflow: hidden; transform-origin: 50% 0%; }
+  #notch { position: absolute; left: 190px; top: 22px; width: 112px; height: 30px; border-radius: 15px; background: #2B1F2E; }
+  #scr-head { position: absolute; left: 0; right: 0; top: 80px; text-align: center; }
+  #scr-head img { width: 150px; height: 150px; border-radius: 75px; display: block; margin: 0 auto 14px; box-shadow: 0 10px 24px rgba(0,0,0,0.18); }
+  #scr-head b { display: block; font-size: 36px; font-weight: 900; line-height: 1.1; }
+  #scr-head span { display: block; font-size: 28px; font-weight: 800; color: #138A47; margin-top: 6px; }
+  .noti { position: absolute; left: 26px; width: 440px; height: 130px; border-radius: 30px; background: #fff; box-shadow: 0 10px 26px rgba(43,31,46,0.14); }
+  .noti img { position: absolute; left: 14px; top: 14px; width: 102px; height: 102px; object-fit: contain; }
+  .noti b { position: absolute; left: 130px; top: 18px; font-size: 30px; font-weight: 900; }
+  .noti i { position: absolute; left: 130px; top: 62px; font-style: normal; font-size: 38px; font-weight: 900; color: #E0475B; }
+
+  /* S7 bento com câmera */
+  #world { left: 0; top: 0; width: 1860px; height: 1860px; transform-origin: 0 0; }
+  .tile { position: absolute; width: 900px; height: 900px; border-radius: 70px; background: #fff; box-shadow: 0 30px 80px rgba(43,31,46,0.14); overflow: hidden; }
+  .tile img { position: absolute; left: 230px; top: 120px; width: 440px; height: 390px; object-fit: contain; }
+  .tile .nm { position: absolute; left: 0; right: 0; top: 520px; text-align: center; font-size: 46px; font-weight: 800; color: #6E5A6C; }
+  .tile s { position: absolute; left: 0; right: 0; top: 590px; text-align: center; font-size: 56px; font-weight: 800; color: #9F909C; }
+  .tile .np { position: absolute; left: 0; right: 0; top: 650px; text-align: center; font-size: 150px; font-weight: 900; letter-spacing: -0.04em; color: #2B1F2E; }
+  .tile .off { position: absolute; right: 50px; top: 50px; padding: 6px 30px 14px; border-radius: 30px; background: #E0475B; color: #fff; font-size: 84px; font-weight: 900; letter-spacing: -0.03em; transform: rotate(8deg) scale(0); }
+  .tile .rk { position: absolute; z-index: 2; left: 50px; top: 56px; font-size: 36px; font-weight: 900; color: #138A47; letter-spacing: 0.06em; }
+  #t4 { background: #2B1F2E; color: #fff; }
+  #t4 .lb { position: absolute; left: 0; right: 0; top: 150px; text-align: center; font-size: 58px; font-weight: 800; color: #F8C8D4; }
+  #t4 .big { position: absolute; left: 0; right: 0; top: 240px; text-align: center; font-size: 200px; font-weight: 900; letter-spacing: -0.05em; color: #fff; }
+  #t4 .track { position: absolute; left: 90px; width: 720px; top: 520px; height: 56px; border-radius: 28px; background: rgba(255,255,255,0.14); overflow: hidden; }
+  #t4 .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; border-radius: 28px; background: #1FAF5A; transform-origin: 0 50%; transform: scaleX(0); }
+  #t4 .cmp { position: absolute; left: 0; right: 0; top: 630px; text-align: center; font-size: 50px; font-weight: 800; }
+  #t4 .cmp s { position: static; color: #9C8A9B; font-size: 50px; }
+  #t4 .cmp em { font-style: normal; color: #7BE3A4; }
+
+  /* S8 comentário */
+  #cbox { left: 80px; width: 920px; top: 1080px; height: 150px; border-radius: 75px; background: #fff; box-shadow: 0 24px 60px rgba(43,31,46,0.22); }
+  #cbox .who { position: absolute; left: 22px; top: 22px; width: 106px; height: 106px; border-radius: 53px; background: #F8C8D4; }
+  #cbox .who svg { position: absolute; left: 18px; top: 18px; width: 70px; height: 70px; fill: none; stroke: #E0475B; stroke-width: 8; stroke-linecap: round; }
+  #ctyped { position: absolute; left: 160px; top: 36px; font-size: 62px; font-weight: 900; white-space: nowrap; }
+  #ctyped .c { opacity: 0; }
+  #ccaret { display: inline-block; width: 5px; height: 64px; background: #E0475B; vertical-align: -8px; margin-left: 4px; }
+  #send { position: absolute; right: 16px; top: 16px; width: 118px; height: 118px; border-radius: 59px; background: #1FAF5A; }
+  #send svg { position: absolute; left: 30px; top: 30px; width: 58px; height: 58px; fill: #fff; }
+  #s8-h { left: 0; right: 0; top: 290px; text-align: center; font-size: 64px; font-weight: 900; }
+
+  /* S9 botão final */
+  #bubwrap { left: 140px; top: 820px; width: 800px; height: 164px; filter: drop-shadow(0 14px 0 #0E6B35); }
+  #bub { position: absolute; left: 0; top: 0; width: 800px; height: 150px; background: #158C48; color: #fff; font-size: 62px; font-weight: 900; text-align: center; line-height: 144px; white-space: nowrap; clip-path: inset(0px 160px 0px 160px round 75px); }
+  #bub .b2 { opacity: 0; position: absolute; left: 0; right: 0; top: 0; }
+  #s9-logo { left: 440px; top: 330px; width: 200px; height: 200px; border-radius: 100px; box-shadow: 0 16px 40px rgba(43,31,46,0.22); }
+  #s9-t { left: 0; right: 0; top: 560px; text-align: center; font-size: 62px; font-weight: 900; line-height: 1.1; }
+  #s9-t span { color: #E0475B; }
+  #s9-s { left: 0; right: 0; top: 1030px; text-align: center; font-size: 46px; font-weight: 800; color: #6E5A6C; }
+  .heart { position: absolute; width: 90px; height: 90px; fill: #E0475B; opacity: 0; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="28.5" data-width="1080" data-height="1920">
+  <div id="bg"></div>
+
+  <svg width="0" height="0" style="position:absolute">
+    <defs>
+      <symbol id="i-tag" viewBox="0 0 100 100"><path d="M12 50L50 12h38v38L50 88z"/><circle cx="70" cy="30" r="6"/></symbol>
+      <symbol id="i-clock" viewBox="0 0 100 100"><circle cx="50" cy="50" r="38"/><path d="M50 26v24l15 10"/></symbol>
+      <symbol id="i-cart" viewBox="0 0 100 100"><path d="M8 20h13l11 46h46l9-32H27"/><circle cx="38" cy="82" r="6"/><circle cx="72" cy="82" r="6"/></symbol>
+      <symbol id="i-phone" viewBox="0 0 100 100"><rect x="27" y="6" width="46" height="88" rx="11"/><path d="M43 16h14"/></symbol>
+      <symbol id="i-heart" viewBox="0 0 100 100"><path d="M50 86C18 62 10 44 20 30c9-12 23-9 30 4c7-13 21-16 30-4c10 14 2 32-30 56z"/></symbol>
+    </defs>
+  </svg>
+
+  <!-- wipes (morph circles) -->
+  <div id="w-dark" class="wipe" style="left:790px;top:1110px;background:#2B1F2E;z-index:5"></div>
+  <div id="w-cream" class="wipe" style="left:540px;top:780px;background:#FFF6EC;z-index:6"></div>
+
+  <!-- S1 + S2 : busca que vira card -->
+  <div id="s1" class="sc" style="z-index:2">
+    <div id="s1-title" class="abs">Fralda tá <em id="s1-em">cara?</em></div>
+    <div id="s2-h" class="abs">PREÇO DE PRATELEIRA</div>
+    <div id="mini2" class="mini" style="left:40px;top:1060px"><img src="assets/shampoo.jpg"><b>R$ 62,99</b></div>
+    <div id="mini3" class="mini" style="left:680px;top:1060px"><img src="assets/lencos.jpg"><b>R$ 39,23</b></div>
+    <div id="barwrap" class="abs"><div id="bar">
+      <div id="bar-in">
+        <svg viewBox="0 0 100 100"><circle cx="42" cy="42" r="28"/><path d="M63 63l24 24"/></svg>
+        <div id="typed"><span class="ph" id="ph">Buscar produto…</span><span id="tchars"></span><span id="caret"></span></div>
+        <div id="go"><svg viewBox="0 0 100 100"><path d="M22 50h56M54 26l24 24-24 24"/></svg></div>
+      </div>
+      <div id="card-in">
+        <img src="assets/huggies.jpg">
+        <div class="nm">Huggies Máxima Proteção XG · 112</div>
+        <div class="pr">R$ 197,75</div>
+      </div>
+    </div></div>
+    <div id="stamp" class="abs" data-layout-allow-overlap>PREÇO CHEIO</div>
+    <div id="rip1" class="ripple" style="left:905px;top:775px"></div>
+  </div>
+
+  <!-- S3 número em anéis -->
+  <div id="s3" class="sc" style="z-index:7">
+    <div class="ring" style="left:260px;top:500px;width:560px;height:560px"></div>
+    <div class="ring" style="left:150px;top:390px;width:780px;height:780px"></div>
+    <div class="ring" style="left:40px;top:280px;width:1000px;height:1000px"></div>
+    <div id="orbit" class="abs">
+      <div class="orb" style="left:0;top:-470px"><img src="assets/huggies.jpg"></div>
+      <div class="orb" style="left:407px;top:235px"><img src="assets/shampoo.jpg"></div>
+      <div class="orb" style="left:-407px;top:235px"><img src="assets/lencos.jpg"></div>
+    </div>
+    <div id="s3-lab" class="abs">só o básico do mês</div>
+    <div id="s3-num" class="abs">R$ 0,00</div>
+    <div id="s3-sub" class="abs">no <i>preço cheio</i></div>
+  </div>
+
+  <!-- S4 Ana -->
+  <div id="s4" class="sc" style="z-index:8">
+    <div id="s4-name" class="abs"><span>Ana, mãe do Theo</span></div>
+    <svg id="ana" class="abs" viewBox="0 0 600 900">
+      <g id="ana-body">
+        <ellipse cx="300" cy="235" rx="168" ry="180" fill="#4A2E2A"/>
+        <path d="M60 900 C70 640 150 540 300 530 C450 540 530 640 540 900 Z" fill="#E0475B"/>
+        <rect x="262" y="340" width="76" height="90" rx="30" fill="#E7B091"/>
+        <ellipse cx="300" cy="700" rx="170" ry="100" fill="#FFF6EC" stroke="#F8C8D4" stroke-width="10"/>
+        <circle cx="235" cy="668" r="62" fill="#F2C4A8"/>
+        <path d="M205 668q10 8 20 0M245 668q10 8 20 0" stroke="#4A2E2A" stroke-width="6" fill="none" stroke-linecap="round"/>
+        <path d="M180 625c20-30 60-40 90-20" stroke="#B88A70" stroke-width="8" fill="none" stroke-linecap="round"/>
+        <path d="M110 770 C160 720 330 720 480 690" stroke="#C83C50" stroke-width="56" fill="none" stroke-linecap="round"/>
+      </g>
+      <g id="ana-head">
+        <circle cx="300" cy="245" r="130" fill="#F2C4A8"/>
+        <path d="M168 230 C170 110 260 80 330 95 C410 110 440 170 432 230 C390 200 330 150 300 140 C270 175 220 210 168 230 Z" fill="#4A2E2A"/>
+        <circle cx="236" cy="300" r="20" fill="#F4A3A8" opacity="0.6"/>
+        <circle cx="364" cy="300" r="20" fill="#F4A3A8" opacity="0.6"/>
+        <g id="eyes"><circle cx="255" cy="262" r="12" fill="#2B1F2E"/><circle cx="345" cy="262" r="12" fill="#2B1F2E"/></g>
+        <path id="brow-ok" d="M228 225q27-12 54 0M318 225q27-12 54 0" stroke="#4A2E2A" stroke-width="8" fill="none" stroke-linecap="round"/>
+        <path id="brow-bad" d="M228 230l54-16M318 214l54 16" stroke="#4A2E2A" stroke-width="8" fill="none" stroke-linecap="round" opacity="0"/>
+        <path id="m-ok" d="M268 316q32 28 64 0" stroke="#8C3A44" stroke-width="8" fill="none" stroke-linecap="round"/>
+        <path id="m-bad" d="M272 330q28-22 56 0" stroke="#8C3A44" stroke-width="8" fill="none" stroke-linecap="round" opacity="0"/>
+        <path id="sweat" d="M420 190c10 18 14 28 0 34c-14-6-10-16 0-34z" fill="#8FD0F2" opacity="0"/>
+      </g>
+    </svg>
+    <div class="prob" id="pb1" style="left:210px;top:520px"><svg viewBox="0 0 100 100"><use href="#i-tag"/></svg><b>!</b></div>
+    <div class="prob" id="pb2" style="left:870px;top:520px"><svg viewBox="0 0 100 100"><use href="#i-clock"/></svg><b>!</b></div>
+    <div class="prob" id="pb3" style="left:180px;top:840px"><svg viewBox="0 0 100 100"><use href="#i-cart"/></svg><b>!</b></div>
+    <div class="prob" id="pb4" style="left:900px;top:840px"><svg viewBox="0 0 100 100"><use href="#i-phone"/></svg><b>!</b></div>
+    <div id="s4-txt" class="abs"><span class="w">caçando</span> <span class="w">promoção</span> <span class="w"><em>em</em></span> <span class="w"><em>10</em></span> <span class="w"><em>sites</em></span></div>
+  </div>
+
+  <!-- S5 flash tonal -->
+  <div id="s5" class="sc" style="z-index:9">
+    <div id="s5-t" class="abs">até que<br>achou</div>
+  </div>
+
+  <!-- S6 celular 3D -->
+  <div id="s6" class="sc" style="z-index:10">
+    <div id="s6-h" class="abs">o grupo que avisa</div>
+    <div id="phone" class="abs">
+      <div id="screen">
+        <div id="notch"></div>
+        <div id="scr-head"><img src="assets/logo-2r.jpg"><b>2R Promos<br>Mamãe &amp; Bebê</b><span>● grupo no WhatsApp</span></div>
+        <div class="noti" id="n1" style="top:440px"><img src="assets/huggies.jpg"><b>Huggies XG 112</b><i>−26% hoje</i></div>
+        <div class="noti" id="n2" style="top:590px"><img src="assets/shampoo.jpg"><b>Johnson's 750ml</b><i>−50% hoje</i></div>
+        <div class="noti" id="n3" style="top:740px"><img src="assets/lencos.jpg"><b>Lenços Huggies</b><i>−33% no Pix</i></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- S7 bento + S8 comentário -->
+  <div id="s7" class="sc" style="z-index:11">
+    <div id="world" class="abs" data-layout-ignore>
+      <div class="tile" id="t1" style="left:0;top:0"><div class="rk">2º MAIS VENDIDO</div><img src="assets/huggies.jpg"><div class="nm">Huggies Máxima Proteção XG 112</div><s>R$ 197,75</s><div class="np" id="np1">R$ 197,75</div><div class="off" id="o1">−26%</div></div>
+      <div class="tile" id="t2" style="left:960px;top:0"><div class="rk">4º MAIS VENDIDO</div><img src="assets/shampoo.jpg"><div class="nm">Shampoo Johnson's Glicerina 750ml</div><s>R$ 62,99</s><div class="np" id="np2">R$ 62,99</div><div class="off" id="o2">−50%</div></div>
+      <div class="tile" id="t3" style="left:0;top:960px"><div class="rk">5º MAIS VENDIDO</div><img src="assets/lencos.jpg"><div class="nm">Lenços Huggies Rosto e Corpo 192</div><s>R$ 39,23</s><div class="np" id="np3">R$ 39,23</div><div class="off" id="o3">−33%</div></div>
+      <div class="tile" id="t4" style="left:960px;top:960px"><div class="lb">economia no mês</div><div class="big" id="eco">R$ 0,00</div><div class="track"><div class="fill" id="fill"></div></div><div class="cmp"><s>R$ 299,97</s> → <em>R$ 202,92</em></div></div>
+    </div>
+    <div id="s8-h" class="abs" style="opacity:0">quer entrar?</div>
+    <div id="cbox" class="abs" style="opacity:0" data-layout-allow-overlap data-layout-allow-occlusion>
+      <div class="who"><svg viewBox="0 0 100 100"><use href="#i-heart"/></svg></div>
+      <div id="ctyped"><span id="cchars"></span><span id="ccaret"></span></div>
+      <div id="send"><svg viewBox="0 0 100 100"><path d="M14 50L86 16L66 86L50 58Z"/></svg></div>
+    </div>
+    <div id="rip2" class="ripple" style="left:925px;top:1155px;border-color:#1FAF5A"></div>
+  </div>
+
+  <!-- S9 final -->
+  <div id="s9" class="sc" style="z-index:12">
+    <img id="s9-logo" class="abs" src="assets/logo-2r.jpg">
+    <div id="s9-t" class="abs">2R Promos<br><span>Mamãe &amp; Bebê</span></div>
+    <svg class="heart" id="h1" style="left:180px;top:760px" viewBox="0 0 100 100"><use href="#i-heart"/></svg>
+    <svg class="heart" id="h2" style="left:820px;top:720px" viewBox="0 0 100 100"><use href="#i-heart"/></svg>
+    <svg class="heart" id="h3" style="left:860px;top:1000px" viewBox="0 0 100 100"><use href="#i-heart"/></svg>
+    <div id="s9-s" class="abs">grátis · toque em Saiba mais</div>
+    <div id="rip3" class="ripple" style="left:600px;top:895px;border-color:#1FAF5A"></div>
+  </div>
+
+  <!-- bolha que vira botão (fica acima de tudo) -->
+  <div id="bubwrap" class="abs" style="z-index:20;opacity:0"><div id="bub"><span class="b1">QUERO ENTRAR</span><span class="b2">Entrar no grupo →</span></div></div>
+
+  <svg id="cursor" class="abs" viewBox="0 0 100 100"><path d="M20 8 L20 78 L38 62 L50 90 L62 85 L50 57 L74 57 Z" fill="#fff" stroke="#2B1F2E" stroke-width="6" stroke-linejoin="round"/></svg>
+</div>
+
+<script>
+  window.__timelines = window.__timelines || {};
+  const tl = gsap.timeline({ paused: true });
+  const $ = (s) => document.querySelector(s);
+  const brl = (v) => "R$ " + v.toFixed(2).replace(".", ",");
+  const scene = (id, a, b) => { tl.set(id, { visibility: "visible" }, a); if (b != null) tl.set(id, { visibility: "hidden" }, b); };
+  const count = (el, from, to, t, d) => { const o = { v: from }; tl.fromTo(o, { v: from }, { v: to, duration: d, ease: "power2.out", onUpdate: () => { $(el).textContent = brl(o.v); } }, t); };
+  const typeInto = (box, text, t, step) => {
+    const host = $(box);
+    [...text].forEach((ch, i) => { const s = document.createElement("span"); s.className = "c"; s.textContent = ch === " " ? " " : ch; host.appendChild(s); tl.set(s, { opacity: 1 }, t + i * step); });
+  };
+  const ripple = (id, t) => { tl.set(id, { visibility: "visible" }, t); tl.fromTo(id, { scale: 0.3, opacity: 1 }, { scale: 1.8, opacity: 0, duration: 0.45, ease: "power2.out", immediateRender: false }, t); tl.set(id, { visibility: "hidden" }, t + 0.46); };
+  const cur = (x, y) => ({ x: x - 22, y: y - 10 });
+
+  // ---------------- S1 0–2.5 busca (frame 0 já tem título e barra)
+  scene("#s1", 0, 5.5);
+  tl.fromTo("#s1-title", { scale: 1.08 }, { scale: 1, duration: 0.6, ease: "power3.out" }, 0);
+  tl.fromTo("#s1-em", { scaleX: 0.2, opacity: 0.4 }, { scaleX: 1, opacity: 1, duration: 0.35, ease: "back.out(1.8)" }, 0.15);
+  tl.set("#ph", { opacity: 0 }, 0.35);
+  typeInto("#tchars", "fralda huggies xg 112", 0.35, 0.045);
+  tl.fromTo("#caret", { opacity: 1 }, { opacity: 0, duration: 0.25, repeat: 7, yoyo: true, ease: "steps(1)" }, 0);
+  tl.fromTo("#cursor", { ...cur(980, 1500), opacity: 1 }, { ...cur(905, 775), duration: 0.6, ease: "power3.inOut" }, 1.15);
+  tl.fromTo("#cursor", { scale: 1 }, { scale: 0.8, duration: 0.08, yoyo: true, repeat: 1, ease: "power1.inOut" }, 1.8);
+  tl.fromTo("#go", { scale: 1 }, { scale: 0.86, duration: 0.08, yoyo: true, repeat: 1 }, 1.8);
+  ripple("#rip1", 1.82);
+  tl.to("#cursor", { ...cur(1150, 1400), duration: 0.4, ease: "power2.in" }, 2.0);
+
+  // ---------------- S2 2.2–5.3 a barra vira card de preço
+  tl.to("#s1-title", { y: -260, opacity: 0, filter: "blur(10px)", duration: 0.35, ease: "power3.in" }, 2.15);
+  tl.fromTo("#s2-h", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out" }, 2.45);
+  tl.fromTo("#bar", { clipPath: "inset(280px 0px 430px 0px round 75px)" }, { clipPath: "inset(0px 0px 0px 0px round 64px)", duration: 0.6, ease: "expo.inOut" }, 2.2);
+  tl.to("#bar-in", { opacity: 0, y: -40, duration: 0.2 }, 2.2);
+  tl.fromTo("#card-in", { opacity: 0 }, { opacity: 1, duration: 0.25 }, 2.55);
+  tl.fromTo("#card-in img", { scale: 0.6, y: 60 }, { scale: 1, y: 0, duration: 0.5, ease: "back.out(1.5)" }, 2.55);
+  tl.fromTo("#card-in .pr", { y: 60, opacity: 0 }, { y: 0, opacity: 1, duration: 0.35, ease: "power3.out" }, 2.75);
+  // acúmulo: os outros dois produtos encostam atrás
+  tl.fromTo("#mini2", { x: -500, rotation: -20, opacity: 0 }, { x: 0, rotation: -7, opacity: 1, duration: 0.45, ease: "back.out(1.4)" }, 3.2);
+  tl.fromTo("#mini3", { x: 500, rotation: 20, opacity: 0 }, { x: 0, rotation: 7, opacity: 1, duration: 0.45, ease: "back.out(1.4)" }, 3.45);
+  tl.fromTo("#barwrap", { y: 0 }, { y: -90, duration: 1.0, ease: "power2.out" }, 3.2);
+  tl.fromTo("#stamp", { opacity: 0, scale: 2.4, rotation: -30 }, { opacity: 1, scale: 1, rotation: -10, duration: 0.22, ease: "power4.in" }, 4.0);
+  tl.fromTo("#s1", { x: 0 }, { x: 14, duration: 0.05, yoyo: true, repeat: 3, ease: "none" }, 4.22);
+  tl.fromTo("#card-in .pr", { color: "#2B1F2E" }, { color: "#E0475B", duration: 0.15 }, 4.22);
+  // carimbo vira círculo escuro que engole a tela
+  tl.fromTo("#w-dark", { scale: 0 }, { scale: 14, duration: 0.55, ease: "expo.in" }, 4.75);
+
+  // ---------------- S3 5.3–7.7 número em anéis
+  scene("#s3", 5.25, 8.0);
+  tl.set("#bg", { backgroundColor: "#2B1F2E" }, 5.3);
+  tl.set("#w-dark", { visibility: "hidden" }, 5.35);
+  document.querySelectorAll(".ring").forEach((r, i) => {
+    tl.fromTo(r, { scale: 0.2, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.7, ease: "expo.out" }, 5.3 + i * 0.12);
+  });
+  tl.fromTo("#orbit", { rotation: -40, scale: 0.4, opacity: 0 }, { rotation: 0, scale: 1, opacity: 1, duration: 0.8, ease: "expo.out" }, 5.4);
+  tl.fromTo("#orbit", { rotation: 0 }, { rotation: 50, duration: 2.1, ease: "none" }, 6.2);
+  tl.fromTo("#orbit .orb", { rotation: 0 }, { rotation: -50, duration: 2.1, ease: "none" }, 6.2);
+  tl.fromTo("#s3-lab", { opacity: 0, y: -30 }, { opacity: 1, y: 0, duration: 0.3, ease: "power3.out" }, 5.4);
+  tl.fromTo("#s3-num", { scale: 0.6, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.35, ease: "back.out(2)" }, 5.45);
+  count("#s3-num", 0, 299.97, 5.5, 1.3);
+  tl.fromTo("#s3-sub", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.3, ease: "power3.out" }, 6.5);
+  tl.fromTo("#s3-num", { scale: 1 }, { scale: 1.08, duration: 0.12, yoyo: true, repeat: 1 }, 6.82);
+  // tudo colapsa para o centro e um círculo creme vira a cabeça da Ana
+  tl.to(["#s3-lab", "#s3-num", "#s3-sub", "#orbit", ".ring"], { scale: 0, opacity: 0, duration: 0.35, ease: "back.in(1.6)", stagger: 0.03 }, 7.45);
+  tl.fromTo("#w-cream", { scale: 0 }, { scale: 13, duration: 0.5, ease: "expo.in" }, 7.55);
+
+  // ---------------- S4 8.0–10.6 Ana com problemas brotando
+  tl.set("#bg", { backgroundColor: "#FFF6EC" }, 8.0);
+  tl.set("#w-cream", { visibility: "hidden" }, 8.05);
+  scene("#s4", 8.0, 10.6);
+  tl.fromTo("#ana-head", { scale: 0, transformOrigin: "300px 245px" }, { scale: 1, duration: 0.45, ease: "back.out(1.8)" }, 7.95);
+  tl.fromTo("#ana-body", { y: 520 }, { y: 0, duration: 0.5, ease: "expo.out" }, 8.1);
+  tl.fromTo("#s4-name span", { scale: 0, rotation: -8 }, { scale: 1, rotation: 0, duration: 0.35, ease: "back.out(2)" }, 8.3);
+  tl.fromTo("#ana", { y: 0 }, { y: -18, duration: 1.2, ease: "sine.inOut", yoyo: true, repeat: 1 }, 8.4);
+  ["#pb1", "#pb2", "#pb3", "#pb4"].forEach((p, i) => {
+    const t = 8.7 + i * 0.32;
+    tl.fromTo(p, { scale: 0, rotation: i % 2 ? 30 : -30 }, { scale: 1, rotation: 0, duration: 0.35, ease: "back.out(2.2)" }, t);
+    tl.fromTo(p + " b", { scale: 0 }, { scale: 1, duration: 0.25, ease: "back.out(3)" }, t + 0.18);
+    tl.fromTo(p, { y: 0 }, { y: i % 2 ? -16 : 16, duration: 0.9, ease: "sine.inOut", yoyo: true, repeat: 1 }, t + 0.35);
+  });
+  // a expressão muda quando os problemas aparecem
+  tl.set("#brow-ok", { opacity: 0 }, 9.1); tl.set("#brow-bad", { opacity: 1 }, 9.1);
+  tl.set("#m-ok", { opacity: 0 }, 9.1); tl.set("#m-bad", { opacity: 1 }, 9.1);
+  tl.fromTo("#sweat", { opacity: 0, y: -10 }, { opacity: 1, y: 20, duration: 0.6, ease: "power1.in" }, 9.5);
+  tl.fromTo("#eyes", { scaleY: 1, transformOrigin: "300px 262px" }, { scaleY: 0.1, duration: 0.06, yoyo: true, repeat: 1 }, 9.9);
+  tl.fromTo("#s4-txt .w", { opacity: 0, y: 40, filter: "blur(8px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.28, ease: "power3.out", stagger: 0.1 }, 9.05);
+
+  // ---------------- S5 10.6–11.5 flash tonal
+  scene("#s5", 10.6, 11.55);
+  tl.set("#bg", { backgroundColor: "#000000" }, 10.6);
+  tl.set("#bg", { backgroundColor: "#5B4A5E" }, 10.8);
+  tl.set("#bg", { backgroundColor: "#E0475B" }, 11.0);
+  tl.fromTo("#s5-t", { scale: 1.6, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.18, ease: "power4.out" }, 10.6);
+  tl.fromTo("#s5-t", { scale: 1 }, { scale: 0.92, duration: 0.5, ease: "none" }, 10.8);
+  tl.to("#s5-t", { y: -500, opacity: 0, duration: 0.22, ease: "power3.in" }, 11.33);
+
+  // ---------------- S6 11.5–14.6 celular 3D enchendo
+  scene("#s6", 11.45, 15.12);
+  tl.fromTo("#phone", { rotationY: -75, rotationX: 18, y: 500, opacity: 0 }, { rotationY: 0, rotationX: 0, y: 0, opacity: 1, duration: 0.8, ease: "expo.out" }, 11.45);
+  tl.fromTo("#screen", { scaleY: 0 }, { scaleY: 1, duration: 0.45, ease: "power3.inOut" }, 11.95);
+  tl.fromTo("#s6-h", { opacity: 0, y: -30 }, { opacity: 1, y: 0, duration: 0.3, ease: "power3.out" }, 11.9);
+  tl.fromTo("#scr-head img", { scale: 0, rotation: -30 }, { scale: 1, rotation: 0, duration: 0.4, ease: "back.out(2)" }, 12.3);
+  tl.fromTo(["#scr-head b", "#scr-head span"], { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.3, stagger: 0.1 }, 12.5);
+  ["#n1", "#n2", "#n3"].forEach((n, i) => {
+    tl.fromTo(n, { y: -260, opacity: 0, scale: 0.9 }, { y: 0, opacity: 1, scale: 1, duration: 0.4, ease: "back.out(1.6)" }, 12.9 + i * 0.35);
+  });
+  tl.fromTo("#phone", { rotationY: 0 }, { rotationY: 10, duration: 1.4, ease: "sine.inOut" }, 13.0);
+  // mergulho: a câmera entra na tela
+  tl.to("#s6-h", { opacity: 0, duration: 0.2 }, 14.3);
+  tl.to("#phone", { rotationY: 0, scale: 4.2, y: -240, duration: 0.75, ease: "expo.in" }, 14.4);
+
+  // ---------------- S7 15.1–22.5 bento com câmera contínua
+  scene("#s7", 15.05);
+  tl.set("#bg", { backgroundColor: "#FFF6EC" }, 15.05);
+  const cam = (cx, cy, s, ty = 780) => ({ x: 540 - cx * s, y: ty - cy * s, scale: s });
+  tl.fromTo("#world", { ...cam(930, 930, 0.42), opacity: 0 }, { ...cam(930, 930, 0.48), opacity: 1, duration: 0.3, ease: "power2.out" }, 15.05);
+  tl.to("#world", { ...cam(450, 450, 1), duration: 0.7, ease: "expo.inOut" }, 15.3);
+  count("#np1", 197.75, 145.64, 16.0, 0.8);
+  tl.to("#o1", { scale: 1, duration: 0.3, ease: "back.out(2.4)" }, 16.75);
+  tl.to("#world", { ...cam(1410, 450, 1), duration: 0.6, ease: "expo.inOut" }, 17.4);
+  count("#np2", 62.99, 31.38, 17.95, 0.7);
+  tl.to("#o2", { scale: 1, duration: 0.3, ease: "back.out(2.4)" }, 18.6);
+  tl.to("#world", { ...cam(450, 1410, 1), duration: 0.7, ease: "expo.inOut" }, 19.1);
+  count("#np3", 39.23, 25.90, 19.7, 0.7);
+  tl.to("#o3", { scale: 1, duration: 0.3, ease: "back.out(2.4)" }, 20.35);
+  tl.to("#world", { ...cam(1410, 1410, 1), duration: 0.6, ease: "expo.inOut" }, 20.8);
+  count("#eco", 0, 97.05, 21.3, 0.9);
+  tl.to("#fill", { scaleX: 0.32, duration: 0.9, ease: "power2.out" }, 21.3);
+
+  // ---------------- S8 22.5–25.0 visão geral + comentário "QUERO ENTRAR"
+  tl.to("#world", { ...cam(930, 930, 0.36, 730), duration: 0.7, ease: "expo.inOut" }, 22.4);
+  tl.fromTo("#s8-h", { opacity: 0, y: -30 }, { opacity: 1, y: 0, duration: 0.3, ease: "power3.out" }, 22.9);
+  tl.fromTo("#cbox", { opacity: 0, y: 260 }, { opacity: 1, y: 0, duration: 0.45, ease: "back.out(1.4)" }, 22.9);
+  typeInto("#cchars", "QUERO ENTRAR", 23.35, 0.06);
+  tl.fromTo("#ccaret", { opacity: 1 }, { opacity: 0, duration: 0.2, repeat: 5, yoyo: true, ease: "steps(1)" }, 23.1);
+  tl.fromTo("#cursor", { ...cur(1150, 1500) }, { ...cur(925, 1155), duration: 0.45, ease: "power3.inOut" }, 23.9);
+  tl.fromTo("#cursor", { scale: 1 }, { scale: 0.8, duration: 0.08, yoyo: true, repeat: 1 }, 24.38);
+  tl.fromTo("#send", { scale: 1 }, { scale: 0.85, duration: 0.08, yoyo: true, repeat: 1 }, 24.38);
+  ripple("#rip2", 24.4);
+  tl.set("#cchars", { opacity: 0 }, 24.5);
+  // a mensagem vira bolha que sobe
+  tl.fromTo("#bubwrap", { opacity: 0, y: 240, x: -100, scale: 0.7 }, { opacity: 1, y: 0, x: 0, scale: 1, duration: 0.45, ease: "back.out(1.6)" }, 24.5);
+  tl.to("#cursor", { ...cur(1200, 1700), duration: 0.35, ease: "power2.in" }, 24.55);
+  tl.to(["#cbox", "#s8-h"], { opacity: 0, y: 120, duration: 0.3, ease: "power3.in" }, 24.6);
+  tl.to("#world", { opacity: 0, scale: 0.3, filter: "blur(10px)", duration: 0.45, ease: "power3.in" }, 24.7);
+
+  // ---------------- S9 25.1–28.5 bolha vira botão, toque final
+  scene("#s9", 25.1);
+  tl.set("#s7", { visibility: "hidden" }, 25.2);
+  tl.fromTo("#bub", { clipPath: "inset(0px 160px 0px 160px round 75px)" }, { clipPath: "inset(0px 0px 0px 0px round 75px)", duration: 0.45, ease: "expo.inOut" }, 25.15);
+  tl.to("#bub .b1", { opacity: 0, y: -40, duration: 0.2 }, 25.15);
+  tl.fromTo("#bub .b2", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.3, ease: "power3.out" }, 25.35);
+  tl.fromTo("#s9-logo", { scale: 0, rotation: -40 }, { scale: 1, rotation: 0, duration: 0.45, ease: "back.out(1.8)" }, 25.25);
+  tl.fromTo("#s9-t", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out" }, 25.45);
+  tl.fromTo("#s9-s", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 25.8);
+  tl.fromTo("#cursor", { ...cur(1100, 1500) }, { ...cur(600, 895), duration: 0.5, ease: "power3.inOut" }, 26.0);
+  tl.fromTo("#cursor", { scale: 1 }, { scale: 0.8, duration: 0.08, yoyo: true, repeat: 1 }, 26.55);
+  tl.fromTo("#bubwrap", { scale: 1 }, { scale: 0.94, duration: 0.08, yoyo: true, repeat: 1, immediateRender: false }, 26.55);
+  ripple("#rip3", 26.57);
+  ["#h1", "#h2", "#h3"].forEach((h, i) => {
+    tl.fromTo(h, { opacity: 0, scale: 0, y: 0 }, { opacity: 1, scale: 1, y: -120, duration: 0.6, ease: "back.out(2)" }, 26.65 + i * 0.12);
+    tl.to(h, { opacity: 0, y: -220, duration: 0.4, ease: "power1.in" }, 27.4 + i * 0.12);
+  });
+  tl.to("#cursor", { ...cur(1150, 1500), duration: 0.4, ease: "power2.in" }, 26.9);
+  tl.fromTo("#bubwrap", { scale: 1 }, { scale: 1.05, duration: 0.35, ease: "sine.inOut", yoyo: true, repeat: 1, immediateRender: false }, 27.5);
+  tl.set({}, {}, 28.5);
+
+  window.__timelines["main"] = tl;
+</script>
+</body>
+</html>
