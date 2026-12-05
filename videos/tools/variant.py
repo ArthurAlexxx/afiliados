@@ -7,7 +7,7 @@ HOOKS={
 'b':[[("quase trezentos reais",f"QUASE {K('R$ 300')}"),("só em fralda",f"SÓ EM {K('FRALDA')}"),("shampoo",K('SHAMPOO')),("e lencinho",f"E {K('LENCINHO?!')}")],
      [("mãe",f"{K('MÃE')},"),("não precisa",f"NÃO {K('PRECISA')}"),("pagar isso","PAGAR ISSO!")]],
 'c':[[("mãe, para",f"{K('MÃE')}, PARA"),("de pagar caro",f"DE PAGAR {K('CARO')}"),("em fralda",f"EM {K('FRALDA')}")],
-     [("vou te mostrar",f"VOU TE {K('MOSTRAR')}"),("onde as mães","ONDE AS MÃES"),("estão comprando",f"ESTÃO {K('COMPRANDO')}")]],
+     [("vou te mostrar",f"VOU TE {K('MOSTRAR')}"),("onde comprar",f"ONDE {K('COMPRAR')}"),("bem mais barato",f"BEM MAIS {K('BARATO')}")]],
 'd':[[("você ainda paga",f"VOCÊ AINDA {K('PAGA')}"),("preço cheio",K('PREÇO CHEIO')),("na fralda huggies",f"NA FRALDA {K('HUGGIES?')}")],
      [("na loja",f"NA {K('LOJA')}"),("ela sai","ELA SAI"),("quase duzentos reais",f"QUASE {K('R$ 200!')}")]],
 }
@@ -32,6 +32,8 @@ def segs(f):
 # trim hook trailing silence
 subprocess.run(["ffmpeg","-y","-v","error","-i",hook,"-af","silenceremove=stop_periods=-1:stop_duration=0.3:stop_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse","-ar","44100","-ac","1",f"{D}/assets/voz/hook.wav"],check=True)
 hs=segs(f"{D}/assets/voz/hook.wav"); hd=dur(f"{D}/assets/voz/hook.wav")
+if len(sys.argv)>3:
+    sp=float(sys.argv[3]); hs=[[hs[0][0],max(b for a,b in hs if b<=sp)],[min(a for a,b in hs if a>=sp),hs[-1][1]]]
 while len(hs)>2:
     g=[hs[i+1][0]-hs[i][1] for i in range(len(hs)-1)]; i=g.index(min(g)); hs[i]=[hs[i][0],hs[i+1][1]]; del hs[i+1]
 hs[0][0]=max(hs[0][0],0.0)
