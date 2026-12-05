@@ -13,7 +13,7 @@ import { api, useApi } from "@/lib/client";
 import { renderTemplate } from "@/lib/parser";
 
 type Kind = "morning" | "lead" | "night";
-type Msg = { id: string; kind: Kind; time: string; text: string; enabled: boolean };
+type Msg = { id: string; kind: Kind; time: string; text: string; enabled: boolean; mentionAll?: boolean };
 type Group = { jid: string; name: string; role: string };
 type Data = { privateNumber: string; groups: Record<string, Msg[]>; list: Group[] };
 
@@ -115,7 +115,7 @@ export default function MensagensPage() {
                       <Button
                         size="sm"
                         variant="outline"
-                        onClick={() => patchGroup(g.jid, (l) => [...l, { id: Math.random().toString(36).slice(2, 10), kind: "lead", time: "14:00", text: "", enabled: true }])}
+                        onClick={() => patchGroup(g.jid, (l) => [...l, { id: Math.random().toString(36).slice(2, 10), kind: "lead", time: "14:00", text: "", enabled: true, mentionAll: true }])}
                       >
                         <Plus className="size-3.5" /> Chamada
                       </Button>
@@ -142,6 +142,12 @@ export default function MensagensPage() {
                             </div>
                           </div>
                           <div className="text-[12px] text-muted-foreground">{K.hint}</div>
+                          <Switch
+                            checked={Boolean(m.mentionAll)}
+                            onChange={(v) => patchMsg(g.jid, m.id, { mentionAll: v })}
+                            label="Marcar todos do grupo"
+                            description={m.mentionAll ? "Marca todo mundo: chega notificação no celular, até para quem silenciou o grupo." : "Sem marcar ninguém: chega quieta, sem notificar quem silenciou o grupo."}
+                          />
                           <Textarea value={m.text} onChange={(e) => patchMsg(g.jid, m.id, { text: e.target.value })} className="min-h-36 text-[13px]" />
                           <div className="flex flex-wrap items-center gap-2">
                             <Button size="sm" variant="outline" onClick={() => test(g, m)} loading={sending === m.id + g.jid}>

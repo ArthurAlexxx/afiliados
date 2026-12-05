@@ -168,7 +168,7 @@ export class Evolution {
     return (Array.isArray(r) ? r : []) as Record<string, unknown>[];
   }
 
-  /** mentionAll: marca todo mundo do grupo (notifica até quem silenciou). Só para cupom e chamadas (Arthur, 05/dez). */
+  /** mentionAll: marca todo mundo do grupo (gera notificação até para quem silenciou). */
   sendText(number: string, text: string, opts: { mentionAll?: boolean } = {}) {
     return this.call("POST", `/message/sendText/${this.inst}`, { number, text, linkPreview: true, ...(opts.mentionAll ? { mentionsEveryOne: true } : {}) });
   }
