@@ -161,6 +161,17 @@ async function ingest(ch: TgChannel, m: TgMessage, dest: { jid: string; name: st
   const messageId = `tg-${m.post.replace("/", "-")}`;
   if (db().prepare("SELECT 1 FROM posts WHERE message_id = ?").get(messageId)) return "repetida";
   if (!m.text) return "sem texto";
+  // aviso de cupom/lista (não é produto): o link abre uma lista e o 1º item dela vira um produto aleatório
+  // (Arthur, 04/dez: "Válido na Lista" virou um travesseiro)
+  if (/produtos selecionados|v[áa]lido (na|em) (lista|produtos)|limite de R\$\s*[\d.]+\s*(de\s*)?OFF|resgate o cupom/i.test(m.text)) {
+    db()
+      .prepare(
+        `INSERT OR IGNORE INTO posts (message_id, source_jid, source_name, original_text, formatted_text, origin, status, reason, dest)
+         VALUES (?, ?, ?, ?, '', 'telegram', 'skipped', 'Aviso de cupom/lista, não é um produto', ?)`,
+      )
+      .run(messageId, `tg:${ch.username}`, ch.title, m.text, dest.jid);
+    return "skipped (cupom/lista)";
+  }
   // oferta velha (canal voltou a responder depois de um tempo): não posta
   if (m.date && Date.now() - Date.parse(m.date) > 90 * 60_000) return "velha";
 
@@ -223,9 +234,8 @@ async function ingest(ch: TgChannel, m: TgMessage, dest: { jid: string; name: st
         const raw = Buffer.from(await r.arrayBuffer());
         const pct = Number(built.data.desconto_pct) || null;
         const { brand } = await import("./curation.ts");
-        // sem desconto real: card forte com o preço (verdadeiro) no lugar do "BAIXOU"
-        const card = !pct && built.data.preco ? { top: "OFERTA", main: `R$ ${built.data.preco}` } : null;
-        const out = await brand(raw, pct, s, "bold", card).catch((e) => {
+        // Arthur (04/dez): sem "OFERTA R$ x". Card só com desconto real; sem desconto, só a marca.
+        const out = await brand(raw, pct, s, "bold").catch((e) => {
           log("warn", `Telegram: não consegui pôr a marca na foto de ${m.post}: ${(e as Error).message}`);
           return null;
         });
