@@ -17,6 +17,10 @@ do Arthur, sem pagar por caractere. O ElevenLabs não é mais usado.
 
 O app precisa estar aberto para a API responder.
 
+## Voz escolhida
+
+**Feminina jovem**: `"instruct": "female, young adult"` (escolha do Arthur em 05/12/2026). Usar em todos os anúncios até segunda ordem.
+
 ## Gerar uma narração (API local, formato OpenAI)
 
 Atenção: a versão 0.5.8 **não tem** a rota compatível com o ElevenLabs
