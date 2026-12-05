@@ -189,7 +189,7 @@ export async function meliPrices(url: string): Promise<{ price: number; original
 /** Um post do canal → post na fila do grupo do feed (geral ou Mamãe & Bebê). */
 let babyLogoCache: Buffer | null | undefined;
 /** Logo oficial do 2R Promos Mamãe & Bebê (public/brand/2r-mamae-bebe-640.jpg). */
-function babyLogo(): Buffer | null {
+export function babyLogo(): Buffer | null {
   if (babyLogoCache === undefined) {
     try {
       babyLogoCache = fs.readFileSync(path.join(/*turbopackIgnore: true*/ process.cwd(), "public", "brand", "2r-mamae-bebe-640.jpg"));
