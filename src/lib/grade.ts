@@ -11,7 +11,7 @@
  */
 import { db, log } from "./db.ts";
 import { getSettings, getState, setState } from "./settings.ts";
-import { formatPrice } from "./parser.ts";
+import { formatPrice, manchete, renderTemplate } from "./parser.ts";
 
 export type GradeInput = {
   /** anúncio (MLB...) ou catálogo; sem isso, vale o link */
@@ -173,20 +173,24 @@ const CAT_EMOJI: Record<string, string> = {
 };
 
 /**
- * Formato padrão do post da grade, em blocos separados por linha em branco (Arthur, 05/dez: "separe as escritas,
- * tá tudo junto"). O "📉 Baixou X%" em cima entra no envio (sendProductPost).
+ * Post da grade no mesmo formato dos outros posts (Arthur, 05/dez: "quero que seja nesse estilo"):
+ * o template do painel (Template e teste), com "📉 Baixou X%", DE/POR, LOJA e "LINK DO PRODUTO".
  */
 export function buildText(i: GradeInput): string {
-  const emoji = CAT_EMOJI[(i.category || "").toLowerCase()] || "⭐";
-  const blocks: string[] = [`${emoji} *${i.title.trim()}*`];
   const pct = i.pct ?? (i.de && i.por && i.de > i.por ? Math.round((1 - i.por / i.de) * 100) : null);
-  const price: string[] = [];
-  if (i.de && i.por && i.de > i.por) price.push(`❌ ~De R$ ${formatPrice(i.de)}~`);
-  if (i.por) price.push(`✅ *Por R$ ${formatPrice(i.por)}*${pct ? ` (${pct}% OFF)` : ""}`);
-  if (price.length) blocks.push(price.join("\n"));
-  if (i.store) blocks.push(`🏪 Loja: ${i.store}`);
-  if (i.link) blocks.push(`🛒 ${i.link}`);
-  return blocks.join("\n\n");
+  const d: Record<string, string> = {
+    titulo: i.title.trim(),
+    preco: i.por ? formatPrice(i.por) : "",
+    preco_antigo: i.de && i.por && i.de > i.por ? formatPrice(i.de) : "",
+    desconto_pct: pct ? String(pct) : "",
+    desconto: pct ? `(-${pct}%)` : "",
+    loja_nome: (i.store || "").trim(),
+    link: (i.link || "").trim(),
+    links: (i.link || "").trim(),
+    historico: "",
+  };
+  d.manchete = manchete(d);
+  return renderTemplate(getSettings().template, d);
 }
 
 /** Texto do post na hora de enviar: com título, preço e link, monta no formato padrão (espaçado); senão, a legenda pronta. */
