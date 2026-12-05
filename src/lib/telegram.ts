@@ -12,7 +12,8 @@ import { db, log, MEDIA_DIR } from "./db.ts";
 import { getSettings, getState, setState } from "./settings.ts";
 import { UA, fetchHtml } from "./links.ts";
 import { formatPrice, manchete, renderTemplate, withSourceNotes } from "./parser.ts";
-import { buildPost } from "./pipeline.ts";
+import { addCouponLine, buildPost } from "./pipeline.ts";
+import { harvestCodes } from "./coupons.ts";
 
 export const DEFAULT_CHANNELS = ["pobres", "urubupromo", "xetdaspromocoes", "cuponsjersu", "promotop"];
 /** Canais só de bebê/infantil (Arthur, 05/dez): os que mais postam link do Mercado Livre. */
@@ -211,6 +212,12 @@ async function ingest(ch: TgChannel, m: TgMessage, dest: { jid: string; name: st
   const origin = o.origin || "telegram";
   if (db().prepare("SELECT 1 FROM posts WHERE message_id = ?").get(messageId)) return "repetida";
   if (!m.text) return "sem texto";
+  // códigos de cupom do ML que o canal soltou (até nos avisos que não viram post)
+  try {
+    harvestCodes(m.text, ch.username);
+  } catch (e) {
+    log("warn", `Cupons: ${(e as Error).message}`);
+  }
   // aviso de cupom/lista (não é produto): o link abre uma lista e o 1º item dela vira um produto aleatório
   // (Arthur, 04/dez: "Válido na Lista" virou um travesseiro)
   if (/produtos selecionados|v[áa]lido (na|em) (lista|produtos)|limite de R\$\s*[\d.]+\s*(de\s*)?OFF|resgate o cupom/i.test(m.text)) {
@@ -264,6 +271,7 @@ async function ingest(ch: TgChannel, m: TgMessage, dest: { jid: string; name: st
           d.desconto = `(-${pct}%)`;
           d.manchete = manchete(d);
           built.formatted = withSourceNotes(renderTemplate(s.template, d), m.text, d.cupom);
+          if (d.cupom && !built.formatted.includes(d.cupom)) built.formatted = addCouponLine(built.formatted, d.cupom);
           log("info", `Telegram: desconto real do anúncio ML para "${d.titulo}": de R$ ${d.preco_antigo} por R$ ${d.preco} (-${pct}%)`);
         }
       }

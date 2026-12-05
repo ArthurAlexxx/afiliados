@@ -9,6 +9,7 @@ import { aiExtract } from "./ai.ts";
 import { Evolution } from "./evolution.ts";
 import { evaluateInstant, recordOffer } from "./curation.ts";
 import { handlePrivateMessage, handleWishMessage, notifyWishes } from "./wishes.ts";
+import { couponForProduct } from "./coupons.ts";
 
 export type PostStatus = "pending" | "queued" | "sending" | "sent" | "failed" | "skipped" | "duplicate";
 
@@ -99,9 +100,20 @@ export async function buildPost(
     reason = `Link do ML não convertido: ${err}`;
   }
 
+  // cupom com código ativado na conta que vale para este produto (Arthur, 05/dez)
+  if (status === "queued" && !data.cupom && first?.canonical) {
+    const code = await couponForProduct(first.canonical, s).catch(() => "");
+    if (code) {
+      data.cupom = code;
+      log("info", `Cupom ${code} vale para "${data.titulo || first.canonical}": entra no post`);
+    }
+  }
+
   data.manchete = manchete(data);
+  let formatted = withSourceNotes(renderTemplate(s.template, data), text, data.cupom);
+  if (data.cupom && !formatted.includes(data.cupom)) formatted = addCouponLine(formatted, data.cupom);
   return {
-    formatted: withSourceNotes(renderTemplate(s.template, data), text, data.cupom),
+    formatted,
     data,
     conversions,
     productKey: first?.productKey || null,
@@ -109,6 +121,16 @@ export async function buildPost(
     status,
     reason,
   };
+}
+
+/** Modelo sem {cupom}: a linha do cupom entra antes do link. */
+export function addCouponLine(formatted: string, cupom: string): string {
+  const line = `🎟️ Cupom: *${cupom}*`;
+  const lines = formatted.split("\n");
+  const i = lines.findIndex((l) => /https?:\/\//.test(l));
+  if (i < 0) return `${formatted}\n${line}`;
+  lines.splice(i, 0, line);
+  return lines.join("\n");
 }
 
 /* ------------------------------------------------------------------ */
@@ -233,6 +255,12 @@ async function ingestMessage(d: UpsertData): Promise<string> {
   if (!text) return "ignorado: sem texto";
 
   const hasImage = Boolean(d.message?.imageMessage);
+  try {
+    const { harvestCodes } = await import("./coupons.ts");
+    harvestCodes(text, `wa:${group.name}`);
+  } catch {
+    /* cupons são extra */
+  }
 
   // curadoria: toda promoção vira dado (preço, grupo, foto); quem decide o que postar é o ranking
   {
