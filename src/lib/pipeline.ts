@@ -227,6 +227,8 @@ async function ingestMessage(d: UpsertData): Promise<string> {
     }).catch((e) => `erro no pedido: ${(e as Error).message}`);
   }
   if (group?.role === "babysource") {
+    // Arthur (05/dez): por enquanto o Mamãe & Bebê posta só a lista minerada (grade do dia), sem repasse ao vivo
+    if (getState("babyLive") !== "1") return "fonte bebê: repasse ao vivo desligado (só grade do dia)";
     // grupo de bebê de outra pessoa: promoções do ML vão para o Mamãe & Bebê (não entra na curadoria de perfumes)
     const text = extractText(d.message);
     if (!text) return "ignorado: sem texto";
@@ -585,6 +587,14 @@ export function startWorker() {
       db().prepare("UPDATE posts SET status = 'skipped', reason = 'Grupo desligado (só Mamãe & Bebê por enquanto)' WHERE status = 'queued' AND (dest IS NULL OR dest NOT IN (SELECT jid FROM groups WHERE role = 'baby'))").run();
       setState("onlyBabyV1", "1");
       if (off.length) log("info", `Só Mamãe & Bebê: desliguei ${off.map((g) => `${g.name} (${g.role})`).join(", ")}`);
+    }
+    // repasse ao vivo do Mamãe & Bebê desligado: o que já estava na fila vindo das fontes sai da fila
+    if (getState("babyLiveOffV1") !== "1") {
+      const r = db()
+        .prepare("UPDATE posts SET status = 'skipped', reason = 'Repasse ao vivo desligado (só grade do dia)' WHERE status = 'queued' AND origin IN ('telegram','whatsapp') AND dest IN (SELECT jid FROM groups WHERE role = 'baby')")
+        .run();
+      setState("babyLiveOffV1", "1");
+      log("info", `Mamãe & Bebê só com a grade do dia: ${r.changes} post(s) das fontes ao vivo saíram da fila`);
     }
     // Arthur (nov/2026): copiar 5 grupos (postou lá, posta aqui, sem repetir perfume)
     if (getState("followV1") !== "1") {

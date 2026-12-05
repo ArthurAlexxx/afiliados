@@ -397,7 +397,7 @@ export async function pollTelegram(): Promise<string> {
             if (r !== "repetida") log("info", `Telegram ${ch.title} #${m.id} → ${r}`);
           }
           // Mamãe & Bebê: tudo dos canais de bebê; dos gerais, só o que for do nicho
-          if (baby && (babyList.has(u) || (m.text && isBabyNiche(m.text, telegramTitle(m.text))))) {
+          if (baby && getState("babyLive") === "1" && (babyList.has(u) || (m.text && isBabyNiche(m.text, telegramTitle(m.text))))) {
             const r = await ingest(ch, m, baby, "baby").catch((e) => `erro: ${(e as Error).message}`);
             if (r !== "repetida") log("info", `Telegram ${ch.title} #${m.id} → Mamãe & Bebê: ${r}`);
           }
