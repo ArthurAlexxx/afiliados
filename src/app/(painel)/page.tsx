@@ -25,7 +25,25 @@ type Stats = {
   lastSentAt: number | null;
 };
 
-type Post = { id: number; source_name: string; formatted_text: string; status: string; reason: string | null; created_at: string };
+type Post = {
+  id: number;
+  source_name: string;
+  formatted_text: string;
+  status: string;
+  reason: string | null;
+  created_at: string;
+  has_media?: number;
+  data_json?: string | null;
+};
+type PostData = { titulo?: string; preco?: string; preco_antigo?: string; descontoPct?: number; loja_nome?: string };
+
+function postData(p: Post): PostData {
+  try {
+    return (JSON.parse(p.data_json || "{}").data || {}) as PostData;
+  } catch {
+    return {};
+  }
+}
 
 const EASE = [0.23, 1, 0.32, 1] as const;
 const nf = new Intl.NumberFormat("pt-BR");
@@ -314,9 +332,23 @@ const STATUS: Record<string, { label: string; dot: string }> = {
   duplicate: { label: "Duplicado", dot: "bg-gray-400" },
 };
 
-function productName(text: string) {
-  const lines = text.split("\n").map((l) => l.replace(/[*_~]/g, "").trim()).filter(Boolean);
-  return lines.find((l) => !/^(baixou|de\s|por\s|r\$|loja|link|🔗|👉)/i.test(l) && l.length > 8) || lines[0] || "(sem texto)";
+function productName(p: Post, d: PostData) {
+  if (d.titulo) return d.titulo;
+  const lines = (p.formatted_text || "").split("\n").map((l) => l.replace(/[*_~]/g, "").replace(/^[^\p{L}\p{N}]+/u, "").trim()).filter(Boolean);
+  return lines.find((l) => !/^(baixou|de:|por:|loja|link|https?:)/i.test(l) && l.length > 8) || lines[0] || "(sem texto)";
+}
+
+function Thumb({ p }: { p: Post }) {
+  const [err, setErr] = React.useState(false);
+  if (p.has_media && !err) {
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={`/api/media/${p.id}`} alt="" onError={() => setErr(true)} className="size-10 shrink-0 rounded-full bg-muted object-cover" />;
+  }
+  return (
+    <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-soft text-[11px] font-bold text-primary">
+      {initials(p.source_name || "")}
+    </span>
+  );
 }
 
 function initials(s: string) {
@@ -338,14 +370,14 @@ function RecentPosts({ rows }: { rows: Post[] | undefined }) {
     <Card delay={0.16} className="h-full">
       <CardTitle title="Últimas decisões do agente" sub="O que foi postado ou descartado agora há pouco" action={<RoundIcon icon={Bot} />} />
       <div className="mt-4 overflow-x-auto">
-        <table className="w-full min-w-[640px] text-left">
+        <table className="w-full min-w-[720px] text-left">
           <thead>
             <tr className="text-[12px] text-muted-foreground">
               <th className="pb-2 pl-2 font-medium">Produto</th>
-              <th className="pb-2 font-medium">Data</th>
-              <th className="pb-2 font-medium">Hora</th>
+              <th className="pb-2 font-medium">Preço</th>
+              <th className="pb-2 font-medium">Quando</th>
               <th className="pb-2 font-medium">Status</th>
-              <th className="pb-2 pr-2 font-medium">Motivo</th>
+              <th className="pb-2 pr-2 font-medium">Origem</th>
             </tr>
           </thead>
           <tbody>
@@ -360,28 +392,45 @@ function RecentPosts({ rows }: { rows: Post[] | undefined }) {
               : rows.map((p) => {
                   const s = STATUS[p.status] || { label: p.status, dot: "bg-gray-400" };
                   const d = sqlDate(p.created_at);
+                  const dt = postData(p);
                   return (
                     <tr key={p.id} className="text-[13px] odd:bg-muted/70 [&>td:first-child]:rounded-l-2xl [&>td:last-child]:rounded-r-2xl">
                       <td className="py-2.5 pl-2">
                         <div className="flex items-center gap-3">
-                          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-soft text-[11px] font-bold text-primary">
-                            {initials(p.source_name || "")}
-                          </span>
+                          <Thumb p={p} />
                           <div className="min-w-0">
-                            <div className="max-w-[260px] truncate font-semibold">{productName(p.formatted_text || "")}</div>
-                            <div className="max-w-[260px] truncate text-[11.5px] text-muted-foreground">{p.source_name}</div>
+                            <div className="max-w-[340px] truncate font-semibold">{productName(p, dt)}</div>
+                            <div className="max-w-[340px] truncate text-[11.5px] text-muted-foreground">{dt.loja_nome ? `Loja ${dt.loja_nome}` : "Mercado Livre"}</div>
                           </div>
                         </div>
                       </td>
-                      <td className="whitespace-nowrap">{d.toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })}</td>
-                      <td className="whitespace-nowrap tabular-nums">{d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</td>
+                      <td className="whitespace-nowrap">
+                        {dt.preco ? (
+                          <div className="flex items-center gap-2">
+                            <div>
+                              <div className="font-semibold tabular-nums">R$ {dt.preco}</div>
+                              {dt.preco_antigo ? <div className="text-[11px] text-muted-foreground line-through tabular-nums">R$ {dt.preco_antigo}</div> : null}
+                            </div>
+                            {dt.descontoPct ? <span className="rounded-full bg-accent px-2 py-0.5 text-[10.5px] font-bold text-accent-foreground">-{dt.descontoPct}%</span> : null}
+                          </div>
+                        ) : (
+                          <span className="text-muted-foreground">—</span>
+                        )}
+                      </td>
+                      <td className="whitespace-nowrap">
+                        <div className="tabular-nums">{d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</div>
+                        <div className="text-[11px] text-muted-foreground">{d.toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })}</div>
+                      </td>
                       <td className="whitespace-nowrap">
                         <span className="inline-flex items-center gap-2">
                           <span className={cn("size-2 rounded-full", s.dot)} />
                           {s.label}
                         </span>
                       </td>
-                      <td className="max-w-[220px] truncate pr-2 text-muted-foreground">{p.reason || "—"}</td>
+                      <td className="max-w-[240px] pr-2">
+                        <div className="truncate">{p.source_name}</div>
+                        {p.reason ? <div className="truncate text-[11px] text-muted-foreground" title={p.reason}>{p.reason}</div> : null}
+                      </td>
                     </tr>
                   );
                 })}
@@ -484,7 +533,7 @@ function PeriodPill() {
 
 export default function Dashboard() {
   const { data: st, reload } = useApi<Stats>("/api/stats", 15000);
-  const { data: recent, reload: reloadPosts } = useApi<{ rows: Post[] }>("/api/posts?limit=6", 15000);
+  const { data: recent, reload: reloadPosts } = useApi<{ rows: Post[] }>("/api/posts?limit=7", 15000);
   const [spin, setSpin] = React.useState(false);
   async function refresh() {
     setSpin(true);
@@ -493,7 +542,7 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="mx-auto max-w-[1400px]">
+    <div className="pr-1">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-[34px] font-semibold tracking-tight">
           Bem-vindo de volta, <span className="text-muted-foreground">Arthur</span>
