@@ -187,6 +187,19 @@ export async function meliPrices(url: string): Promise<{ price: number; original
 }
 
 /** Um post do canal → post na fila do grupo do feed (geral ou Mamãe & Bebê). */
+let babyLogoCache: Buffer | null | undefined;
+/** Logo oficial do 2R Promos Mamãe & Bebê (public/brand/2r-mamae-bebe-640.jpg). */
+function babyLogo(): Buffer | null {
+  if (babyLogoCache === undefined) {
+    try {
+      babyLogoCache = fs.readFileSync(path.join(/*turbopackIgnore: true*/ process.cwd(), "public", "brand", "2r-mamae-bebe-640.jpg"));
+    } catch {
+      babyLogoCache = null;
+    }
+  }
+  return babyLogoCache;
+}
+
 type IngestOpts = { messageId?: string; sourceJid?: string; photoBuf?: Buffer | null; origin?: "telegram" | "whatsapp" };
 
 async function ingest(ch: TgChannel, m: TgMessage, dest: { jid: string; name: string }, feed: Feed = "general", o: IngestOpts = {}): Promise<string> {
@@ -273,7 +286,9 @@ async function ingest(ch: TgChannel, m: TgMessage, dest: { jid: string; name: st
         const pct = Number(built.data.desconto_pct) || null;
         const { brand } = await import("./curation.ts");
         // Arthur (04/dez): sem "OFERTA R$ x". Card só com desconto real; sem desconto, só a marca.
-        const out = await brand(raw, pct, s, "bold").catch((e) => {
+        // Mamãe & Bebê usa a logo própria na marca d'água (Arthur, 05/dez)
+        const avatar = feed === "baby" ? babyLogo() : null;
+        const out = await brand(raw, pct, s, "bold", null, avatar).catch((e) => {
           log("warn", `Telegram: não consegui pôr a marca na foto de ${m.post}: ${(e as Error).message}`);
           return null;
         });
