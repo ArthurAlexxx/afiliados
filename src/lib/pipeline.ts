@@ -577,6 +577,15 @@ export function startWorker() {
       setState("envPerHour", perHour);
       log("info", `Ritmo ajustado para ${perHour} posts por hora`);
     }
+    // Arthur (05/dez): "pode desligar o grupo de perfume por enquanto, vamos apenas mamãe e bebê".
+    // Tira o papel dos nossos grupos que não são o Mamãe & Bebê (volta pela tela Grupos).
+    if (getState("onlyBabyV1") !== "1") {
+      const off = db().prepare("SELECT name, role FROM groups WHERE role IN ('general','destination','deals')").all() as { name: string; role: string }[];
+      db().prepare("UPDATE groups SET role = 'none' WHERE role IN ('general','destination','deals')").run();
+      db().prepare("UPDATE posts SET status = 'skipped', reason = 'Grupo desligado (só Mamãe & Bebê por enquanto)' WHERE status = 'queued' AND (dest IS NULL OR dest NOT IN (SELECT jid FROM groups WHERE role = 'baby'))").run();
+      setState("onlyBabyV1", "1");
+      if (off.length) log("info", `Só Mamãe & Bebê: desliguei ${off.map((g) => `${g.name} (${g.role})`).join(", ")}`);
+    }
     // Arthur (nov/2026): copiar 5 grupos (postou lá, posta aqui, sem repetir perfume)
     if (getState("followV1") !== "1") {
       const names = ["RP PROMOS", "MD Links", "Promos Clube do Perfume", "Fragrancemen", "Herói do Perfume"];
