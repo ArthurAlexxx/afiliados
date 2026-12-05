@@ -85,20 +85,20 @@
             </div>
             <div id="r-m1" class="r-msg">
               <div class="r-who">2R Promos</div>
-              <div class="r-img"><img src="assets/fralda.jpg" alt="" /><div class="r-off">-26%</div></div>
-              <div class="r-txt">🍼 <b>Fralda Huggies G, 136 unidades</b><br /><s>De R$ 197,00</s><br />🔥 <span class="r-por">Por R$ 145,69</span><br />🛒 <span class="r-link">mercadolivre.com.br</span></div>
+              <div class="r-img"><img src="assets/huggies.jpg" alt="" /><div class="r-off">-26%</div></div>
+              <div class="r-txt">🍼 <b>Fralda Huggies XG, 112 unidades</b><br /><s>De R$ 197,75</s><br />🔥 <span class="r-por">Por R$ 145,64</span><br />🛒 <span class="r-link">mercadolivre.com.br</span></div>
               <div class="r-hora">9:38</div>
             </div>
             <div id="r-m2" class="r-msg">
               <div class="r-who">2R Promos</div>
-              <div class="r-img"><img src="assets/mustela.jpg" alt="" /><div class="r-off">-19%</div></div>
-              <div class="r-txt">🧴 <b>Loção Mustela Hydra Bebê 500 ml</b><br /><s>De R$ 142,00</s><br />🔥 <span class="r-por">Por R$ 114,90</span><br />🛒 <span class="r-link">mercadolivre.com.br</span></div>
+              <div class="r-img"><img src="assets/shampoo.jpg" alt="" /><div class="r-off">-50%</div></div>
+              <div class="r-txt">🧴 <b>Shampoo Johnson's Baby Glicerina 750 ml</b><br /><s>De R$ 62,99</s><br />🔥 <span class="r-por">Por R$ 31,38</span><br />🛒 <span class="r-link">mercadolivre.com.br</span></div>
               <div class="r-hora">9:40</div>
             </div>
             <div id="r-m3" class="r-msg">
               <div class="r-who">2R Promos</div>
-              <div class="r-img"><img src="assets/cachorro.jpg" alt="" /><div class="r-off">-40%</div></div>
-              <div class="r-txt">🧸 <b>Cachorrinho Aprende Comigo Fisher-Price</b><br /><s>De R$ 369,99</s><br />🔥 <span class="r-por">Por R$ 218,45 no Pix</span><br />🛒 <span class="r-link">mercadolivre.com.br</span></div>
+              <div class="r-img"><img src="assets/lencos.jpg" alt="" /><div class="r-off">-33%</div></div>
+              <div class="r-txt">🧻 <b>Lenços Huggies Rosto e Corpo, 192 un</b><br /><s>De R$ 39,23</s><br />🔥 <span class="r-por">Por R$ 25,90 no Pix</span><br />🛒 <span class="r-link">mercadolivre.com.br</span></div>
               <div class="r-hora">9:41</div>
             </div>
           </div>
@@ -124,7 +124,7 @@
     tl.fromTo(feed, { y: y0 }, { y: y0, duration: 0.01 }, 0);
     ["#r-m1", "#r-m2", "#r-m3"].forEach((m) => tl.fromTo(m, { opacity: 0 }, { opacity: 0, duration: 0.01 }, 0));
 
-    const steps = [["#r-m1", y1, 1.6], ["#r-m2", y2, 4.8], ["#r-m3", y3, 7.9]];
+    const steps = [["#r-m1", y1, 1.8], ["#r-m2", y2, 6.45], ["#r-m3", y3, 11.05]];
     steps.forEach(([m, y, t]) => {
       tl.to("#r-members", { opacity: 0, duration: 0.15 }, t - 0.7);
       tl.to("#r-typing", { opacity: 1, duration: 0.15 }, t - 0.7);
@@ -135,7 +135,7 @@
       tl.fromTo(m + " .r-off", { scale: 0, rotation: -20 }, { scale: 1, rotation: 0, duration: 0.3, ease: land }, t + 0.6);
       tl.fromTo(m + " .r-por", { backgroundColor: "rgba(29,170,97,0.35)" }, { backgroundColor: "rgba(29,170,97,0)", duration: 1.2, ease: "power2.out" }, t + 0.8);
     });
-    tl.to("#r-phone", { y: 1500, duration: 0.35, ease: "power3.in" }, 11.6);
+    tl.to("#r-phone", { y: 1500, duration: 0.35, ease: "power3.in" }, 14.0);
     window.__timelines["grupo"] = tl;
   </script>
 </template>

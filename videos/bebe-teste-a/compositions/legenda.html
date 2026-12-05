@@ -11,25 +11,26 @@
     <div id="cap0" class="cap">PRODUTO DE <span class="k">BEBÊ</span></div>
     <div id="cap1" class="cap">TÁ <span class="k">CARO?</span></div>
     <div id="cap2" class="cap"><span class="k">FRALDA</span></div>
-    <div id="cap3" class="cap"><span class="k">HIDRATANTE</span></div>
-    <div id="cap4" class="cap"><span class="k">BRINQUEDO</span></div>
+    <div id="cap3" class="cap"><span class="k">SHAMPOO</span></div>
+    <div id="cap4" class="cap"><span class="k">LENCINHO</span></div>
     <div id="cap5" class="cap">TUDO JUNTO</div>
-    <div id="cap6" class="cap"><span class="k">SETECENTOS</span> REAIS!</div>
+    <div id="cap6" class="cap">QUASE <span class="k">R$ 300!</span></div>
     <div id="cap7" class="cap">AGORA OLHA</div>
     <div id="cap8" class="cap">ESSE <span class="k">GRUPO</span></div>
     <div id="cap9" class="cap">FRALDA <span class="k">HUGGIES</span></div>
-    <div id="cap10" class="cap"><span class="k">26%</span> DE DESCONTO</div>
-    <div id="cap11" class="cap">HIDRATANTE <span class="k">MUSTELA</span></div>
-    <div id="cap12" class="cap">POR <span class="k">R$ 114</span></div>
-    <div id="cap13" class="cap">E O <span class="k">CACHORRINHO</span></div>
-    <div id="cap14" class="cap">DA FISHER-PRICE</div>
-    <div id="cap15" class="cap"><span class="k">40%</span> MAIS BARATO</div>
-    <div id="cap16" class="cap">SÓ NESSES TRÊS</div>
-    <div id="cap17" class="cap">QUASE <span class="k">R$ 230</span></div>
-    <div id="cap18" class="cap">DE <span class="k">ECONOMIA</span></div>
-    <div id="cap19" class="cap">QUER FAZER <span class="k">PARTE?</span></div>
-    <div id="cap20" class="cap"><span class="k">ENTRA</span> NO GRUPO</div>
-    <div id="cap21" class="cap">É <span class="k">GRÁTIS!</span></div>
+    <div id="cap10" class="cap"><span class="k">112</span> UNIDADES</div>
+    <div id="cap11" class="cap"><span class="k">26%</span> DE DESCONTO</div>
+    <div id="cap12" class="cap">SHAMPOO <span class="k">JOHNSON'S</span></div>
+    <div id="cap13" class="cap">DE <span class="k">750 ML</span></div>
+    <div id="cap14" class="cap">PELA <span class="k">METADE</span> DO PREÇO!</div>
+    <div id="cap15" class="cap">E O <span class="k">LENCINHO</span></div>
+    <div id="cap16" class="cap"><span class="k">33%</span> MAIS BARATO</div>
+    <div id="cap17" class="cap">SÓ NESSES TRÊS</div>
+    <div id="cap18" class="cap">QUASE <span class="k">R$ 100</span></div>
+    <div id="cap19" class="cap">DE <span class="k">ECONOMIA</span></div>
+    <div id="cap20" class="cap">QUER FAZER <span class="k">PARTE?</span></div>
+    <div id="cap21" class="cap"><span class="k">ENTRA</span> NO GRUPO</div>
+    <div id="cap22" class="cap">É <span class="k">GRÁTIS!</span></div>
   </div>
   <script>
     const tl = gsap.timeline({ paused: true });
@@ -38,28 +39,29 @@
       tl.fromTo(s + " .k", { scale: 0.6 }, { scale: 1, duration: 0.28, ease: "back.out(2.5)" }, a + 0.05);
       tl.to(s, { opacity: 0, scale: 0.92, duration: 0.12, ease: "power2.in" }, b - 0.12);
     };
-    pop("#cap0", 0.05, 0.94);
-    pop("#cap1", 0.94, 1.66);
-    pop("#cap2", 1.66, 2.20);
-    pop("#cap3", 2.20, 3.11);
-    pop("#cap4", 3.11, 3.92);
-    pop("#cap5", 3.92, 4.83);
-    pop("#cap6", 4.83, 6.61);
-    pop("#cap7", 6.61, 7.36);
-    pop("#cap8", 7.36, 8.38);
-    pop("#cap9", 8.38, 9.21);
-    pop("#cap10", 9.21, 11.55);
-    pop("#cap11", 11.55, 12.75);
-    pop("#cap12", 12.75, 14.63);
-    pop("#cap13", 14.63, 15.54);
-    pop("#cap14", 15.54, 16.45);
-    pop("#cap15", 16.45, 18.49);
-    pop("#cap16", 18.49, 19.38);
-    pop("#cap17", 19.38, 21.22);
-    pop("#cap18", 21.22, 22.28);
-    pop("#cap19", 22.28, 23.39);
-    pop("#cap20", 23.39, 24.55);
-    pop("#cap21", 24.55, 25.30);
+    pop("#cap0", 0.02, 0.99);
+    pop("#cap1", 0.94, 1.70);
+    pop("#cap2", 1.65, 2.29);
+    pop("#cap3", 2.24, 2.97);
+    pop("#cap4", 2.92, 4.10);
+    pop("#cap5", 4.05, 4.85);
+    pop("#cap6", 4.80, 6.68);
+    pop("#cap7", 6.63, 7.37);
+    pop("#cap8", 7.32, 8.41);
+    pop("#cap9", 8.36, 9.30);
+    pop("#cap10", 9.25, 10.63);
+    pop("#cap11", 10.58, 13.07);
+    pop("#cap12", 13.02, 14.15);
+    pop("#cap13", 14.10, 16.05);
+    pop("#cap14", 16.00, 17.65);
+    pop("#cap15", 17.60, 18.79);
+    pop("#cap16", 18.74, 21.04);
+    pop("#cap17", 20.99, 21.99);
+    pop("#cap18", 21.94, 23.01);
+    pop("#cap19", 22.96, 24.01);
+    pop("#cap20", 23.96, 25.19);
+    pop("#cap21", 25.14, 26.28);
+    pop("#cap22", 26.23, 27.41);
     window.__timelines["legenda"] = tl;
   </script>
 </template>

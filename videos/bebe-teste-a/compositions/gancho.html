@@ -19,12 +19,12 @@
     #g-total-v { display: block; font-size: 80px; font-weight: 900; line-height: 1.05; }
   </style>
   <div id="root" data-composition-id="gancho" data-width="1080" data-height="1920">
-    <div id="g-p1" class="g-prod"><img src="assets/fralda.jpg" alt="" /><div class="g-tag">R$ 197</div></div>
-    <div id="g-p2" class="g-prod"><img src="assets/mustela.jpg" alt="" /><div class="g-tag">R$ 142</div></div>
-    <div id="g-p3" class="g-prod"><img src="assets/cachorro.jpg" alt="" /><div class="g-tag">R$ 369</div></div>
+    <div id="g-p1" class="g-prod"><img src="assets/huggies.jpg" alt="" /><div class="g-tag">R$ 197</div></div>
+    <div id="g-p2" class="g-prod"><img src="assets/shampoo.jpg" alt="" /><div class="g-tag">R$ 63</div></div>
+    <div id="g-p3" class="g-prod"><img src="assets/lencos.jpg" alt="" /><div class="g-tag">R$ 39</div></div>
     <div id="g-total">
       <span id="g-total-k">na loja, tudo junto</span>
-      <span id="g-total-v">R$ 708,99</span>
+      <span id="g-total-v">R$ 299,97</span>
     </div>
   </div>
   <script>
@@ -33,15 +33,15 @@
     // Products drop and land with a playful overshoot, 0.3 s apart.
     ["#g-p1", "#g-p2", "#g-p3"].forEach((s, i) => {
       tl.fromTo(s, { scale: 0, rotation: i === 1 ? -18 : i === 2 ? 18 : 0 },
-        { scale: 1, rotation: i === 1 ? -4 : i === 2 ? 4 : 0, duration: 0.4, ease: "back.out(2)" }, [0.1, 2.16, 3.07][i]);
-      tl.fromTo(s + " .g-tag", { scale: 0, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.3, ease: land }, [1.62, 2.16, 3.07][i] + (i ? 0.3 : 0));
+        { scale: 1, rotation: i === 1 ? -4 : i === 2 ? 4 : 0, duration: 0.4, ease: "back.out(2)" }, [0.1, 2.25, 2.95][i]);
+      tl.fromTo(s + " .g-tag", { scale: 0, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.3, ease: land }, [1.7, 2.25, 2.95][i] + (i ? 0.3 : 0));
     });
     // Total stamps in.
-    tl.fromTo("#g-total", { scale: 1.5, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.3, ease: "power4.out" }, 4.8);
+    tl.fromTo("#g-total", { scale: 1.5, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.3, ease: "power4.out" }, 4.85);
     // A short shake on the total: the price hurts.
-    tl.fromTo("#g-total-v", { x: 0 }, { keyframes: { x: [0, -14, 12, -8, 5, 0] }, duration: 0.4, ease: "none" }, 5.15);
+    tl.fromTo("#g-total-v", { x: 0 }, { keyframes: { x: [0, -14, 12, -8, 5, 0] }, duration: 0.4, ease: "none" }, 5.2);
     // Exit: everything drops away fast, ground stays.
-    tl.to(["#g-p1", "#g-p2", "#g-p3", "#g-total"], { y: 1500, duration: 0.35, ease: "power3.in", stagger: 0.04 }, 6.0);
+    tl.to(["#g-p1", "#g-p2", "#g-p3", "#g-total"], { y: 1500, duration: 0.35, ease: "power3.in", stagger: 0.04 }, 6.1);
     window.__timelines["gancho"] = tl;
   </script>
 </template>

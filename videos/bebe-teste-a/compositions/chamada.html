@@ -33,13 +33,13 @@
 
     <div id="c-save">
       <div id="c-lbl">você economiza</div>
-      <div id="c-v">R$ 229,95</div>
+      <div id="c-v">R$ 97,05</div>
     </div>
     <div id="c-t1" class="c-tag" style="background:#E0475B">-26%</div>
-    <div id="c-t2" class="c-tag" style="background:#128C4A">-19%</div>
-    <div id="c-t3" class="c-tag" style="background:#D9762B">-40%</div>
+    <div id="c-t2" class="c-tag" style="background:#128C4A">-50%</div>
+    <div id="c-t3" class="c-tag" style="background:#D9762B">-33%</div>
     <div id="c-t4" class="c-tag" style="background:#3E7FB8">-26%</div>
-    <div id="c-t5" class="c-tag" style="background:#3B2A3F">-40%</div>
+    <div id="c-t5" class="c-tag" style="background:#3B2A3F">-50%</div>
 
     <svg id="c-i1" class="c-ic" viewBox="0 0 100 100"><g transform="rotate(-14 50 50)"><rect x="33" y="10" width="34" height="14" rx="5" fill="#BFE3F5"/><path d="M42 10c0-8 16-8 16 0" fill="#F2A7B8"/><rect x="28" y="24" width="44" height="66" rx="16" fill="#fff" stroke="#3B2A3F" stroke-width="4"/><path d="M34 52h32M34 64h22M34 76h32" stroke="#F2A7B8" stroke-width="4" stroke-linecap="round"/></g></svg>
     <svg id="c-i2" class="c-ic" viewBox="0 0 100 100"><g transform="rotate(12 50 50)"><circle cx="50" cy="66" r="18" fill="none" stroke="#3B2A3F" stroke-width="5"/><ellipse cx="50" cy="44" rx="34" ry="14" fill="#BFE3F5" stroke="#3B2A3F" stroke-width="4"/><rect x="40" y="20" width="20" height="22" rx="10" fill="#F2A7B8" stroke="#3B2A3F" stroke-width="4"/></g></svg>
@@ -67,32 +67,32 @@
     tl.fromTo("#c-flood", { scaleY: 0 }, { scaleY: 1, duration: 0.4, ease: "power2.inOut" }, 0);
     tl.fromTo("#c-lbl", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.25, ease: "expo.out" }, 0.2);
     tl.fromTo("#c-v", { scale: 0.5, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.35, ease: pop }, 0.3);
-    tl.fromTo(money, { v: 0 }, { v: 229.95, duration: 2.0, ease: "power2.out", onUpdate: () => { vEl.textContent = fmt(money.v); } }, 0.3);
+    tl.fromTo(money, { v: 0 }, { v: 97.05, duration: 2.0, ease: "power2.out", onUpdate: () => { vEl.textContent = fmt(money.v); } }, 0.3);
 
     const burst = [["#c-t1", -320, 230, -18], ["#c-t2", 320, 260, 16], ["#c-t3", -290, 430, 14], ["#c-t4", 300, 450, -12], ["#c-t5", 0, 340, 6]];
     burst.forEach(([s, x, y, r], i) => {
       tl.fromTo(s, { x: 0, y: 0, scale: 0, rotation: 0 }, { x: x, y: y, scale: 1, rotation: r, duration: 0.5, ease: "back.out(1.6)" }, 0.9 + i * 0.12);
-      tl.to(s, { x: x * 2.2, y: y * 2.2, rotation: r * 3, opacity: 0, duration: 0.4, ease: "power3.in" }, 3.3 + i * 0.03);
+      tl.to(s, { x: x * 2.2, y: y * 2.2, rotation: r * 3, opacity: 0, duration: 0.4, ease: "power3.in" }, 2.7 + i * 0.03);
     });
     ["#c-i1", "#c-i2", "#c-i3", "#c-i4"].forEach((s, i) => {
       tl.fromTo(s, { scale: 0, rotation: i % 2 ? 25 : -25 }, { scale: 1, rotation: 0, duration: 0.45, ease: "back.out(1.8)" }, 0.6 + i * 0.12);
       tl.to(s, { y: i % 2 ? -16 : 16, duration: 2.4, ease: "sine.inOut" }, 1.2 + i * 0.1);
     });
 
-    tl.to("#c-save", { scale: 0.6, opacity: 0, duration: 0.3, ease: "power3.in" }, 3.4);
-    tl.fromTo("#c-card", { scale: 0.3, opacity: 0, rotation: -8 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.5, ease: "back.out(1.7)" }, 3.6);
-    tl.fromTo("#c-pill", { scale: 0, opacity: 0, rotation: -12 }, { scale: 1, opacity: 1, rotation: -4, duration: 0.35, ease: pop }, 3.95);
-    tl.fromTo("#c-tagline", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.35, ease: "expo.out" }, 4.15);
-    tl.fromTo("#c-btn", { scale: 0.6, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.4, ease: pop }, 4.85);
-    tl.fromTo("#c-hand", { x: 160, y: 160, opacity: 0 }, { x: 0, y: 0, opacity: 1, duration: 0.4, ease: "power3.out" }, 5.15);
-    [5.65, 6.3].forEach((t) => {
+    tl.to("#c-save", { scale: 0.6, opacity: 0, duration: 0.3, ease: "power3.in" }, 2.8);
+    tl.fromTo("#c-card", { scale: 0.3, opacity: 0, rotation: -8 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.5, ease: "back.out(1.7)" }, 3);
+    tl.fromTo("#c-pill", { scale: 0, opacity: 0, rotation: -12 }, { scale: 1, opacity: 1, rotation: -4, duration: 0.35, ease: pop }, 3.35);
+    tl.fromTo("#c-tagline", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.35, ease: "expo.out" }, 3.55);
+    tl.fromTo("#c-btn", { scale: 0.6, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.4, ease: pop }, 4.25);
+    tl.fromTo("#c-hand", { x: 160, y: 160, opacity: 0 }, { x: 0, y: 0, opacity: 1, duration: 0.4, ease: "power3.out" }, 4.55);
+    [5.05, 5.7].forEach((t) => {
       tl.fromTo("#c-hand", { scale: 1 }, { scale: 0.85, duration: 0.12, ease: "power2.in", yoyo: true, repeat: 1 }, t);
       tl.fromTo("#c-btn", { scale: 1 }, { scale: 0.95, duration: 0.12, ease: "power2.in", yoyo: true, repeat: 1 }, t + 0.04);
     });
     ["#c-a1", "#c-a2", "#c-a3"].forEach((s, i) => {
-      tl.fromTo(s, { opacity: 0, y: -20 }, { opacity: 1, y: 0, duration: 0.25, ease: "power2.out" }, 5.3 + i * 0.1);
+      tl.fromTo(s, { opacity: 0, y: -20 }, { opacity: 1, y: 0, duration: 0.25, ease: "power2.out" }, 4.7 + i * 0.1);
     });
-    tl.to(["#c-a1", "#c-a2", "#c-a3"], { y: 16, duration: 0.35, ease: "sine.inOut", yoyo: true, repeat: 3, stagger: 0.08 }, 5.7);
+    tl.to(["#c-a1", "#c-a2", "#c-a3"], { y: 16, duration: 0.35, ease: "sine.inOut", yoyo: true, repeat: 3, stagger: 0.08 }, 5.1);
     window.__timelines["chamada"] = tl;
   </script>
 </template>
