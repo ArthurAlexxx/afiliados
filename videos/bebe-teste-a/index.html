@@ -9,38 +9,40 @@
       * { margin: 0; padding: 0; box-sizing: border-box; }
       html, body { width: 1080px; height: 1920px; overflow: hidden; background: #FFF6EC; }
       #bg { position: absolute; inset: 0; background: radial-gradient(circle at 50% 42%, #FFE3EC 0%, #FFF6EC 62%); }
+      #rays { position: absolute; left: -420px; top: -420px; width: 1920px; height: 1920px; margin-top: 300px;
+        background: repeating-conic-gradient(from 0deg, rgba(248,200,212,0.22) 0deg 9deg, rgba(255,255,255,0) 9deg 18deg);
+        -webkit-mask: radial-gradient(circle, #000 20%, transparent 62%); mask: radial-gradient(circle, #000 20%, transparent 62%); }
       #deco { position: absolute; left: 0; top: 1560px; width: 1080px; height: 360px; pointer-events: none; }
     </style>
   </head>
   <body>
-    <div id="root" data-composition-id="main" data-start="0" data-duration="23.9" data-width="1080" data-height="1920">
+    <div id="root" data-composition-id="main" data-start="0" data-duration="25.6" data-width="1080" data-height="1920">
       <div id="bg"></div>
+      <div id="rays"></div>
+      <audio id="narracao" class="clip" src="assets/voz/narracao.mp3" data-start="0" data-duration="25.08" data-track-index="3" data-volume="1"></audio>
       <svg id="deco" data-layout-ignore viewBox="0 0 1080 360" preserveAspectRatio="none">
         <path d="M0 150 C120 60 240 60 330 130 C420 40 580 40 660 130 C760 50 900 60 1080 120 L1080 360 L0 360 Z" fill="#BFE3F5" opacity="0.75"/>
         <path d="M0 230 C140 150 260 160 360 220 C470 140 610 150 720 220 C820 160 950 160 1080 210 L1080 360 L0 360 Z" fill="#FFFFFF" opacity="0.9"/>
         <circle cx="160" cy="70" r="10" fill="#F8C8D4"/><circle cx="930" cy="40" r="8" fill="#F8C8D4"/><circle cx="540" cy="20" r="6" fill="#BFE3F5"/>
       </svg>
       <div id="gancho" data-composition-id="gancho" data-composition-src="compositions/gancho.html"
-        data-start="0" data-duration="5.8" data-track-index="1" data-track-kind="graphics"
+        data-start="0" data-duration="6.5" data-track-index="1" data-track-kind="graphics"
         data-width="1080" data-height="1920"></div>
       <div id="grupo" data-composition-id="grupo" data-composition-src="compositions/grupo.html"
-        data-start="5.8" data-duration="11.7" data-track-index="1" data-track-kind="graphics"
+        data-start="6.5" data-duration="12" data-track-index="1" data-track-kind="graphics"
         data-width="1080" data-height="1920"></div>
+      <div id="legenda" data-composition-id="legenda" data-composition-src="compositions/legenda.html"
+        data-start="0" data-duration="25.6" data-track-index="2" data-track-kind="captions"
+        data-width="1080" data-height="1920" style="z-index:20"></div>
       <div id="chamada" data-composition-id="chamada" data-composition-src="compositions/chamada.html"
-        data-start="17.5" data-duration="6.4" data-track-index="1" data-track-kind="graphics"
+        data-start="18.5" data-duration="7.1" data-track-index="1" data-track-kind="graphics"
         data-width="1080" data-height="1920"></div>
-      <audio id="voz1" class="clip" src="assets/voz/l1.wav" data-start="0.15" data-duration="1.69" data-track-index="3" data-volume="1"></audio>
-      <audio id="voz2" class="clip" src="assets/voz/l2.wav" data-start="1.95" data-duration="3.67" data-track-index="3" data-volume="1"></audio>
-      <audio id="voz3" class="clip" src="assets/voz/l3.wav" data-start="5.9" data-duration="1.39" data-track-index="3" data-volume="1"></audio>
-      <audio id="voz4" class="clip" src="assets/voz/l4.wav" data-start="7.35" data-duration="2.79" data-track-index="3" data-volume="1"></audio>
-      <audio id="voz5" class="clip" src="assets/voz/l5.wav" data-start="10.45" data-duration="2.69" data-track-index="3" data-volume="1"></audio>
-      <audio id="voz6" class="clip" src="assets/voz/l6.wav" data-start="13.55" data-duration="3.35" data-track-index="3" data-volume="1"></audio>
-      <audio id="voz7" class="clip" src="assets/voz/l7.wav" data-start="17.6" data-duration="3.26" data-track-index="3" data-volume="1"></audio>
-      <audio id="voz8" class="clip" src="assets/voz/l8.wav" data-start="21.0" data-duration="2.56" data-track-index="3" data-volume="1"></audio>
     </div>
     <script>
       window.__timelines = window.__timelines || {};
-      window.__timelines["main"] = gsap.timeline({ paused: true });
+      const mtl = gsap.timeline({ paused: true });
+      mtl.fromTo("#rays", { rotation: 0 }, { rotation: 60, duration: 25.6, ease: "none" }, 0);
+      window.__timelines["main"] = mtl;
     </script>
   </body>
 </html>

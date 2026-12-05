@@ -1,42 +1,98 @@
 <template>
   <style>
     #root { position: absolute; inset: 0; font-family: "Nunito", sans-serif; color: #3B2A3F; overflow: hidden; }
-    #c-wash { position: absolute; inset: 0; background: #FFF6EC; }
-    #c-flood { position: absolute; left: 0; right: 0; top: 0; bottom: 0; -webkit-mask: linear-gradient(#000 78%, transparent 92%); mask: linear-gradient(#000 78%, transparent 92%); background: #F8C8D4; transform-origin: 50% 100%; }
-    #c-k { position: absolute; left: 90px; right: 90px; top: 320px; text-align: center; font-size: 60px; font-weight: 800; }
-    #c-v { position: absolute; left: 60px; right: 60px; top: 410px; text-align: center; font-size: 160px; font-weight: 900; color: #0B5E30; letter-spacing: -0.03em; }
-    #c-q { position: absolute; left: 90px; right: 90px; top: 700px; text-align: center; font-size: 96px; font-weight: 900; line-height: 1.02; letter-spacing: -0.02em; }
-    #c-tag { position: absolute; left: 290px; width: 500px; top: 950px; height: 86px; border-radius: 43px; background: #3B2A3F; color: #FFE27A;
-      text-align: center; font-size: 46px; font-weight: 900; line-height: 86px; }
-    #c-btn { position: absolute; left: 170px; width: 740px; top: 1080px; height: 128px; border-radius: 64px; background: #128C4A; color: #fff;
-      text-align: center; font-size: 50px; font-weight: 900; line-height: 128px; box-shadow: 0 18px 40px rgba(31,168,85,0.35); }
-    #c-arrow { position: absolute; left: 510px; top: 1222px; width: 60px; height: 60px; }
+    #c-flood { position: absolute; inset: 0; background: #F8C8D4; transform-origin: 50% 100%;
+      background-image: radial-gradient(rgba(255,255,255,0.55) 7px, transparent 8px); background-size: 90px 90px;
+      -webkit-mask: linear-gradient(#000 78%, transparent 92%); mask: linear-gradient(#000 78%, transparent 92%); }
+
+    #c-save { position: absolute; left: 0; right: 0; top: 560px; height: 420px; }
+    #c-v { position: absolute; left: 0; right: 0; top: 80px; text-align: center; font-size: 170px; font-weight: 900; color: #0B5E30; letter-spacing: -0.03em; }
+    #c-lbl { position: absolute; left: 0; right: 0; top: 20px; text-align: center; font-size: 50px; font-weight: 800; }
+    .c-tag { position: absolute; left: 50%; top: 50%; width: 220px; height: 92px; margin: -46px 0 0 -110px; border-radius: 18px;
+      color: #fff; font-size: 52px; font-weight: 900; text-align: center; line-height: 92px; box-shadow: 0 10px 0 rgba(59,42,63,0.18); }
+
+    #c-card { position: absolute; left: 290px; top: 470px; width: 500px; height: 500px; border-radius: 70px; background: #FFF6EC;
+      box-shadow: 0 30px 70px rgba(59,42,63,0.25), inset 0 0 0 8px #fff; overflow: hidden; }
+    #c-card img { position: absolute; inset: 30px; width: 440px; height: 440px; object-fit: contain; }
+    #c-tagline { position: absolute; left: 60px; right: 60px; top: 1010px; text-align: center; font-size: 44px; font-weight: 800; }
+    #c-pill { position: absolute; left: 350px; width: 380px; top: 430px; height: 80px; border-radius: 40px; background: #3B2A3F; color: #FFE27A;
+      text-align: center; font-size: 42px; font-weight: 900; line-height: 80px; z-index: 2; }
+    #c-btn { position: absolute; left: 150px; width: 780px; top: 1100px; height: 136px; border-radius: 68px; background: #128C4A; color: #fff;
+      font-size: 54px; font-weight: 900; line-height: 136px; text-align: center; box-shadow: 0 14px 0 #0B5E30, 0 30px 60px rgba(29,170,97,0.35); }
+    #c-btn svg { position: absolute; left: 70px; top: 34px; width: 68px; height: 68px; }
+    #c-btn span { padding-left: 70px; }
+    #c-hand { position: absolute; left: 760px; top: 1190px; font-size: 120px; line-height: 1; }
+    .c-arw { position: absolute; top: 1290px; width: 60px; height: 60px; }
+    #c-a1 { left: 430px; } #c-a2 { left: 510px; } #c-a3 { left: 590px; }
+
+    .c-ic { position: absolute; width: 150px; height: 150px; }
+    #c-i1 { left: 50px; top: 460px; } #c-i2 { left: 880px; top: 440px; } #c-i3 { left: 60px; top: 860px; } #c-i4 { left: 870px; top: 850px; }
   </style>
   <div id="root" data-composition-id="chamada" data-width="1080" data-height="1920">
-    
     <div id="c-flood"></div>
-    <div id="c-k">Só nesses 3, a economia foi de</div>
-    <div id="c-v">R$ 229,95</div>
-    <div id="c-q">Quer fazer parte?</div>
-    <div id="c-tag">Vagas abertas</div>
-    <div id="c-btn">Entrar no grupo grátis</div>
-    <svg id="c-arrow" viewBox="0 0 60 60"><path d="M30 6 V48 M12 32 L30 52 L48 32" stroke="#3B2A3F" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+
+    <div id="c-save">
+      <div id="c-lbl">você economiza</div>
+      <div id="c-v">R$ 229,95</div>
+    </div>
+    <div id="c-t1" class="c-tag" style="background:#E0475B">-26%</div>
+    <div id="c-t2" class="c-tag" style="background:#128C4A">-19%</div>
+    <div id="c-t3" class="c-tag" style="background:#D9762B">-40%</div>
+    <div id="c-t4" class="c-tag" style="background:#3E7FB8">-26%</div>
+    <div id="c-t5" class="c-tag" style="background:#3B2A3F">-40%</div>
+
+    <svg id="c-i1" class="c-ic" viewBox="0 0 100 100"><g transform="rotate(-14 50 50)"><rect x="33" y="10" width="34" height="14" rx="5" fill="#BFE3F5"/><path d="M42 10c0-8 16-8 16 0" fill="#F2A7B8"/><rect x="28" y="24" width="44" height="66" rx="16" fill="#fff" stroke="#3B2A3F" stroke-width="4"/><path d="M34 52h32M34 64h22M34 76h32" stroke="#F2A7B8" stroke-width="4" stroke-linecap="round"/></g></svg>
+    <svg id="c-i2" class="c-ic" viewBox="0 0 100 100"><g transform="rotate(12 50 50)"><circle cx="50" cy="66" r="18" fill="none" stroke="#3B2A3F" stroke-width="5"/><ellipse cx="50" cy="44" rx="34" ry="14" fill="#BFE3F5" stroke="#3B2A3F" stroke-width="4"/><rect x="40" y="20" width="20" height="22" rx="10" fill="#F2A7B8" stroke="#3B2A3F" stroke-width="4"/></g></svg>
+    <svg id="c-i3" class="c-ic" viewBox="0 0 100 100"><path d="M50 86C20 66 10 48 18 32c7-14 24-14 32 0 8-14 25-14 32 0 8 16-2 34-32 54z" fill="#E0475B"/></svg>
+    <svg id="c-i4" class="c-ic" viewBox="0 0 100 100"><g fill="#C99A6B" stroke="#3B2A3F" stroke-width="4"><circle cx="26" cy="26" r="12"/><circle cx="74" cy="26" r="12"/><circle cx="50" cy="54" r="32"/></g><circle cx="39" cy="48" r="4" fill="#3B2A3F"/><circle cx="61" cy="48" r="4" fill="#3B2A3F"/><ellipse cx="50" cy="64" rx="11" ry="8" fill="#F4D9BF"/><circle cx="50" cy="61" r="3.5" fill="#3B2A3F"/></svg>
+
+    <div id="c-pill">Vagas abertas 💗</div>
+    <div id="c-card"><img src="assets/logo-2r.jpg" alt="" /></div>
+    <div id="c-tagline">Ofertas de mãe pra mãe 🍼</div>
+    <div id="c-btn"><svg viewBox="0 0 32 32"><path fill="#fff" d="M16 3C8.8 3 3 8.6 3 15.6c0 2.5.8 4.9 2.1 6.9L3.6 28l5.7-1.5c1.9 1 4.1 1.6 6.7 1.6 7.2 0 13-5.6 13-12.6S23.2 3 16 3zm6.4 17.6c-.3.8-1.6 1.5-2.3 1.6-.6.1-1.3.1-2.1-.1-.5-.2-1.1-.4-1.9-.7-3.4-1.4-5.6-4.8-5.7-5-.2-.2-1.4-1.8-1.4-3.5s.9-2.5 1.2-2.8c.3-.3.7-.4.9-.4h.7c.2 0 .5-.1.8.6.3.7 1 2.4 1.1 2.6.1.2.1.4 0 .6-.1.2-.2.4-.4.6l-.6.6c-.2.2-.4.4-.2.8.2.4 1 1.6 2.1 2.6 1.4 1.3 2.6 1.7 3 1.9.4.2.6.2.8-.1.2-.3.9-1.1 1.2-1.4.2-.4.5-.3.8-.2.3.1 2.1 1 2.4 1.2.4.2.6.3.7.4.1.2.1.9-.2 1.7z"/></svg><span>Entrar no grupo</span></div>
+    <div id="c-hand">👆</div>
+    <svg id="c-a1" class="c-arw" viewBox="0 0 60 60"><path d="M30 8V44M14 30l16 18 16-18" stroke="#3B2A3F" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <svg id="c-a2" class="c-arw" viewBox="0 0 60 60"><path d="M30 8V44M14 30l16 18 16-18" stroke="#3B2A3F" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <svg id="c-a3" class="c-arw" viewBox="0 0 60 60"><path d="M30 8V44M14 30l16 18 16-18" stroke="#3B2A3F" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
   </div>
   <script>
     const tl = gsap.timeline({ paused: true });
-    const land = "back.out(1.5)";
+    const pop = "back.out(2)";
     const money = { v: 0 };
     const vEl = document.querySelector("#c-v");
     const fmt = (n) => "R$ " + n.toFixed(2).replace(".", ",");
+
+    ["#c-pill", "#c-card", "#c-tagline", "#c-btn", "#c-hand", "#c-a1", "#c-a2", "#c-a3"].forEach((s) => tl.fromTo(s, { opacity: 0 }, { opacity: 0, duration: 0.01 }, 0));
+
     tl.fromTo("#c-flood", { scaleY: 0 }, { scaleY: 1, duration: 0.4, ease: "power2.inOut" }, 0);
-    tl.fromTo("#c-k", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 0.2);
-    tl.fromTo("#c-v", { opacity: 0 }, { opacity: 1, duration: 0.1 }, 0.3);
-    tl.fromTo(money, { v: 0 }, { v: 229.95, duration: 2.4, ease: "power2.out", onUpdate: () => { vEl.textContent = fmt(money.v); } }, 0.3);
-    tl.fromTo("#c-q", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.4, ease: "expo.out" }, 3.4);
-    tl.fromTo("#c-tag", { scale: 0, rotation: -6 }, { scale: 1, rotation: -3, duration: 0.3, ease: land }, 3.7);
-    tl.fromTo("#c-btn", { scale: 0.7, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.45, ease: land }, 3.9);
-    tl.fromTo("#c-arrow", { y: -20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.3, ease: land }, 4.2);
-    tl.to("#c-arrow", { keyframes: { y: [0, 18, 0, 18, 0] }, duration: 1.6, ease: "sine.inOut" }, 4.6);
+    tl.fromTo("#c-lbl", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.25, ease: "expo.out" }, 0.2);
+    tl.fromTo("#c-v", { scale: 0.5, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.35, ease: pop }, 0.3);
+    tl.fromTo(money, { v: 0 }, { v: 229.95, duration: 2.0, ease: "power2.out", onUpdate: () => { vEl.textContent = fmt(money.v); } }, 0.3);
+
+    const burst = [["#c-t1", -320, 230, -18], ["#c-t2", 320, 260, 16], ["#c-t3", -290, 430, 14], ["#c-t4", 300, 450, -12], ["#c-t5", 0, 340, 6]];
+    burst.forEach(([s, x, y, r], i) => {
+      tl.fromTo(s, { x: 0, y: 0, scale: 0, rotation: 0 }, { x: x, y: y, scale: 1, rotation: r, duration: 0.5, ease: "back.out(1.6)" }, 0.9 + i * 0.12);
+      tl.to(s, { x: x * 2.2, y: y * 2.2, rotation: r * 3, opacity: 0, duration: 0.4, ease: "power3.in" }, 3.3 + i * 0.03);
+    });
+    ["#c-i1", "#c-i2", "#c-i3", "#c-i4"].forEach((s, i) => {
+      tl.fromTo(s, { scale: 0, rotation: i % 2 ? 25 : -25 }, { scale: 1, rotation: 0, duration: 0.45, ease: "back.out(1.8)" }, 0.6 + i * 0.12);
+      tl.to(s, { y: i % 2 ? -16 : 16, duration: 2.4, ease: "sine.inOut" }, 1.2 + i * 0.1);
+    });
+
+    tl.to("#c-save", { scale: 0.6, opacity: 0, duration: 0.3, ease: "power3.in" }, 3.4);
+    tl.fromTo("#c-card", { scale: 0.3, opacity: 0, rotation: -8 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.5, ease: "back.out(1.7)" }, 3.6);
+    tl.fromTo("#c-pill", { scale: 0, opacity: 0, rotation: -12 }, { scale: 1, opacity: 1, rotation: -4, duration: 0.35, ease: pop }, 3.95);
+    tl.fromTo("#c-tagline", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.35, ease: "expo.out" }, 4.15);
+    tl.fromTo("#c-btn", { scale: 0.6, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.4, ease: pop }, 4.85);
+    tl.fromTo("#c-hand", { x: 160, y: 160, opacity: 0 }, { x: 0, y: 0, opacity: 1, duration: 0.4, ease: "power3.out" }, 5.15);
+    [5.65, 6.3].forEach((t) => {
+      tl.fromTo("#c-hand", { scale: 1 }, { scale: 0.85, duration: 0.12, ease: "power2.in", yoyo: true, repeat: 1 }, t);
+      tl.fromTo("#c-btn", { scale: 1 }, { scale: 0.95, duration: 0.12, ease: "power2.in", yoyo: true, repeat: 1 }, t + 0.04);
+    });
+    ["#c-a1", "#c-a2", "#c-a3"].forEach((s, i) => {
+      tl.fromTo(s, { opacity: 0, y: -20 }, { opacity: 1, y: 0, duration: 0.25, ease: "power2.out" }, 5.3 + i * 0.1);
+    });
+    tl.to(["#c-a1", "#c-a2", "#c-a3"], { y: 16, duration: 0.35, ease: "sine.inOut", yoyo: true, repeat: 3, stagger: 0.08 }, 5.7);
     window.__timelines["chamada"] = tl;
   </script>
 </template>
