@@ -222,3 +222,16 @@ A logo oficial do **2R Promos Mamãe & Bebê** é a ilustração da mãe com o b
 - **ElevenLabs (Bea, eleven_v4) ganhou do VoiceStudio.** Ela mantém o contexto entre as frases e a fala soa contínua. No VoiceStudio, cada frase sai isolada e "trava" no fim, como se a narração parasse entre uma fala e outra.
 - Por isso a voz padrão dos anúncios é a do ElevenLabs. O VoiceStudio fica só para testes rápidos e gratuitos.
 - Para manter a fala contínua, gerar a narração como **uma take só**, com o roteiro inteiro, e cortar ou posicionar pelos tempos das palavras. Gerar fala por fala quebra a entonação.
+
+## Personagens e efeitos sonoros (05/12)
+
+- **Personagens novos seguem o esquema da Mari e do Léo:**
+  - Character Bible com os traços travados e o bloco de identidade (`docs/anuncios/personagens/`).
+  - Estilo chibi flat 2D, com contorno vinho grosso e as cores da logo oficial.
+  - Um SVG único, com o pescoço por baixo da cabeça e da gola e os braços nascendo atrás do tronco.
+  - Expressões em camadas trocadas por opacidade. Toda troca de humor vira uma take: antecipação, squash, cara nova e acomoda.
+  - A **Mari** é a mãe oficial dos vídeos do grupo de bebê. Usar o SVG dela, sem redesenhar.
+- **Efeitos sonoros em todo vídeo, bem baixos:**
+  - Pops, ding, whoosh, click, tique de digitação e thud do carimbo, sempre na ação visível.
+  - Gerados por código (`gerar-sfx.py`) e mixados uns 14 dB abaixo da voz, para nunca competir com a narração.
+  - Mix final perto de -15 LUFS.

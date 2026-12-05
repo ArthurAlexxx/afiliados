@@ -124,10 +124,11 @@
 <body>
 <div id="root" data-composition-id="main" data-start="0" data-duration="28.5" data-width="1080" data-height="1920">
   <div id="bg"></div>
+  <audio id="sfx" src="assets/som/sfx.wav" data-start="0" data-duration="28.5" data-track-index="30" data-volume="1"></audio>
   <audio id="voz01" src="assets/voz-el/01.mp3" data-start="0.3" data-duration="1.176" data-track-index="20" data-volume="1"></audio>
   <audio id="voz02" src="assets/voz-el/02.mp3" data-start="2.3" data-duration="3.265" data-track-index="21" data-volume="1"></audio>
   <audio id="voz03" src="assets/voz-el/03.mp3" data-start="5.6" data-duration="2.456" data-track-index="20" data-volume="1"></audio>
-  <audio id="voz04" src="assets/voz-el/04.mp3" data-start="8.1" data-duration="2.456" data-track-index="21" data-volume="1"></audio>
+  <audio id="voz04" src="assets/voz-el/04.mp3" data-start="8.1" data-duration="2.403" data-track-index="21" data-volume="1"></audio>
   <audio id="voz05" src="assets/voz-el/05.mp3" data-start="10.6" data-duration="1.306" data-track-index="20" data-volume="1"></audio>
   <audio id="voz06" src="assets/voz-el/06.mp3" data-start="11.95" data-duration="3.500" data-track-index="21" data-volume="1"></audio>
   <audio id="voz07" src="assets/voz-el/07.mp3" data-start="15.4" data-duration="2.142" data-track-index="20" data-volume="1"></audio>
@@ -190,40 +191,93 @@
 
   <!-- S4 Ana -->
   <div id="s4" class="sc" style="z-index:8">
-    <div id="s4-name" class="abs"><span>Ana, mãe do Theo</span></div>
+    <div id="s4-name" class="abs"><span>Mari, mãe do Theo</span></div>
     <svg id="ana" class="abs" viewBox="0 0 600 900">
-      <g id="ana-body">
-        <path d="M118 250 C110 120 200 50 300 50 C400 50 490 120 482 250 L490 470 C430 500 170 500 110 470 Z" fill="#4A2E2A" stroke="#2B1F2E" stroke-width="7" stroke-linejoin="round"/>
-        <path d="M262 340 h76 v100 h-76 Z" fill="#E7B091" stroke="#2B1F2E" stroke-width="7" stroke-linejoin="round"/>
-        <path d="M300 418 C200 418 135 460 120 560 L100 900 H500 L480 560 C465 460 400 418 300 418 Z" fill="#E0475B" stroke="#2B1F2E" stroke-width="7" stroke-linejoin="round"/>
-        <path d="M262 420 Q300 455 338 420" fill="none" stroke="#2B1F2E" stroke-width="7" stroke-linejoin="round"/>
-        <ellipse cx="300" cy="650" rx="170" ry="108" fill="#FFF6EC" stroke="#2B1F2E" stroke-width="7" stroke-linejoin="round"/>
-        <path d="M150 640 Q300 600 450 640" fill="none" stroke="#F8C8D4" stroke-width="10" stroke-linecap="round"/>
-        <circle cx="235" cy="612" r="64" fill="#F2C4A8" stroke="#2B1F2E" stroke-width="7" stroke-linejoin="round"/>
-        <path d="M205 560 q20 -22 40 -6" fill="none" stroke="#4A2E2A" stroke-width="7" stroke-linecap="round"/>
-        <path d="M205 615q11 9 22 0M245 615q11 9 22 0" stroke="#2B1F2E" stroke-width="6" fill="none" stroke-linecap="round"/>
-        <circle cx="210" cy="638" r="9" fill="#F4A3A8"/><circle cx="262" cy="638" r="9" fill="#F4A3A8"/>
-        <path d="M128 560 C112 690 200 760 300 742" fill="none" stroke="#2B1F2E" stroke-width="84" stroke-linecap="round"/>
-        <path d="M128 560 C112 690 200 760 300 742" fill="none" stroke="#E0475B" stroke-width="70" stroke-linecap="round"/>
-        <path d="M472 560 C492 660 450 712 386 704" fill="none" stroke="#2B1F2E" stroke-width="84" stroke-linecap="round"/>
-        <path d="M472 560 C492 660 450 712 386 704" fill="none" stroke="#E0475B" stroke-width="70" stroke-linecap="round"/>
-        <circle cx="306" cy="740" r="30" fill="#F2C4A8" stroke="#2B1F2E" stroke-width="7" stroke-linejoin="round"/>
-        <circle cx="380" cy="702" r="30" fill="#F2C4A8" stroke="#2B1F2E" stroke-width="7" stroke-linejoin="round"/>
+  <g stroke="#4A2333" stroke-width="8" stroke-linejoin="round" stroke-linecap="round">
+  <g id="ana-body">
+    <!-- pernas e tênis -->
+    <path d="M208 660 h82 v172 h-82 Z" fill="#6B3049"/>
+    <path d="M310 660 h82 v172 h-82 Z" fill="#6B3049"/>
+    <path d="M192 832 h104 q8 0 8 10 v14 q0 10 -10 10 h-110 q-12 0 -12 -12 q0 -22 20 -22 Z" fill="#FFF6EC"/>
+    <path d="M304 832 h104 q20 0 20 22 q0 12 -12 12 h-110 q-10 0 -10 -10 v-14 q0 -10 8 -10 Z" fill="#FFF6EC"/>
+    <path d="M176 858 h126 M298 858 h128" stroke="#A283BE" stroke-width="10"/>
+
+    <!-- pescoço: entra por baixo da cabeça e da gola -->
+    <path d="M266 340 h68 v110 h-68 Z" fill="#F7D2BC"/>
+    <path d="M268 392 q32 18 64 0" fill="none" stroke="#EDB89E" stroke-width="14"/>
+
+    <!-- tronco: cardigã rosa + blusa creme -->
+    <path d="M300 420 C215 420 172 448 164 530 L160 690 H440 L436 530 C428 448 385 420 300 420 Z" fill="#D47C89"/>
+    <path d="M256 424 L300 690 L344 424 Q300 448 256 424 Z" fill="#FFF6EC"/>
+    <path d="M256 424 L300 690 M344 424 L300 690" fill="none"/>
+    <path d="M190 560 C200 620 200 660 196 690" fill="none" stroke="#BF6574" stroke-width="8"/>
+    <!-- broche de coração lilás (assinatura) -->
+    <path class="heart-pin" d="M222 500 c-12 -14 -32 -4 -26 12 c4 10 16 18 26 26 c10 -8 22 -16 26 -26 c6 -16 -14 -26 -26 -12 Z" fill="#A283BE" stroke-width="6"/>
+
+    
+    <!-- Theo no colo: manta lilás + braços envolvendo -->
+    <g class="baby">
+      <ellipse cx="300" cy="585" rx="138" ry="84" fill="#A283BE"/>
+      <path d="M190 600 q110 -40 220 -6" fill="none" stroke="#BFA5D6" stroke-width="10"/>
+      <circle cx="228" cy="548" r="54" fill="#F7D2BC"/>
+      <path d="M196 516 q18 -26 46 -18 q-6 14 -22 18" fill="#A283BE" stroke-width="6"/>
+      <path d="M204 552 q9 8 18 0 M238 552 q9 8 18 0" fill="none" stroke="#2E1A24" stroke-width="6"/>
+      <ellipse cx="208" cy="570" rx="9" ry="6" fill="#F4A3A8" stroke="none"/>
+      <ellipse cx="254" cy="570" rx="9" ry="6" fill="#F4A3A8" stroke="none"/>
+    </g>
+    <g class="arms-hold">
+      <path d="M184 470 C140 560 180 650 300 648" fill="none" stroke="#4A2333" stroke-width="78"/>
+      <path d="M184 470 C140 560 180 650 300 648" fill="none" stroke="#D47C89" stroke-width="62"/>
+      <path d="M416 470 C462 550 440 610 370 618" fill="none" stroke="#4A2333" stroke-width="78"/>
+      <path d="M416 470 C462 550 440 610 370 618" fill="none" stroke="#D47C89" stroke-width="62"/>
+      <circle cx="306" cy="646" r="30" fill="#F7D2BC"/>
+      <circle cx="362" cy="616" r="30" fill="#F7D2BC"/>
+    </g>
+  </g>
+    <!-- cabeça (gira no pescoço) -->
+    <g class="head" id="ana-head">
+      <!-- coque alto -->
+      <circle cx="300" cy="78" r="66" fill="#5B3426"/>
+      <path d="M262 52 q24 -26 60 -14" fill="none" stroke="#7A4A36" stroke-width="12"/>
+      <!-- orelhas -->
+      <ellipse cx="150" cy="268" rx="26" ry="32" fill="#F7D2BC"/>
+      <ellipse cx="450" cy="268" rx="26" ry="32" fill="#F7D2BC"/>
+      <!-- rosto -->
+      <ellipse cx="300" cy="250" rx="152" ry="140" fill="#F7D2BC"/>
+      <!-- cabelo: calota + franja lateral varrida -->
+      <path d="M150 262 C126 150 200 104 300 104 C400 104 474 150 450 262 C440 210 424 182 404 166 C356 216 262 236 150 262 Z" fill="#5B3426"/>
+      <path d="M150 256 C140 300 150 334 172 352 C168 312 174 278 198 236 Z" fill="#5B3426"/>
+      <path d="M336 132 q44 6 70 34" fill="none" stroke="#7A4A36" stroke-width="10"/>
+      <!-- scrunchie lilás -->
+      <ellipse cx="300" cy="122" rx="54" ry="20" fill="#A283BE"/>
+      <path d="M270 112 v20 M300 108 v26 M330 112 v20" stroke="#BFA5D6" stroke-width="6"/>
+      <!-- bochechas -->
+      <ellipse cx="214" cy="310" rx="26" ry="16" fill="#F4A3A8" stroke="none"/>
+      <ellipse cx="386" cy="310" rx="26" ry="16" fill="#F4A3A8" stroke="none"/>
+      <!-- sobrancelhas -->
+      <g class="brow-ok"><path d="M224 216 q24 -12 48 0 M328 216 q24 -12 48 0" fill="none" stroke="#5B3426" stroke-width="8"/></g>
+      <g class="brow-sad" opacity="0"><path d="M226 220 q24 -4 44 -18 M330 202 q20 14 44 18" fill="none" stroke="#5B3426" stroke-width="8"/></g>
+      <!-- olhos -->
+      <g class="eyes-open">
+        <ellipse cx="248" cy="266" rx="20" ry="26" fill="#2E1A24" stroke="none"/>
+        <ellipse cx="352" cy="266" rx="20" ry="26" fill="#2E1A24" stroke="none"/>
+        <circle cx="255" cy="256" r="7" fill="#fff" stroke="none"/>
+        <circle cx="359" cy="256" r="7" fill="#fff" stroke="none"/>
+        <path d="M228 250 l-10 -8 M372 250 l10 -8" fill="none" stroke="#2E1A24" stroke-width="6"/>
       </g>
-      <g id="ana-head">
-        <ellipse cx="300" cy="230" rx="158" ry="150" fill="#F2C4A8" stroke="#2B1F2E" stroke-width="7" stroke-linejoin="round"/>
-        <path d="M140 235 C130 110 220 62 305 64 C395 66 470 120 460 235 C420 205 380 160 360 120 C330 170 250 210 140 235 Z" fill="#4A2E2A" stroke="#2B1F2E" stroke-width="7" stroke-linejoin="round"/>
-        <path d="M250 110 q30 -20 70 -10" fill="none" stroke="#7A4C40" stroke-width="10" stroke-linecap="round"/>
-        <ellipse cx="225" cy="300" rx="24" ry="15" fill="#F4A3A8" opacity="0.8"/>
-        <ellipse cx="375" cy="300" rx="24" ry="15" fill="#F4A3A8" opacity="0.8"/>
-        <g id="eyes"><ellipse cx="250" cy="262" rx="17" ry="23" fill="#2B1F2E"/><ellipse cx="350" cy="262" rx="17" ry="23" fill="#2B1F2E"/><circle cx="256" cy="254" r="6" fill="#fff"/><circle cx="356" cy="254" r="6" fill="#fff"/></g>
-        <path id="brow-ok" d="M222 218q28-14 56 0M322 218q28-14 56 0" stroke="#4A2E2A" stroke-width="9" fill="none" stroke-linecap="round"/>
-        <path id="brow-bad" d="M222 224l56-16M322 208l56 16" stroke="#4A2E2A" stroke-width="9" fill="none" stroke-linecap="round" opacity="0"/>
-        <path id="m-ok" d="M274 312q26 24 52 0" stroke="#8C3A44" stroke-width="8" fill="#B84A5A" stroke-linecap="round" stroke-linejoin="round"/>
-        <path id="m-bad" d="M276 324q24-18 48 0" stroke="#8C3A44" stroke-width="8" fill="none" stroke-linecap="round" opacity="0"/>
-        <path id="sweat" d="M440 170c12 20 16 32 0 38c-16-6-12-18 0-38z" fill="#8FD0F2" stroke="#2B1F2E" stroke-width="4" opacity="0"/>
-      </g>
-    </svg>
+      <g class="eyes-happy" opacity="0"><path d="M228 272 q20 -24 40 0 M332 272 q20 -24 40 0" fill="none" stroke="#2E1A24" stroke-width="9"/></g>
+      <g class="eyes-closed" opacity="0"><path d="M228 268 q20 10 40 0 M332 268 q20 10 40 0" fill="none" stroke="#2E1A24" stroke-width="8"/></g>
+      <!-- bocas -->
+      <path class="m-smile" d="M282 318 q18 16 36 0" fill="none" stroke="#C9506A" stroke-width="8"/>
+      <path class="m-sad" opacity="0" d="M280 328 q10 -10 20 -4 q10 6 20 -4" fill="none" stroke="#C9506A" stroke-width="8"/>
+      <ellipse class="m-o" opacity="0" cx="300" cy="324" rx="14" ry="18" fill="#C9506A" stroke-width="6"/>
+      <path class="m-big" opacity="0" d="M272 312 h56 q0 34 -28 34 q-28 0 -28 -34 Z" fill="#C9506A" stroke-width="6"/>
+      <!-- gota de suor -->
+      <path class="sweat" opacity="0" d="M452 170 c12 20 16 32 0 38 c-16 -6 -12 -18 0 -38 Z" fill="#8FD0F2" stroke-width="5"/>
+    </g>
+  </g>
+  </g>
+</svg>
     <div class="prob" id="pb1" style="left:210px;top:520px"><svg viewBox="0 0 100 100"><use href="#i-tag"/></svg><b>!</b></div>
     <div class="prob" id="pb2" style="left:870px;top:520px"><svg viewBox="0 0 100 100"><use href="#i-clock"/></svg><b>!</b></div>
     <div class="prob" id="pb3" style="left:180px;top:840px"><svg viewBox="0 0 100 100"><use href="#i-cart"/></svg><b>!</b></div>
@@ -352,7 +406,7 @@
   tl.set("#bg", { backgroundColor: "#FFF6EC" }, 8.0);
   tl.set("#w-cream", { visibility: "hidden" }, 8.05);
   scene("#s4", 8.0, 10.6);
-  tl.fromTo("#ana-head", { scale: 0, transformOrigin: "300px 230px" }, { scale: 1, duration: 0.45, ease: "back.out(1.8)" }, 7.95);
+  tl.fromTo("#ana-head", { scale: 0, transformOrigin: "300px 250px" }, { scale: 1, duration: 0.45, ease: "back.out(1.8)" }, 7.95);
   tl.fromTo("#ana-body", { y: 520 }, { y: 0, duration: 0.5, ease: "expo.out" }, 8.1);
   tl.fromTo("#s4-name span", { scale: 0, rotation: -8 }, { scale: 1, rotation: 0, duration: 0.35, ease: "back.out(2)" }, 8.3);
   tl.fromTo("#ana", { y: 0 }, { y: -18, duration: 1.2, ease: "sine.inOut", yoyo: true, repeat: 1 }, 8.4);
@@ -363,10 +417,11 @@
     tl.fromTo(p, { y: 0 }, { y: i % 2 ? -16 : 16, duration: 0.9, ease: "sine.inOut", yoyo: true, repeat: 1 }, t + 0.35);
   });
   // a expressão muda quando os problemas aparecem
-  tl.set("#brow-ok", { opacity: 0 }, 9.1); tl.set("#brow-bad", { opacity: 1 }, 9.1);
-  tl.set("#m-ok", { opacity: 0 }, 9.1); tl.set("#m-bad", { opacity: 1 }, 9.1);
-  tl.fromTo("#sweat", { opacity: 0, y: -10 }, { opacity: 1, y: 20, duration: 0.6, ease: "power1.in" }, 9.5);
-  tl.fromTo("#eyes", { scaleY: 1, transformOrigin: "300px 262px" }, { scaleY: 0.1, duration: 0.06, yoyo: true, repeat: 1 }, 9.9);
+  tl.set("#ana .brow-ok", { opacity: 0 }, 9.1); tl.set("#ana .brow-sad", { opacity: 1 }, 9.1);
+  tl.set("#ana .m-smile", { opacity: 0 }, 9.1); tl.set("#ana .m-sad", { opacity: 1 }, 9.1);
+  tl.fromTo("#ana-head", { scaleX: 1, scaleY: 1, transformOrigin: "300px 400px" }, { scaleX: 1.06, scaleY: 0.9, duration: 0.08, yoyo: true, repeat: 1, ease: "power2.out", immediateRender: false }, 9.0);
+  tl.fromTo("#ana .sweat", { opacity: 0, y: -10 }, { opacity: 1, y: 20, duration: 0.6, ease: "power1.in" }, 9.5);
+  tl.fromTo("#ana .eyes-open", { scaleY: 1, transformOrigin: "300px 266px" }, { scaleY: 0.1, duration: 0.06, yoyo: true, repeat: 1 }, 9.9);
   tl.fromTo("#s4-txt .w", { opacity: 0, y: 40, filter: "blur(8px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.28, ease: "power3.out", stagger: 0.1 }, 9.05);
 
   // ---------------- S5 10.6–11.5 flash tonal
