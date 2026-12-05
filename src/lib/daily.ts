@@ -12,7 +12,9 @@ import { Evolution } from "./evolution.ts";
 import { renderTemplate } from "./parser.ts";
 
 export type DailyKind = "morning" | "lead" | "night";
-export type DailyMessage = { id: string; kind: DailyKind; time: string; text: string; enabled: boolean };
+/** mentionAll: marca todo mundo (notifica no celular). Arthur (05/dez): só as chamadas para o privado notificam;
+ * bom dia, boa noite e posts de produto vão sem marcar ninguém, para ninguém sair do grupo por spam. */
+export type DailyMessage = { id: string; kind: DailyKind; time: string; text: string; enabled: boolean; mentionAll?: boolean };
 export type DailyConfig = { privateNumber: string; groups: Record<string, DailyMessage[]> };
 
 const STATE_KEY = "dailyMessages";
@@ -85,6 +87,9 @@ export function defaultMessages(role: string): DailyMessage[] {
   ];
 }
 
+/** Padrão: chamada para o privado marca todo mundo; bom dia e boa noite, não. */
+export const mentionAll = (m: DailyMessage) => (typeof m.mentionAll === "boolean" ? m.mentionAll : m.kind === "lead");
+
 export function ourGroups() {
   return db()
     .prepare(`SELECT jid, name, role FROM groups WHERE role IN (${OUR_ROLES.map(() => "?").join(",")}) ORDER BY name`)
@@ -99,7 +104,7 @@ export function getDaily(): DailyConfig {
     /* padrão */
   }
   const groups: Record<string, DailyMessage[]> = {};
-  for (const g of ourGroups()) groups[g.jid] = saved.groups?.[g.jid] || defaultMessages(g.role);
+  for (const g of ourGroups()) groups[g.jid] = (saved.groups?.[g.jid] || defaultMessages(g.role)).map((m) => ({ ...m, mentionAll: mentionAll(m) }));
   // sem número salvo: usa o do WhatsApp conectado no painel
   return { privateNumber: saved.privateNumber || getState("ownerNumber") || "", groups };
 }
@@ -124,7 +129,14 @@ export function saveDaily(cfg: DailyConfig) {
   for (const [jid, list] of Object.entries(cfg.groups || {})) {
     clean.groups[jid] = (list || [])
       .filter((m) => m && HHMM.test(m.time) && ["morning", "lead", "night"].includes(m.kind))
-      .map((m) => ({ id: String(m.id || crypto.randomUUID().slice(0, 8)), kind: m.kind, time: m.time, text: String(m.text || ""), enabled: Boolean(m.enabled) }));
+      .map((m) => ({
+        id: String(m.id || crypto.randomUUID().slice(0, 8)),
+        kind: m.kind,
+        time: m.time,
+        text: String(m.text || ""),
+        enabled: Boolean(m.enabled),
+        mentionAll: mentionAll(m),
+      }));
   }
   setState(STATE_KEY, JSON.stringify(clean));
   return getDaily();
@@ -158,7 +170,7 @@ export function groupOpen(jid: string, cfg: DailyConfig = getDaily()): boolean {
 export async function sendDaily(jid: string, m: DailyMessage, cfg: DailyConfig = getDaily()) {
   const text = renderDaily(m.text, cfg);
   if (!text.trim()) throw new Error("mensagem vazia");
-  await new Evolution(getSettings()).sendText(jid, text);
+  await new Evolution(getSettings()).sendText(jid, text, { mentionAll: mentionAll(m) });
 }
 
 /** Roda a cada 15s com o worker: manda as mensagens que chegaram na hora (até 30 min de atraso), uma vez por dia. */
