@@ -212,3 +212,7 @@ Regras fixas para os próximos vídeos:
 - **02 (mpz criativo):** fundo branco com brilho verde desfocado. As palavras entram em alturas diferentes ("Isso pq" e "como" mais acima), como uma escada. Uma linha verde vira seta e conduz o olho para a próxima frase, e um carro 3D branco entra pelo canto. Para levar adiante: palavras em escada, e uma linha que "puxa" a próxima cena.
 - **03 (refined.motion):** a câmera começa colada num widget (calendário), sobe para o card do carro com a barra de carga enchendo e termina abrindo o plano para mostrar o painel inteiro. O motion v2 do 2R usa a mesma lógica no bento de ofertas.
 - **Motion v2 do 2R tocado no Chrome:** troca de cena limpa, Ana 2D conectada, celular, bento e botão final conferidos na tela.
+
+## Marca oficial (05/12)
+
+A logo oficial do **2R Promos Mamãe & Bebê** é a ilustração da mãe com o bebê no colo (rosa e lilás) com "2R Promos" embaixo. O arquivo está em `/mnt/project-files/anuncios/marca/logo-2r-mamae-bebe.png`. Ela vale para todo anúncio, vídeo, foto do grupo e marca d'água do grupo de bebê, no lugar da logo antiga. Usar em card quadrado com cantos arredondados, nunca cortada em círculo, porque o círculo corta o texto.
