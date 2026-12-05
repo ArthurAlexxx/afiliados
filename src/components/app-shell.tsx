@@ -34,6 +34,7 @@ import {
   TrendingUp,
   Radio,
   BookA,
+  MessagesSquare,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -59,6 +60,7 @@ const NAV = [
     label: "Configuração",
     items: [
       { href: "/template", label: "Template e teste", icon: FileText },
+      { href: "/mensagens", label: "Mensagens do dia", icon: MessagesSquare },
       { href: "/configuracoes", label: "Integrações e regras", icon: Settings },
       { href: "/logs", label: "Logs", icon: ScrollText },
     ],
