@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { api, useApi, timeAgo } from "@/lib/client";
 
 type BabyCoupon = { campaignId: string; title: string; discountType: string; value: number; minAmount: number | null; cap: string | null; expires: string | null; container: string; listUrl: string };
-type Liberados = { rows: BabyCoupon[]; preview: string | null; groups: { jid: string; name: string; announced: string[]; lastDay: string | null }[]; off: boolean };
+type Liberados = { rows: BabyCoupon[]; at: string | null; bookmarklet: string; preview: string | null; groups: { jid: string; name: string; announced: string[]; lastDay: string | null }[]; off: boolean };
 
 function LiberadosCard() {
   const { data, reload } = useApi<Liberados>("/api/cupons/liberados");
@@ -40,7 +40,7 @@ function LiberadosCard() {
         <div>
           <div className="text-[15px] font-semibold">Cupons liberados · Mamãe &amp; Bebê</div>
           <div className="text-[12.5px] text-muted-foreground">
-            Post com a etiqueta “cupons liberados”, onde ativar e o link da lista de produtos. Marca todo mundo do grupo. Sai sozinho no máximo 1x por dia (10h–20h), só quando aparece um cupom de bebê novo.
+            Post com a etiqueta “cupons liberados”, onde ativar e o link da lista de produtos. Marca todo mundo do grupo. Sai sozinho no máximo 1x por dia (10h–20h), quando há um cupom de bebê ainda não anunciado.
           </div>
         </div>
         <div className="flex items-center gap-3">
@@ -59,7 +59,27 @@ function LiberadosCard() {
           ) : null}
         </div>
         <div className="min-w-0">
-          <div className="mb-2 text-[13px] font-medium">Cupons de bebê do ML agora ({data?.rows.length ?? "…"})</div>
+          <div className="mb-3 rounded-lg border border-dashed p-3 text-[12.5px] text-muted-foreground">
+            <div className="mb-2 font-medium text-foreground">Como os cupons chegam aqui</div>
+            O Mercado Livre bloqueia o servidor com captcha, então a leitura é feita no seu navegador. Arraste o botão abaixo para a barra de favoritos.
+            Uma vez por dia, com a sua conta do ML aberta, clique nele em qualquer página do Mercado Livre: ele lê os cupons de bebê e manda para cá. O post sai sozinho.
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              {data?.bookmarklet ? (
+                <span
+                  dangerouslySetInnerHTML={{
+                    __html: `<a href="${data.bookmarklet.replace(/"/g, "&quot;")}" class="inline-flex items-center gap-1.5 rounded-full bg-[#FFE600] px-3 py-1.5 text-[13px] font-semibold text-[#2D3277] shadow-sm" onclick="event.preventDefault()" title="Arraste para a barra de favoritos">🎟️ Mandar cupons pro painel</a>`,
+                  }}
+                />
+              ) : null}
+              <a className="text-sky-600 hover:underline" href="https://www.mercadolivre.com.br/cupons/filter?all=true&tb_vertical=true" target="_blank" rel="noreferrer">
+                Abrir Cupons de bebê no ML
+              </a>
+            </div>
+          </div>
+          <div className="mb-2 text-[13px] font-medium">
+            Cupons de bebê guardados ({data?.rows.length ?? "…"}){" "}
+            <span className="font-normal text-muted-foreground">{data?.at ? `· lidos ${timeAgo(data.at.replace("T", " ").replace(/\..*$/, ""))}` : "· ainda não lidos"}</span>
+          </div>
           <ul className="divide-y rounded-lg border">
             {(data?.rows || []).map((c) => (
               <li key={c.campaignId} className="flex flex-wrap items-center gap-2 px-3 py-2 text-[12.5px]">
@@ -71,7 +91,7 @@ function LiberadosCard() {
                 </a>
               </li>
             ))}
-            {data && !data.rows.length ? <li className="px-3 py-6 text-center text-muted-foreground">Nenhum cupom de bebê liberado agora.</li> : null}
+            {data && !data.rows.length ? <li className="px-3 py-6 text-center text-muted-foreground">Nenhum cupom guardado. Use o botão “Mandar cupons pro painel” no site do ML.</li> : null}
           </ul>
         </div>
       </div>
