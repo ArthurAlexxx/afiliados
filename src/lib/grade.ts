@@ -190,6 +190,11 @@ export function randomSlots(
   return pts.map((p) => Math.round(p / 1000) * 1000);
 }
 
+/** Assinatura do jeito de sortear: se mudar (ex.: novos picos), a grade do dia é sorteada de novo uma vez. */
+const SHAPE_VERSION = "picos-1";
+const shapeSig = () => `${SHAPE_VERSION}:${gradeConfig().peakHours.join(",")}`;
+const shapeKey = (jid: string, day: string) => `gradeShape:${jid}:${day}`;
+
 /** Horários de pico do grupo (hoje: 12h e 17h para todos) como instantes do dia. */
 export function peakTimes(day: string): number[] {
   return gradeConfig().peakHours.map((h) => localToDate(day, h).getTime());
@@ -297,6 +302,7 @@ export async function importGrade(jid: string, items: GradeInput[], opts: { day?
   const lastSent = d.prepare("SELECT MAX(slot_at) t FROM grade WHERE day = ? AND jid = ? AND status = 'sent'").get(day, jid) as { t: string | null };
   const from = Math.max(start, lastSent.t ? new Date(lastSent.t).getTime() + c.minGapSec * 1000 : 0);
   const slots = randomSlots(keep.length, from, w.end.getTime(), c.minGapSec * 1000, { peaks: peakTimes(day), pinStart: from <= w.start.getTime() });
+  setState(shapeKey(jid, day), shapeSig());
 
   const posBase = (d.prepare("SELECT COALESCE(MAX(pos), -1) + 1 p FROM grade WHERE day = ? AND jid = ?").get(day, jid) as { p: number }).p;
   const ins = d.prepare(
@@ -356,6 +362,7 @@ export async function reshuffle(jid: string, day = todayTz()) {
   const lastSent = d.prepare("SELECT MAX(slot_at) t FROM grade WHERE day = ? AND jid = ? AND status = 'sent'").get(day, jid) as { t: string | null };
   const from = Math.max(w.start.getTime(), Date.now() + c.marginMin * 60e3, lastSent.t ? new Date(lastSent.t).getTime() + c.minGapSec * 1000 : 0);
   const slots = randomSlots(rows.length, from, w.end.getTime(), c.minGapSec * 1000, { peaks: peakTimes(day), pinStart: from <= w.start.getTime() });
+  setState(shapeKey(jid, day), shapeSig());
   const up = d.prepare("UPDATE grade SET slot_at = ?, status = ? WHERE id = ?");
   rows.forEach((r, k) => up.run(slots[k] ? new Date(slots[k]).toISOString() : null, slots[k] ? "queued" : "extra", r.id));
   return { scheduled: slots.length, extra: rows.length - slots.length };
@@ -381,6 +388,11 @@ export async function gradeTick(): Promise<string> {
     const { groupOpen } = await import("./daily.ts");
     for (const jid of jids) {
       if (!robotOn(jid)) continue;
+      // grade montada com outro jeito de sortear (ex.: antes dos picos de 12h e 17h): sorteia de novo o que falta, uma vez
+      if (getState(shapeKey(jid, day)) !== shapeSig()) {
+        const r = await reshuffle(jid, day);
+        log("info", `Grade: horários de hoje sorteados de novo em ${groupName(jid)} com os picos ${gradeConfig().peakHours.join(" e ")} (${r.scheduled} posts)`);
+      }
       // painel ficou fora do ar: o que passou muito da hora é pulado (não despeja vários de uma vez)
       const lateCut = new Date(Date.now() - c.lateMaxMin * 60e3).toISOString();
       const missed = d.prepare("UPDATE grade SET status = 'missed', error = 'Passou do horário (painel fora do ar ou robô desligado)' WHERE day = ? AND jid = ? AND status = 'queued' AND slot_at < ?").run(day, jid, lateCut);
