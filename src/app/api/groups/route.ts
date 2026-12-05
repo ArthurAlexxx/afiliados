@@ -13,7 +13,7 @@ export function GET() {
          (SELECT COUNT(*) FROM images i WHERE i.group_jid = g.jid) photos,
          (SELECT COUNT(*) FROM posts p WHERE p.source_jid = g.jid) captured,
          (SELECT COUNT(*) FROM posts p WHERE p.source_jid = g.jid AND p.status='sent') sent
-       FROM groups g ORDER BY CASE g.role WHEN 'destination' THEN 0 WHEN 'general' THEN 1 WHEN 'deals' THEN 2 WHEN 'source' THEN 3 ELSE 4 END, g.name COLLATE NOCASE`,
+       FROM groups g ORDER BY CASE g.role WHEN 'destination' THEN 0 WHEN 'general' THEN 1 WHEN 'baby' THEN 1 WHEN 'deals' THEN 2 WHEN 'source' THEN 3 ELSE 4 END, g.name COLLATE NOCASE`,
     )
     .all();
   return Response.json({ rows });
@@ -36,7 +36,7 @@ export async function PATCH(req: Request) {
   };
   if (jid && leave) {
     const g = db().prepare("SELECT role FROM groups WHERE jid = ?").get(jid) as { role: string } | undefined;
-    if (g?.role === "destination" || g?.role === "deals" || g?.role === "general") return Response.json({ error: "não sai do grupo de destino" }, { status: 400 });
+    if (g?.role === "destination" || g?.role === "deals" || g?.role === "general" || g?.role === "baby") return Response.json({ error: "não sai do grupo de destino" }, { status: 400 });
     try {
       await new Evolution(getSettings()).leaveGroup(jid);
     } catch (e) {
@@ -66,11 +66,12 @@ export async function PATCH(req: Request) {
     else db().prepare("UPDATE images SET disabled = 0 WHERE group_jid = ?").run(jid);
     return Response.json({ ok: true });
   }
-  if (!jid || !role || !["none", "source", "destination", "deals", "general"].includes(role)) {
+  if (!jid || !role || !["none", "source", "destination", "deals", "general", "baby"].includes(role)) {
     return Response.json({ error: "dados inválidos" }, { status: 400 });
   }
   // só um grupo de ofertas boas por vez
   if (role === "general") db().prepare("UPDATE groups SET role = 'none' WHERE role = 'general' AND jid <> ?").run(jid.trim());
+  if (role === "baby") db().prepare("UPDATE groups SET role = 'none' WHERE role = 'baby' AND jid <> ?").run(jid.trim());
   if (role === "deals") db().prepare("UPDATE groups SET role = 'none' WHERE role = 'deals' AND jid <> ?").run(jid.trim());
   db()
     .prepare(
