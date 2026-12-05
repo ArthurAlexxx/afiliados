@@ -206,3 +206,9 @@ Regras fixas para os próximos vídeos:
 2. **Personagens sempre em 2D**, no estilo da referência do Arthur: contorno escuro grosso (#2B1F2E), cores chapadas, cabeça grande (proporção chibi), olhos grandes com brilho branco e bochecha rosada. A anatomia precisa estar conectada: cabeça → pescoço → tronco → braços → mãos, e os braços abraçam o que a personagem segura (o bebê fica no colo, não solto). Revisar a personagem em zoom antes de animar.
 3. **Texto dentro de botão com folga.** Deixar no mínimo 40 px de margem de cada lado. Se o texto não couber, diminuir a fonte ou alargar o botão. Nunca deixar a palavra encostada na borda (o "QUERO ENTRAR" ficou apertado).
 4. O que funcionou e deve continuar: uma cena com um recurso diferente a cada vez, metamorfose entre as cenas (barra → card, carimbo → círculo, anéis → cabeça, bolha → botão), câmera passeando pelo bento e contadores de preço.
+
+### Conferência no Chrome (05/12, 03:30)
+
+- **02 (mpz criativo):** fundo branco com brilho verde desfocado. As palavras entram em alturas diferentes ("Isso pq" e "como" mais acima), como uma escada. Uma linha verde vira seta e conduz o olho para a próxima frase, e um carro 3D branco entra pelo canto. Para levar adiante: palavras em escada, e uma linha que "puxa" a próxima cena.
+- **03 (refined.motion):** a câmera começa colada num widget (calendário), sobe para o card do carro com a barra de carga enchendo e termina abrindo o plano para mostrar o painel inteiro. O motion v2 do 2R usa a mesma lógica no bento de ofertas.
+- **Motion v2 do 2R tocado no Chrome:** troca de cena limpa, Ana 2D conectada, celular, bento e botão final conferidos na tela.
