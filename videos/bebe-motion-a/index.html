@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1080, height=1920" />
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; background: #2B1F2E; }
+  #root { position: absolute; inset: 0; overflow: hidden; font-family: "Nunito", sans-serif; }
+  .bg { position: absolute; inset: 0; }
+  #bg-dark { background: radial-gradient(circle at 50% 40%, #3A2A3E 0%, #2B1F2E 60%); }
+  #bg-light { background: radial-gradient(circle at 50% 40%, #FFFFFF 0%, #FFF6EC 65%); }
+  .sc { position: absolute; inset: 0; visibility: hidden; }
+  .blk { position: absolute; left: 70px; right: 70px; top: 620px; text-align: center; }
+  .push { transform-origin: 50% 50%; }
+  .l1 { display: block; font-size: 84px; font-weight: 900; line-height: 1.02; letter-spacing: -0.02em; color: #fff; }
+  .l2 { display: block; font-size: 128px; font-weight: 900; line-height: 0.98; letter-spacing: -0.03em; color: #E0475B; margin-top: -4px; }
+  .lt .l1 { color: #2B1F2E; }
+  .w { display: inline-block; }
+  .pill { display: inline-block; margin-top: 10px; padding: 6px 40px 14px; border-radius: 60px; background: #E0475B; transform-origin: 0% 50%; }
+  .pill span { display: inline-block; color: #fff; font-size: 92px; font-weight: 900; letter-spacing: -0.02em; }
+  .ico { position: absolute; fill: none; stroke: #E0475B; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; filter: blur(6px); opacity: 0.85; }
+  .lt .ico { stroke: #E0475B; opacity: 0.7; }
+  .arc { position: absolute; left: 140px; top: 330px; width: 800px; height: 800px; fill: none; stroke: #E0475B; stroke-width: 4; stroke-linecap: round; }
+  .ghost { position: absolute; left: -100px; right: -100px; top: 560px; text-align: center; font-size: 300px; font-weight: 900; color: rgba(224,71,91,0.14); letter-spacing: 0.02em; }
+  .scrib { position: absolute; fill: none; stroke: #E0475B; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+  .lab { display: block; width: fit-content; margin: 0 auto 10px; padding: 4px 34px 10px; font-size: 80px; font-weight: 900; letter-spacing: -0.02em; }
+  .lab.a { background: #E0475B; color: #fff; }
+  .lab.b { background: #fff; color: #2B1F2E; }
+  #panel { position: absolute; left: -200px; right: -200px; top: 1000px; height: 1400px; background: #E0475B; transform: rotate(-8deg); transform-origin: 50% 0%; }
+  .tile { position: absolute; background: #fff; border-radius: 64px; box-shadow: 0 30px 80px rgba(0,0,0,0.25); overflow: hidden; }
+  .tile img { position: absolute; inset: 30px; width: calc(100% - 60px); height: calc(100% - 60px); object-fit: contain; }
+  .badge { position: absolute; padding: 4px 34px 12px; border-radius: 34px; background: #E0475B; color: #fff; font-size: 120px; font-weight: 900; letter-spacing: -0.03em; transform: rotate(-6deg); box-shadow: 0 16px 40px rgba(0,0,0,0.25); }
+  .pcap { position: absolute; left: 0; right: 0; top: 1150px; text-align: center; color: #fff; }
+  .pcap b { display: block; font-size: 64px; font-weight: 900; }
+  .pcap s { display: inline-block; font-size: 48px; font-weight: 700; color: #C9B6C9; margin-right: 18px; }
+  .pcap i { display: inline-block; font-style: normal; font-size: 72px; font-weight: 900; color: #F8C8D4; }
+  #hdr { position: absolute; left: 0; right: 0; top: 330px; text-align: center; color: #fff; font-size: 40px; font-weight: 800; letter-spacing: 0.32em; }
+  #hdr em { font-style: normal; color: #E0475B; }
+  .cta { position: absolute; left: 160px; width: 760px; height: 150px; border-radius: 75px; background: #1FAF5A; color: #fff; font-size: 64px; font-weight: 900; text-align: center; line-height: 146px; box-shadow: 0 14px 0 #13803F; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="33" data-width="1080" data-height="1920">
+  <div id="bg-dark" class="bg"></div>
+  <div id="bg-light" class="bg"></div>
+
+  <svg width="0" height="0" style="position:absolute">
+    <defs>
+      <symbol id="i-bottle" viewBox="0 0 100 100"><rect x="30" y="36" width="40" height="56" rx="13"/><path d="M36 36v-9h28v9"/><path d="M43 27c0-12 14-12 14 0"/><path d="M30 56h12M30 70h12"/></symbol>
+      <symbol id="i-paci" viewBox="0 0 100 100"><circle cx="50" cy="34" r="14"/><path d="M18 58c12-12 52-12 64 0c-12 16-52 16-64 0z"/><circle cx="50" cy="80" r="9"/></symbol>
+      <symbol id="i-heart" viewBox="0 0 100 100"><path d="M50 86C18 62 10 44 20 30c9-12 23-9 30 4c7-13 21-16 30-4c10 14 2 32-30 56z"/></symbol>
+      <symbol id="i-cart" viewBox="0 0 100 100"><path d="M8 20h13l11 46h46l9-32H27"/><circle cx="38" cy="82" r="6"/><circle cx="72" cy="82" r="6"/></symbol>
+      <symbol id="i-tag" viewBox="0 0 100 100"><path d="M12 50L50 12h38v38L50 88z"/><circle cx="70" cy="30" r="6"/></symbol>
+      <symbol id="i-clock" viewBox="0 0 100 100"><circle cx="50" cy="50" r="38"/><path d="M50 26v24l15 10"/></symbol>
+      <symbol id="i-phone" viewBox="0 0 100 100"><rect x="27" y="6" width="46" height="88" rx="11"/><path d="M43 16h14"/></symbol>
+      <symbol id="i-teddy" viewBox="0 0 100 100"><circle cx="50" cy="56" r="27"/><circle cx="27" cy="29" r="10"/><circle cx="73" cy="29" r="10"/><circle cx="41" cy="52" r="2"/><circle cx="59" cy="52" r="2"/><path d="M43 65c4 4 10 4 14 0"/></symbol>
+      <symbol id="i-q" viewBox="0 0 100 100"><path d="M30 34c0-16 12-24 22-24c14 0 22 10 22 20c0 18-22 18-22 36"/><circle cx="52" cy="86" r="4"/></symbol>
+      <symbol id="i-wa" viewBox="0 0 100 100"><path d="M50 10a40 40 0 0 0-35 59l-6 21l22-6A40 40 0 1 0 50 10z"/><path d="M37 34c0 17 11 28 28 28l4-9l-9-4l-4 4c-6-2-11-7-13-13l4-4l-4-9z"/></symbol>
+    </defs>
+  </svg>
+
+  <!-- S1 Quanto você já gastou -->
+  <div id="s1" class="sc">
+    <svg class="ico" id="s1-i1" style="left:-120px;top:980px;width:520px;height:520px" viewBox="0 0 100 100"><use href="#i-q"/></svg>
+    <svg class="ico" id="s1-i2" style="left:700px;top:180px;width:440px;height:440px" viewBox="0 0 100 100"><use href="#i-bottle"/></svg>
+    <svg class="arc" id="s1-arc" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" pathLength="1" stroke-dasharray="0.32 2"/></svg>
+    <div class="blk"><div class="push"><span class="l1 t">Quanto você já gastou</span><span class="l2 t">com fralda?</span></div></div>
+  </div>
+
+  <!-- S2 Pagando preço cheio -->
+  <div id="s2" class="sc">
+    <svg class="ico" id="s2-i1" style="left:640px;top:140px;width:500px;height:500px" viewBox="0 0 100 100"><use href="#i-tag"/></svg>
+    <svg class="ico" id="s2-i2" style="left:-140px;top:1060px;width:520px;height:520px" viewBox="0 0 100 100"><use href="#i-cart"/></svg>
+    <div class="blk"><div class="push"><span class="l1 t">Pagando sempre</span><div class="pill" id="s2-pill"><span>preço cheio?</span></div></div></div>
+  </div>
+
+  <!-- S3 Todo mês (claro) -->
+  <div id="s3" class="sc lt">
+    <svg id="s3-baby" style="position:absolute;left:290px;top:820px;width:500px;height:560px" viewBox="0 0 250 280" fill="none" stroke="#2B1F2E" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M30 280c4-60 40-92 95-92s91 32 95 92" fill="#F8C8D4"/>
+      <circle cx="125" cy="110" r="78" fill="#FFE3EA"/>
+      <path d="M118 34c-6-16 10-26 20-16c6 6 0 14-6 12"/>
+      <path d="M92 108c6 6 14 6 20 0M138 108c6 6 14 6 20 0"/>
+      <circle cx="84" cy="132" r="10" fill="#F8C8D4" stroke="none"/><circle cx="166" cy="132" r="10" fill="#F8C8D4" stroke="none"/>
+      <path d="M112 142c8 8 18 8 26 0"/>
+      <path d="M100 188c8 14 42 14 50 0" />
+    </svg>
+    <svg class="ico" id="s3-i1" style="left:780px;top:160px;width:340px;height:340px;filter:none;opacity:1;stroke:#2B1F2E" viewBox="0 0 100 100"><use href="#i-heart"/></svg>
+    <div class="blk" style="top:440px"><div class="push"><span class="l1 t">Todo mês</span><div class="pill" id="s3-pill"><span>+ fralda + lenço</span></div></div></div>
+    <div id="panel"></div>
+    <div id="s3-sum" style="position:absolute;left:0;right:0;top:1180px;text-align:center;color:#fff">
+      <span style="display:block;font-size:56px;font-weight:800">só no básico, quase</span>
+      <span id="s3-v" style="display:block;font-size:190px;font-weight:900;letter-spacing:-0.04em;line-height:1">R$ 300</span>
+    </div>
+  </div>
+
+  <!-- S4 lista -->
+  <div id="s4" class="sc">
+    <svg class="arc" id="s4-arc" viewBox="0 0 100 100" style="left:90px;top:300px;width:900px;height:900px"><circle cx="50" cy="50" r="46" pathLength="1" stroke-dasharray="0.25 2"/></svg>
+    <div id="s4-list" style="position:absolute;left:0;right:0;top:560px">
+      <span class="lab a" style="transform:rotate(-2deg)">Fralda</span>
+      <span class="lab b" style="transform:rotate(1.5deg)">Lencinho</span>
+      <span class="lab a" style="transform:rotate(-1.5deg)">Shampoo</span>
+      <span class="lab b" style="transform:rotate(2deg)">Mamadeira</span>
+      <span class="lab a" style="transform:rotate(-2deg)">Brinquedo</span>
+    </div>
+  </div>
+
+  <!-- S5 atenção -->
+  <div id="s5" class="sc">
+    <div class="ghost" id="s5-g">ATENÇÃO</div>
+    <svg class="ico" id="s5-i1" style="left:560px;top:1050px;width:600px;height:600px" viewBox="0 0 100 100"><use href="#i-clock"/></svg>
+    <div class="blk"><div class="push"><span class="l1 t">Tem como pagar</span><div class="pill" id="s5-pill"><span>bem menos</span></div></div></div>
+  </div>
+
+  <!-- S6 logo -->
+  <div id="s6" class="sc">
+    <div id="s6-logo" class="tile" style="left:290px;top:560px;width:500px;height:500px"><img src="assets/logo-2r.jpg" alt="" style="inset:0;width:100%;height:100%;object-fit:cover" /></div>
+    <div id="s6-t" style="position:absolute;left:0;right:0;top:1110px;text-align:center;color:#fff;font-size:46px;font-weight:800;letter-spacing:0.34em">MAMÃE <em style="font-style:normal;color:#E0475B">&amp;</em> BEBÊ</div>
+  </div>
+
+  <!-- S7 ofertas de mãe pra mãe (claro) -->
+  <div id="s7" class="sc lt">
+    <svg class="ico" id="s7-i1" style="left:-120px;top:160px;width:460px;height:460px" viewBox="0 0 100 100"><use href="#i-paci"/></svg>
+    <svg class="ico" id="s7-i2" style="left:740px;top:1080px;width:440px;height:440px" viewBox="0 0 100 100"><use href="#i-teddy"/></svg>
+    <div class="blk"><div class="push"><span class="l1 t">Ofertas de</span><span class="l2 t">mãe pra mãe</span></div></div>
+    <svg class="scrib" id="s7-sc" style="left:90px;top:700px;width:900px;height:260px" viewBox="0 0 900 260"><path pathLength="1" stroke-dasharray="1 2" d="M120 200C40 120 160 30 450 34C760 38 880 110 800 190C720 260 260 250 150 210"/></svg>
+  </div>
+
+  <!-- S8 painel todo dia -->
+  <div id="s8" class="sc lt">
+    <div id="s8-p" style="position:absolute;left:-300px;right:-300px;top:0;height:2400px;background:#E0475B;transform-origin:50% 100%"></div>
+    <div class="blk" style="top:560px"><div class="push" style="color:#fff">
+      <span class="t" style="display:block;font-size:96px;font-weight:900;color:#fff">ofertas novas</span>
+      <span class="t" style="display:block;font-size:210px;font-weight:900;line-height:0.9;letter-spacing:-0.04em;color:#fff">todo dia</span>
+    </div></div>
+  </div>
+
+  <!-- S9 prova: produtos -->
+  <div id="s9" class="sc">
+    <div id="hdr">2R PROMOS <em>|</em> BEBÊ</div>
+    <div class="tile" id="p1" style="left:240px;top:470px;width:600px;height:600px"><img src="assets/huggies.jpg" alt="" /></div>
+    <div class="badge" id="b1" style="left:640px;top:440px">-26%</div>
+    <div class="pcap" id="c1"><b>Fralda Huggies XG 112</b><s>R$ 197,75</s><i>R$ 145,64</i></div>
+    <div class="tile" id="p2" style="left:240px;top:470px;width:600px;height:600px"><img src="assets/shampoo.jpg" alt="" /></div>
+    <div class="badge" id="b2" style="left:640px;top:440px">-50%</div>
+    <div class="pcap" id="c2"><b>Shampoo Johnson's 750 ml</b><s>R$ 62,99</s><i>R$ 31,38</i></div>
+    <div class="tile" id="p3" style="left:240px;top:470px;width:600px;height:600px"><img src="assets/lencos.jpg" alt="" /></div>
+    <div class="badge" id="b3" style="left:640px;top:440px">-33%</div>
+    <div class="pcap" id="c3"><b>Lenços Huggies 192 un</b><s>R$ 39,23</s><i>R$ 25,90</i></div>
+  </div>
+
+  <!-- S10 corrente -->
+  <div id="s10" class="sc">
+    <svg class="ico" id="s10-i1" style="left:700px;top:160px;width:420px;height:420px" viewBox="0 0 100 100"><use href="#i-heart"/></svg>
+    <svg class="ico" id="s10-i2" style="left:-120px;top:1080px;width:480px;height:480px" viewBox="0 0 100 100"><use href="#i-teddy"/></svg>
+    <svg class="arc" id="s10-arc" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" pathLength="1" stroke-dasharray="0.3 2"/></svg>
+    <div class="blk" id="s10-a"><div class="push"><span class="l1 t">Economia gera</span><div class="pill" id="s10-p1"><span>tranquilidade</span></div></div></div>
+    <div class="blk" id="s10-b"><div class="push"><span class="l1 t">Tranquilidade gera</span><div class="pill" id="s10-p2"><span>mais tempo</span></div><span class="l1 t" style="margin-top:8px">com o bebê</span></div></div>
+    <svg class="scrib" id="s10-sc" style="left:190px;top:1010px;width:300px;height:200px" viewBox="0 0 300 200"><path pathLength="1" stroke-dasharray="1 2" d="M60 40c-50 40 0 110 60 70c40-30-10-80-40-40c-20 30 40 90 160 60l-20-24m20 24l-28 14"/></svg>
+  </div>
+
+  <!-- S11 não deixe pra depois (claro) -->
+  <div id="s11" class="sc lt">
+    <svg class="ico" id="s11-i1" style="left:620px;top:140px;width:520px;height:520px;filter:blur(3px)" viewBox="0 0 100 100"><use href="#i-clock"/></svg>
+    <svg class="ico" id="s11-i2" style="left:-140px;top:1080px;width:520px;height:520px;filter:blur(3px)" viewBox="0 0 100 100"><use href="#i-clock"/></svg>
+    <div class="blk"><div class="push"><span class="l1 t">Não deixe</span><span class="l2 t">pra depois</span></div></div>
+    <svg class="scrib" id="s11-st" style="left:300px;top:640px;width:480px;height:80px" viewBox="0 0 480 80"><path pathLength="1" stroke-dasharray="1 2" d="M10 50C140 30 330 20 470 40"/></svg>
+    <svg class="scrib" id="s11-el" style="left:80px;top:690px;width:920px;height:240px" viewBox="0 0 920 240"><path pathLength="1" stroke-dasharray="1 2" d="M200 30C520 0 900 40 880 130C860 220 300 240 110 170C-40 110 120 30 330 24"/></svg>
+  </div>
+
+  <!-- S12 entra no grupo -->
+  <div id="s12" class="sc">
+    <svg class="ico" id="s12-i1" style="left:660px;top:150px;width:480px;height:480px;stroke:#1FAF5A" viewBox="0 0 100 100"><use href="#i-wa"/></svg>
+    <svg class="ico" id="s12-i2" style="left:-130px;top:1090px;width:480px;height:480px" viewBox="0 0 100 100"><use href="#i-phone"/></svg>
+    <div class="blk"><div class="push"><span class="l1 t">Entra no grupo</span><div class="pill" id="s12-pill" style="background:#1FAF5A"><span>no WhatsApp</span></div><span class="l1 t" style="margin-top:14px;color:#F8C8D4">é grátis</span></div></div>
+  </div>
+
+  <!-- S13 final -->
+  <div id="s13" class="sc">
+    <div id="s13-logo" class="tile" style="left:330px;top:440px;width:420px;height:420px"><img src="assets/logo-2r.jpg" alt="" style="inset:0;width:100%;height:100%;object-fit:cover" /></div>
+    <div id="s13-t" style="position:absolute;left:0;right:0;top:900px;text-align:center;color:#fff;font-size:64px;font-weight:900">Ofertas de <span style="color:#E0475B">mãe pra mãe</span></div>
+    <div class="cta" id="s13-cta" style="top:1030px">Entrar no grupo</div>
+    <svg class="ico" id="s13-i1" style="left:-120px;top:150px;width:400px;height:400px" viewBox="0 0 100 100"><use href="#i-heart"/></svg>
+    <svg class="ico" id="s13-i2" style="left:790px;top:1150px;width:400px;height:400px" viewBox="0 0 100 100"><use href="#i-bottle"/></svg>
+  </div>
+</div>
+
+<script>
+  // split .t lines into word spans (deterministic)
+  document.querySelectorAll(".t").forEach((el) => {
+    el.innerHTML = el.textContent.trim().split(/\s+/).map((w) => '<span class="w">' + w + "</span>").join(" ");
+  });
+  window.__timelines = window.__timelines || {};
+  const tl = gsap.timeline({ paused: true });
+  const q = (s) => Array.from(document.querySelectorAll(s));
+
+  const scene = (id, a, b) => { tl.set(id, { visibility: "hidden" }, 0); tl.set(id, { visibility: "visible" }, a); tl.set(id, { visibility: "hidden" }, b); };
+  const bg = (light, t) => { tl.set("#bg-light", { opacity: light ? 1 : 0 }, t); };
+  const words = (scope, t, st = 0.16) => {
+    q(scope + " .w").forEach((w, i) => {
+      const at = t + i * st;
+      tl.fromTo(w, { opacity: 0, filter: "blur(16px)", y: 18 }, { opacity: 0.45, filter: "blur(6px)", y: 4, duration: 0.07, ease: "none" }, at);
+      tl.to(w, { opacity: 1, filter: "blur(0px)", y: 0, duration: 0.22, ease: "power3.out" }, at + 0.07);
+    });
+  };
+  const pill = (sel, t) => {
+    tl.fromTo(sel, { scaleX: 0 }, { scaleX: 1, duration: 0.34, ease: "back.out(1.7)" }, t);
+    tl.fromTo(sel + " span", { opacity: 0, x: -24 }, { opacity: 1, x: 0, duration: 0.22, ease: "power2.out" }, t + 0.14);
+  };
+  const push = (scope, a, b) => tl.fromTo(scope + " .push", { scale: 1 }, { scale: 1.035, duration: b - a, ease: "none" }, a);
+  const out = (scope, t) => tl.to(scope + " .blk", { scale: 0.86, filter: "blur(14px)", opacity: 0, duration: 0.18, ease: "power2.in" }, t);
+  const drift = (sel, a, b, dx, dy, r) => tl.fromTo(sel, { x: -dx, y: -dy, rotation: -r, scale: 0.9 }, { x: dx, y: dy, rotation: r, scale: 1, duration: b - a, ease: "none" }, a);
+  const iconIn = (sel, t, from) => tl.fromTo(sel, { opacity: 0 }, { opacity: 0.85, duration: 0.35, ease: "power2.out" }, t);
+  const arc = (sel, t, d = 1.1, rot = 140) => tl.fromTo(sel, { strokeDashoffset: 0.32, rotation: -40 }, { strokeDashoffset: -1.02, rotation: rot, duration: d, ease: "power2.inOut" }, t);
+  const draw = (sel, t, d = 0.45) => tl.fromTo(sel + " path", { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: d, ease: "power2.out" }, t);
+
+  // ---------- S1 0.0–3.0 (escuro)
+  bg(false, 0); scene("#s1", 0, 3.0);
+  drift("#s1-i1", 0, 3.0, 30, -20, 8); drift("#s1-i2", 0, 3.0, -24, 18, -10);
+  tl.fromTo("#s1-i1", { opacity: 0 }, { opacity: 0.85, duration: 0.3 }, 0); tl.fromTo("#s1-i2", { opacity: 0 }, { opacity: 0.85, duration: 0.3 }, 0.15);
+  words("#s1 .l1", 0.0, 0.14); words("#s1 .l2", 0.62, 0.14);
+  arc("#s1-arc", 0.9, 1.3); push("#s1", 0, 3.0); out("#s1", 2.8);
+
+  // ---------- S2 3.0–5.6
+  scene("#s2", 3.0, 5.6);
+  drift("#s2-i1", 3.0, 5.6, -26, 22, 10); drift("#s2-i2", 3.0, 5.6, 28, -16, -8);
+  tl.fromTo(["#s2-i1", "#s2-i2"], { opacity: 0 }, { opacity: 0.85, duration: 0.3, stagger: 0.1 }, 3.0);
+  words("#s2 .l1", 3.05, 0.16); pill("#s2-pill", 3.5); push("#s2", 3.0, 5.6); out("#s2", 5.4);
+
+  // ---------- S3 5.6–9.0 (claro)
+  bg(true, 5.6); scene("#s3", 5.6, 9.0);
+  tl.fromTo("#s3-baby", { y: 220, opacity: 0, filter: "blur(18px)" }, { y: 0, opacity: 1, filter: "blur(0px)", duration: 0.5, ease: "power3.out" }, 5.62);
+  tl.fromTo("#s3-baby", { rotation: -2 }, { rotation: 2, duration: 1.6, ease: "sine.inOut", yoyo: true, repeat: 1 }, 5.8);
+  tl.fromTo("#s3-i1", { scale: 0, rotation: -30 }, { scale: 1, rotation: 0, duration: 0.4, ease: "back.out(2)" }, 5.9);
+  tl.to("#s3-i1", { rotation: 20, duration: 2.6, ease: "none" }, 6.3);
+  words("#s3 .l1", 6.0, 0.16); pill("#s3-pill", 6.45);
+  tl.fromTo("#panel", { y: 1100 }, { y: 0, duration: 0.5, ease: "expo.out" }, 7.35);
+  tl.to("#s3-baby", { y: -380, scale: 0.7, duration: 0.5, ease: "expo.out" }, 7.35);
+  tl.to("#s3 .blk", { y: -260, opacity: 0, filter: "blur(10px)", duration: 0.4, ease: "power3.in" }, 7.35);
+  tl.fromTo("#s3-sum", { opacity: 0, y: 80 }, { opacity: 1, y: 0, duration: 0.4, ease: "back.out(1.6)" }, 7.6);
+  tl.fromTo("#s3-v", { scale: 1.6 }, { scale: 1, duration: 0.35, ease: "power4.out" }, 7.7);
+  tl.fromTo("#s3-v", { x: 0 }, { keyframes: { x: [0, -16, 14, -8, 5, 0] }, duration: 0.4, ease: "none" }, 8.15);
+  tl.to("#s3", { scale: 0.88, filter: "blur(14px)", opacity: 0, duration: 0.2, ease: "power2.in" }, 8.8);
+
+  // ---------- S4 9.0–12.0 lista (escuro)
+  bg(false, 9.0); scene("#s4", 9.0, 12.0);
+  const labs = q("#s4-list .lab");
+  labs.forEach((l, i) => {
+    const t = 9.05 + i * 0.42;
+    tl.fromTo(l, { opacity: 0, x: i % 2 ? 140 : -140, filter: "blur(12px)" }, { opacity: 1, x: 0, filter: "blur(0px)", duration: 0.28, ease: "power3.out" }, t);
+  });
+  tl.fromTo("#s4-list", { y: 300 }, { y: -40, duration: 2.4, ease: "power1.inOut" }, 9.05);
+  arc("#s4-arc", 9.4, 1.4, 200);
+  tl.to("#s4-list", { scale: 0.86, filter: "blur(14px)", opacity: 0, duration: 0.18, ease: "power2.in" }, 11.8);
+
+  // ---------- S5 12.0–13.6
+  scene("#s5", 12.0, 13.6);
+  tl.fromTo("#s5-g", { opacity: 0, scale: 1.2 }, { opacity: 1, scale: 1, duration: 0.5, ease: "power2.out" }, 12.0);
+  tl.fromTo("#s5-g", { x: 40 }, { x: -40, duration: 1.6, ease: "none" }, 12.0);
+  drift("#s5-i1", 12.0, 13.6, -20, -20, 25); tl.fromTo("#s5-i1", { opacity: 0 }, { opacity: 0.85, duration: 0.3 }, 12.0);
+  words("#s5 .l1", 12.05, 0.14); pill("#s5-pill", 12.55); push("#s5", 12.0, 13.6); out("#s5", 13.42);
+  tl.to("#s5-g", { opacity: 0, duration: 0.18 }, 13.42);
+
+  // ---------- S6 13.6–15.4 logo
+  scene("#s6", 13.6, 15.4);
+  tl.fromTo("#s6-logo", { scale: 1.8, filter: "blur(20px)", opacity: 0, rotation: -6 }, { scale: 1, filter: "blur(0px)", opacity: 1, rotation: 0, duration: 0.55, ease: "expo.out" }, 13.62);
+  tl.fromTo("#s6-logo", { y: 0 }, { y: -14, duration: 1.2, ease: "sine.inOut" }, 14.2);
+  tl.fromTo("#s6-t", { opacity: 0, scale: 1.3 }, { opacity: 1, scale: 1, duration: 0.6, ease: "power3.out" }, 13.9);
+  tl.to(["#s6-logo", "#s6-t"], { scale: 0.86, filter: "blur(14px)", opacity: 0, duration: 0.18, ease: "power2.in" }, 15.2);
+
+  // ---------- S7 15.4–17.6 (claro)
+  bg(true, 15.4); scene("#s7", 15.4, 17.6);
+  drift("#s7-i1", 15.4, 17.6, 24, 20, 12); drift("#s7-i2", 15.4, 17.6, -24, -20, -12);
+  tl.fromTo(["#s7-i1", "#s7-i2"], { opacity: 0 }, { opacity: 0.7, duration: 0.3, stagger: 0.1 }, 15.4);
+  words("#s7 .l1", 15.45, 0.16); words("#s7 .l2", 15.85, 0.14);
+  draw("#s7-sc", 16.4, 0.5); push("#s7", 15.4, 17.6);
+
+  // ---------- S8 17.6–18.9 painel cheio
+  scene("#s8", 17.6, 18.9);
+  tl.fromTo("#s8-p", { yPercent: 100, rotation: 10 }, { yPercent: 0, rotation: 0, duration: 0.45, ease: "expo.out" }, 17.4);
+  tl.set("#s8", { visibility: "visible" }, 17.4);
+  words("#s8", 17.7, 0.12);
+  tl.fromTo("#s8 .push", { scale: 1.08 }, { scale: 1, duration: 1.2, ease: "power2.out" }, 17.6);
+  tl.to("#s8 .blk", { scale: 1.25, filter: "blur(16px)", opacity: 0, duration: 0.2, ease: "power2.in" }, 18.7);
+
+  // ---------- S9 18.9–23.0 prova (escuro)
+  bg(false, 18.9); scene("#s9", 18.9, 23.0);
+  tl.fromTo("#hdr", { opacity: 0, y: -30 }, { opacity: 1, y: 0, duration: 0.3, ease: "power3.out" }, 18.95);
+  [["#p1", "#b1", "#c1", 19.0], ["#p2", "#b2", "#c2", 20.3], ["#p3", "#b3", "#c3", 21.6]].forEach(([p, b, c, t], i) => {
+    tl.fromTo(p, { opacity: 0, scale: 0.6, filter: "blur(20px)", rotation: i % 2 ? 8 : -8 }, { opacity: 1, scale: 1, filter: "blur(0px)", rotation: 0, duration: 0.35, ease: "back.out(1.6)" }, t);
+    tl.fromTo(b, { opacity: 0, scale: 2.2, rotation: -20 }, { opacity: 1, scale: 1, rotation: -6, duration: 0.25, ease: "power4.in" }, t + 0.3);
+    tl.fromTo(c, { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.3, ease: "power3.out" }, t + 0.25);
+    tl.fromTo(p, { y: 0 }, { y: -12, duration: 0.9, ease: "sine.inOut" }, t + 0.35);
+    if (i < 2) tl.to([p, b, c], { x: -900, filter: "blur(16px)", opacity: 0, duration: 0.22, ease: "power3.in" }, t + 1.15);
+    else tl.to([p, b, c, "#hdr"], { scale: 0.86, filter: "blur(14px)", opacity: 0, duration: 0.2, ease: "power2.in" }, 22.8);
+  });
+
+  // ---------- S10 23.0–27.0 corrente
+  scene("#s10", 23.0, 27.0);
+  drift("#s10-i1", 23.0, 27.0, -30, 24, 14); drift("#s10-i2", 23.0, 27.0, 30, -24, -14);
+  tl.fromTo(["#s10-i1", "#s10-i2"], { opacity: 0 }, { opacity: 0.85, duration: 0.3, stagger: 0.1 }, 23.0);
+  tl.set("#s10-b", { opacity: 0 }, 0);
+  words("#s10-a .l1", 23.05, 0.16); pill("#s10-p1", 23.5); arc("#s10-arc", 23.6, 1.2);
+  tl.to("#s10-a", { scale: 0.86, filter: "blur(14px)", opacity: 0, duration: 0.18, ease: "power2.in" }, 24.85);
+  tl.set("#s10-b", { opacity: 1 }, 25.0);
+  words("#s10-b .l1", 25.05, 0.16); pill("#s10-p2", 25.45);
+  draw("#s10-sc", 25.9, 0.5);
+  tl.to(["#s10-b", "#s10-sc"], { scale: 0.86, filter: "blur(14px)", opacity: 0, duration: 0.18, ease: "power2.in" }, 26.82);
+
+  // ---------- S11 27.0–28.8 (claro)
+  bg(true, 27.0); scene("#s11", 27.0, 28.8);
+  tl.fromTo("#s11-i1", { y: -300, rotation: -40 }, { y: 0, rotation: 0, duration: 0.5, ease: "back.out(1.6)" }, 27.0);
+  tl.fromTo("#s11-i2", { y: 300, rotation: 40 }, { y: 0, rotation: 0, duration: 0.5, ease: "back.out(1.6)" }, 27.05);
+  tl.fromTo(["#s11-i1", "#s11-i2"], { rotation: 0 }, { rotation: 30, duration: 1.0, ease: "none" }, 27.58);
+  words("#s11 .l1", 27.05, 0.14); words("#s11 .l2", 27.4, 0.14);
+  draw("#s11-st", 27.85, 0.3); draw("#s11-el", 28.0, 0.45);
+  tl.to("#s11", { scale: 0.7, filter: "blur(18px)", opacity: 0, duration: 0.22, ease: "power2.in" }, 28.58);
+
+  // ---------- S12 28.8–30.6
+  bg(false, 28.8); scene("#s12", 28.8, 30.6);
+  drift("#s12-i1", 28.8, 30.6, -20, 20, 10); drift("#s12-i2", 28.8, 30.6, 20, -20, -10);
+  tl.fromTo(["#s12-i1", "#s12-i2"], { opacity: 0 }, { opacity: 0.85, duration: 0.3, stagger: 0.1 }, 28.8);
+  words("#s12 .push > .l1:first-child", 28.85, 0.14); pill("#s12-pill", 29.3);
+  tl.fromTo("#s12 .push > .l1:last-child .w", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.3, ease: "back.out(2)", stagger: 0.1 }, 29.75);
+  push("#s12", 28.8, 30.6); out("#s12", 30.4);
+
+  // ---------- S13 30.6–33.0 final
+  scene("#s13", 30.6, 33.0);
+  tl.fromTo("#s13-logo", { scale: 1.6, filter: "blur(18px)", opacity: 0 }, { scale: 1, filter: "blur(0px)", opacity: 1, duration: 0.5, ease: "expo.out" }, 30.62);
+  tl.fromTo("#s13-t", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out" }, 30.95);
+  tl.fromTo("#s13-cta", { scale: 0.5, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.4, ease: "back.out(2)" }, 31.2);
+  tl.fromTo("#s13-cta", { scale: 1 }, { scale: 1.05, duration: 0.4, ease: "sine.inOut", yoyo: true, repeat: 2 }, 31.7);
+  drift("#s13-i1", 30.6, 33.0, 20, 20, 10); drift("#s13-i2", 30.6, 33.0, -20, -20, -10);
+  tl.fromTo(["#s13-i1", "#s13-i2"], { opacity: 0 }, { opacity: 0.85, duration: 0.3, stagger: 0.1 }, 30.6);
+
+  window.__timelines["main"] = tl;
+</script>
+</body>
+</html>
