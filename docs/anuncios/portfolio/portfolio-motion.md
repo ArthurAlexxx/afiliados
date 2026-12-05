@@ -195,3 +195,14 @@ O vídeo motion-a ficou repetitivo: todas as telas eram texto + pill, seguidas d
 ### Receita para o próximo vídeo do 2R
 
 **gancho com cursor clicando** (05) → **o pill vira um círculo que engole a tela** → **número em anéis** (05) → **persona Ana com problemas brotando em volta** (04) → **flash tonal** "pra acabar com isso" (05) → **celular girando em 3D, que enche de rosa com o logo** (05) → **mergulho na tela: bento de ofertas com a câmera passeando** (03) → **sai do bento e a caixa de comentário digita "QUERO"** (02) → **cursor toca "Entrar no grupo"** → **logo**.
+
+---
+
+## Lições do Arthur (revisão do vídeo motion v2, 05/12)
+
+Regras fixas para os próximos vídeos:
+
+1. **Sem rastro da cena anterior.** Quando um círculo ou wipe cobre a tela, a cena de baixo tem que sumir no mesmo quadro em que o wipe termina. Se a cena antiga continua visível por alguns quadros sobre o fundo novo, parece um bug. Conferir no snapshot o quadro exato da troca, e o seguinte.
+2. **Personagens sempre em 2D**, no estilo da referência do Arthur: contorno escuro grosso (#2B1F2E), cores chapadas, cabeça grande (proporção chibi), olhos grandes com brilho branco e bochecha rosada. A anatomia precisa estar conectada: cabeça → pescoço → tronco → braços → mãos, e os braços abraçam o que a personagem segura (o bebê fica no colo, não solto). Revisar a personagem em zoom antes de animar.
+3. **Texto dentro de botão com folga.** Deixar no mínimo 40 px de margem de cada lado. Se o texto não couber, diminuir a fonte ou alargar o botão. Nunca deixar a palavra encostada na borda (o "QUERO ENTRAR" ficou apertado).
+4. O que funcionou e deve continuar: uma cena com um recurso diferente a cada vez, metamorfose entre as cenas (barra → card, carimbo → círculo, anéis → cabeça, bolha → botão), câmera passeando pelo bento e contadores de preço.
