@@ -36,6 +36,7 @@ import {
   BookA,
   MessagesSquare,
   Ticket,
+  CalendarClock,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -52,6 +53,7 @@ const NAV = [
       { href: "/mercado", label: "Estudo de Mercado", icon: TrendingUp },
       { href: "/whatsapp", label: "WhatsApp", icon: MessageCircle },
       { href: "/fila", label: "Posts", icon: ListOrdered },
+      { href: "/grade", label: "Grade do dia", icon: CalendarClock },
       { href: "/fotos", label: "Fotos dos perfumes", icon: Images },
       { href: "/scraping", label: "Scraping e API", icon: Gauge },
       { href: "/grupos", label: "Grupos", icon: Users },

@@ -1,0 +1,103 @@
+import { ourGroups } from "@/lib/daily";
+import { db } from "@/lib/db";
+import {
+  gradeConfig,
+  groupWindow,
+  importGrade,
+  listGrade,
+  reshuffle,
+  robotOn,
+  saveGradeConfig,
+  sendRow,
+  setRobot,
+  todayTz,
+  type GradeInput,
+  type GradeRow,
+} from "@/lib/grade";
+
+export const dynamic = "force-dynamic";
+
+/** Grade do dia de um grupo: lista, horários e se o robô está ligado. */
+export async function GET(req: Request) {
+  const u = new URL(req.url);
+  const groups = ourGroups();
+  const jid = u.searchParams.get("jid") || groups.find((g) => g.role === "baby")?.jid || groups[0]?.jid || "";
+  const day = u.searchParams.get("day") || todayTz();
+  const rows = jid ? listGrade(jid, day) : [];
+  const count = (st: string) => rows.filter((r) => r.status === st).length;
+  const w = jid ? await groupWindow(jid, day) : null;
+  const next = rows.find((r) => r.status === "queued" && r.slot_at && r.slot_at > new Date().toISOString()) || null;
+  return Response.json({
+    day,
+    jid,
+    groups: groups.map((g) => ({ ...g, on: robotOn(g.jid) })),
+    on: jid ? robotOn(jid) : false,
+    window: w ? { morning: w.morning, night: w.night, start: w.start.toISOString(), end: w.end.toISOString() } : null,
+    config: gradeConfig(),
+    stats: { total: rows.length, queued: count("queued"), sent: count("sent"), failed: count("failed"), missed: count("missed"), extra: count("extra") },
+    next: next ? { id: next.id, slot_at: next.slot_at, title: next.title } : null,
+    rows,
+  });
+}
+
+/**
+ * Ações:
+ * - import {jid, items, day?, replace?}: monta a grade (lista pronta da coleta)
+ * - robot {jid, on}: liga/desliga o robô do grupo
+ * - reshuffle {jid}: sorteia de novo os horários do que falta
+ * - remove {id} | restore {id}: tira/volta um produto da grade
+ * - sendNow {id}: manda já esse produto
+ * - config {...}: respiro mínimo, margem, dias sem repetir
+ */
+export async function POST(req: Request) {
+  const b = (await req.json()) as {
+    action: string;
+    jid?: string;
+    day?: string;
+    items?: GradeInput[];
+    replace?: boolean;
+    on?: boolean;
+    id?: number;
+    config?: Record<string, number>;
+  };
+  try {
+    const needJid = () => {
+      if (!b.jid || !ourGroups().some((g) => g.jid === b.jid)) throw new Error("grupo não encontrado entre os nossos");
+      return b.jid;
+    };
+    if (b.action === "import") {
+      const jid = needJid();
+      if (!Array.isArray(b.items) || !b.items.length) throw new Error("lista vazia");
+      return Response.json({ ok: true, result: await importGrade(jid, b.items, { day: b.day, replace: b.replace }) });
+    }
+    if (b.action === "robot") {
+      setRobot(needJid(), Boolean(b.on));
+      return Response.json({ ok: true });
+    }
+    if (b.action === "reshuffle") {
+      return Response.json({ ok: true, result: await reshuffle(needJid(), b.day || todayTz()) });
+    }
+    if (b.action === "remove" || b.action === "restore") {
+      const r = db().prepare("SELECT * FROM grade WHERE id = ?").get(Number(b.id)) as GradeRow | undefined;
+      if (!r) throw new Error("produto não encontrado na grade");
+      if (b.action === "remove" && r.status === "queued") db().prepare("UPDATE grade SET status = 'removed' WHERE id = ?").run(r.id);
+      if (b.action === "restore" && r.status === "removed") db().prepare("UPDATE grade SET status = 'queued' WHERE id = ?").run(r.id);
+      return Response.json({ ok: true });
+    }
+    if (b.action === "sendNow") {
+      const r = db().prepare("SELECT * FROM grade WHERE id = ?").get(Number(b.id)) as GradeRow | undefined;
+      if (!r) throw new Error("produto não encontrado na grade");
+      if (r.status === "sent") throw new Error("esse já foi enviado");
+      await sendRow(r);
+      const after = db().prepare("SELECT status, error FROM grade WHERE id = ?").get(r.id) as { status: string; error: string | null };
+      if (after.status !== "sent") throw new Error(after.error || "não foi enviado");
+      return Response.json({ ok: true });
+    }
+    if (b.action === "config") {
+      return Response.json({ ok: true, config: saveGradeConfig(b.config || {}) });
+    }
+    return Response.json({ ok: false, error: "ação desconhecida" }, { status: 400 });
+  } catch (e) {
+    return Response.json({ ok: false, error: (e as Error).message }, { status: 400 });
+  }
+}
