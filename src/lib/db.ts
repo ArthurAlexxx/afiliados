@@ -238,6 +238,24 @@ function migrate(db: DatabaseSync) {
     CREATE INDEX IF NOT EXISTS idx_grade_day ON grade(day, jid, slot_at);
     CREATE INDEX IF NOT EXISTS idx_grade_key ON grade(pkey, status);
 
+    -- Galeria do ML de cada produto da grade (todas as fotos do anúncio), para escolher a capa
+    CREATE TABLE IF NOT EXISTS grade_photos (
+      id         INTEGER PRIMARY KEY AUTOINCREMENT,
+      pkey       TEXT NOT NULL,
+      url        TEXT NOT NULL,
+      pos        INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      UNIQUE (pkey, url)
+    );
+    CREATE INDEX IF NOT EXISTS idx_grade_photos_key ON grade_photos(pkey, pos);
+    -- Capa escolhida à mão (vale para o produto em qualquer dia)
+    CREATE TABLE IF NOT EXISTS grade_cover (
+      pkey       TEXT PRIMARY KEY,
+      url        TEXT NOT NULL,
+      by         TEXT NOT NULL DEFAULT 'arthur', -- arthur | agente
+      chosen_at  TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
     CREATE TABLE IF NOT EXISTS logs (
       id         INTEGER PRIMARY KEY AUTOINCREMENT,
       level      TEXT NOT NULL,
