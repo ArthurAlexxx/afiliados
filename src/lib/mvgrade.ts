@@ -65,7 +65,8 @@ export async function linksEmLote(urls: string[]): Promise<Map<string, string>> 
         if (!x || typeof x !== "object") return;
         const o = x as Record<string, unknown>;
         const vals = Object.values(o).filter((v) => typeof v === "string") as string[];
-        const short = vals.find((v) => /https?:\/\/(meli\.la|mercadolivre\.com(\.br)?\/sec)\//.test(v));
+        // o link pode vir dentro de um texto de compartilhar ("Cole este texto no buscador… https://meli.la/xxx"): pega só a URL
+        const short = vals.map((v) => v.match(/https?:\/\/(?:meli\.la|mercadolivre\.com(?:\.br)?\/sec)\/[A-Za-z0-9_-]+/)?.[0]).find(Boolean);
         const orig = lote.find((u) => vals.some((v) => v === u || v.replace(/\/$/, "") === u || decodeURIComponent(v) === decodeURIComponent(u)));
         if (short && orig) out.set(orig, short);
         Object.values(o).forEach((v) => typeof v === "object" && walk(v));
@@ -90,8 +91,11 @@ export async function linksEmLote(urls: string[]): Promise<Map<string, string>> 
 export type MontagemGrade = { day: string; jid: string; candidatos: number; escolhidos: number; top: number; semLink: number; resultado?: unknown; amostra?: unknown };
 
 /** Monta a grade do dia do grupo a partir da mineração. simular=true não grava nem gera links. */
-export async function montarGradeMaisVendidos(jid: string, opts: { day?: string; simular?: boolean; porHora?: number } = {}): Promise<MontagemGrade> {
+export async function montarGradeMaisVendidos(jid: string, opts: { day?: string; simular?: boolean; porHora?: number; refazer?: boolean } = {}): Promise<MontagemGrade> {
   const day = opts.day || todayTz();
+  // refazer: tira da fila o que esta rotina pôs hoje e ainda não saiu
+  if (opts.refazer && !opts.simular)
+    db().prepare("DELETE FROM grade WHERE day = ? AND jid = ? AND status IN ('queued','extra') AND (source LIKE 'Mais vendidos%' OR source = 'Ganhos extras')").run(day, jid);
   const w = await groupWindow(jid, day);
   const horas = Math.max(1, (w.end.getTime() - Math.max(w.start.getTime(), Date.now())) / 3600e3);
   const meta = Math.round(horas * (opts.porHora || mvgPorHora()));
@@ -148,7 +152,11 @@ export async function montarGradeMaisVendidos(jid: string, opts: { day?: string;
     });
     if (itens.length >= Math.round(meta * 1.2)) break;
   }
-  const resultado = await importGrade(jid, itens, { day, replace: false, repeatOk: new Set(top.map((i) => i.id)) });
+  // a grade agenda tudo o que recebe: corta na meta, já sem os que ela tiraria por repetição
+  const recentes = new Set((db().prepare("SELECT pkey FROM grade WHERE jid = ? AND status = 'sent' AND sent_at >= datetime('now', ?)").all(jid, `-${3 * 24} hours`) as { pkey: string }[]).map((r) => r.pkey));
+  const topIds = new Set(top.map((i) => i.id));
+  const finais = itens.filter((i) => topIds.has(i.key!) || !recentes.has(i.key!)).slice(0, meta);
+  const resultado = await importGrade(jid, finais, { day, replace: false, repeatOk: topIds });
   setState(`mvgFeita:${jid}:${day}`, new Date().toISOString());
   log("info", `Grade dos Mais vendidos de ${day}: ${resultado.added} posts (${top.length} top vendidos, ${base.semLink} sem link)`);
   return { ...base, resultado };
