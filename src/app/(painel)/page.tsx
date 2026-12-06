@@ -532,7 +532,7 @@ function Health({ st }: { st: Stats | null }) {
     { ok: !!ig?.ok, label: ig?.ok ? `Instagram @${ig.account?.username || "conectado"}` : ig ? "Instagram com problema" : "Instagram" },
   ];
   return (
-    <div className="rounded-[22px] bg-muted p-4">
+    <div className="mt-auto rounded-[22px] bg-muted p-4">
       <div className="text-[13px] font-bold">Saúde do robô</div>
       <ul className="mt-2.5 flex flex-col gap-2">
         {items.map((it) => (
@@ -555,7 +555,7 @@ function Sources({ st }: { st: Stats | null }) {
   const list = st?.bySource || [];
   const max = Math.max(1, ...list.map((s) => s.captured));
   return (
-    <Card delay={0.24} className="flex flex-col gap-4">
+    <Card delay={0.24} className="flex flex-1 flex-col gap-4">
       <CardTitle title="De onde vêm os produtos" sub="Mineração no Mercado Livre · 7 dias" action={<RoundIcon icon={Radio} />} />
       <ul className="flex flex-col gap-2.5">
         {!st
