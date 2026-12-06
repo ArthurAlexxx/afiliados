@@ -20,7 +20,7 @@ const IG_GRAPH = "https://graph.instagram.com";
  */
 const envToken = () => process.env.IG_ACCESS_TOKEN || "";
 const envUserId = () => process.env.IG_USER_ID || "";
-const graph = () => (envToken() && envUserId() ? "https://graph.facebook.com" : IG_GRAPH);
+export const graph = () => (envToken() && envUserId() ? "https://graph.facebook.com" : IG_GRAPH);
 export const IG_DIR = path.join(/*turbopackIgnore: true*/ MEDIA_DIR, "instagram");
 
 /* ---------------- configuração e conta ---------------- */
@@ -156,7 +156,7 @@ async function learnUsername() {
   }
 }
 
-async function ig(url: string, init?: RequestInit): Promise<Record<string, unknown>> {
+export async function ig(url: string, init?: RequestInit): Promise<Record<string, unknown>> {
   const res = await fetch(url, { ...init, signal: AbortSignal.timeout(30000) });
   const j = (await res.json().catch(() => ({}))) as Record<string, unknown> & { error?: { message?: string } };
   if (!res.ok || j.error) throw new Error(j.error?.message || `HTTP ${res.status}`);
@@ -687,3 +687,81 @@ function safeJson<T>(s: string, fb: T): T {
 }
 
 const fmt = (n: number) => n.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/* ---------------- saúde da conexão ---------------- */
+
+/**
+ * Para a "saúde das conexões" do painel: testa o token de verdade (1 chamada leve à Graph API)
+ * e devolve o perfil, a cota de publicação e o estado do robô. Guarda o resultado por 5 min.
+ */
+export async function igHealth(force = false) {
+  const cached = getState("igHealth");
+  if (!force && cached) {
+    try {
+      const c = JSON.parse(cached) as { at: number };
+      if (Date.now() - c.at < 5 * 60_000) return c;
+    } catch {
+      /* refaz */
+    }
+  }
+  const acc = igAccount();
+  const cfg = igConfig();
+  const counts = db()
+    .prepare("SELECT status, COUNT(*) AS n FROM ig_posts WHERE status != 'canceled' GROUP BY status")
+    .all() as { status: string; n: number }[];
+  const lastPub = db().prepare("SELECT published_at, permalink, simulated FROM ig_posts WHERE status = 'published' ORDER BY published_at DESC LIMIT 1").get() as
+    | { published_at: string; permalink: string | null; simulated: number }
+    | undefined;
+  const lastErr = db().prepare("SELECT id, error, created_at FROM ig_posts WHERE status IN ('failed','held') ORDER BY id DESC LIMIT 1").get() as
+    | { id: number; error: string | null; created_at: string }
+    | undefined;
+  const base = {
+    at: Date.now(),
+    checkedAt: new Date().toISOString(),
+    mode: envToken() ? "system_user" : acc ? "instagram_login" : null,
+    dryRun: cfg.dryRun,
+    approval: cfg.mode,
+    posts: Object.fromEntries(counts.map((c) => [c.status, c.n])),
+    videos: (db().prepare("SELECT COUNT(*) AS n FROM ig_videos").get() as { n: number }).n,
+    lastPublished: lastPub ? { at: lastPub.published_at, permalink: lastPub.permalink, simulated: Boolean(lastPub.simulated) } : null,
+    lastError: lastErr ? { postId: lastErr.id, error: lastErr.error, at: lastErr.created_at } : null,
+  };
+  if (!acc) {
+    const r = { ...base, ok: false, status: "desconectado", error: "Instagram não conectado" };
+    setState("igHealth", JSON.stringify(r));
+    return r;
+  }
+  try {
+    const p = (await ig(
+      `${graph()}/${acc.userId}?${new URLSearchParams({ fields: "username,name,profile_picture_url,followers_count,follows_count,media_count", access_token: acc.token })}`,
+    )) as { username: string; name?: string; profile_picture_url?: string; followers_count?: number; follows_count?: number; media_count?: number };
+    const q = (await ig(`${graph()}/${acc.userId}/content_publishing_limit?${new URLSearchParams({ fields: "quota_usage,config", access_token: acc.token })}`).catch(() => null)) as {
+      data?: { quota_usage: number; config?: { quota_total: number } }[];
+    } | null;
+    const d = q?.data?.[0];
+    const r = {
+      ...base,
+      ok: true,
+      status: "conectado",
+      error: null,
+      account: {
+        id: acc.userId,
+        username: p.username,
+        name: p.name ?? null,
+        picture: p.profile_picture_url ?? null,
+        followers: p.followers_count ?? null,
+        following: p.follows_count ?? null,
+        posts: p.media_count ?? null,
+      },
+      quota: d ? { used: d.quota_usage, total: d.config?.quota_total ?? 100 } : null,
+      tokenExpiresAt: acc.expiresAt || null,
+    };
+    setState("igHealth", JSON.stringify(r));
+    return r;
+  } catch (e) {
+    const r = { ...base, ok: false, status: "erro", error: (e as Error).message, account: { id: acc.userId, username: acc.username } };
+    setState("igHealth", JSON.stringify(r));
+    log("warn", `Instagram: conexão com problema (${(e as Error).message})`);
+    return r;
+  }
+}
