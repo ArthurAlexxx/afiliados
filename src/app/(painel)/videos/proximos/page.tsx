@@ -202,7 +202,7 @@ function Detail({ it, onAct }: { it: Item; onAct: (action: string, extra?: Recor
       initial={{ opacity: 0, x: 12 }}
       animate={{ opacity: 1, x: 0 }}
       transition={{ duration: 0.3, ease: EASE }}
-      className="flex min-h-0 flex-col rounded-[26px] bg-card"
+      className="flex min-h-0 min-w-0 flex-col rounded-[26px] bg-card"
     >
       <div className="flex flex-col gap-3 border-b border-border p-4">
         <div className="min-w-0">
@@ -447,7 +447,7 @@ export default function VideosPage() {
       ) : null}
 
       <div className="grid gap-3 xl:min-h-0 xl:flex-1 xl:grid-cols-[1fr_400px]">
-        <section className="flex min-h-0 flex-col rounded-[26px] bg-card p-3">
+        <section className="flex min-h-0 min-w-0 flex-col rounded-[26px] bg-card p-3">
           <div className="scroll-thin -mx-1 min-h-0 flex-1 overflow-x-auto px-1">
             <div className="grid h-full min-w-[760px] grid-cols-7 gap-2">
               {(start ? days : Array.from({ length: 7 }, (_, i) => String(i))).map((d, i) => {
@@ -465,7 +465,7 @@ export default function VideosPage() {
                         <Skel w="100%" h={18} />
                       )}
                     </div>
-                    <div className="scroll-thin flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto">
+                    <div className="scroll-thin -m-0.5 flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto p-0.5">
                       {!items ? (
                         [0, 1].slice(0, i % 2 ? 1 : 2).map((k) => <Skel key={k} w="100%" h={84} round="lg" className="!block shrink-0" />)
                       ) : list.length ? (
