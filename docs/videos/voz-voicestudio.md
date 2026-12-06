@@ -1,5 +1,9 @@
 # Voz dos vídeos: VoiceStudio (no lugar do ElevenLabs)
 
+> **SUSPENSO (06/12/2026, decisão do Arthur):** por enquanto todos os vídeos usam o
+> **ElevenLabs** (voz Bea). O VoiceStudio não chegou na fluidez desejada: mesmo mais
+> lento e com pausas, a voz soou seca. Ver "Tentativas de 05/12" abaixo antes de retomar.
+
 Regra do projeto: a narração dos vídeos de anúncio é gerada com o
 [VoiceStudio](https://github.com/debpalash/VoiceStudio), que roda **local** no PC
 do Arthur, sem pagar por caractere. O ElevenLabs não é mais usado.
@@ -85,3 +89,21 @@ um motor Vulkan/GGUF, que aparece como indisponível nesta máquina.
 
 Menu Iniciar → VoiceStudio, ou `D:\VoiceStudio\app\VoiceStudio.exe`. A API só
 responde com o app aberto.
+
+## Tentativas de 05/12 (para retomar depois)
+
+- Voz "Mari 2R" (perfil cd0d0c17 no app) clonada de uma take sintética do OmniVoice.
+- Comparada com a Bea (ElevenLabs) no mesmo texto: Mari 3,2 palavras/s e 0 pausas;
+  Bea 2,4 palavras/s, 6 pausas de 0,3 a 0,7 s. Variação de tom parecida.
+- Melhor receita testada (versão A): seed 123, num_step 32, guidance_scale 2.0,
+  position_temperature 10, class_temperature 0.3, speed 0.85, postprocess_output
+  desligado (ele corta os silêncios), texto com reticências nas viradas. Ficou mais
+  lenta e com pausas, mas ainda seca.
+- Cada take do texto inteiro (~35 s) leva de 15 a 22 min na CPU deste PC.
+- Próximo passo mais promissor: clonar de uma **gravação humana** expressiva (20 s de
+  alguém contando uma história, com autorização), porque o OmniVoice copia o jeito de
+  falar da referência. Alternativa: motor IndexTTS2 (controle de emoção).
+- Também instalados: VoxCPM2 (soou corrido) e Whisper large-v3 (conferência de texto
+  e tempos por palavra). A variável de usuário UV_PYTHON_INSTALL_DIR foi criada no
+  Windows para contornar um bug do instalador do VoxCPM2.
+- Áudios de comparação: `midia/voz/video-teste-1/`.
