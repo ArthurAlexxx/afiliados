@@ -180,7 +180,9 @@ function ActivityChart({ st }: { st: Stats | null }) {
   const step = Math.max(1, Math.ceil((max * 1.25) / 4));
   const top = step * 4;
   const ticks = [4, 3, 2, 1, 0].map((i) => i * step);
-  const peak = st && vals.length ? vals.lastIndexOf(Math.max(...vals)) : -1;
+  // sem o mouse em cima: destaca o dia mais recente com dado (hoje, ou o último antes dele)
+  const lastWithData = vals.reduce((acc, v, i) => (v > 0 ? i : acc), -1);
+  const peak = st && vals.length ? (lastWithData >= 0 ? lastWithData : vals.length - 1) : -1;
   const [hover, setHover] = React.useState<number | null>(null);
   const focus = hover ?? peak;
 
