@@ -1,14 +1,15 @@
 {
   "name": "2r-promos-painel",
   "productName": "Achadinhos 2R",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Painel do Achadinhos 2R como aplicativo do Windows",
   "main": "main.js",
   "private": true,
   "scripts": {
     "start": "electron .",
     "dev": "cross-env PAINEL_URL=http://localhost:3000 electron .",
-    "dist": "electron-builder --win nsis"
+    "dist": "electron-builder --win nsis --publish never",
+    "release": "electron-builder --win nsis --publish always"
   },
   "devDependencies": {
     "cross-env": "^7.0.3",
@@ -18,16 +19,40 @@
   "build": {
     "appId": "br.com.2rpromos.painel",
     "productName": "Achadinhos 2R",
-    "directories": { "output": "dist" },
-    "files": ["main.js", "offline.html", "icon.png"],
-    "win": { "target": "nsis", "icon": "icon.png" },
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "offline.html",
+      "icon.png"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "icon.png"
+    },
     "nsis": {
       "oneClick": false,
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Achadinhos 2R"
-    }
+      "shortcutName": "Achadinhos 2R",
+      "include": "installer.nsh",
+      "artifactName": "Achadinhos-2R-Setup-${version}.${ext}",
+      "runAfterFinish": true
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "ArthurAlexxx",
+        "repo": "afiliados",
+        "releaseType": "release"
+      }
+    ]
+  },
+  "repository": "https://github.com/ArthurAlexxx/afiliados",
+  "dependencies": {
+    "electron-updater": "^6.8.11"
   }
 }

@@ -212,7 +212,13 @@ export function checkMediaSig(id: number, kind: MediaKind, exp: number, sig: str
 
 /** Link público temporário (6 h) para a Meta baixar o vídeo. */
 export function publicMediaUrl(id: number, kind: MediaKind) {
-  const base = getSettings().publicUrl.replace(/\/$/, "");
+  // Sempre o domínio do próprio painel: o PUBLIC_URL pode ser o domínio de uma landing, que redireciona
+  // tudo para a página (a Meta baixava HTML no lugar do vídeo e recusava com o erro 2207085).
+  const base = (
+    process.env.IG_MEDIA_BASE_URL ||
+    (process.env.RAILWAY_PUBLIC_DOMAIN ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}` : "") ||
+    getSettings().publicUrl
+  ).replace(/\/$/, "");
   if (!base) throw new Error("PUBLIC_URL não configurado: a Meta precisa de um link público para o vídeo");
   const exp = Math.floor(Date.now() / 1000) + 6 * 3600;
   return `${base}/api/instagram/media/${id}?kind=${kind}&exp=${exp}&sig=${signMedia(id, kind, exp)}`;
@@ -568,6 +574,7 @@ export async function igTick() {
     await fillSlots();
     await advance();
     await (await import("./igautodm.ts")).autoDmTick().catch((e) => log("warn", `Instagram DM automática: ${(e as Error).message}`));
+    await (await import("./iginsights.ts")).snapshotFollowers().catch(() => {});
   } finally {
     busy = false;
   }
@@ -798,4 +805,41 @@ export async function igHealth(force = false) {
     log("warn", `Instagram: conexão com problema (${(e as Error).message})`);
     return r;
   }
+}
+
+/* ---------------- diagnóstico (não publica nada) ---------------- */
+
+/**
+ * Cria um contêiner de Reels SEM publicar, para descobrir por que a Meta recusa um vídeo.
+ * mode "url": a Meta baixa `url` (ou o link assinado do vídeo `videoId`); mode "resumable": mandamos os bytes do vídeo.
+ * O contêiner que não é publicado expira sozinho em 24 h.
+ */
+export async function probeContainer(o: { videoId?: number; url?: string; mode?: "url" | "resumable" }) {
+  const acc = igAccount();
+  if (!acc) throw new Error("Instagram não conectado");
+  const mode = o.mode || "url";
+  const q = new URLSearchParams({ media_type: "REELS", share_to_feed: "false", caption: "teste", access_token: acc.token });
+  let bytes: Buffer | null = null;
+  if (mode === "url") {
+    q.set("video_url", o.url || publicMediaUrl(Number(o.videoId), "reels"));
+  } else {
+    const v = getVideo(Number(o.videoId));
+    if (!v?.reels_path) throw new Error("vídeo não encontrado");
+    bytes = fs.readFileSync(v.reels_path);
+    q.set("upload_type", "resumable");
+  }
+  const r = (await ig(`${graph()}/${acc.userId}/media`, { method: "POST", body: q })) as Record<string, unknown> & { id: string; uri?: string };
+  let upload: unknown = null;
+  if (bytes) {
+    const url = r.uri || `https://rupload.facebook.com/ig-api-upload/${process.env.IG_GRAPH_VERSION || "v22.0"}/${r.id}`;
+    const up = await fetch(url, { method: "POST", headers: { Authorization: `OAuth ${acc.token}`, offset: "0", file_size: String(bytes.length) }, body: new Uint8Array(bytes) });
+    upload = { url: url.replace(/access_token=[^&]+/, "access_token=…"), status: up.status, body: await up.text() };
+  }
+  return { mode, container: { ...r, uri: r.uri ? "(veio)" : null }, upload, videoUrl: q.get("video_url")?.replace(/sig=[^&]+/, "sig=…") ?? null };
+}
+
+export async function probeStatus(id: string) {
+  const acc = igAccount();
+  if (!acc) throw new Error("Instagram não conectado");
+  return ig(`${graph()}/${encodeURIComponent(id)}?${new URLSearchParams({ fields: "status_code,status,id", access_token: acc.token })}`);
 }

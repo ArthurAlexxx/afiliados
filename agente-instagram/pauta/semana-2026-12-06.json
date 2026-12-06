@@ -1,0 +1,966 @@
+[
+ {
+  "id": "2026-12-07-3-da-manha",
+  "data_post": "2026-12-07T12:00:00-03:00",
+  "status": "roteiro",
+  "titulo": "3 da manhã",
+  "gancho_tela": "3 da manhã",
+  "estrutura": "contagem regressiva (relógio)",
+  "narrador": "3ª pessoa",
+  "personagens": [
+   "Mari",
+   "pai",
+   "bebê"
+  ],
+  "marca_quem": "quem já ficou acordado de madrugada com o bebê",
+  "ofertas": [
+   {
+    "mlb": "MLB7191489506",
+    "titulo": "Naninha Ursinho Antialérgica (mais vendido #42)",
+    "de": 59.9,
+    "por": 27.9
+   }
+  ],
+  "narracao": "Três da manhã. O bebê acorda chorando. Três e dez: o pai canta. Nada. Três e meia: dá uma volta pela casa com ele no colo. Nada. Quatro horas: liga até o secador de cabelo. Nada. A Mari, sem dormir, abre o grupo e vê a naninha que todo mundo tá comprando. Na loja, cinquenta e nove. No grupo, vinte e sete e noventa. Duas noites depois, o bebê dorme agarrado no ursinho. E o pai? Também. Comenta GRUPO que eu te mando o link. E marca quem já virou a noite com o bebê.",
+  "cenas": [
+   {
+    "ordem": 1,
+    "lugar": "quarto (escuro)",
+    "fala": "Três da manhã. O bebê acorda chorando.",
+    "acao": "relógio 3:00; bebê chorando; título no topo"
+   },
+   {
+    "ordem": 2,
+    "lugar": "quarto",
+    "fala": "Três e dez: o pai canta. Nada.",
+    "acao": "pai cantando; carimbo 'NADA'"
+   },
+   {
+    "ordem": 3,
+    "lugar": "sala",
+    "fala": "Três e meia: dá uma volta pela casa com ele no colo. Nada.",
+    "acao": "pai andando com o bebê; relógio 3:30"
+   },
+   {
+    "ordem": 4,
+    "lugar": "sala",
+    "fala": "Quatro horas: liga até o secador de cabelo. Nada.",
+    "acao": "relógio 4:00; tremer"
+   },
+   {
+    "ordem": 5,
+    "lugar": "celular",
+    "fala": "A Mari, sem dormir, abre o grupo e vê a naninha que todo mundo tá comprando. Na loja, cinquenta e nove. No grupo, vinte e sete e noventa.",
+    "acao": "grupo com a oferta; etiqueta vermelha R$ 59,90, depois verde R$ 27,90"
+   },
+   {
+    "ordem": 6,
+    "lugar": "quarto",
+    "fala": "Duas noites depois, o bebê dorme agarrado no ursinho. E o pai? Também.",
+    "acao": "bebê dormindo com a naninha; pai dormindo sentado"
+   },
+   {
+    "ordem": 7,
+    "lugar": "chamada",
+    "fala": "Comenta GRUPO que eu te mando o link. E marca quem já virou a noite com o bebê.",
+    "acao": "logo + GRUPO; Mari aponta pro pai"
+   }
+  ],
+  "legenda_post": "3h da manhã e o bebê não dorme... 😵\n\nMarca quem já virou a noite 👇",
+  "hashtags": [
+   "#humor",
+   "#madrugada",
+   "#paternidade",
+   "#maternidade",
+   "#historiaanimada"
+  ],
+  "capa": "frame do gancho (t=1.5s)",
+  "obs": "Roteiro escrito em 06/12 na conversa Roteiro dos vídeos. Preços da grade de 06/12: conferir na grade do dia antes da prévia."
+ },
+ {
+  "id": "2026-12-07-adivinha-o-preco",
+  "data_post": "2026-12-07T17:30:00-03:00",
+  "status": "roteiro",
+  "titulo": "Adivinha o preço",
+  "gancho_tela": "Adivinha o preço",
+  "estrutura": "quiz (placar)",
+  "narrador": "1ª pessoa (Mari), falando com quem assiste",
+  "personagens": [
+   "Mari",
+   "pai"
+  ],
+  "marca_quem": "quem chutaria mais caro",
+  "ofertas": [
+   {
+    "mlb": "MLB4322091123",
+    "titulo": "Cadeira Veicular Atentu 9 a 36 kg (mais vendido #43)",
+    "de": 616.42,
+    "por": 334.31
+   }
+  ],
+  "narracao": "Meu marido jurou que acertava o preço disso. A cadeirinha de carro que vai de nove a trinta e seis quilos, do bebê até os dez anos. Chute dele: mil reais. Errou. Na loja, seiscentos e dezesseis. Agora o seu chute: quanto ela custa no grupo? Quatrocentos? Quinhentos? Trezentos e trinta e quatro reais. Quase trezentos a menos, e ele ainda achou que eu tinha comprado usada. Comenta o seu chute aqui embaixo, e comenta GRUPO que eu te mando o link. E marca quem ia chutar mais caro.",
+  "cenas": [
+   {
+    "ordem": 1,
+    "lugar": "sala",
+    "fala": "Meu marido jurou que acertava o preço disso.",
+    "acao": "pai confiante, braços cruzados; título 'Adivinha o preço'"
+   },
+   {
+    "ordem": 2,
+    "lugar": "loja",
+    "fala": "A cadeirinha de carro que vai de nove a trinta e seis quilos, do bebê até os dez anos.",
+    "acao": "produto (imagem da oferta) no balcão"
+   },
+   {
+    "ordem": 3,
+    "lugar": "placar",
+    "fala": "Chute dele: mil reais. Errou. Na loja, seiscentos e dezesseis.",
+    "acao": "CHUTE R$ 1.000 → X; LOJA R$ 616,42"
+   },
+   {
+    "ordem": 4,
+    "lugar": "placar",
+    "fala": "Agora o seu chute: quanto ela custa no grupo? Quatrocentos? Quinhentos?",
+    "acao": "contagem 3-2-1 com interrogação"
+   },
+   {
+    "ordem": 5,
+    "lugar": "celular",
+    "fala": "Trezentos e trinta e quatro reais.",
+    "acao": "grupo; etiqueta verde R$ 334,31"
+   },
+   {
+    "ordem": 6,
+    "lugar": "sala",
+    "fala": "Quase trezentos a menos, e ele ainda achou que eu tinha comprado usada.",
+    "acao": "pai de queixo caído; Mari ri"
+   },
+   {
+    "ordem": 7,
+    "lugar": "chamada",
+    "fala": "Comenta o seu chute aqui embaixo, e comenta GRUPO que eu te mando o link. E marca quem ia chutar mais caro.",
+    "acao": "logo + GRUPO"
+   }
+  ],
+  "legenda_post": "Ele jurou que acertava o preço... 🤔\n\nQual o seu chute? Comenta aí 👇",
+  "hashtags": [
+   "#humor",
+   "#casal",
+   "#adivinha",
+   "#achadinhos",
+   "#historiaanimada"
+  ],
+  "capa": "frame do gancho (t=1.5s)",
+  "obs": "Roteiro escrito em 06/12 na conversa Roteiro dos vídeos. Preços da grade de 06/12: conferir na grade do dia antes da prévia."
+ },
+ {
+  "id": "2026-12-08-primeira-viagem-x-mae-de-3",
+  "data_post": "2026-12-08T12:00:00-03:00",
+  "status": "roteiro",
+  "titulo": "Primeiro filho x terceiro filho",
+  "gancho_tela": "Primeiro filho x terceiro filho",
+  "estrutura": "antes/depois (lado a lado)",
+  "narrador": "3ª pessoa",
+  "personagens": [
+   "Mari",
+   "Júlia",
+   "bebê"
+  ],
+  "marca_quem": "a mãe de primeira viagem",
+  "ofertas": [
+   {
+    "mlb": "MLB4322091123",
+    "titulo": "Cadeira Veicular Atentu 9 a 36 kg (mais vendido #43)",
+    "de": 616.42,
+    "por": 334.31
+   },
+   {
+    "mlb": "MLB4631346677",
+    "titulo": "Kit 4 Travas de Geladeira e Gavetas (mais vendido #37)",
+    "de": 49.0,
+    "por": 19.98
+   }
+  ],
+  "narracao": "Primeiro filho: a Mari compra tudo na loja do shopping, do jeito que a vendedora manda. Terceiro filho: a Júlia nem sai de casa. Cadeirinha do carro: a Mari pagou seiscentos e dezesseis. A Júlia? Trezentos e trinta e quatro. Trava de geladeira: quarenta e nove contra dezenove. A Mari perguntou qual era o segredo. A Júlia riu: depois do segundo filho, a gente aprende. Só compra quando o grupo avisa que baixou. Comenta GRUPO que eu te mando o link. E marca a mãe de primeira viagem.",
+  "cenas": [
+   {
+    "ordem": 1,
+    "lugar": "loja",
+    "fala": "Primeiro filho: a Mari compra tudo na loja do shopping, do jeito que a vendedora manda.",
+    "acao": "Mari carregada de sacolas; título no topo"
+   },
+   {
+    "ordem": 2,
+    "lugar": "sala",
+    "fala": "Terceiro filho: a Júlia nem sai de casa.",
+    "acao": "Júlia no sofá, celular na mão, calma"
+   },
+   {
+    "ordem": 3,
+    "lugar": "caixa",
+    "fala": "Cadeirinha do carro: a Mari pagou seiscentos e dezesseis. A Júlia? Trezentos e trinta e quatro.",
+    "acao": "etiqueta vermelha MARI R$ 616,42 / verde JÚLIA R$ 334,31, uma de cada vez"
+   },
+   {
+    "ordem": 4,
+    "lugar": "mercado",
+    "fala": "Trava de geladeira: quarenta e nove contra dezenove.",
+    "acao": "etiquetas R$ 49,00 / R$ 19,98"
+   },
+   {
+    "ordem": 5,
+    "lugar": "cafe",
+    "fala": "A Mari perguntou qual era o segredo. A Júlia riu: depois do segundo filho, a gente aprende.",
+    "acao": "interrogação sobre a Mari; Júlia ri"
+   },
+   {
+    "ordem": 6,
+    "lugar": "celular",
+    "fala": "Só compra quando o grupo avisa que baixou.",
+    "acao": "notificação do grupo"
+   },
+   {
+    "ordem": 7,
+    "lugar": "chamada",
+    "fala": "Comenta GRUPO que eu te mando o link. E marca a mãe de primeira viagem.",
+    "acao": "logo + GRUPO; Júlia aponta pra Mari"
+   }
+  ],
+  "legenda_post": "Primeiro filho vs terceiro filho 😂\n\nMarca a mãe de primeira viagem 👇",
+  "hashtags": [
+   "#humor",
+   "#maes",
+   "#primeirofilho",
+   "#terceirofilho",
+   "#historiaanimada"
+  ],
+  "capa": "frame do gancho (t=1.5s)",
+  "obs": "Roteiro escrito em 06/12 na conversa Roteiro dos vídeos. Preços da grade de 06/12: conferir na grade do dia antes da prévia."
+ },
+ {
+  "id": "2026-12-08-bicicleta-sem-pedal",
+  "data_post": "2026-12-08T17:30:00-03:00",
+  "status": "roteiro",
+  "titulo": "Bicicleta sem pedal?",
+  "gancho_tela": "Bicicleta sem pedal?",
+  "estrutura": "mistério com revelação (diálogo do casal)",
+  "narrador": "diálogo Mari e pai",
+  "personagens": [
+   "Mari",
+   "pai",
+   "bebê"
+  ],
+  "marca_quem": "o pai que acha que tudo é golpe",
+  "ofertas": [
+   {
+    "mlb": "MLB5525263450",
+    "titulo": "Bicicleta de Equilíbrio Brinq Kids (mais vendido #13)",
+    "de": 135.05,
+    "por": 53.91
+   }
+  ],
+  "narracao": "Amor, comprei uma bicicleta pro bebê. Sem pedal. Sem pedal? Você foi enganada. Ele foi pra loja reclamar. O vendedor explicou: é bicicleta de equilíbrio, a criança aprende a se equilibrar antes do pedal. Ele voltou de cabeça baixa. Aí perguntou o preço. Na loja, cento e trinta e cinco. A Mari pagou cinquenta e três e noventa e um. Agora ele quer saber onde ela compra. Comenta GRUPO que eu te mando o link. E marca o pai que acha que tudo é golpe.",
+  "cenas": [
+   {
+    "ordem": 1,
+    "lugar": "sala",
+    "fala": "Amor, comprei uma bicicleta pro bebê. Sem pedal.",
+    "acao": "Mari animada; caixa no chão"
+   },
+   {
+    "ordem": 2,
+    "lugar": "sala",
+    "fala": "Sem pedal? Você foi enganada.",
+    "acao": "pai desconfiado; interrogação; tremer"
+   },
+   {
+    "ordem": 3,
+    "lugar": "rua",
+    "fala": "Ele foi pra loja reclamar.",
+    "acao": "pai andando bravo com a caixa"
+   },
+   {
+    "ordem": 4,
+    "lugar": "loja",
+    "fala": "O vendedor explicou: é bicicleta de equilíbrio, a criança aprende a se equilibrar antes do pedal.",
+    "acao": "produto (imagem da oferta) no balcão; carimbo 'NÃO É GOLPE'"
+   },
+   {
+    "ordem": 5,
+    "lugar": "rua",
+    "fala": "Ele voltou de cabeça baixa. Aí perguntou o preço.",
+    "acao": "pai envergonhado voltando"
+   },
+   {
+    "ordem": 6,
+    "lugar": "placar",
+    "fala": "Na loja, cento e trinta e cinco. A Mari pagou cinquenta e três e noventa e um.",
+    "acao": "LOJA R$ 135,05 → GRUPO R$ 53,91"
+   },
+   {
+    "ordem": 7,
+    "lugar": "chamada",
+    "fala": "Agora ele quer saber onde ela compra. Comenta GRUPO que eu te mando o link. E marca o pai que acha que tudo é golpe.",
+    "acao": "logo + GRUPO; Mari aponta pro pai"
+   }
+  ],
+  "legenda_post": "Ela comprou uma bicicleta SEM PEDAL... 🚲😳\n\nMarca o pai que acha que tudo é golpe 👇",
+  "hashtags": [
+   "#humordecasal",
+   "#casal",
+   "#humor",
+   "#paternidade",
+   "#historiaanimada"
+  ],
+  "capa": "frame do gancho (t=1.5s)",
+  "obs": "Roteiro escrito em 06/12 na conversa Roteiro dos vídeos. Preços da grade de 06/12: conferir na grade do dia antes da prévia."
+ },
+ {
+  "id": "2026-12-09-bomba-tira-leite",
+  "data_post": "2026-12-09T12:00:00-03:00",
+  "status": "roteiro",
+  "titulo": "Cartão na mão",
+  "gancho_tela": "Cartão na mão",
+  "estrutura": "antes/depois",
+  "narrador": "3ª pessoa",
+  "personagens": [
+   "Mari",
+   "Júlia"
+  ],
+  "marca_quem": "a amiga que vai amamentar",
+  "ofertas": [
+   {
+    "mlb": "MLB4260596585",
+    "titulo": "Bomba Tira Leite Materno Elétrica Portátil (mais vendido #5)",
+    "de": 115.99,
+    "por": 58.1
+   }
+  ],
+  "narracao": "Ela já estava no caixa, cartão na mão, pra comprar a bomba de tira leite elétrica. Cento e quinze reais. Aí a Júlia mandou uma mensagem: espera. Ela saiu da loja sem entender nada. No celular, a mesma bomba, elétrica, portátil, mãos livres. Cinquenta e oito reais. Metade do preço. Com o que sobrou, ela comprou os saquinhos de leite e ainda sobrou pro lanche. Comenta GRUPO que eu te mando o link. E marca a amiga que vai amamentar.",
+  "cenas": [
+   {
+    "ordem": 1,
+    "lugar": "caixa",
+    "fala": "Ela já estava no caixa, cartão na mão, pra comprar a bomba de tira leite elétrica. Cento e quinze reais.",
+    "acao": "Mari com cartão; título; etiqueta vermelha R$ 115,99"
+   },
+   {
+    "ordem": 2,
+    "lugar": "celular",
+    "fala": "Aí a Júlia mandou uma mensagem: espera.",
+    "acao": "WhatsApp: Júlia 'ESPERA!!'; notificação"
+   },
+   {
+    "ordem": 3,
+    "lugar": "rua",
+    "fala": "Ela saiu da loja sem entender nada.",
+    "acao": "Mari andando; interrogação"
+   },
+   {
+    "ordem": 4,
+    "lugar": "celular",
+    "fala": "No celular, a mesma bomba, elétrica, portátil, mãos livres. Cinquenta e oito reais.",
+    "acao": "grupo com a oferta; etiqueta verde R$ 58,10"
+   },
+   {
+    "ordem": 5,
+    "lugar": "placar",
+    "fala": "Metade do preço.",
+    "acao": "placar −50%"
+   },
+   {
+    "ordem": 6,
+    "lugar": "cafe",
+    "fala": "Com o que sobrou, ela comprou os saquinhos de leite e ainda sobrou pro lanche.",
+    "acao": "Mari e Júlia rindo no café"
+   },
+   {
+    "ordem": 7,
+    "lugar": "chamada",
+    "fala": "Comenta GRUPO que eu te mando o link. E marca a amiga que vai amamentar.",
+    "acao": "logo + GRUPO"
+   }
+  ],
+  "legenda_post": "Ela estava com o cartão na mão quando chegou a mensagem... 📲\n\nMarca a amiga que vai amamentar 👇",
+  "hashtags": [
+   "#humor",
+   "#amigas",
+   "#economia",
+   "#amamentacao",
+   "#historiaanimada"
+  ],
+  "capa": "frame do gancho (t=1.5s)",
+  "obs": "Roteiro escrito em 06/12 na conversa Roteiro dos vídeos. Preços da grade de 06/12: conferir na grade do dia antes da prévia."
+ },
+ {
+  "id": "2026-12-09-black-friday-falsa",
+  "data_post": "2026-12-09T17:30:00-03:00",
+  "status": "roteiro",
+  "titulo": "Black Friday falsa",
+  "gancho_tela": "Black Friday falsa",
+  "estrutura": "POV",
+  "narrador": "1ª pessoa (Mari)",
+  "personagens": [
+   "Mari"
+  ],
+  "marca_quem": "quem caiu na Black Friday",
+  "ofertas": [
+   {
+    "mlb": "MLB3835855585",
+    "titulo": "Kit Banho Burigotto (mais vendido #41)",
+    "de": 510.0,
+    "por": 239.0
+   }
+  ],
+  "narracao": "POV: você esperou a Black Friday pra comprar o kit de banho do bebê. Cinquenta por cento de desconto! De quinhentos e dez... por quinhentos e dez. Sim. Eles subiram o preço antes e chamaram de promoção. Você fecha o app, brava. Aí abre o grupo. O mesmo kit, de quinhentos e dez por duzentos e trinta e nove. Sem Black Friday, numa segunda-feira qualquer. Lá só entra oferta quando o preço caiu de verdade. Comenta GRUPO que eu te mando o link. E marca quem caiu na Black Friday falsa.",
+  "cenas": [
+   {
+    "ordem": 1,
+    "lugar": "celular",
+    "fala": "POV: você esperou a Black Friday pra comprar o kit de banho do bebê.",
+    "acao": "título 'POV'; tela de loja com faixa 'BLACK'"
+   },
+   {
+    "ordem": 2,
+    "lugar": "celular",
+    "fala": "Cinquenta por cento de desconto! De quinhentos e dez... por quinhentos e dez.",
+    "acao": "etiqueta '−50%' e preço igual; tremer"
+   },
+   {
+    "ordem": 3,
+    "lugar": "sala",
+    "fala": "Sim. Eles subiram o preço antes e chamaram de promoção.",
+    "acao": "Mari indignada; carimbo 'GOLPE'"
+   },
+   {
+    "ordem": 4,
+    "lugar": "sala",
+    "fala": "Você fecha o app, brava. Aí abre o grupo.",
+    "acao": "Mari bufando; notificação do grupo"
+   },
+   {
+    "ordem": 5,
+    "lugar": "celular",
+    "fala": "O mesmo kit, de quinhentos e dez por duzentos e trinta e nove.",
+    "acao": "grupo com a oferta; etiqueta verde R$ 239,00"
+   },
+   {
+    "ordem": 6,
+    "lugar": "rua",
+    "fala": "Sem Black Friday, numa segunda-feira qualquer. Lá só entra oferta quando o preço caiu de verdade.",
+    "acao": "Mari andando feliz"
+   },
+   {
+    "ordem": 7,
+    "lugar": "chamada",
+    "fala": "Comenta GRUPO que eu te mando o link. E marca quem caiu na Black Friday falsa.",
+    "acao": "logo + GRUPO"
+   }
+  ],
+  "legenda_post": "POV: o desconto de 50% era o preço de sempre 🙃\n\nMarca quem caiu nessa 👇",
+  "hashtags": [
+   "#humor",
+   "#blackfriday",
+   "#pov",
+   "#economia",
+   "#historiaanimada"
+  ],
+  "capa": "frame do gancho (t=1.5s)",
+  "obs": "Roteiro escrito em 06/12 na conversa Roteiro dos vídeos. Preços da grade de 06/12: conferir na grade do dia antes da prévia."
+ },
+ {
+  "id": "2026-12-10-cha-de-bebe",
+  "data_post": "2026-12-10T12:00:00-03:00",
+  "status": "roteiro",
+  "titulo": "O chá de bebê",
+  "gancho_tela": "O chá de bebê",
+  "estrutura": "antes/depois",
+  "narrador": "1ª pessoa (Mari)",
+  "personagens": [
+   "Mari",
+   "pai",
+   "bebê"
+  ],
+  "marca_quem": "a amiga que vai fazer chá",
+  "ofertas": [
+   {
+    "mlb": "MLB4260596585",
+    "titulo": "Bomba Tira Leite Materno Elétrica Portátil (mais vendido #5)",
+    "de": 115.99,
+    "por": 58.1
+   }
+  ],
+  "narracao": "Eu ganhei quarenta pacotes de fralda RN no chá de bebê. Fiquei rica, pensei. Duas semanas depois... o bebê não cabia mais no RN. Trinta e oito pacotes parados no armário. E o que eu precisava de verdade, ninguém deu: a bomba de tira leite. No grupo, as mães já tinham avisado: no chá, peça P e M, e deixa a bomba na lista. A elétrica, de cento e quinze por cinquenta e oito. Comenta GRUPO que eu te mando o link. E marca a amiga que vai fazer chá.",
+  "cenas": [
+   {
+    "ordem": 1,
+    "lugar": "sala",
+    "fala": "Eu ganhei quarenta pacotes de fralda RN no chá de bebê. Fiquei rica, pensei.",
+    "acao": "Mari ao lado de pilha de pacotes (produto svg fralda); título"
+   },
+   {
+    "ordem": 2,
+    "lugar": "quarto",
+    "fala": "Duas semanas depois...",
+    "acao": "selo: faixa '2 semanas depois'"
+   },
+   {
+    "ordem": 3,
+    "lugar": "quarto",
+    "fala": "o bebê não cabia mais no RN. Trinta e oito pacotes parados no armário.",
+    "acao": "bebê grandinho; carimbo 'ERRO'"
+   },
+   {
+    "ordem": 4,
+    "lugar": "sala",
+    "fala": "E o que eu precisava de verdade, ninguém deu: a bomba de tira leite.",
+    "acao": "Mari com a mão na testa; interrogação"
+   },
+   {
+    "ordem": 5,
+    "lugar": "celular",
+    "fala": "No grupo, as mães já tinham avisado: no chá, peça P e M, e deixa a bomba na lista.",
+    "acao": "WhatsApp do grupo com a dica"
+   },
+   {
+    "ordem": 6,
+    "lugar": "loja",
+    "fala": "A elétrica, de cento e quinze por cinquenta e oito.",
+    "acao": "produto (imagem da oferta); R$ 115,99 → R$ 58,10"
+   },
+   {
+    "ordem": 7,
+    "lugar": "chamada",
+    "fala": "Comenta GRUPO que eu te mando o link. E marca a amiga que vai fazer chá.",
+    "acao": "logo + GRUPO"
+   }
+  ],
+  "legenda_post": "Ganhei 40 pacotes de fralda RN no chá... 😅\n\nMarca a amiga que vai fazer chá 👇",
+  "hashtags": [
+   "#chadebebe",
+   "#gravidez",
+   "#humor",
+   "#dicas",
+   "#historiaanimada"
+  ],
+  "capa": "frame do gancho (t=1.5s)",
+  "obs": "Roteiro escrito em 06/12 na conversa Roteiro dos vídeos. Preços da grade de 06/12: conferir na grade do dia antes da prévia."
+ },
+ {
+  "id": "2026-12-10-caixas-escondidas",
+  "data_post": "2026-12-10T17:30:00-03:00",
+  "status": "roteiro",
+  "titulo": "As caixas escondidas",
+  "gancho_tela": "As caixas escondidas",
+  "estrutura": "mistério com revelação",
+  "narrador": "3ª pessoa",
+  "personagens": [
+   "Mari",
+   "pai"
+  ],
+  "marca_quem": "quem esconde compra em casa",
+  "ofertas": [
+   {
+    "mlb": "MLB4631346677",
+    "titulo": "Kit 4 Travas de Geladeira e Gavetas (mais vendido #37)",
+    "de": 49.0,
+    "por": 19.98
+   },
+   {
+    "mlb": "MLB5525263450",
+    "titulo": "Bicicleta de Equilíbrio Brinq Kids (mais vendido #13)",
+    "de": 135.05,
+    "por": 53.91
+   }
+  ],
+  "narracao": "Toda semana chega uma caixa, e a Mari esconde no armário. O marido começou a desconfiar. Abriu a primeira: trava de geladeira. Abriu a segunda: uma bicicleta sem pedal. Ele foi tirar satisfação: quanto você tá gastando? Ela mostrou. Trava, de quarenta e nove por dezenove. Bicicleta, de cento e trinta e cinco por cinquenta e três. Ela não esconde porque gastou muito. Esconde porque é presente de Natal. Comenta GRUPO que eu te mando o link. E marca quem esconde compra em casa.",
+  "cenas": [
+   {
+    "ordem": 1,
+    "lugar": "sala",
+    "fala": "Toda semana chega uma caixa, e a Mari esconde no armário.",
+    "acao": "Mari olhando pros lados com caixa; título"
+   },
+   {
+    "ordem": 2,
+    "lugar": "sala",
+    "fala": "O marido começou a desconfiar.",
+    "acao": "pai de olho; interrogação"
+   },
+   {
+    "ordem": 3,
+    "lugar": "quarto",
+    "fala": "Abriu a primeira: trava de geladeira. Abriu a segunda: uma bicicleta sem pedal.",
+    "acao": "produto (imagem trava), depois produto (imagem bicicleta), um de cada vez"
+   },
+   {
+    "ordem": 4,
+    "lugar": "quarto",
+    "fala": "Ele foi tirar satisfação: quanto você tá gastando?",
+    "acao": "pai bravo; tremer"
+   },
+   {
+    "ordem": 5,
+    "lugar": "placar",
+    "fala": "Ela mostrou. Trava, de quarenta e nove por dezenove. Bicicleta, de cento e trinta e cinco por cinquenta e três.",
+    "acao": "R$ 49,00 → R$ 19,98; depois R$ 135,05 → R$ 53,91"
+   },
+   {
+    "ordem": 6,
+    "lugar": "sala",
+    "fala": "Ela não esconde porque gastou muito. Esconde porque é presente de Natal.",
+    "acao": "carimbo 'PRESENTE'; pai sem graça"
+   },
+   {
+    "ordem": 7,
+    "lugar": "chamada",
+    "fala": "Comenta GRUPO que eu te mando o link. E marca quem esconde compra em casa.",
+    "acao": "logo + GRUPO; Mari aponta pro pai"
+   }
+  ],
+  "legenda_post": "Toda semana chega uma caixa nova... 📦👀\n\nMarca quem esconde compra em casa 👇",
+  "hashtags": [
+   "#humordecasal",
+   "#casal",
+   "#natal",
+   "#humor",
+   "#historiaanimada"
+  ],
+  "capa": "frame do gancho (t=1.5s)",
+  "obs": "Roteiro escrito em 06/12 na conversa Roteiro dos vídeos. Preços da grade de 06/12: conferir na grade do dia antes da prévia."
+ },
+ {
+  "id": "2026-12-11-primeiro-banho",
+  "data_post": "2026-12-11T12:00:00-03:00",
+  "status": "roteiro",
+  "titulo": "O primeiro banho",
+  "gancho_tela": "O primeiro banho",
+  "estrutura": "erros em escalada",
+  "narrador": "3ª pessoa",
+  "personagens": [
+   "pai",
+   "Mari",
+   "bebê"
+  ],
+  "marca_quem": "o pai que dá banho",
+  "ofertas": [
+   {
+    "mlb": "MLB3835855585",
+    "titulo": "Kit Banho Burigotto (mais vendido #41)",
+    "de": 510.0,
+    "por": 239.0
+   }
+  ],
+  "narracao": "Primeiro banho em casa. O pai disse: deixa comigo. Erro número um: usou a bacia de lavar roupa. Erro número dois: a água, sem termômetro, no chute. Erro número três: correu na loja e voltou com o kit de banho de quinhentos e dez reais. A Mari respirou fundo e abriu o grupo. O mesmo kit, com banheira e tudo, por duzentos e trinta e nove. Ele devolveu o dele no mesmo dia. Comenta GRUPO que eu te mando o link. E marca o pai que dá banho.",
+  "cenas": [
+   {
+    "ordem": 1,
+    "lugar": "quarto",
+    "fala": "Primeiro banho em casa. O pai disse: deixa comigo.",
+    "acao": "pai confiante com o bebê; título"
+   },
+   {
+    "ordem": 2,
+    "lugar": "sala",
+    "fala": "Erro número um: usou a bacia de lavar roupa.",
+    "acao": "carimbo 'ERRO Nº 1'"
+   },
+   {
+    "ordem": 3,
+    "lugar": "sala",
+    "fala": "Erro número dois: a água, sem termômetro, no chute.",
+    "acao": "carimbo 'ERRO Nº 2'; Mari de mão na testa"
+   },
+   {
+    "ordem": 4,
+    "lugar": "loja",
+    "fala": "Erro número três: correu na loja e voltou com o kit de banho de quinhentos e dez reais.",
+    "acao": "carimbo 'ERRO Nº 3'; etiqueta vermelha R$ 510,00"
+   },
+   {
+    "ordem": 5,
+    "lugar": "celular",
+    "fala": "A Mari respirou fundo e abriu o grupo. O mesmo kit, com banheira e tudo, por duzentos e trinta e nove.",
+    "acao": "grupo; etiqueta verde R$ 239,00"
+   },
+   {
+    "ordem": 6,
+    "lugar": "rua",
+    "fala": "Ele devolveu o dele no mesmo dia.",
+    "acao": "pai voltando com a caixa"
+   },
+   {
+    "ordem": 7,
+    "lugar": "chamada",
+    "fala": "Comenta GRUPO que eu te mando o link. E marca o pai que dá banho.",
+    "acao": "logo + GRUPO; Mari aponta pro pai"
+   }
+  ],
+  "legenda_post": "Primeiro banho em casa: o pai disse \"deixa comigo\" 🛁😅\n\nMarca o pai que dá banho 👇",
+  "hashtags": [
+   "#humor",
+   "#pai",
+   "#paternidade",
+   "#primeirobanho",
+   "#historiaanimada"
+  ],
+  "capa": "frame do gancho (t=1.5s)",
+  "obs": "Roteiro escrito em 06/12 na conversa Roteiro dos vídeos. Preços da grade de 06/12: conferir na grade do dia antes da prévia."
+ },
+ {
+  "id": "2026-12-11-quanto-custa-o-primeiro-ano",
+  "data_post": "2026-12-11T17:30:00-03:00",
+  "status": "roteiro",
+  "titulo": "Quanto custa o primeiro ano?",
+  "gancho_tela": "Quanto custa o primeiro ano?",
+  "estrutura": "contagem (curiosidade)",
+  "narrador": "1ª pessoa (Mari), falando com quem assiste",
+  "personagens": [
+   "Mari",
+   "bebê"
+  ],
+  "marca_quem": "quem tá grávida",
+  "ofertas": [
+   {
+    "mlb": "MLB4322091123",
+    "titulo": "Cadeira Veicular Atentu 9 a 36 kg (mais vendido #43)",
+    "de": 616.42,
+    "por": 334.31
+   },
+   {
+    "mlb": "MLB4260596585",
+    "titulo": "Bomba Tira Leite Materno Elétrica Portátil (mais vendido #5)",
+    "de": 115.99,
+    "por": 58.1
+   },
+   {
+    "mlb": "MLB4631346677",
+    "titulo": "Kit 4 Travas de Geladeira e Gavetas (mais vendido #37)",
+    "de": 49.0,
+    "por": 19.98
+   }
+  ],
+  "narracao": "Você sabe quanto custam só três coisas do primeiro ano do bebê? Cadeirinha do carro: seiscentos e dezesseis. Bomba de tira leite: cento e quinze. Trava de geladeira: quarenta e nove. Setecentos e oitenta e um reais, preço cheio. Agora a mesma lista no grupo. Cadeirinha, trezentos e trinta e quatro. Bomba, cinquenta e oito. Trava, dezenove. Quatrocentos e doze. Trezentos e sessenta e nove reais a menos, nas mesmas três coisas. Comenta GRUPO que eu te mando o link. E marca quem tá grávida.",
+  "cenas": [
+   {
+    "ordem": 1,
+    "lugar": "sala",
+    "fala": "Você sabe quanto custam só três coisas do primeiro ano do bebê?",
+    "acao": "Mari com o bebê; título 'Quanto custa?'"
+   },
+   {
+    "ordem": 2,
+    "lugar": "loja",
+    "fala": "Cadeirinha do carro: seiscentos e dezesseis.",
+    "acao": "etiqueta vermelha R$ 616,42"
+   },
+   {
+    "ordem": 3,
+    "lugar": "loja",
+    "fala": "Bomba de tira leite: cento e quinze. Trava de geladeira: quarenta e nove.",
+    "acao": "etiquetas R$ 115,99 e R$ 49,00, uma de cada vez"
+   },
+   {
+    "ordem": 4,
+    "lugar": "placar",
+    "fala": "Setecentos e oitenta e um reais, preço cheio.",
+    "acao": "TOTAL R$ 781,41 vermelho"
+   },
+   {
+    "ordem": 5,
+    "lugar": "celular",
+    "fala": "Agora a mesma lista no grupo. Cadeirinha, trezentos e trinta e quatro. Bomba, cinquenta e oito. Trava, dezenove.",
+    "acao": "grupo; preços verdes entrando um por vez"
+   },
+   {
+    "ordem": 6,
+    "lugar": "placar",
+    "fala": "Quatrocentos e doze. Trezentos e sessenta e nove reais a menos, nas mesmas três coisas.",
+    "acao": "R$ 412,39 verde; selo '−R$ 369'"
+   },
+   {
+    "ordem": 7,
+    "lugar": "chamada",
+    "fala": "Comenta GRUPO que eu te mando o link. E marca quem tá grávida.",
+    "acao": "logo + GRUPO"
+   }
+  ],
+  "legenda_post": "Quanto custa o primeiro ano do bebê? 🤯\n\nMarca quem tá grávida 👇",
+  "hashtags": [
+   "#curiosidades",
+   "#gravidez",
+   "#bebe",
+   "#economia",
+   "#historiaanimada"
+  ],
+  "capa": "frame do gancho (t=1.5s)",
+  "obs": "Roteiro escrito em 06/12 na conversa Roteiro dos vídeos. Preços da grade de 06/12: conferir na grade do dia antes da prévia."
+ },
+ {
+  "id": "2026-12-12-lista-da-maternidade",
+  "data_post": "2026-12-12T12:00:00-03:00",
+  "status": "roteiro",
+  "titulo": "A lista da maternidade",
+  "gancho_tela": "A lista da maternidade",
+  "estrutura": "contagem (lista)",
+  "narrador": "1ª pessoa (Mari)",
+  "personagens": [
+   "Mari",
+   "bebê"
+  ],
+  "marca_quem": "quem tá montando a lista",
+  "ofertas": [
+   {
+    "mlb": "MLB7191489506",
+    "titulo": "Naninha Ursinho Antialérgica (mais vendido #42)",
+    "de": 59.9,
+    "por": 27.9
+   },
+   {
+    "mlb": "MLB4260596585",
+    "titulo": "Bomba Tira Leite Materno Elétrica Portátil (mais vendido #5)",
+    "de": 115.99,
+    "por": 58.1
+   }
+  ],
+  "narracao": "A lista da maternidade que me deram tinha oitenta e sete itens. Eu comprei tudo. Sabe quantos eu usei de verdade? Uns dez. Os que salvaram minha vida foram estes. A naninha: de cinquenta e nove, eu achei por vinte e sete. A bomba de tira leite elétrica: eu tiro leite com as mãos livres. De cento e quinze por cinquenta e oito. O resto da lista ainda está na caixa. Se eu pudesse voltar, montava a lista com as mães do grupo. Comenta GRUPO que eu te mando o link. E marca quem tá montando a lista.",
+  "cenas": [
+   {
+    "ordem": 1,
+    "lugar": "quarto",
+    "fala": "A lista da maternidade que me deram tinha oitenta e sete itens. Eu comprei tudo.",
+    "acao": "Mari com papel enorme; título '87 itens'"
+   },
+   {
+    "ordem": 2,
+    "lugar": "quarto",
+    "fala": "Sabe quantos eu usei de verdade? Uns dez.",
+    "acao": "placar 87 → 10; interrogação"
+   },
+   {
+    "ordem": 3,
+    "lugar": "loja",
+    "fala": "Os que salvaram minha vida foram estes. A naninha: de cinquenta e nove, eu achei por vinte e sete.",
+    "acao": "produto (imagem naninha); R$ 59,90 → R$ 27,90"
+   },
+   {
+    "ordem": 4,
+    "lugar": "sala",
+    "fala": "A bomba de tira leite elétrica: eu tiro leite com as mãos livres.",
+    "acao": "produto (imagem bomba)"
+   },
+   {
+    "ordem": 5,
+    "lugar": "placar",
+    "fala": "De cento e quinze por cinquenta e oito.",
+    "acao": "R$ 115,99 → R$ 58,10"
+   },
+   {
+    "ordem": 6,
+    "lugar": "quarto",
+    "fala": "O resto da lista ainda está na caixa. Se eu pudesse voltar, montava a lista com as mães do grupo.",
+    "acao": "pilha de caixas; notificação do grupo"
+   },
+   {
+    "ordem": 7,
+    "lugar": "chamada",
+    "fala": "Comenta GRUPO que eu te mando o link. E marca quem tá montando a lista.",
+    "acao": "logo + GRUPO"
+   }
+  ],
+  "legenda_post": "A lista da maternidade tinha 87 itens. Usei 10. 😩\n\nMarca quem tá montando a lista 👇",
+  "hashtags": [
+   "#maternidade",
+   "#gravidez",
+   "#listadematernidade",
+   "#dicas",
+   "#historiaanimada"
+  ],
+  "capa": "frame do gancho (t=1.5s)",
+  "obs": "Roteiro escrito em 06/12 na conversa Roteiro dos vídeos. Preços da grade de 06/12: conferir na grade do dia antes da prévia."
+ },
+ {
+  "id": "2026-12-12-presente-de-natal",
+  "data_post": "2026-12-12T17:30:00-03:00",
+  "status": "roteiro",
+  "titulo": "Presente de Natal: eu x ele",
+  "gancho_tela": "Presente de Natal: eu x ele",
+  "estrutura": "competição do casal (placar)",
+  "narrador": "diálogo Mari e pai",
+  "personagens": [
+   "Mari",
+   "pai"
+  ],
+  "marca_quem": "quem ainda não comprou o presente",
+  "ofertas": [
+   {
+    "mlb": "MLB5525263450",
+    "titulo": "Bicicleta de Equilíbrio Brinq Kids (mais vendido #13)",
+    "de": 135.05,
+    "por": 53.91
+   },
+   {
+    "mlb": "MLB7191489506",
+    "titulo": "Naninha Ursinho Antialérgica (mais vendido #42)",
+    "de": 59.9,
+    "por": 27.9
+   }
+  ],
+  "narracao": "Esse ano a gente apostou: quem compra o presente de Natal do bebê mais barato? Ele foi pro shopping. Eu fiquei no sofá. Ele voltou com a bicicleta sem pedal: cento e trinta e cinco. A mesma bicicleta, no grupo: cinquenta e três. Rodada dois: a naninha de ursinho. Ele: cinquenta e nove. Eu: vinte e sete. Placar final: eu ganhei, e ainda sobrou pro meu presente. Comenta GRUPO que eu te mando o link. E marca quem ainda não comprou o presente.",
+  "cenas": [
+   {
+    "ordem": 1,
+    "lugar": "sala",
+    "fala": "Esse ano a gente apostou: quem compra o presente de Natal do bebê mais barato?",
+    "acao": "Mari e pai frente a frente; título; árvore de Natal"
+   },
+   {
+    "ordem": 2,
+    "lugar": "rua",
+    "fala": "Ele foi pro shopping. Eu fiquei no sofá.",
+    "acao": "pai saindo apressado; Mari relaxada"
+   },
+   {
+    "ordem": 3,
+    "lugar": "loja",
+    "fala": "Ele voltou com a bicicleta sem pedal: cento e trinta e cinco.",
+    "acao": "etiqueta vermelha ELE R$ 135,05"
+   },
+   {
+    "ordem": 4,
+    "lugar": "celular",
+    "fala": "A mesma bicicleta, no grupo: cinquenta e três.",
+    "acao": "grupo; etiqueta verde EU R$ 53,91"
+   },
+   {
+    "ordem": 5,
+    "lugar": "placar",
+    "fala": "Rodada dois: a naninha de ursinho. Ele: cinquenta e nove. Eu: vinte e sete.",
+    "acao": "cartão 'RODADA 2'; R$ 59,90 x R$ 27,90"
+   },
+   {
+    "ordem": 6,
+    "lugar": "sala",
+    "fala": "Placar final: eu ganhei, e ainda sobrou pro meu presente.",
+    "acao": "placar EU 2 x 0 ELE; pai derrotado"
+   },
+   {
+    "ordem": 7,
+    "lugar": "chamada",
+    "fala": "Comenta GRUPO que eu te mando o link. E marca quem ainda não comprou o presente.",
+    "acao": "logo + GRUPO; Mari aponta pro pai"
+   }
+  ],
+  "legenda_post": "A aposta: quem compra o presente de Natal mais barato? 🎄\n\nMarca quem ainda não comprou 👇",
+  "hashtags": [
+   "#humordecasal",
+   "#natal",
+   "#casal",
+   "#presentedenatal",
+   "#historiaanimada"
+  ],
+  "capa": "frame do gancho (t=1.5s)",
+  "obs": "Roteiro escrito em 06/12 na conversa Roteiro dos vídeos. Preços da grade de 06/12: conferir na grade do dia antes da prévia."
+ }
+]

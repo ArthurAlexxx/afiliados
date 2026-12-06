@@ -10,8 +10,14 @@ tudo o que importa está nesta pasta (manual, lições, banco, aprendizados) e n
    Todas as chamadas levam `Authorization: Bearer $IG_AGENT_TOKEN`. Sem o token, parar e dizer isso no resumo final.
 3. Fuso: America/Sao_Paulo. "Hoje" e "amanhã" são no horário de Brasília.
 
-## Passo a passo (avançar cada item da pauta um degrau por execução)
+## Passo a passo (levar cada item o mais longe possível, até o próximo portão do Arthur)
 Ler a pauta dos próximos 7 dias: `GET $PAINEL/api/instagram/plan?from=HOJE&to=HOJE+7`.
+
+O agente roda várias vezes por dia. Em cada execução, **não** avançar só um degrau: levar cada item até onde der sem o Arthur
+(os portões são: roteiro aprovado, prévia aprovada e post aprovado no painel). Fazer todos os itens que estiverem prontos para andar.
+Ordem: primeiro o que sai mais cedo (data_post mais próxima); dentro do mesmo dia, voz/vídeo final antes de prévia, prévia antes de roteiro.
+Prazo: o vídeo final de cada post tem que estar no painel pelo menos 6 h antes do horário dele. Se não der tempo para todos,
+priorizar os das próximas 48 h e dizer no resumo quais ficaram para a próxima execução.
 
 1. **previa_aprovada → voz → renderizado** (só se `ELEVENLABS_API_KEY` estiver no ambiente; senão deixar como está e avisar):
    - `python3 agente-instagram/motor/voz.py REG.json SAIDA/voz` (voz da Bea numa take só + tempos por palavra);
@@ -25,15 +31,19 @@ Ler a pauta dos próximos 7 dias: `GET $PAINEL/api/instagram/plan?from=HOJE&to=H
    - subir: `POST /api/instagram/videos` multipart com `planId`, `preview=1`, `reels` (previa-9x16.mp4) e `cover`.
 3. **Prévia ou roteiro recusado** (status `aprovado` com `erro`, ou `ideia` com `regenerar=true`): ler o motivo, transformar em
    lição geral em `licoes-videos-virais.md` e refazer o roteiro.
-4. **Dias sem pauta** (até 3 dias à frente): escolher a próxima história do banco (sem repetir história nem estrutura da semana),
-   puxar ofertas da grade (`GET /api/grade?day=AAAA-MM-DD`, campo `rows`, linhas com `pct` ≥ 30, coerentes com a cena; de madrugada a grade do dia ainda está vazia, então usar a do dia anterior e conferir o preço de novo antes da prévia), escrever narração, cenas,
+4. **Dias sem pauta** (até o fim da semana; a semana vai de domingo a sábado): escolher a próxima história do banco (sem repetir história nem estrutura da semana),
+   usar só os **produtos da semana** (ver "Rotinas semanais") e puxar o preço deles na grade (`GET /api/grade?day=AAAA-MM-DD`, campo `rows`; de madrugada a grade do dia ainda está vazia, então usar a do dia anterior e conferir o preço de novo antes da prévia), escrever narração, cenas,
    legenda e hashtags e gravar com `POST /api/instagram/plan {"action":"upsert","registro":{...,"status":"roteiro"}}`.
-   Horário padrão do post: 19:00 de Brasília.
+   Dois posts por dia, às 12:00 e às 17:30 de Brasília (horários fixos).
    Imagens de produto: se baixar a foto da oferta falhar (rede), usar o desenho `produto: {svg: lenco|body|fralda}` do motor.
 5. Nunca gerar voz de item que não esteja em `previa_aprovada`. Nunca publicar: a publicação é aprovada pelo Arthur no painel.
 
 ## Rotinas semanais
-- **Domingo**: rotina 1 do manual (7 histórias novas no banco). Atualizar `banco-de-historias.md`.
+- **Domingo**: a semana começa no domingo. Até o fim do domingo, a pauta da semana inteira (domingo a sábado, 12:00 e 17:30) tem que estar
+  com todos os roteiros escritos no painel (status "roteiro").
+  **Produtos da semana**: no domingo, escolher de 5 a 6 produtos entre os mais vendidos da grade (`source` "Mais vendidos #N")
+  com o maior desconto (`pct` ≥ 40 de preferência). Todos os vídeos da semana usam só esses produtos; eles mudam só no domingo seguinte.
+  Registrar a lista no topo do `banco-de-historias.md`. Rodar a rotina 1 do manual (histórias novas no banco) e atualizar `banco-de-historias.md`.
 - **Segunda**: rotina 3 do manual (análise). Enquanto o painel não tiver métricas por Reels, registrar isso em `aprendizados.md` e pular.
 
 ## Ao terminar
