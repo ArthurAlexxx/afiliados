@@ -132,26 +132,19 @@ function ImportCard({ g, onDone }: { g: Grade | null; onDone: (day: string) => v
           pick(e.dataTransfer.files[0]);
         }}
         disabled={!g}
-        className="mt-4 flex flex-1 flex-col items-center justify-center gap-2 rounded-[22px] border border-dashed border-border bg-muted/70 px-4 py-6 text-center transition-colors hover:border-primary hover:bg-primary-soft/50 disabled:opacity-60"
+        className="mt-4 flex items-center gap-3 rounded-[18px] border border-dashed border-border bg-muted/70 px-3 py-2.5 text-left transition-colors hover:border-primary hover:bg-primary-soft/50 disabled:opacity-60"
       >
-        <span className="flex size-11 items-center justify-center rounded-full bg-card text-primary">
-          <Upload className="size-5" />
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-card text-primary">
+          <Upload className="size-4" />
         </span>
-        {items ? (
-          <>
-            <span className="text-[13.5px] font-bold">{items.length} produtos</span>
-            <span className="max-w-full truncate text-[12px] text-muted-foreground">{name}</span>
-          </>
-        ) : (
-          <>
-            <span className="text-[13.5px] font-semibold">Arraste o arquivo ou clique</span>
-            <span className="text-[12px] text-muted-foreground">Lista de produtos com De/Por, link e foto</span>
-          </>
-        )}
+        <span className="min-w-0">
+          <span className="block truncate text-[13px] font-semibold">{items ? `${items.length} produtos` : "Escolher arquivo JSON"}</span>
+          <span className="block truncate text-[11.5px] text-muted-foreground">{items ? name : "ou arraste o arquivo aqui"}</span>
+        </span>
       </button>
       <input ref={input} type="file" accept=".json,application/json" className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
 
-      <div className="mt-4 flex flex-wrap items-center gap-3">
+      <div className="mt-4 mb-4 flex flex-wrap items-center gap-3">
         <label className="flex items-center gap-2 text-[12.5px]">
           <CalendarDays className="size-4 text-muted-foreground" />
           <input type="date" value={day} onChange={(e) => setDay(e.target.value)} className="h-9 rounded-full border border-border bg-muted px-3 text-[12.5px] outline-none focus:border-primary" />
@@ -164,7 +157,7 @@ function ImportCard({ g, onDone }: { g: Grade | null; onDone: (day: string) => v
       <button
         onClick={send}
         disabled={!items || busy}
-        className="mt-4 inline-flex h-10 items-center justify-center gap-2 rounded-full bg-primary px-4 text-[13px] font-semibold text-white transition-colors hover:bg-primary-strong disabled:opacity-50"
+        className="mt-auto inline-flex h-10 items-center justify-center gap-2 rounded-full bg-primary px-4 text-[13px] font-semibold text-white transition-colors hover:bg-primary-strong disabled:opacity-50"
       >
         {busy ? "Montando a grade…" : "Montar grade"}
       </button>
@@ -197,13 +190,13 @@ function PerHour({ g }: { g: Grade | null }) {
   return (
     <Card delay={0.08} className="flex h-full flex-col">
       <Head icon={Timer} title="Posts por hora" sub={g ? `${slots.length} posts agendados · picos ${g.config.peakHours.join(" e ")}` : <Skel w={180} h={10} />} />
-      <div className="mt-5 flex min-h-[190px] flex-1 items-end gap-1.5">
+      <div className="mt-4 flex h-[170px] items-end gap-1.5">
         {hours.map((h, i) => {
           const v = count[i];
           const peak = peaks.includes(h);
           return (
             <div key={h} className="group relative flex h-full flex-1 flex-col items-center justify-end gap-1.5">
-              {g && v > 0 ? <span className="text-[10.5px] font-semibold text-muted-foreground tabular-nums opacity-0 transition-opacity group-hover:opacity-100">{v}</span> : null}
+              {g && v > 0 ? <span className={cn("text-[10.5px] font-semibold tabular-nums", peak || v === max ? "text-foreground" : "text-muted-foreground")}>{v}</span> : null}
               {!g ? (
                 <span className="skel block w-full rounded-full" style={{ height: `${[30, 45, 55, 60, 70, 85, 60, 50, 55, 65, 80, 70, 55, 45, 40, 35, 25][i]}%` }} />
               ) : (
@@ -251,13 +244,13 @@ function Mix({ g }: { g: Grade | null }) {
     }
     return [...m.entries()].sort((a, b) => b[1] - a[1]);
   };
-  const cats = by("category").slice(0, 7);
+  const cats = by("category").slice(0, 6);
   const sources = by("source");
   const total = Math.max(1, rows.length);
   return (
     <Card delay={0.12} className="flex h-full flex-col">
       <Head icon={PieChart} title="Mistura do dia" sub="Categorias e de onde veio cada produto" />
-      <ul className="mt-4 flex flex-1 flex-col gap-2.5">
+      <ul className="mt-4 flex flex-col gap-2.5">
         {!g
           ? [0, 1, 2, 3, 4, 5].map((i) => (
               <li key={i}>
@@ -427,13 +420,27 @@ function List({ g, reload }: { g: Grade | null; reload: () => void }) {
                           <a href={mlUrl(r.pkey, r.link) || undefined} target="_blank" rel="noreferrer" className="shrink-0" title="Abrir no Mercado Livre">
                             <Thumb url={r.image_url} />
                           </a>
-                          <a href={mlUrl(r.pkey, r.link) || undefined} target="_blank" rel="noreferrer" className="truncate font-semibold hover:text-primary hover:underline" title={`${r.title} · abrir no Mercado Livre`}>
+                          <a href={mlUrl(r.pkey, r.link) || undefined} target="_blank" rel="noreferrer" className="line-clamp-2 font-semibold leading-snug hover:text-primary hover:underline" title={`${r.title} · abrir no Mercado Livre`}>
                             {r.title}
                           </a>
                         </div>
                       </td>
-                      <td className="truncate pr-2 text-muted-foreground">{r.category || "—"}</td>
-                      <td className="truncate pr-2 text-muted-foreground">{r.source || "—"}</td>
+                      <td className="pr-3 text-[12.5px] leading-snug text-muted-foreground">
+                        <span className="line-clamp-2" title={r.category || undefined}>{r.category || "—"}</span>
+                      </td>
+                      <td className="pr-2 text-[12.5px] text-muted-foreground">
+                        {(() => {
+                          const m = (r.source || "").match(/^(.*?)\s*#(\d+)$/);
+                          return m ? (
+                            <span className="flex items-center gap-1.5">
+                              <span className="truncate">{m[1]}</span>
+                              <span className="shrink-0 rounded-full bg-primary-soft px-1.5 py-0.5 text-[11px] font-bold text-primary tabular-nums">#{m[2]}</span>
+                            </span>
+                          ) : (
+                            <span className="line-clamp-2">{r.source || "—"}</span>
+                          );
+                        })()}
+                      </td>
                       <td>
                         <div className="flex items-center gap-1.5">
                           <div>
