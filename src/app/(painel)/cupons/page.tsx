@@ -156,19 +156,23 @@ function Preview({ d, onSend }: { d: Liberados | null; onSend: () => Promise<voi
   const [confirm, setConfirm] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
   const [imgOk, setImgOk] = React.useState(true);
+  const [imgLoaded, setImgLoaded] = React.useState(false);
   return (
     <Card delay={0.1} className="flex flex-col">
       <Head icon={Send} title="Post de cupons" sub={d?.groups[0] ? `Vai para ${d.groups[0].name}, marcando todos` : "Prévia do que vai para o grupo"} />
       <div className="mt-4 flex flex-1 flex-col rounded-[20px] bg-[#e7efe9] p-3">
         {!d ? (
-          <Skel w="100%" h={300} round="lg" className="!block" />
+          <Skel w="100%" h={210} round="lg" className="!block" />
         ) : d.preview ? (
-          <div className="max-w-[94%] self-start overflow-hidden rounded-[14px] rounded-tl-[4px] bg-white text-[12.5px] leading-[1.45] text-[#111b21] shadow-sm">
+          <div className="flex max-w-full gap-2 self-start overflow-hidden rounded-[14px] rounded-tl-[4px] bg-white p-1 text-[12.5px] leading-[1.45] text-[#111b21] shadow-sm">
             {imgOk ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src="/api/cupons/liberados?img=1" alt="" onError={() => setImgOk(false)} className="size-[150px] rounded-[10px] object-cover p-1" />
+              <span className="relative size-[132px] shrink-0 overflow-hidden rounded-[10px]">
+                {!imgLoaded ? <Skel w="100%" h="100%" round="lg" className="absolute inset-0 !block" /> : null}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/api/cupons/liberados?img=1" alt="" onLoad={() => setImgLoaded(true)} onError={() => setImgOk(false)} className="size-full object-cover" />
+              </span>
             ) : null}
-            <div className="scroll-thin max-h-[150px] overflow-y-auto px-3 pb-2 pt-1">
+            <div className="scroll-thin max-h-[200px] overflow-y-auto px-2 py-1">
               <WaText text={d.preview} />
             </div>
           </div>
@@ -239,7 +243,7 @@ function BabyList({ d }: { d: Liberados | null }) {
                   </div>
                   <div className="mt-1 text-[11.5px] text-muted-foreground">
                     {c.minAmount ? `Mínimo ${brl(c.minAmount)}` : "Sem mínimo"}
-                    {c.cap ? ` · até ${c.cap}` : ""}
+                    {c.cap ? ` · ${c.cap}` : ""}
                   </div>
                   <div className="mt-1.5 flex items-center gap-2 text-[11.5px]">
                     {announced.has(c.campaignId) ? <span className="rounded-full bg-primary-soft px-2 py-0.5 font-semibold text-primary">Anunciado</span> : <span className="rounded-full bg-card px-2 py-0.5 font-semibold text-muted-foreground">Novo</span>}
