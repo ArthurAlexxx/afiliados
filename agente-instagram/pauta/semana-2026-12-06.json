@@ -12,61 +12,61 @@
    "pai",
    "bebê"
   ],
-  "marca_quem": "quem já comprou fralda de madrugada",
+  "marca_quem": "quem já ficou acordado de madrugada com o bebê",
   "ofertas": [
    {
-    "mlb": "MLB5642890318",
-    "titulo": "Lenços Umedecidos Baby Free Kit 20 pacotes",
-    "de": 103.67,
-    "por": 72.47
+    "mlb": "MLB7191489506",
+    "titulo": "Naninha Ursinho Antialérgica (mais vendido #42)",
+    "de": 59.9,
+    "por": 27.9
    }
   ],
-  "narracao": "Três da manhã. O bebê acorda, e o pacote de lenço... vazio. Três e cinco: o marido abre o app de entrega. Taxa de madrugada, preço cheio. Três e vinte: farmácia vinte e quatro horas, cento e três reais num kit de lenço. Quatro da manhã: a Mari, sem dormir, abre o grupo. O mesmo kit, vinte pacotes, por setenta e dois reais. Ela não comprou um. Comprou dois, e nunca mais faltou. Comenta GRUPO que eu te mando o link. E marca quem já correu atrás de lenço de madrugada.",
+  "narracao": "Três da manhã. O bebê acorda chorando. Três e dez: o pai canta. Nada. Três e meia: dá uma volta pela casa com ele no colo. Nada. Quatro horas: liga até o secador de cabelo. Nada. A Mari, sem dormir, abre o grupo e vê a naninha que todo mundo tá comprando. Na loja, cinquenta e nove. No grupo, vinte e sete e noventa. Duas noites depois, o bebê dorme agarrado no ursinho. E o pai? Também. Comenta GRUPO que eu te mando o link. E marca quem já virou a noite com o bebê.",
   "cenas": [
    {
     "ordem": 1,
     "lugar": "quarto (escuro)",
-    "fala": "Três da manhã. O bebê acorda, e o pacote de lenço... vazio.",
-    "acao": "relógio 3:00 na tela; pacote vazio cai; título no topo"
+    "fala": "Três da manhã. O bebê acorda chorando.",
+    "acao": "relógio 3:00; bebê chorando; título no topo"
    },
    {
     "ordem": 2,
-    "lugar": "celular",
-    "fala": "Três e cinco: o marido abre o app de entrega. Taxa de madrugada, preço cheio.",
-    "acao": "tela de app com taxa em vermelho"
+    "lugar": "quarto",
+    "fala": "Três e dez: o pai canta. Nada.",
+    "acao": "pai cantando; carimbo 'NADA'"
    },
    {
     "ordem": 3,
-    "lugar": "farmacia",
-    "fala": "Três e vinte: farmácia vinte e quatro horas, cento e três reais num kit de lenço.",
-    "acao": "pai de pijama no balcão; etiqueta vermelha R$ 103,67"
+    "lugar": "sala",
+    "fala": "Três e meia: dá uma volta pela casa com ele no colo. Nada.",
+    "acao": "pai andando com o bebê; relógio 3:30"
    },
    {
     "ordem": 4,
     "lugar": "sala",
-    "fala": "Quatro da manhã: a Mari, sem dormir, abre o grupo.",
-    "acao": "Mari no sofá com olheira; notificação do grupo"
+    "fala": "Quatro horas: liga até o secador de cabelo. Nada.",
+    "acao": "relógio 4:00; tremer"
    },
    {
     "ordem": 5,
     "lugar": "celular",
-    "fala": "O mesmo kit, vinte pacotes, por setenta e dois reais.",
-    "acao": "WhatsApp do grupo com a oferta; etiqueta verde R$ 72,47"
+    "fala": "A Mari, sem dormir, abre o grupo e vê a naninha que todo mundo tá comprando. Na loja, cinquenta e nove. No grupo, vinte e sete e noventa.",
+    "acao": "grupo com a oferta; etiqueta vermelha R$ 59,90, depois verde R$ 27,90"
    },
    {
     "ordem": 6,
     "lugar": "quarto",
-    "fala": "Ela não comprou um. Comprou dois, e nunca mais faltou.",
-    "acao": "bebê dormindo; carimbo 'ESTOQUE'"
+    "fala": "Duas noites depois, o bebê dorme agarrado no ursinho. E o pai? Também.",
+    "acao": "bebê dormindo com a naninha; pai dormindo sentado"
    },
    {
     "ordem": 7,
     "lugar": "chamada",
-    "fala": "Comenta GRUPO que eu te mando o link. E marca quem já correu atrás de lenço de madrugada.",
-    "acao": "logo + comentário GRUPO; Mari aponta pro pai"
+    "fala": "Comenta GRUPO que eu te mando o link. E marca quem já virou a noite com o bebê.",
+    "acao": "logo + GRUPO; Mari aponta pro pai"
    }
   ],
-  "legenda_post": "3h da manhã e o lenço acabou... 😵\n\nMarca quem já passou por isso 👇",
+  "legenda_post": "3h da manhã e o bebê não dorme... 😵\n\nMarca quem já virou a noite 👇",
   "hashtags": [
    "#humor",
    "#madrugada",
@@ -92,13 +92,13 @@
   "marca_quem": "quem chutaria mais caro",
   "ofertas": [
    {
-    "mlb": "MLB7665728608",
-    "titulo": "Berço Co-sleeper Multifuncional Portátil com Mosquiteiro",
-    "de": 1100.0,
-    "por": 408.64
+    "mlb": "MLB4322091123",
+    "titulo": "Cadeira Veicular Atentu 9 a 36 kg (mais vendido #43)",
+    "de": 616.42,
+    "por": 334.31
    }
   ],
-  "narracao": "Meu marido jurou que acertava o preço disso. Um berço que gruda do lado da cama, desmonta e vira cercado. Chute dele: dois mil reais. Errou. Na loja, mil e cem. Agora o seu chute: quanto ele custa no grupo? Trezentos? Quinhentos? Quatrocentos e oito reais. Seiscentos e noventa a menos, e ele ainda achou que eu tinha comprado usado. Comenta o seu chute aqui embaixo, e comenta GRUPO que eu te mando o link. E marca quem ia chutar mais caro.",
+  "narracao": "Meu marido jurou que acertava o preço disso. A cadeirinha de carro que vai de nove a trinta e seis quilos, do bebê até os dez anos. Chute dele: mil reais. Errou. Na loja, seiscentos e dezesseis. Agora o seu chute: quanto ela custa no grupo? Quatrocentos? Quinhentos? Trezentos e trinta e quatro reais. Quase trezentos a menos, e ele ainda achou que eu tinha comprado usada. Comenta o seu chute aqui embaixo, e comenta GRUPO que eu te mando o link. E marca quem ia chutar mais caro.",
   "cenas": [
    {
     "ordem": 1,
@@ -109,38 +109,38 @@
    {
     "ordem": 2,
     "lugar": "loja",
-    "fala": "Um berço que gruda do lado da cama, desmonta e vira cercado.",
+    "fala": "A cadeirinha de carro que vai de nove a trinta e seis quilos, do bebê até os dez anos.",
     "acao": "produto (imagem da oferta) no balcão"
    },
    {
     "ordem": 3,
     "lugar": "placar",
-    "fala": "Chute dele: dois mil reais. Errou. Na loja, mil e cem.",
-    "acao": "placar: CHUTE R$ 2.000 → X; LOJA R$ 1.100"
+    "fala": "Chute dele: mil reais. Errou. Na loja, seiscentos e dezesseis.",
+    "acao": "CHUTE R$ 1.000 → X; LOJA R$ 616,42"
    },
    {
     "ordem": 4,
     "lugar": "placar",
-    "fala": "Agora o seu chute: quanto ele custa no grupo? Trezentos? Quinhentos?",
+    "fala": "Agora o seu chute: quanto ela custa no grupo? Quatrocentos? Quinhentos?",
     "acao": "contagem 3-2-1 com interrogação"
    },
    {
     "ordem": 5,
     "lugar": "celular",
-    "fala": "Quatrocentos e oito reais.",
-    "acao": "WhatsApp do grupo; etiqueta verde R$ 408,64"
+    "fala": "Trezentos e trinta e quatro reais.",
+    "acao": "grupo; etiqueta verde R$ 334,31"
    },
    {
     "ordem": 6,
     "lugar": "sala",
-    "fala": "Seiscentos e noventa a menos, e ele ainda achou que eu tinha comprado usado.",
+    "fala": "Quase trezentos a menos, e ele ainda achou que eu tinha comprado usada.",
     "acao": "pai de queixo caído; Mari ri"
    },
    {
     "ordem": 7,
     "lugar": "chamada",
     "fala": "Comenta o seu chute aqui embaixo, e comenta GRUPO que eu te mando o link. E marca quem ia chutar mais caro.",
-    "acao": "logo + comentário GRUPO"
+    "acao": "logo + GRUPO"
    }
   ],
   "legenda_post": "Ele jurou que acertava o preço... 🤔\n\nQual o seu chute? Comenta aí 👇",
@@ -170,19 +170,19 @@
   "marca_quem": "a mãe de primeira viagem",
   "ofertas": [
    {
-    "mlb": "MLB3439992538",
-    "titulo": "Cercadinho Chiqueiro Infantil Desmontável",
-    "de": 339.9,
-    "por": 131.91
+    "mlb": "MLB4322091123",
+    "titulo": "Cadeira Veicular Atentu 9 a 36 kg (mais vendido #43)",
+    "de": 616.42,
+    "por": 334.31
    },
    {
-    "mlb": "MLB3711361787",
-    "titulo": "Manta Bebê Pipoquinha Plush 1 metro",
-    "de": 77.9,
-    "por": 29.9
+    "mlb": "MLB4631346677",
+    "titulo": "Kit 4 Travas de Geladeira e Gavetas (mais vendido #37)",
+    "de": 49.0,
+    "por": 19.98
    }
   ],
-  "narracao": "Primeiro filho: a Mari compra tudo na loja do shopping, do jeito que a vendedora manda. Terceiro filho: a Júlia nem sai de casa. Cercadinho: a Mari pagou trezentos e trinta e nove. A Júlia? Cento e trinta e um. Manta: setenta e sete contra vinte e nove e noventa. A Mari perguntou qual era o segredo. A Júlia riu: depois do segundo filho, a gente aprende. Só compra quando o grupo avisa que baixou. Comenta GRUPO que eu te mando o link. E marca a mãe de primeira viagem.",
+  "narracao": "Primeiro filho: a Mari compra tudo na loja do shopping, do jeito que a vendedora manda. Terceiro filho: a Júlia nem sai de casa. Cadeirinha do carro: a Mari pagou seiscentos e dezesseis. A Júlia? Trezentos e trinta e quatro. Trava de geladeira: quarenta e nove contra dezenove. A Mari perguntou qual era o segredo. A Júlia riu: depois do segundo filho, a gente aprende. Só compra quando o grupo avisa que baixou. Comenta GRUPO que eu te mando o link. E marca a mãe de primeira viagem.",
   "cenas": [
    {
     "ordem": 1,
@@ -199,14 +199,14 @@
    {
     "ordem": 3,
     "lugar": "caixa",
-    "fala": "Cercadinho: a Mari pagou trezentos e trinta e nove. A Júlia? Cento e trinta e um.",
-    "acao": "etiqueta vermelha MARI R$ 339,90 / verde JÚLIA R$ 131,91, uma de cada vez"
+    "fala": "Cadeirinha do carro: a Mari pagou seiscentos e dezesseis. A Júlia? Trezentos e trinta e quatro.",
+    "acao": "etiqueta vermelha MARI R$ 616,42 / verde JÚLIA R$ 334,31, uma de cada vez"
    },
    {
     "ordem": 4,
     "lugar": "mercado",
-    "fala": "Manta: setenta e sete contra vinte e nove e noventa.",
-    "acao": "etiquetas R$ 77,90 / R$ 29,90"
+    "fala": "Trava de geladeira: quarenta e nove contra dezenove.",
+    "acao": "etiquetas R$ 49,00 / R$ 19,98"
    },
    {
     "ordem": 5,
@@ -255,7 +255,7 @@
   "ofertas": [
    {
     "mlb": "MLB5525263450",
-    "titulo": "Bicicleta de Equilíbrio Brinq Kids 12m+",
+    "titulo": "Bicicleta de Equilíbrio Brinq Kids (mais vendido #13)",
     "de": 135.05,
     "por": 53.91
    }
@@ -317,77 +317,77 @@
   "obs": "Roteiro escrito em 06/12 na conversa Roteiro dos vídeos. Preços da grade de 06/12: conferir na grade do dia antes da prévia."
  },
  {
-  "id": "2026-12-09-carrinho-de-690",
+  "id": "2026-12-09-bomba-tira-leite",
   "data_post": "2026-12-09T12:00:00-03:00",
   "status": "roteiro",
-  "titulo": "O carrinho de 690 reais",
-  "gancho_tela": "O carrinho de 690 reais",
+  "titulo": "Cartão na mão",
+  "gancho_tela": "Cartão na mão",
   "estrutura": "antes/depois",
   "narrador": "3ª pessoa",
   "personagens": [
    "Mari",
    "Júlia"
   ],
-  "marca_quem": "quem tá escolhendo carrinho",
+  "marca_quem": "a amiga que vai amamentar",
   "ofertas": [
    {
-    "mlb": "MLB5384732651",
-    "titulo": "Carrinho Bebê Passeio Dobrável Leve Guarda-chuva até 15 kg",
-    "de": 690.0,
-    "por": 263.91
+    "mlb": "MLB4260596585",
+    "titulo": "Bomba Tira Leite Materno Elétrica Portátil (mais vendido #5)",
+    "de": 115.99,
+    "por": 58.1
    }
   ],
-  "narracao": "Ela quase comprou o carrinho de seiscentos e noventa reais. Já estava no caixa, cartão na mão. Aí a Júlia mandou uma mensagem: espera. Ela saiu da loja sem entender nada. No celular, o mesmo modelo, dobrável, leve, aguenta quinze quilos. Duzentos e sessenta e três reais. Quatrocentos e vinte e seis de diferença. Com o que sobrou, ela comprou a cadeirinha e ainda sobrou pra pizza. Comenta GRUPO que eu te mando o link. E marca quem tá escolhendo carrinho.",
+  "narracao": "Ela já estava no caixa, cartão na mão, pra comprar a bomba de tira leite elétrica. Cento e quinze reais. Aí a Júlia mandou uma mensagem: espera. Ela saiu da loja sem entender nada. No celular, a mesma bomba, elétrica, portátil, mãos livres. Cinquenta e oito reais. Metade do preço. Com o que sobrou, ela comprou os saquinhos de leite e ainda sobrou pro lanche. Comenta GRUPO que eu te mando o link. E marca a amiga que vai amamentar.",
   "cenas": [
    {
     "ordem": 1,
-    "lugar": "loja",
-    "fala": "Ela quase comprou o carrinho de seiscentos e noventa reais.",
-    "acao": "Mari olhando o carrinho; título; etiqueta vermelha R$ 690"
+    "lugar": "caixa",
+    "fala": "Ela já estava no caixa, cartão na mão, pra comprar a bomba de tira leite elétrica. Cento e quinze reais.",
+    "acao": "Mari com cartão; título; etiqueta vermelha R$ 115,99"
    },
    {
     "ordem": 2,
-    "lugar": "caixa",
-    "fala": "Já estava no caixa, cartão na mão.",
-    "acao": "Mari com cartão"
-   },
-   {
-    "ordem": 3,
     "lugar": "celular",
     "fala": "Aí a Júlia mandou uma mensagem: espera.",
     "acao": "WhatsApp: Júlia 'ESPERA!!'; notificação"
    },
    {
-    "ordem": 4,
+    "ordem": 3,
     "lugar": "rua",
     "fala": "Ela saiu da loja sem entender nada.",
     "acao": "Mari andando; interrogação"
    },
    {
-    "ordem": 5,
+    "ordem": 4,
     "lugar": "celular",
-    "fala": "No celular, o mesmo modelo, dobrável, leve, aguenta quinze quilos. Duzentos e sessenta e três reais.",
-    "acao": "grupo com a oferta; etiqueta verde R$ 263,91"
+    "fala": "No celular, a mesma bomba, elétrica, portátil, mãos livres. Cinquenta e oito reais.",
+    "acao": "grupo com a oferta; etiqueta verde R$ 58,10"
+   },
+   {
+    "ordem": 5,
+    "lugar": "placar",
+    "fala": "Metade do preço.",
+    "acao": "placar −50%"
    },
    {
     "ordem": 6,
-    "lugar": "placar",
-    "fala": "Quatrocentos e vinte e seis de diferença. Com o que sobrou, ela comprou a cadeirinha e ainda sobrou pra pizza.",
-    "acao": "placar −R$ 426"
+    "lugar": "cafe",
+    "fala": "Com o que sobrou, ela comprou os saquinhos de leite e ainda sobrou pro lanche.",
+    "acao": "Mari e Júlia rindo no café"
    },
    {
     "ordem": 7,
     "lugar": "chamada",
-    "fala": "Comenta GRUPO que eu te mando o link. E marca quem tá escolhendo carrinho.",
+    "fala": "Comenta GRUPO que eu te mando o link. E marca a amiga que vai amamentar.",
     "acao": "logo + GRUPO"
    }
   ],
-  "legenda_post": "Ela estava com o cartão na mão quando chegou a mensagem... 📲\n\nMarca quem tá escolhendo carrinho 👇",
+  "legenda_post": "Ela estava com o cartão na mão quando chegou a mensagem... 📲\n\nMarca a amiga que vai amamentar 👇",
   "hashtags": [
    "#humor",
    "#amigas",
    "#economia",
-   "#achadinhos",
+   "#amamentacao",
    "#historiaanimada"
   ],
   "capa": "frame do gancho (t=1.5s)",
@@ -407,24 +407,24 @@
   "marca_quem": "quem caiu na Black Friday",
   "ofertas": [
    {
-    "mlb": "MLB3752760834",
-    "titulo": "Mochila Bolsa Maternidade Lequeen Dândi Smart",
-    "de": 499.9,
-    "por": 175.99
+    "mlb": "MLB3835855585",
+    "titulo": "Kit Banho Burigotto (mais vendido #41)",
+    "de": 510.0,
+    "por": 239.0
    }
   ],
-  "narracao": "POV: você esperou a Black Friday pra comprar a mochila maternidade. Cinquenta por cento de desconto! De quinhentos... por quinhentos. Sim. Eles subiram o preço antes e chamaram de promoção. Você fecha o app, brava. Aí abre o grupo. A mesma mochila, de quinhentos por cento e setenta e cinco. Sem Black Friday, numa segunda-feira qualquer. Lá só entra oferta quando o preço caiu de verdade. Comenta GRUPO que eu te mando o link. E marca quem caiu na Black Friday falsa.",
+  "narracao": "POV: você esperou a Black Friday pra comprar o kit de banho do bebê. Cinquenta por cento de desconto! De quinhentos e dez... por quinhentos e dez. Sim. Eles subiram o preço antes e chamaram de promoção. Você fecha o app, brava. Aí abre o grupo. O mesmo kit, de quinhentos e dez por duzentos e trinta e nove. Sem Black Friday, numa segunda-feira qualquer. Lá só entra oferta quando o preço caiu de verdade. Comenta GRUPO que eu te mando o link. E marca quem caiu na Black Friday falsa.",
   "cenas": [
    {
     "ordem": 1,
     "lugar": "celular",
-    "fala": "POV: você esperou a Black Friday pra comprar a mochila maternidade.",
+    "fala": "POV: você esperou a Black Friday pra comprar o kit de banho do bebê.",
     "acao": "título 'POV'; tela de loja com faixa 'BLACK'"
    },
    {
     "ordem": 2,
     "lugar": "celular",
-    "fala": "Cinquenta por cento de desconto! De quinhentos... por quinhentos.",
+    "fala": "Cinquenta por cento de desconto! De quinhentos e dez... por quinhentos e dez.",
     "acao": "etiqueta '−50%' e preço igual; tremer"
    },
    {
@@ -442,14 +442,14 @@
    {
     "ordem": 5,
     "lugar": "celular",
-    "fala": "A mesma mochila, de quinhentos por cento e setenta e cinco.",
-    "acao": "grupo com a oferta; etiqueta verde R$ 175,99"
+    "fala": "O mesmo kit, de quinhentos e dez por duzentos e trinta e nove.",
+    "acao": "grupo com a oferta; etiqueta verde R$ 239,00"
    },
    {
     "ordem": 6,
     "lugar": "rua",
     "fala": "Sem Black Friday, numa segunda-feira qualquer. Lá só entra oferta quando o preço caiu de verdade.",
-    "acao": "Mari andando feliz com a mochila"
+    "acao": "Mari andando feliz"
    },
    {
     "ordem": 7,
@@ -485,13 +485,13 @@
   "marca_quem": "a amiga que vai fazer chá",
   "ofertas": [
    {
-    "mlb": "MLB4480430405",
-    "titulo": "Conjunto Bebê Algodão Kit 6 peças (body longo, curto e calça)",
-    "de": 139.8,
-    "por": 94.0
+    "mlb": "MLB4260596585",
+    "titulo": "Bomba Tira Leite Materno Elétrica Portátil (mais vendido #5)",
+    "de": 115.99,
+    "por": 58.1
    }
   ],
-  "narracao": "Eu ganhei quarenta pacotes de fralda RN no chá de bebê. Fiquei rica, pensei. Duas semanas depois... o bebê não cabia mais no RN. Trinta e oito pacotes parados no armário. E as roupinhas? Todas tamanho RN também. No grupo, as mães já tinham avisado: no chá, peça P e M, e compra roupa conforme cresce. Kit de seis peças de algodão, de cento e trinta e nove por noventa e quatro. Comenta GRUPO que eu te mando o link. E marca a amiga que vai fazer chá.",
+  "narracao": "Eu ganhei quarenta pacotes de fralda RN no chá de bebê. Fiquei rica, pensei. Duas semanas depois... o bebê não cabia mais no RN. Trinta e oito pacotes parados no armário. E o que eu precisava de verdade, ninguém deu: a bomba de tira leite. No grupo, as mães já tinham avisado: no chá, peça P e M, e deixa a bomba na lista. A elétrica, de cento e quinze por cinquenta e oito. Comenta GRUPO que eu te mando o link. E marca a amiga que vai fazer chá.",
   "cenas": [
    {
     "ordem": 1,
@@ -513,21 +513,21 @@
    },
    {
     "ordem": 4,
-    "lugar": "quarto",
-    "fala": "E as roupinhas? Todas tamanho RN também.",
-    "acao": "produto svg body pequeno; Mari com a mão na testa"
+    "lugar": "sala",
+    "fala": "E o que eu precisava de verdade, ninguém deu: a bomba de tira leite.",
+    "acao": "Mari com a mão na testa; interrogação"
    },
    {
     "ordem": 5,
     "lugar": "celular",
-    "fala": "No grupo, as mães já tinham avisado: no chá, peça P e M, e compra roupa conforme cresce.",
+    "fala": "No grupo, as mães já tinham avisado: no chá, peça P e M, e deixa a bomba na lista.",
     "acao": "WhatsApp do grupo com a dica"
    },
    {
     "ordem": 6,
     "lugar": "loja",
-    "fala": "Kit de seis peças de algodão, de cento e trinta e nove por noventa e quatro.",
-    "acao": "etiquetas R$ 139,80 → R$ 94,00"
+    "fala": "A elétrica, de cento e quinze por cinquenta e oito.",
+    "acao": "produto (imagem da oferta); R$ 115,99 → R$ 58,10"
    },
    {
     "ordem": 7,
@@ -559,22 +559,22 @@
    "Mari",
    "pai"
   ],
-  "marca_quem": "quem esconde compra do marido (ou da esposa)",
+  "marca_quem": "quem esconde compra em casa",
   "ofertas": [
    {
     "mlb": "MLB4631346677",
-    "titulo": "Kit 4 Travas de Geladeira e Gavetas",
+    "titulo": "Kit 4 Travas de Geladeira e Gavetas (mais vendido #37)",
     "de": 49.0,
     "por": 19.98
    },
    {
-    "mlb": "MLB4009443247",
-    "titulo": "Capivara Gigante de Pelúcia 90 cm",
-    "de": 150.9,
-    "por": 83.61
+    "mlb": "MLB5525263450",
+    "titulo": "Bicicleta de Equilíbrio Brinq Kids (mais vendido #13)",
+    "de": 135.05,
+    "por": 53.91
    }
   ],
-  "narracao": "Toda semana chega uma caixa, e a Mari esconde no armário. O marido começou a desconfiar. Abriu a primeira: trava de geladeira. Abriu a segunda: uma capivara de noventa centímetros. Ele foi tirar satisfação: quanto você tá gastando? Ela mostrou. Trava, de quarenta e nove por dezenove. Capivara, de cento e cinquenta por oitenta e três. Ela não esconde porque gastou muito. Esconde porque é presente de Natal. Comenta GRUPO que eu te mando o link. E marca quem esconde compra em casa.",
+  "narracao": "Toda semana chega uma caixa, e a Mari esconde no armário. O marido começou a desconfiar. Abriu a primeira: trava de geladeira. Abriu a segunda: uma bicicleta sem pedal. Ele foi tirar satisfação: quanto você tá gastando? Ela mostrou. Trava, de quarenta e nove por dezenove. Bicicleta, de cento e trinta e cinco por cinquenta e três. Ela não esconde porque gastou muito. Esconde porque é presente de Natal. Comenta GRUPO que eu te mando o link. E marca quem esconde compra em casa.",
   "cenas": [
    {
     "ordem": 1,
@@ -591,8 +591,8 @@
    {
     "ordem": 3,
     "lugar": "quarto",
-    "fala": "Abriu a primeira: trava de geladeira. Abriu a segunda: uma capivara de noventa centímetros.",
-    "acao": "produto (imagem trava), depois produto (imagem capivara), um de cada vez"
+    "fala": "Abriu a primeira: trava de geladeira. Abriu a segunda: uma bicicleta sem pedal.",
+    "acao": "produto (imagem trava), depois produto (imagem bicicleta), um de cada vez"
    },
    {
     "ordem": 4,
@@ -603,8 +603,8 @@
    {
     "ordem": 5,
     "lugar": "placar",
-    "fala": "Ela mostrou. Trava, de quarenta e nove por dezenove. Capivara, de cento e cinquenta por oitenta e três.",
-    "acao": "R$ 49,00 → R$ 19,98; depois R$ 150,90 → R$ 83,61"
+    "fala": "Ela mostrou. Trava, de quarenta e nove por dezenove. Bicicleta, de cento e trinta e cinco por cinquenta e três.",
+    "acao": "R$ 49,00 → R$ 19,98; depois R$ 135,05 → R$ 53,91"
    },
    {
     "ordem": 6,
@@ -646,19 +646,13 @@
   "marca_quem": "o pai que dá banho",
   "ofertas": [
    {
-    "mlb": "MLB7077055542",
-    "titulo": "Toalha Bebê Banho com Capuz Soft",
-    "de": 52.8,
-    "por": 26.8
-   },
-   {
-    "mlb": "MLB4472117331",
-    "titulo": "Shampoo Infantil 2 em 1",
-    "de": 57.9,
-    "por": 31.84
+    "mlb": "MLB3835855585",
+    "titulo": "Kit Banho Burigotto (mais vendido #41)",
+    "de": 510.0,
+    "por": 239.0
    }
   ],
-  "narracao": "Primeiro banho em casa. O pai disse: deixa comigo. Erro número um: bebê molhado, e a toalha ficou no quarto. Erro número dois: o shampoo era o dele, de adulto. Ele correu na farmácia, mas pagou preço cheio: cinquenta e sete no shampoo. Erro número três: esqueceu a toalha de novo, agora na farmácia. A Mari resolveu do jeito dela: no grupo, toalha com capuz por vinte e seis e oitenta, shampoo de bebê por trinta e um. Comenta GRUPO que eu te mando o link. E marca o pai que dá banho.",
+  "narracao": "Primeiro banho em casa. O pai disse: deixa comigo. Erro número um: usou a bacia de lavar roupa. Erro número dois: a água, sem termômetro, no chute. Erro número três: correu na loja e voltou com o kit de banho de quinhentos e dez reais. A Mari respirou fundo e abriu o grupo. O mesmo kit, com banheira e tudo, por duzentos e trinta e nove. Ele devolveu o dele no mesmo dia. Comenta GRUPO que eu te mando o link. E marca o pai que dá banho.",
   "cenas": [
    {
     "ordem": 1,
@@ -668,33 +662,33 @@
    },
    {
     "ordem": 2,
-    "lugar": "quarto",
-    "fala": "Erro número um: bebê molhado, e a toalha ficou no quarto.",
+    "lugar": "sala",
+    "fala": "Erro número um: usou a bacia de lavar roupa.",
     "acao": "carimbo 'ERRO Nº 1'"
    },
    {
     "ordem": 3,
     "lugar": "sala",
-    "fala": "Erro número dois: o shampoo era o dele, de adulto.",
+    "fala": "Erro número dois: a água, sem termômetro, no chute.",
     "acao": "carimbo 'ERRO Nº 2'; Mari de mão na testa"
    },
    {
     "ordem": 4,
-    "lugar": "farmacia",
-    "fala": "Ele correu na farmácia, mas pagou preço cheio: cinquenta e sete no shampoo.",
-    "acao": "etiqueta vermelha R$ 57,90"
+    "lugar": "loja",
+    "fala": "Erro número três: correu na loja e voltou com o kit de banho de quinhentos e dez reais.",
+    "acao": "carimbo 'ERRO Nº 3'; etiqueta vermelha R$ 510,00"
    },
    {
     "ordem": 5,
-    "lugar": "rua",
-    "fala": "Erro número três: esqueceu a toalha de novo, agora na farmácia.",
-    "acao": "carimbo 'ERRO Nº 3'; pai voltando correndo"
+    "lugar": "celular",
+    "fala": "A Mari respirou fundo e abriu o grupo. O mesmo kit, com banheira e tudo, por duzentos e trinta e nove.",
+    "acao": "grupo; etiqueta verde R$ 239,00"
    },
    {
     "ordem": 6,
-    "lugar": "celular",
-    "fala": "A Mari resolveu do jeito dela: no grupo, toalha com capuz por vinte e seis e oitenta, shampoo de bebê por trinta e um.",
-    "acao": "grupo; etiquetas verdes R$ 26,80 e R$ 31,84, uma de cada vez"
+    "lugar": "rua",
+    "fala": "Ele devolveu o dele no mesmo dia.",
+    "acao": "pai voltando com a caixa"
    },
    {
     "ordem": 7,
@@ -729,25 +723,25 @@
   "marca_quem": "quem tá grávida",
   "ofertas": [
    {
-    "mlb": "MLB7850217092",
-    "titulo": "Cadeira Portátil Dobrável com Bandeja",
-    "de": 386.58,
-    "por": 164.82
+    "mlb": "MLB4322091123",
+    "titulo": "Cadeira Veicular Atentu 9 a 36 kg (mais vendido #43)",
+    "de": 616.42,
+    "por": 334.31
    },
    {
-    "mlb": "MLB5504592964",
-    "titulo": "Andador Infantil Empurrador Musical",
-    "de": 269.9,
-    "por": 111.71
+    "mlb": "MLB4260596585",
+    "titulo": "Bomba Tira Leite Materno Elétrica Portátil (mais vendido #5)",
+    "de": 115.99,
+    "por": 58.1
    },
    {
-    "mlb": "MLB5440188427",
-    "titulo": "Extrator Coletor de Leite Materno Silicone",
-    "de": 49.99,
-    "por": 19.99
+    "mlb": "MLB4631346677",
+    "titulo": "Kit 4 Travas de Geladeira e Gavetas (mais vendido #37)",
+    "de": 49.0,
+    "por": 19.98
    }
   ],
-  "narracao": "Você sabe quanto custam só três coisas do primeiro ano do bebê? Cadeira de alimentação: trezentos e oitenta e seis. Andador: duzentos e sessenta e nove. Coletor de leite: quase cinquenta. Setecentos e seis reais, preço cheio. Agora a mesma lista no grupo. Cadeira, cento e sessenta e quatro. Andador, cento e onze. Coletor, dezenove. Duzentos e noventa e seis. Quatrocentos e dez reais a menos, nas mesmas três coisas. Comenta GRUPO que eu te mando o link. E marca quem tá grávida.",
+  "narracao": "Você sabe quanto custam só três coisas do primeiro ano do bebê? Cadeirinha do carro: seiscentos e dezesseis. Bomba de tira leite: cento e quinze. Trava de geladeira: quarenta e nove. Setecentos e oitenta e um reais, preço cheio. Agora a mesma lista no grupo. Cadeirinha, trezentos e trinta e quatro. Bomba, cinquenta e oito. Trava, dezenove. Quatrocentos e doze. Trezentos e sessenta e nove reais a menos, nas mesmas três coisas. Comenta GRUPO que eu te mando o link. E marca quem tá grávida.",
   "cenas": [
    {
     "ordem": 1,
@@ -758,32 +752,32 @@
    {
     "ordem": 2,
     "lugar": "loja",
-    "fala": "Cadeira de alimentação: trezentos e oitenta e seis.",
-    "acao": "etiqueta vermelha R$ 386,58"
+    "fala": "Cadeirinha do carro: seiscentos e dezesseis.",
+    "acao": "etiqueta vermelha R$ 616,42"
    },
    {
     "ordem": 3,
     "lugar": "loja",
-    "fala": "Andador: duzentos e sessenta e nove. Coletor de leite: quase cinquenta.",
-    "acao": "etiquetas R$ 269,90 e R$ 49,99, uma de cada vez"
+    "fala": "Bomba de tira leite: cento e quinze. Trava de geladeira: quarenta e nove.",
+    "acao": "etiquetas R$ 115,99 e R$ 49,00, uma de cada vez"
    },
    {
     "ordem": 4,
     "lugar": "placar",
-    "fala": "Setecentos e seis reais, preço cheio.",
-    "acao": "placar TOTAL R$ 706,47 vermelho"
+    "fala": "Setecentos e oitenta e um reais, preço cheio.",
+    "acao": "TOTAL R$ 781,41 vermelho"
    },
    {
     "ordem": 5,
     "lugar": "celular",
-    "fala": "Agora a mesma lista no grupo. Cadeira, cento e sessenta e quatro. Andador, cento e onze. Coletor, dezenove.",
+    "fala": "Agora a mesma lista no grupo. Cadeirinha, trezentos e trinta e quatro. Bomba, cinquenta e oito. Trava, dezenove.",
     "acao": "grupo; preços verdes entrando um por vez"
    },
    {
     "ordem": 6,
     "lugar": "placar",
-    "fala": "Duzentos e noventa e seis. Quatrocentos e dez reais a menos, nas mesmas três coisas.",
-    "acao": "placar R$ 296,52 verde; selo '−R$ 410'"
+    "fala": "Quatrocentos e doze. Trezentos e sessenta e nove reais a menos, nas mesmas três coisas.",
+    "acao": "R$ 412,39 verde; selo '−R$ 369'"
    },
    {
     "ordem": 7,
@@ -815,22 +809,22 @@
    "Mari",
    "bebê"
   ],
-  "marca_quem": "grávida do 3º trimestre",
+  "marca_quem": "quem tá montando a lista",
   "ofertas": [
    {
-    "mlb": "MLB3598065107",
-    "titulo": "Travesseiro de Bebê Antissufocante + Fronha",
+    "mlb": "MLB7191489506",
+    "titulo": "Naninha Ursinho Antialérgica (mais vendido #42)",
     "de": 59.9,
-    "por": 19.9
+    "por": 27.9
    },
    {
-    "mlb": "MLB5528373142",
-    "titulo": "Sling Wrap Baby Canguru",
-    "de": 69.9,
-    "por": 36.79
+    "mlb": "MLB4260596585",
+    "titulo": "Bomba Tira Leite Materno Elétrica Portátil (mais vendido #5)",
+    "de": 115.99,
+    "por": 58.1
    }
   ],
-  "narracao": "A lista da maternidade que me deram tinha oitenta e sete itens. Eu comprei tudo. Sabe quantos eu usei de verdade? Uns dez. Os que salvaram minha vida foram estes. Travesseiro antissufocante: de cinquenta e nove, eu achei por dezenove. Sling: o bebê dorme no colo e eu fico com as mãos livres. De sessenta e nove por trinta e seis. O resto da lista ainda está na caixa. Se eu pudesse voltar, montava a lista com as mães do grupo. Comenta GRUPO que eu te mando o link. E marca quem tá montando a lista.",
+  "narracao": "A lista da maternidade que me deram tinha oitenta e sete itens. Eu comprei tudo. Sabe quantos eu usei de verdade? Uns dez. Os que salvaram minha vida foram estes. A naninha: de cinquenta e nove, eu achei por vinte e sete. A bomba de tira leite elétrica: eu tiro leite com as mãos livres. De cento e quinze por cinquenta e oito. O resto da lista ainda está na caixa. Se eu pudesse voltar, montava a lista com as mães do grupo. Comenta GRUPO que eu te mando o link. E marca quem tá montando a lista.",
   "cenas": [
    {
     "ordem": 1,
@@ -847,20 +841,20 @@
    {
     "ordem": 3,
     "lugar": "loja",
-    "fala": "Os que salvaram minha vida foram estes. Travesseiro antissufocante: de cinquenta e nove, eu achei por dezenove.",
-    "acao": "produto (imagem travesseiro); R$ 59,90 → R$ 19,90"
+    "fala": "Os que salvaram minha vida foram estes. A naninha: de cinquenta e nove, eu achei por vinte e sete.",
+    "acao": "produto (imagem naninha); R$ 59,90 → R$ 27,90"
    },
    {
     "ordem": 4,
-    "lugar": "rua",
-    "fala": "Sling: o bebê dorme no colo e eu fico com as mãos livres.",
-    "acao": "Mari andando com o bebê no sling"
+    "lugar": "sala",
+    "fala": "A bomba de tira leite elétrica: eu tiro leite com as mãos livres.",
+    "acao": "produto (imagem bomba)"
    },
    {
     "ordem": 5,
     "lugar": "placar",
-    "fala": "De sessenta e nove por trinta e seis.",
-    "acao": "R$ 69,90 → R$ 36,79"
+    "fala": "De cento e quinze por cinquenta e oito.",
+    "acao": "R$ 115,99 → R$ 58,10"
    },
    {
     "ordem": 6,
@@ -901,19 +895,19 @@
   "marca_quem": "quem ainda não comprou o presente",
   "ofertas": [
    {
-    "mlb": "MLB3649050137",
-    "titulo": "Kit Alfabeto Letras e Números de Madeira",
-    "de": 169.0,
-    "por": 59.0
+    "mlb": "MLB5525263450",
+    "titulo": "Bicicleta de Equilíbrio Brinq Kids (mais vendido #13)",
+    "de": 135.05,
+    "por": 53.91
    },
    {
-    "mlb": "MLB4380908811",
-    "titulo": "Tapete Infantil de Atividades Piano Musical",
-    "de": 129.9,
-    "por": 64.31
+    "mlb": "MLB7191489506",
+    "titulo": "Naninha Ursinho Antialérgica (mais vendido #42)",
+    "de": 59.9,
+    "por": 27.9
    }
   ],
-  "narracao": "Esse ano a gente apostou: quem compra o presente de Natal do bebê mais barato? Ele foi pro shopping. Eu fiquei no sofá. Ele voltou com o kit de letrinhas de madeira: cento e sessenta e nove. O mesmo kit, no grupo: cinquenta e nove. Rodada dois: tapete de piano musical. Ele: cento e vinte e nove. Eu: sessenta e quatro. Placar final: eu ganhei, e ainda sobrou pro meu presente. Comenta GRUPO que eu te mando o link. E marca quem ainda não comprou o presente.",
+  "narracao": "Esse ano a gente apostou: quem compra o presente de Natal do bebê mais barato? Ele foi pro shopping. Eu fiquei no sofá. Ele voltou com a bicicleta sem pedal: cento e trinta e cinco. A mesma bicicleta, no grupo: cinquenta e três. Rodada dois: a naninha de ursinho. Ele: cinquenta e nove. Eu: vinte e sete. Placar final: eu ganhei, e ainda sobrou pro meu presente. Comenta GRUPO que eu te mando o link. E marca quem ainda não comprou o presente.",
   "cenas": [
    {
     "ordem": 1,
@@ -930,20 +924,20 @@
    {
     "ordem": 3,
     "lugar": "loja",
-    "fala": "Ele voltou com o kit de letrinhas de madeira: cento e sessenta e nove.",
-    "acao": "etiqueta vermelha ELE R$ 169,00"
+    "fala": "Ele voltou com a bicicleta sem pedal: cento e trinta e cinco.",
+    "acao": "etiqueta vermelha ELE R$ 135,05"
    },
    {
     "ordem": 4,
     "lugar": "celular",
-    "fala": "O mesmo kit, no grupo: cinquenta e nove.",
-    "acao": "grupo; etiqueta verde EU R$ 59,00"
+    "fala": "A mesma bicicleta, no grupo: cinquenta e três.",
+    "acao": "grupo; etiqueta verde EU R$ 53,91"
    },
    {
     "ordem": 5,
     "lugar": "placar",
-    "fala": "Rodada dois: tapete de piano musical. Ele: cento e vinte e nove. Eu: sessenta e quatro.",
-    "acao": "cartão 'RODADA 2'; R$ 129,90 x R$ 64,31"
+    "fala": "Rodada dois: a naninha de ursinho. Ele: cinquenta e nove. Eu: vinte e sete.",
+    "acao": "cartão 'RODADA 2'; R$ 59,90 x R$ 27,90"
    },
    {
     "ordem": 6,

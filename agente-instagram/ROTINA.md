@@ -26,7 +26,7 @@ Ler a pauta dos próximos 7 dias: `GET $PAINEL/api/instagram/plan?from=HOJE&to=H
 3. **Prévia ou roteiro recusado** (status `aprovado` com `erro`, ou `ideia` com `regenerar=true`): ler o motivo, transformar em
    lição geral em `licoes-videos-virais.md` e refazer o roteiro.
 4. **Dias sem pauta** (até o fim da semana; a semana vai de domingo a sábado): escolher a próxima história do banco (sem repetir história nem estrutura da semana),
-   puxar ofertas da grade (`GET /api/grade?day=AAAA-MM-DD`, campo `rows`, linhas com `pct` ≥ 30, coerentes com a cena; de madrugada a grade do dia ainda está vazia, então usar a do dia anterior e conferir o preço de novo antes da prévia), escrever narração, cenas,
+   usar só os **produtos da semana** (ver "Rotinas semanais") e puxar o preço deles na grade (`GET /api/grade?day=AAAA-MM-DD`, campo `rows`; de madrugada a grade do dia ainda está vazia, então usar a do dia anterior e conferir o preço de novo antes da prévia), escrever narração, cenas,
    legenda e hashtags e gravar com `POST /api/instagram/plan {"action":"upsert","registro":{...,"status":"roteiro"}}`.
    Dois posts por dia, às 12:00 e às 17:30 de Brasília (horários fixos).
    Imagens de produto: se baixar a foto da oferta falhar (rede), usar o desenho `produto: {svg: lenco|body|fralda}` do motor.
@@ -34,7 +34,10 @@ Ler a pauta dos próximos 7 dias: `GET $PAINEL/api/instagram/plan?from=HOJE&to=H
 
 ## Rotinas semanais
 - **Domingo**: a semana começa no domingo. Até o fim do domingo, a pauta da semana inteira (domingo a sábado, 12:00 e 17:30) tem que estar
-  com todos os roteiros escritos no painel (status "roteiro"). Rodar a rotina 1 do manual (histórias novas no banco) e atualizar `banco-de-historias.md`.
+  com todos os roteiros escritos no painel (status "roteiro").
+  **Produtos da semana**: no domingo, escolher de 5 a 6 produtos entre os mais vendidos da grade (`source` "Mais vendidos #N")
+  com o maior desconto (`pct` ≥ 40 de preferência). Todos os vídeos da semana usam só esses produtos; eles mudam só no domingo seguinte.
+  Registrar a lista no topo do `banco-de-historias.md`. Rodar a rotina 1 do manual (histórias novas no banco) e atualizar `banco-de-historias.md`.
 - **Segunda**: rotina 3 do manual (análise). Enquanto o painel não tiver métricas por Reels, registrar isso em `aprendizados.md` e pular.
 
 ## Ao terminar
