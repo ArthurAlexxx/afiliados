@@ -6,9 +6,13 @@ import { db } from "./db.ts";
  * Quando o vídeo renderizado sobe (POST /api/instagram/videos com planId) e vira post, o status acompanha o post.
  */
 
-export const PLAN_STATUS = ["ideia", "roteiro", "aprovado", "voz", "renderizado", "agendado", "publicado", "erro", "pulado"] as const;
+/**
+ * Fluxo (Arthur, 05/12): roteiro → aprovado → previa (vídeo em motion SEM áudio) → previa_aprovada → voz (ElevenLabs)
+ * → renderizado (com voz) → agendado → publicado. A voz só é gerada depois que a prévia é aprovada.
+ */
+export const PLAN_STATUS = ["ideia", "roteiro", "aprovado", "previa", "previa_aprovada", "voz", "renderizado", "agendado", "publicado", "erro", "pulado"] as const;
 
-type Row = { id: string; data_post: string | null; status: string; data_json: string; video_id: number | null; post_id: number | null; erro: string | null; regenerate: number; updated_at: string };
+type Row = { id: string; data_post: string | null; status: string; data_json: string; video_id: number | null; preview_video_id: number | null; post_id: number | null; erro: string | null; regenerate: number; updated_at: string };
 
 function postInfo(postId: number | null) {
   if (!postId) return null;
@@ -51,7 +55,9 @@ function toItem(r: Row) {
     permalink: post?.permalink ?? null,
     reels_url: v ? `/api/instagram/media/${v}?kind=reels` : null,
     feed_url: hasFile(v, "feed_path") ? `/api/instagram/media/${v}?kind=feed` : null,
-    thumb_url: hasFile(v, "cover_path") ? `/api/instagram/media/${v}?kind=cover` : null,
+    thumb_url: hasFile(v, "cover_path") ? `/api/instagram/media/${v}?kind=cover` : hasFile(r.preview_video_id, "cover_path") ? `/api/instagram/media/${r.preview_video_id}?kind=cover` : null,
+    preview_video_id: r.preview_video_id,
+    previa_url: r.preview_video_id ? `/api/instagram/media/${r.preview_video_id}?kind=reels` : null,
     updated_at: r.updated_at,
   };
 }
@@ -86,9 +92,14 @@ export function upsertPlan(rec: Record<string, unknown>) {
 }
 
 /** Liga o vídeo renderizado (e o post criado com ele) ao registro. */
+/** Liga a prévia sem áudio ao registro e põe o registro esperando a aprovação da prévia. */
+export function linkPreview(id: string, videoId: number) {
+  db().prepare("UPDATE ig_plan SET preview_video_id = ?, status = 'previa', erro = NULL, updated_at = datetime('now') WHERE id = ?").run(videoId, id);
+}
+
 export function linkPlan(id: string, videoId: number, postId?: number | null) {
   db()
-    .prepare("UPDATE ig_plan SET video_id = ?, post_id = COALESCE(?, post_id), status = CASE WHEN status IN ('ideia','roteiro','aprovado','voz') THEN 'renderizado' ELSE status END, updated_at = datetime('now') WHERE id = ?")
+    .prepare("UPDATE ig_plan SET video_id = ?, post_id = COALESCE(?, post_id), status = CASE WHEN status IN ('ideia','roteiro','aprovado','previa','previa_aprovada','voz') THEN 'renderizado' ELSE status END, updated_at = datetime('now') WHERE id = ?")
     .run(videoId, postId ?? null, id);
 }
 
@@ -100,6 +111,14 @@ export function planAction(b: { action: string; id: string; data_post?: string; 
     case "approve":
       if (!["ideia", "roteiro", "erro"].includes(r.status)) throw new Error(`não dá para aprovar o roteiro no status ${r.status}`);
       up("status = 'aprovado', erro = NULL");
+      break;
+    case "approve_preview":
+      if (r.status !== "previa") throw new Error(`não há prévia esperando aprovação (status ${r.status})`);
+      up("status = 'previa_aprovada', erro = NULL");
+      break;
+    case "reject_preview":
+      if (r.status !== "previa") throw new Error(`não há prévia esperando aprovação (status ${r.status})`);
+      up("status = 'aprovado', erro = ?", b.motivo ? `refazer prévia: ${b.motivo}` : "refazer prévia");
       break;
     case "regenerate":
       if (r.post_id && postInfo(r.post_id)?.status === "published") throw new Error("já publicado");
