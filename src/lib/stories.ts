@@ -146,13 +146,13 @@ function computedPlan(day: string, offers: DayOffer[]): Omit<StoryItem, "id" | "
   });
 }
 
-type Row = { id: number; day: string; n: number; time: string; at: string; model: StoryModel; offers_json: string; status: string; container_id: string | null; error: string | null; simulated: number; published_at: string | null };
+type Row = { id: number; day: string; n: number; time: string; at: string; model: StoryModel | "fixo"; offers_json: string; status: string; container_id: string | null; error: string | null; simulated: number; published_at: string | null };
 
 const rowItem = (r: Row): StoryItem => ({
   id: r.id,
   n: r.n,
   time: r.time,
-  model: r.model,
+  model: r.model as StoryModel,
   offers: JSON.parse(r.offers_json || "[]"),
   status: r.status,
   error: r.error,
@@ -163,7 +163,7 @@ const rowItem = (r: Row): StoryItem => ({
 /** Os 20 stories do dia: os gravados (robô ligado) ou a prévia calculada. */
 export function dayItems(day = todayTz()): { day: string; source: "grade" | "exemplo" | "gravado"; offers: number; items: StoryItem[] } {
   ensure();
-  const rows = db().prepare("SELECT * FROM ig_stories WHERE day = ? ORDER BY n").all(day) as Row[];
+  const rows = db().prepare("SELECT * FROM ig_stories WHERE day = ? AND model != 'fixo' ORDER BY n").all(day) as Row[];
   if (rows.length) {
     const nOffers = new Set(rows.flatMap((r) => (JSON.parse(r.offers_json || "[]") as DayOffer[]).map((o) => o.key))).size;
     return { day, source: "gravado", offers: nOffers, items: rows.map(rowItem) };
@@ -266,12 +266,20 @@ export async function storiesTick() {
     }
     // 2) o que passou muito da hora (painel fora do ar) é pulado, não sai atrasado
     const cut = new Date(Date.now() - LATE_MAX_MS).toISOString();
-    const missed = d.prepare("UPDATE ig_stories SET status = 'missed', error = 'Passou do horário (painel fora do ar)' WHERE status = 'queued' AND at < ?").run(cut);
+    const missed = d.prepare("UPDATE ig_stories SET status = 'missed', error = 'Passou do horário (painel fora do ar)' WHERE status = 'queued' AND model != 'fixo' AND at < ?").run(cut);
     if (missed.changes) log("warn", `Stories: ${missed.changes} story(s) pularam o horário`);
     // 3) o próximo que chegou a hora, um por vez e com respiro entre dois
-    const last = d.prepare("SELECT MAX(published_at) AS t FROM ig_stories WHERE status = 'published'").get() as { t: string | null };
+    const now = new Date().toISOString();
+    // stories fixos (para os destaques do perfil): saem logo, com 2 min entre eles
+    const lastAny = d.prepare("SELECT MAX(published_at) AS t FROM ig_stories WHERE status = 'published'").get() as { t: string | null };
+    const fixo = d.prepare("SELECT * FROM ig_stories WHERE status = 'queued' AND model = 'fixo' AND at <= ? ORDER BY at LIMIT 1").get(now) as Row | undefined;
+    if (fixo) {
+      if (!lastAny?.t || Date.now() - Date.parse(lastAny.t + "Z") >= 2 * 60e3) await startPublish(fixo).catch((e) => fail(fixo, e));
+      return;
+    }
+    const last = d.prepare("SELECT MAX(published_at) AS t FROM ig_stories WHERE status = 'published' AND model != 'fixo'").get() as { t: string | null };
     if (last?.t && Date.now() - Date.parse(last.t + "Z") < MIN_GAP_MS) return;
-    const due = d.prepare("SELECT * FROM ig_stories WHERE status = 'queued' AND at <= ? ORDER BY at LIMIT 1").get(new Date().toISOString()) as Row | undefined;
+    const due = d.prepare("SELECT * FROM ig_stories WHERE status = 'queued' AND model != 'fixo' AND at <= ? ORDER BY at LIMIT 1").get(now) as Row | undefined;
     if (due) await startPublish(due).catch((e) => fail(due, e));
   } finally {
     busy = false;
@@ -286,8 +294,10 @@ function fail(r: Row, e: unknown) {
 
 async function startPublish(r: Row) {
   const { igAccount, igConfig, graph, ig, publicMediaUrl } = await import("./instagram.ts");
-  const item = rowItem(r);
-  const buf = await storyCard(storyInput(item, r.day));
+  const buf =
+    r.model === "fixo"
+      ? fs.readFileSync(fixoPath(JSON.parse(r.offers_json)[0]?.file))
+      : await storyCard(storyInput(rowItem(r), r.day));
   fs.writeFileSync(await storyFile(r.id), buf);
   const acc = igAccount();
   if (igConfig().dryRun || !acc) {
@@ -314,4 +324,41 @@ async function finishPublish(r: Row) {
   const p = (await ig(`${graph()}/${acc.userId}/media_publish`, { method: "POST", body: new URLSearchParams({ creation_id: r.container_id, access_token: acc.token }) })) as { id: string };
   db().prepare("UPDATE ig_stories SET status = 'published', media_id = ?, published_at = datetime('now') WHERE id = ?").run(p.id, r.id);
   log("info", `Stories: o das ${r.time} foi publicado (${p.id})`);
+}
+
+/* ---------------- stories fixos (destaques do perfil) ---------------- */
+
+/** Artes fixas que ficam em public/brand/stories (ex.: "grupos", "duvidas"), para os destaques do perfil. */
+export function fixoPath(name: string) {
+  if (!/^[a-z0-9-]+$/.test(name || "")) throw new Error("nome inválido");
+  const f = path.join(/*turbopackIgnore: true*/ process.cwd(), "public", "brand", "stories", `${name}.jpg`);
+  if (!fs.existsSync(f)) throw new Error(`arte ${name} não existe`);
+  return f;
+}
+
+/** Põe artes fixas na fila para sair agora, uma por vez (uma vez só cada; repetir o pedido não duplica). */
+export function queueFixos(names: string[]) {
+  ensure();
+  const day = todayTz();
+  const out: { name: string; queued: boolean }[] = [];
+  for (const name of names) {
+    fixoPath(name);
+    const dup = db().prepare("SELECT 1 FROM ig_stories WHERE model = 'fixo' AND offers_json = ? AND status IN ('queued','publishing','published')").get(JSON.stringify([{ file: name }]));
+    if (dup) {
+      out.push({ name, queued: false });
+      continue;
+    }
+    const n = 100 + ((db().prepare("SELECT COUNT(*) AS c FROM ig_stories WHERE day = ? AND n >= 100").get(day) as { c: number }).c || 0);
+    const now = new Date();
+    const hhmm = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(now);
+    db().prepare("INSERT INTO ig_stories (day, n, time, at, model, offers_json, status) VALUES (?, ?, ?, ?, 'fixo', ?, 'queued')").run(day, n, hhmm, now.toISOString(), JSON.stringify([{ file: name }]));
+    out.push({ name, queued: true });
+  }
+  log("info", `Stories fixos na fila: ${out.filter((o) => o.queued).map((o) => o.name).join(", ") || "nenhum novo"}`);
+  return out;
+}
+
+export function fixosStatus() {
+  ensure();
+  return db().prepare("SELECT id, time, offers_json, status, error, media_id, published_at FROM ig_stories WHERE model = 'fixo' ORDER BY id").all();
 }
