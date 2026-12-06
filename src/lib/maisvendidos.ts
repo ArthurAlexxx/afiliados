@@ -10,6 +10,7 @@
 import { UA } from "./links.ts";
 import { db, log } from "./db.ts";
 import { normKey, saveGallery } from "./gradephotos.ts";
+import { fotosAnuncios, fotosCatalogo, mlStatus } from "./mlapi.ts";
 import { getSettings, getState, setState } from "./settings.ts";
 
 const BASE = "https://www.mercadolivre.com.br";
@@ -208,8 +209,45 @@ export async function buscarGaleria(item: { id: string; catalogo: string | null 
   return { status: fotos.length ? "ok" : "vazio", fotos, http: r.status, url: r.url };
 }
 
+/**
+ * Pela API oficial (quando autorizada): até 20 anúncios sem galeria numa chamada só (/items/bulk);
+ * o que vier sem foto tenta o catálogo (/products). Sem CAPTCHA, então não usa a pausa das páginas.
+ */
+async function galeriasPelaApi(): Promise<boolean> {
+  const rows = db()
+    .prepare(
+      `SELECT cat, id, catalogo FROM mv_items m
+       WHERE gal_tries < 3 AND last_seen >= datetime('now','-2 days')
+         AND NOT EXISTS (SELECT 1 FROM grade_photos g WHERE g.pkey = m.id)
+       ORDER BY gal_tries, pos LIMIT 20`,
+    )
+    .all() as { cat: string; id: string; catalogo: string | null }[];
+  if (!rows.length) return false;
+  const t0 = Date.now();
+  const inc = db().prepare("UPDATE mv_items SET gal_tries = gal_tries + 1 WHERE cat = ? AND id = ?");
+  for (const r of rows) inc.run(r.cat, r.id);
+  let feitos = 0;
+  let chamadas = 1;
+  try {
+    const fotos = await fotosAnuncios(rows.map((r) => r.id));
+    for (const r of rows) {
+      let f = fotos.get(r.id) || [];
+      if (!f.length && r.catalogo) {
+        chamadas++;
+        f = await fotosCatalogo(r.catalogo).catch(() => []);
+      }
+      if (f.length) (saveGallery(normKey(r.id), f), feitos++);
+    }
+    registrar(rows[0].cat, "galeria", "ok", chamadas, feitos, Date.now() - t0, feitos < rows.length ? `${rows.length - feitos} sem foto na API` : undefined);
+  } catch (e) {
+    registrar(rows[0].cat, "galeria", "erro", chamadas, feitos, Date.now() - t0, (e as Error).message.slice(0, 300));
+  }
+  return true;
+}
+
 /** Uma galeria por vez: o próximo produto da lista ainda sem fotos guardadas. */
 async function proximaGaleria() {
+  if (mlStatus().autorizado) return galeriasPelaApi();
   const row = db()
     .prepare(
       `SELECT cat, id, catalogo FROM mv_items m
@@ -249,7 +287,20 @@ export const MV = {
 
 let rodando = false;
 async function tick() {
-  if (rodando || !mvLigado() || mvPausa() || !getSettings().meliCookie) return;
+  if (rodando || !mvLigado() || !getSettings().meliCookie) return;
+  // pausa (CAPTCHA) barra o hub e as páginas; a API oficial não sofre CAPTCHA e segue
+  if (mvPausa()) {
+    if (!mlStatus().autorizado) return;
+    rodando = true;
+    try {
+      await galeriasPelaApi();
+    } catch (e) {
+      log("warn", `Galerias pela API do ML: ${(e as Error).message}`);
+    } finally {
+      rodando = false;
+    }
+    return;
+  }
   rodando = true;
   try {
     const h = horaLocal();
@@ -297,7 +348,7 @@ export function mvStatus() {
     return { cat, ...(c as object) };
   });
   const runs = d.prepare("SELECT * FROM mv_runs ORDER BY id DESC LIMIT 30").all();
-  return { ligado: mvLigado(), pausa: mvPausa(), categorias: cats, galeriasUltimaHora: galeriasUltimaHora(), config: MV, runs };
+  return { ligado: mvLigado(), pausa: mvPausa(), apiMl: mlStatus(), categorias: cats, galeriasUltimaHora: galeriasUltimaHora(), config: MV, runs };
 }
 
 /** Itens atuais de uma categoria (vistos na última coleta), com a galeria guardada. */
