@@ -12,6 +12,7 @@ import { WaitingWatch } from "./waiting-watch";
 import {
   LayoutGrid,
   ListOrdered,
+  UsersRound,
   CalendarRange,
   MessagesSquare,
   Radio,
@@ -37,6 +38,7 @@ const SIDE: Item[][] = [
     { href: "/grade", label: "Grade do dia", icon: CalendarRange, ready: true },
     { href: "/mensagens", label: "Mensagens do dia", icon: MessagesSquare, ready: true },
     { href: "/cupons", label: "Cupons", icon: Ticket, ready: true },
+    { href: "/grupos", label: "Grupos", icon: UsersRound, ready: true },
     { href: "/fotos", label: "Fotos dos produtos", icon: Images, ready: true },
   ],
   [
