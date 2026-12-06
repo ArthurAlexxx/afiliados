@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import { Skel } from "@/components/ui/skeleton";
 
 /** Registro do agente diário (formato em instagram/formato-video-diario.md), servido por GET/POST /api/instagram/plan. */
-type Stage = "ideia" | "roteiro" | "aprovado" | "voz" | "renderizado" | "agendado" | "publicado" | "erro";
+type Stage = "ideia" | "roteiro" | "aprovado" | "voz" | "renderizado" | "agendado" | "publicado" | "erro" | "pulado";
 type Cena = { ordem: number; lugar?: string; fala: string; acao?: string; texto_tela?: string; duracao_aprox_s?: number };
 type Oferta = { mlb?: string; titulo: string; de?: number | null; por: number; link?: string; imagem?: string };
 type Raw = {
@@ -26,6 +26,7 @@ type Raw = {
   cenas?: Cena[];
   legenda_post?: string;
   erro?: string | null;
+  permalink?: string | null;
   thumb_url?: string | null;
   reels_url?: string | null;
   feed_url?: string | null;
@@ -53,6 +54,7 @@ const STAGE_TONE: Record<Stage, string> = {
   agendado: "bg-primary-soft text-primary",
   publicado: "bg-primary text-white",
   erro: "bg-red-50 text-danger",
+  pulado: "bg-muted text-muted-foreground",
 };
 const toItem = (r: Raw): Item => {
   const d = new Date(r.data_post);
@@ -117,7 +119,7 @@ function VideoCard({ it, onOpen, selected }: { it: Item; onOpen: () => void; sel
       </div>
       <div className="line-clamp-3 text-[12.5px] font-semibold leading-snug">{it.titulo}</div>
       {it.estrutura ? <div className="line-clamp-1 text-[11px] text-muted-foreground">{it.estrutura}</div> : null}
-      <span className={cn("self-start whitespace-nowrap rounded-full px-2 py-0.5 text-[10.5px] font-bold", STAGE_TONE[it.stage])}>{it.stage === "erro" ? "Erro" : STAGES[stageIdx(it.stage)]?.label}</span>
+      <span className={cn("self-start whitespace-nowrap rounded-full px-2 py-0.5 text-[10.5px] font-bold", STAGE_TONE[it.stage])}>{it.stage === "erro" ? "Erro" : it.stage === "pulado" ? "Pulado" : STAGES[stageIdx(it.stage)]?.label}</span>
       <Progress stage={it.stage} />
     </button>
   );
@@ -230,7 +232,12 @@ function Detail({ it, onClose, onAct }: { it: Item; onClose: () => void; onAct: 
         </details>
       ) : null}
 
-      {it.stage !== "publicado" ? (
+      {it.permalink ? (
+        <a href={it.permalink} target="_blank" rel="noreferrer" className="mt-3 text-[12.5px] font-semibold text-primary hover:underline">
+          Ver no Instagram ↗
+        </a>
+      ) : null}
+      {it.stage !== "publicado" && it.stage !== "pulado" ? (
         <div className="mt-4 flex flex-wrap justify-end gap-2 border-t border-border pt-4">
           <button onClick={() => run("skip")} disabled={!!busy} className="inline-flex h-10 items-center gap-1.5 rounded-full border border-border px-4 text-[12.5px] font-semibold hover:text-danger disabled:opacity-60">
             <SkipForward className="size-3.5" /> Pular este dia
