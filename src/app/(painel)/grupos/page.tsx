@@ -383,12 +383,11 @@ function Sources({ rows, reload }: { rows: Group[] | null; reload: () => void })
                       <select
                         value={g.role}
                         onChange={(e) => patch(g.jid, { role: e.target.value })}
-                        className="h-8 rounded-full border border-border bg-card px-3 text-[12px] outline-none focus:border-primary"
+                        className="h-8 w-full max-w-[160px] truncate rounded-full border border-border bg-card px-3 text-[12px] outline-none focus:border-primary"
                       >
                         {(SOURCE_ROLES.includes(g.role) ? SOURCE_ROLES : [g.role, ...SOURCE_ROLES]).map((r) => (
                           <option key={r} value={r} disabled={!SOURCE_ROLES.includes(r)}>
-                            {ROLE[r] || r}
-                            {SOURCE_ROLES.includes(r) ? "" : " (desligado)"}
+                            {SOURCE_ROLES.includes(r) ? ROLE[r] || r : "Perfume (desligado)"}
                           </option>
                         ))}
                       </select>
