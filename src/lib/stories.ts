@@ -296,7 +296,9 @@ async function startPublish(r: Row) {
   const { igAccount, igConfig, graph, ig, publicMediaUrl } = await import("./instagram.ts");
   const buf =
     r.model === "fixo"
-      ? fs.readFileSync(fixoPath(JSON.parse(r.offers_json)[0]?.file))
+      ? JSON.parse(r.offers_json)[0]?.card
+        ? await storyCard(JSON.parse(r.offers_json)[0].card as StoryInput)
+        : fs.readFileSync(fixoPath(JSON.parse(r.offers_json)[0]?.file))
       : await storyCard(storyInput(rowItem(r), r.day));
   fs.writeFileSync(await storyFile(r.id), buf);
   const acc = igAccount();
@@ -361,4 +363,19 @@ export function queueFixos(names: string[]) {
 export function fixosStatus() {
   ensure();
   return db().prepare("SELECT id, time, offers_json, status, error, media_id, published_at FROM ig_stories WHERE model = 'fixo' ORDER BY id").all();
+}
+
+/** Story fixo montado com um dos modelos (ex.: top3 com ofertas escolhidas), uma vez só. */
+export function queueCard(card: StoryInput, label: string) {
+  ensure();
+  const day = todayTz();
+  const key = JSON.stringify([{ label, card }]);
+  const dup = db().prepare("SELECT 1 FROM ig_stories WHERE model = 'fixo' AND offers_json = ? AND status IN ('queued','publishing','published')").get(key);
+  if (dup) return { queued: false };
+  const n = 100 + ((db().prepare("SELECT COUNT(*) AS c FROM ig_stories WHERE day = ? AND n >= 100").get(day) as { c: number }).c || 0);
+  const now = new Date();
+  const hhmm = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(now);
+  db().prepare("INSERT INTO ig_stories (day, n, time, at, model, offers_json, status) VALUES (?, ?, ?, ?, 'fixo', ?, 'queued')").run(day, n, hhmm, now.toISOString(), key);
+  log("info", `Story fixo na fila: ${label}`);
+  return { queued: true };
 }
