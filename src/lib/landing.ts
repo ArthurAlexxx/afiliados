@@ -2,6 +2,7 @@ import fs from "node:fs";
 import sharp from "sharp";
 import { db } from "./db.ts";
 import { salesBoostFor } from "./sales.ts";
+import { isBabyNiche } from "./telegram.ts";
 
 /**
  * Dados da landing page do anúncio (/grupo).
@@ -211,15 +212,17 @@ export async function dadosBebe(limite = 8): Promise<DadosBebe> {
       } catch {}
       const nome = (r.name || String(j.data?.titulo || "") || tituloDoTexto(texto)).trim();
       const por = num(j.curation?.bestPrice) ?? num(j.data?.preco);
-      if (!nome) continue;
+      // vitrine é prova de oferta de bebê: post sem preço (aviso de cupom) ou fora do nicho
+      // (a placa de vídeo que escapou no grupo em 05/dez) não entra
+      if (!nome || !por || !isBabyNiche(texto, nome)) continue;
       const chave = nome.toLowerCase().slice(0, 40);
       if (vistos.has(chave)) continue;
       vistos.add(chave);
       let de = num(j.data?.preco_antigo);
-      if (de != null && por != null && de <= por) de = null;
-      const pct = de && por ? Math.round((1 - por / de) * 100) : num(j.data?.desconto_pct);
+      if (de != null && de <= por) de = null;
+      const pct = de ? Math.round((1 - por / de) * 100) : num(j.data?.desconto_pct);
       candidatas.push({
-        id: r.id, nome, por: por ?? 0, de, pct: pct && pct >= 5 && pct < 95 ? Math.round(pct) : null,
+        id: r.id, nome, por, de, pct: pct && pct >= 5 && pct < 95 ? Math.round(pct) : null,
         quando: r.sent_at.replace(" ", "T") + "Z", texto: semCupom(texto),
         vendas: null, largura: null, altura: null, path: r.media_path,
       });
