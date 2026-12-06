@@ -17,15 +17,15 @@ Arquivos que o agente lê sempre:
 5. Registrar as 7 pautas no calendário (status "ideia").
 
 > **Fluxo (Arthur, 06/12):** os roteiros nascem da engenharia reversa de Reels que deram certo (`referencias.md`).
-> O Arthur aprova o roteiro e o vídeo é gerado na hora (fila de no máximo 2, `GERAR-VIDEO.md`), sem prévia sem áudio.
-> Depois ele aprova o post pronto, que fica agendado. Onde este manual diverge, vale a `ROTINA.md`.
+> O Arthur aprova o roteiro e a prévia em motion sem áudio é gerada na hora (fila de no máximo 2, `GERAR-VIDEO.md`).
+> Ele aprova a prévia e só então a voz da Bea e o vídeo final são gerados; o post já fica agendado. Onde este manual diverge, vale a `ROTINA.md`.
 
 ## Rotina 2 · Diária: produção
 1. Pegar a pauta do dia seguinte e conferir os preços na grade do dia. Se uma oferta acabou ou subiu, trocar por outra parecida.
 2. Escrever o registro completo: narração (take única, 30 a 40 s, gancho em 2 s, fim "Comenta GRUPO que eu te mando o link" + "marca [alguém]") e cenas usando só o que o motor sabe fazer.
 3. Revisar o registro contra cada lição de `licoes-videos-virais.md`, item por item.
-4. Gerar a voz da Bea (take única), rodar o motor completo e conferir os quadros: pés no chão, nada cortado, um destaque por vez, preços legíveis.
-5. Subir o Reels, o Feed e a capa ligados ao item da pauta: o post nasce em rascunho com o horário; o Arthur aprova e fica agendado.
+4. Prévia sem áudio, conferir os quadros (pés no chão, nada cortado, um destaque por vez, preços legíveis) e subir para o Arthur aprovar.
+5. Prévia aprovada: voz da Bea (take única), vídeo final, subir; o post já nasce agendado.
 6. Se o Arthur reprovar ou corrigir algo, transformar a correção em uma lição nova em `licoes-videos-virais.md` (regra geral, não só "neste vídeo").
 7. Se faltar no motor um cenário, personagem ou ação que a história pede, **não improvisar**: anotar o pedido em `agente-instagram/motor/pedidos.md` e escolher outra história.
 
@@ -38,6 +38,6 @@ Arquivos que o agente lê sempre:
 6. Mandar ao Arthur um resumo curto da semana: o que funcionou, o que vai mudar e o que vai ser testado.
 
 ## Limites
-- Não gerar vídeo sem o roteiro aprovado e não publicar sem o Arthur aprovar o post no painel.
+- Não gerar vídeo sem o roteiro aprovado e não gerar voz sem a prévia aprovada.
 - Não usar pessoas reais, marcas de terceiros na arte (o nome do produto pode aparecer no texto) nem preço que não esteja na grade.
 - Não repetir a mesma história dentro de 30 dias.

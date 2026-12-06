@@ -28,6 +28,8 @@ export async function POST(req: Request) {
     }
     const preview = fd.get("preview") === "1";
     if (preview && !plan) throw new Error("prévia precisa de planId");
+    // regra do Arthur (06/12): a voz (vídeo final) só depois que ele aprovar a prévia sem áudio
+    if (plan && !preview && !plan.preview_video_id) throw new Error("o vídeo final só sobe depois que o Arthur aprovar a prévia sem áudio");
     if (preview) fd.set("title", `[prévia] ${fd.get("title")}`);
     const id = await saveVideo(fd);
     let postId: number | null = null;
@@ -35,7 +37,8 @@ export async function POST(req: Request) {
     else if (plan) {
       const when = plan.data_post && Date.parse(plan.data_post) > Date.now() ? new Date(plan.data_post).toISOString() : null;
       // refazer depois de um post recusado: o vídeo novo vira um post novo
-      if (!planPostAlive(plan.post_id)) postId = await createPost(id, when);
+      // o Arthur já aprovou a prévia: o post do vídeo final nasce agendado no horário da pauta
+      if (!planPostAlive(plan.post_id)) postId = await createPost(id, when, { approved: Boolean(when && plan.preview_video_id) });
       linkPlan(planId, id, postId);
     }
     return Response.json({ ok: true, id, postId });

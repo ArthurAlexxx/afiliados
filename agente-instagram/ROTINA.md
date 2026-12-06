@@ -13,11 +13,13 @@ tudo o que importa está nesta pasta (manual, lições, banco, referências, des
 ## Fluxo (Arthur, 06/12)
 1. O agente agendado (esta rotina) escreve os roteiros a partir da engenharia reversa de Reels que deram certo.
 2. O Arthur aprova o roteiro no painel. Na hora, o painel põe o item na **fila de geração** e dispara uma sessão
-   "Gerador de vídeo do Instagram" (`GERAR-VIDEO.md`) só para ele. **No máximo 2 vídeos gerando ao mesmo tempo**;
-   os outros aprovados esperam a vez, na ordem em que foram aprovados.
-3. O vídeo final sobe e vira post em rascunho no horário da pauta; o Arthur aprova o post e ele fica agendado.
-Status: `roteiro` → `aprovado` (na fila) → `gerando` → `renderizado` → `agendado` → `publicado`.
-Recusado pelo Arthur: o item volta como `erro` com "vídeo recusado: motivo". Geração que falhou: `erro` com "geração falhou: motivo".
+   "Gerador de vídeo do Instagram" (`GERAR-VIDEO.md`) que faz a **prévia em motion, sem áudio**.
+3. O Arthur aprova a prévia ("Aprovar vídeo"). Só então a **voz da Bea (ElevenLabs)** e o vídeo final entram na fila.
+   O vídeo final sobe e o post já fica agendado no horário da pauta.
+**No máximo 2 gerando ao mesmo tempo** (prévias e finais juntos); os outros esperam, na ordem em que foram aprovados.
+Status: `roteiro` → `aprovado` → `gerando` → `previa` → `previa_aprovada` → `gerando` → `agendado` → `publicado`.
+Prévia recusada volta para a fila com "refazer prévia: motivo". Geração que falhou: `erro` com "geração falhou: motivo".
+**A voz nunca é gerada antes do Arthur aprovar a prévia** (o painel recusa vídeo final sem prévia aprovada).
 
 ## Passo a passo desta rotina
 Ler a pauta dos próximos 7 dias: `GET $PAINEL/api/instagram/plan?from=HOJE&to=HOJE+7`.
@@ -33,9 +35,9 @@ Ler a pauta dos próximos 7 dias: `GET $PAINEL/api/instagram/plan?from=HOJE&to=H
    Escrever as cenas já no formato do motor, para a geração não precisar inventar nada.
    Itens `roteiro` sem `referencia` que saem daqui a mais de 48 h: reescrever a partir de uma desmontagem.
 3. **Fila sem disparo automático**: se a resposta da pauta vier com `fila.automatica = false` (o painel ainda não tem o disparo
-   configurado), esta rotina gera os vídeos da fila ela mesma: `POST /api/instagram/plan {"action":"claim"}` pega o próximo
-   (respeita o máximo de 2) e segue `GERAR-VIDEO.md` para ele; repetir enquanto houver item e tempo.
-4. Nunca gerar vídeo de item que o Arthur não aprovou, nunca publicar nem aprovar post.
+   configurado), esta rotina gera os itens da fila ela mesma: `POST /api/instagram/plan {"action":"claim"}` pega o próximo
+   (respeita o máximo de 2) e segue `GERAR-VIDEO.md` na etapa de `item.etapa`; repetir enquanto houver item e tempo.
+4. Nunca gerar vídeo de roteiro não aprovado, nunca gerar voz sem a prévia aprovada, nunca publicar nem aprovar post.
 
 ## Rotinas semanais
 - **Domingo**: a semana começa no domingo. Até o fim do domingo, a pauta da semana inteira (domingo a sábado, 12:00 e 17:30)
