@@ -191,8 +191,8 @@ export async function gradeDiariaTick() {
   const grupos = db().prepare("SELECT jid FROM groups WHERE role = 'baby'").all() as { jid: string }[];
   // fila montada antes do agente do nicho existir: passa o agente nela uma vez no dia (a qualquer hora)
   for (const g of grupos) {
-    if (getState(`mvgFeita:${g.jid}:${day}`) && !getState(`nichoLimpo:${g.jid}:${day}`)) {
-      setState(`nichoLimpo:${g.jid}:${day}`, new Date().toISOString());
+    if (getState(`mvgFeita:${g.jid}:${day}`) && !getState(`nichoLimpo2:${g.jid}:${day}`)) {
+      setState(`nichoLimpo2:${g.jid}:${day}`, new Date().toISOString());
       await limparFilaForaDoNicho(g.jid, day, { aplicar: true }).catch((e) => log("error", `Agente do nicho na fila: ${(e as Error).message}`));
     }
   }
@@ -205,7 +205,7 @@ export async function gradeDiariaTick() {
     if (getState(`mvgFeita:${g.jid}:${day}`)) continue;
     try {
       await montarGradeMaisVendidos(g.jid, { day });
-      setState(`nichoLimpo:${g.jid}:${day}`, new Date().toISOString()); // já montada com o agente
+      setState(`nichoLimpo2:${g.jid}:${day}`, new Date().toISOString()); // já montada com o agente
     } catch (e) {
       log("error", `Grade dos Mais vendidos: ${(e as Error).message}`);
       setState(`mvgFeita:${g.jid}:${day}`, "erro");

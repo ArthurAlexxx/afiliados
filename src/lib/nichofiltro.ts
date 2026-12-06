@@ -48,9 +48,9 @@ export const NICHO_FILTRO: Record<string, NichoFiltro> = {
       "brinquedos, games e roupas para crianças maiores ou adolescentes; peças e acessórios de carro que não são para o bebê.",
     proibido: FORMULA_INFANTIL,
     sinais:
-      /beb[êe]|infantil|crian[çc]a|kids|baby|rec[ée]m|nenem|neném|fralda|len[çc]o umedecido|mamadeira|chupeta|mordedor|ber[çc]o|carrinho de beb|bebe conforto|cadeirinha|enxoval|maternidade|gestante|gr[áa]vida|amamenta|tira.?leite|p[óo]s.?parto|papinha|assadura|babá eletr|macac[ãa]o|chocalho|bab(a|ador)|trocador|banheira|andador|tapete de atividade|naninha|cueiro|manta|sling|canguru|toddler/i,
+      /beb[êe]|infantil|crian[çc]a|kids|baby|rec[ée]m|nenem|neném|fralda|len[çc]o umedecido|mamadeira|chupeta|mordedor|ber[çc]o|carrinho de beb|bebe conforto|cadeirinha|enxoval|maternidade|gestante|gr[áa]vida|amamenta|tira.?leite|p[óo]s.?parto|papinha|assadura|babá eletr|macac[ãa]o|chocalho|bab(a|ador)|trocador|banheira|andador|tapete de atividade|naninha|cueiro|manta|sling|canguru|toddler|pel[úu]cia|brinquedo|ursinho|port[ãa]o de seguran[çc]a/i,
     alertas:
-      /\bpet\b|cachorro|gato|ra[çc][ãa]o|perfume|maquiagem|batom|barbeador|whey|creatina|notebook|celular|smartphone|fone|pneu|furadeira|parafusadeira|cerveja|vinho|lingerie|adulto|masculin[oa]|feminin[oa] adult|videogame|playstation|xbox/i,
+      /\bpet\b|para c[ãa]es|para cachorro|para gatos|coleira|ra[çc][ãa]o|perfume|maquiagem|batom|barbeador|whey|creatina|notebook|celular|smartphone|fone|pneu|furadeira|parafusadeira|cerveja|vinho|lingerie|adulto|masculin[oa]|feminin[oa] adult|videogame|playstation|xbox/i,
   },
 };
 
@@ -188,23 +188,29 @@ export function nichoDoGrupo(jid: string): string | null {
  */
 export async function limparFilaForaDoNicho(jid: string, day: string, opts: { aplicar?: boolean } = {}) {
   const nicho = nichoDoGrupo(jid);
-  if (!nicho) return { nicho: null, analisados: 0, fora: [] as { id: number; titulo: string; motivo: string }[] };
-  const rows = db()
-    .prepare("SELECT id, pkey, title, category FROM grade WHERE day = ? AND jid = ? AND status IN ('queued','extra')")
-    .all(day, jid) as { id: number; pkey: string; title: string; category: string | null }[];
+  if (!nicho) return { nicho: null, analisados: 0, fora: [] as { id: number; titulo: string; motivo: string }[], voltam: [] as { id: number; titulo: string }[] };
+  const todas = db()
+    .prepare("SELECT id, pkey, title, category, status, error FROM grade WHERE day = ? AND jid = ? AND (status IN ('queued','extra') OR (status = 'removed' AND error LIKE 'Fora do nicho:%'))")
+    .all(day, jid) as { id: number; pkey: string; title: string; category: string | null; status: string; error: string | null }[];
+  const rows = todas.filter((r) => r.status !== "removed");
+  const tirados = todas.filter((r) => r.status === "removed");
   const v = await verificarNicho(
     nicho,
-    rows.map((r) => ({ key: r.pkey, titulo: r.title, categoria: r.category })),
+    todas.map((r) => ({ key: r.pkey, titulo: r.title, categoria: r.category })),
   );
+  // o que o agente tirou antes e agora julga do nicho (regra melhorou ou o Claude reviu) volta para a fila
+  const voltam = tirados.filter((r) => v.get(r.pkey)?.ok === true).map((r) => ({ id: r.id, titulo: r.title }));
   const fora = rows.filter((r) => v.get(r.pkey)?.ok === false).map((r) => ({ id: r.id, titulo: r.title, motivo: v.get(r.pkey)!.motivo }));
-  if (opts.aplicar && fora.length) {
+  if (opts.aplicar && (fora.length || voltam.length)) {
     const up = db().prepare("UPDATE grade SET status = 'removed', error = ? WHERE id = ? AND status IN ('queued','extra')");
     for (const f of fora) up.run(`Fora do nicho: ${f.motivo}`.slice(0, 300), f.id);
+    const volta = db().prepare("UPDATE grade SET status = 'queued', error = NULL WHERE id = ? AND status = 'removed'");
+    for (const r of voltam) volta.run(r.id);
     const { reshuffle } = await import("./grade.ts");
     await reshuffle(jid, day);
-    log("info", `Agente do nicho tirou ${fora.length} de ${rows.length} posts da fila de ${day}: ${fora.slice(0, 5).map((f) => f.titulo.slice(0, 40)).join("; ")}`);
+    log("info", `Agente do nicho na fila de ${day}: tirou ${fora.length} de ${rows.length}${voltam.length ? ` e devolveu ${voltam.length}` : ""}. Fora: ${fora.slice(0, 5).map((f) => f.titulo.slice(0, 40)).join("; ")}`);
   }
-  return { nicho, analisados: rows.length, fora };
+  return { nicho, analisados: rows.length, fora, voltam };
 }
 
 /** Últimos julgamentos (para conferir o agente). */
