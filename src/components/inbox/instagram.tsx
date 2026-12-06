@@ -330,7 +330,7 @@ function CommentRow({ c, onDone }: { c: Comment; onDone: () => void }) {
   );
 }
 
-function Comments() {
+export function Comments() {
   const [list, setList] = React.useState<Comment[] | null>(null);
   const [err, setErr] = React.useState<string | null>(null);
   const [only, setOnly] = React.useState(true);
