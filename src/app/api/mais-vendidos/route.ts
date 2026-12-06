@@ -10,10 +10,17 @@ export const maxDuration = 300;
  * GET ?itens=MLB1384        → produtos atuais da categoria, com De/Por, Ganhos extras e galeria
  * GET ?cat=MLB1384&paginas=3 → teste do hub sem gravar (&amostra=1 traz o 1º card cru)
  * GET ?galeria=MLB...&catalogo=MLB... → teste da galeria de um produto, sem gravar
+ * GET ?nicho=bebe[&fora=1]  → últimos julgamentos do agente do nicho
  * POST {acao:"coletar", cat} | {acao:"ligar"} | {acao:"desligar"}
+ * POST {acao:"nicho", aplicar?} → passa o agente do nicho na fila de hoje do grupo de bebê (aplicar=true tira o que é de fora)
  */
 export async function GET(req: Request) {
   const u = new URL(req.url);
+  const nicho = u.searchParams.get("nicho");
+  if (nicho) {
+    const { ultimosVereditos } = await import("@/lib/nichofiltro");
+    return Response.json({ vereditos: ultimosVereditos(nicho, { soFora: !!u.searchParams.get("fora"), limite: 300 }) });
+  }
   const itens = u.searchParams.get("itens");
   if (itens) return Response.json({ itens: mvItens(itens.toUpperCase()) });
   const gal = u.searchParams.get("galeria");
@@ -54,6 +61,14 @@ export async function POST(req: Request) {
     const g = db().prepare("SELECT jid FROM groups WHERE role = 'baby' LIMIT 1").get() as { jid: string } | undefined;
     if (!g) return Response.json({ error: "nenhum grupo de bebê" }, { status: 400 });
     return Response.json(await montarGradeMaisVendidos(g.jid, { simular: !!(b as { simular?: boolean }).simular, refazer: !!(b as { refazer?: boolean }).refazer }));
+  }
+  if (b.acao === "nicho") {
+    const { limparFilaForaDoNicho } = await import("@/lib/nichofiltro");
+    const { todayTz } = await import("@/lib/grade");
+    const { db } = await import("@/lib/db");
+    const g = db().prepare("SELECT jid FROM groups WHERE role = 'baby' LIMIT 1").get() as { jid: string } | undefined;
+    if (!g) return Response.json({ error: "nenhum grupo de bebê" }, { status: 400 });
+    return Response.json(await limparFilaForaDoNicho(g.jid, todayTz(), { aplicar: !!(b as { aplicar?: boolean }).aplicar }));
   }
   if (b.acao === "coletarTodas") return Response.json({ iniciou: coletarTodasAgora() });
   if (b.acao === "coletar") {
