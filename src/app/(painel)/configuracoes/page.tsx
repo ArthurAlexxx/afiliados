@@ -151,8 +151,8 @@ function WhatsApp() {
     <Card className="flex h-full flex-col">
       <Head icon={Smartphone} title="WhatsApp" sub={st ? `Instância ${st.instance || "—"} na Evolution API` : <Skel w={150} h={10} />} right={stateChip} />
 
-      <div className="mt-5 grid flex-1 gap-5 md:grid-cols-[220px_1fr]">
-        <div className="flex aspect-square w-full max-w-[220px] items-center justify-center overflow-hidden rounded-[22px] border border-dashed border-border bg-muted">
+      <div className="mt-5 grid flex-1 gap-5 md:grid-cols-[minmax(220px,0.8fr)_1fr]">
+        <div className="flex aspect-square w-full max-w-[260px] items-center justify-center overflow-hidden rounded-[22px] border border-dashed border-border bg-muted md:aspect-auto md:h-full md:min-h-[220px] md:max-w-none">
           {!st ? (
             <Skel w="100%" h="100%" round="xl" className="!block" />
           ) : qr?.base64 ? (
