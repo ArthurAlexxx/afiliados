@@ -1,0 +1,36 @@
+# Gera o app do Windows e publica no GitHub Releases quando a pasta desktop/ muda na main.
+# O app instalado no PC procura essa release sozinho (electron-updater) e se atualiza.
+name: App do PC (Windows)
+
+on:
+  push:
+    branches: [main]
+    paths: ["desktop/**", ".github/workflows/app-desktop.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: app-desktop
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - run: npm ci
+      # versão automática: 1.1.<número da execução>, sem precisar editar o package.json
+      - run: npm version "1.1.${{ github.run_number }}" --no-git-tag-version --allow-same-version
+      - run: npx electron-builder --win nsis --publish always
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
