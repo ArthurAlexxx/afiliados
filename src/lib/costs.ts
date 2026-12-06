@@ -65,25 +65,30 @@ export async function usdBrl(): Promise<{ rate: number; source: string }> {
   if (cached) {
     try {
       const c = JSON.parse(cached) as { rate: number; at: number };
-      if (Date.now() - c.at < 6 * 3600e3 && c.rate > 0) return { rate: c.rate, source: "AwesomeAPI" };
+      if (Date.now() - c.at < 6 * 3600e3 && c.rate > 0) return { rate: c.rate, source: (c as { name?: string }).name || "AwesomeAPI" };
     } catch {
       /* refaz */
     }
   }
-  try {
-    const r = await fetch("https://economia.awesomeapi.com.br/json/last/USD-BRL", { signal: AbortSignal.timeout(8000) });
-    const j = (await r.json()) as { USDBRL?: { bid?: string } };
-    const rate = Number(j.USDBRL?.bid);
-    if (rate > 0) {
-      setState("fxUsdBrl", JSON.stringify({ rate, at: Date.now() }));
-      return { rate, source: "AwesomeAPI" };
+  const sources: [string, string, (j: unknown) => number][] = [
+    ["AwesomeAPI", "https://economia.awesomeapi.com.br/json/last/USD-BRL", (j) => Number((j as { USDBRL?: { bid?: string } }).USDBRL?.bid)],
+    ["ExchangeRate-API", "https://open.er-api.com/v6/latest/USD", (j) => Number((j as { rates?: { BRL?: number } }).rates?.BRL)],
+  ];
+  for (const [name, url, pick] of sources) {
+    try {
+      const r = await fetch(url, { signal: AbortSignal.timeout(8000) });
+      const rate = pick(await r.json());
+      if (rate > 0) {
+        setState("fxUsdBrl", JSON.stringify({ rate, at: Date.now(), name }));
+        return { rate, source: name };
+      }
+    } catch {
+      /* tenta a próxima */
     }
-  } catch {
-    /* usa o último ou o padrão */
   }
   if (cached) {
     try {
-      return { rate: (JSON.parse(cached) as { rate: number }).rate, source: "AwesomeAPI (último valor)" };
+      return { rate: (JSON.parse(cached) as { rate: number }).rate, source: "último valor salvo" };
     } catch {
       /* padrão */
     }
@@ -125,7 +130,8 @@ export type ClaudeCost = CostBlock & {
 
 /* ---------- Meta Ads ---------- */
 
-const GRAPH = "https://graph.facebook.com";
+// a API de anúncios exige versão explícita e recente (a padrão do app foi recusada)
+const GRAPH = `https://graph.facebook.com/${process.env.META_GRAPH_VERSION || "v27.0"}`;
 
 async function graph<T>(path: string, token: string, params: Record<string, string> = {}): Promise<T> {
   const r = await fetch(`${GRAPH}/${path}?${new URLSearchParams({ ...params, access_token: token })}`, { signal: AbortSignal.timeout(15000) });
