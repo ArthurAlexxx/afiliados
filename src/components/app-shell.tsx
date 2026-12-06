@@ -28,8 +28,9 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { CountBadge, UnreadProvider, useUnread } from "@/components/inbox/unread";
 
-type Item = { href: string; label: string; icon: React.ElementType; ready?: boolean };
+type Item = { href: string; label: string; icon: React.ElementType; ready?: boolean; badge?: "msgs" };
 
 
 const SIDE: Item[][] = [
@@ -40,7 +41,7 @@ const SIDE: Item[][] = [
     { href: "/mensagens", label: "Mensagens do dia", icon: MessagesSquare, ready: true },
     { href: "/cupons", label: "Cupons", icon: Ticket, ready: true },
     { href: "/grupos", label: "Grupos", icon: UsersRound, ready: true },
-    { href: "/whatsapp", label: "WhatsApp", icon: MessageCircle, ready: true },
+    { href: "/atendimento", label: "Mensagens no privado", icon: MessageCircle, ready: true, badge: "msgs" },
     { href: "/instagram", label: "Instagram", icon: Camera, ready: true },
     { href: "/fotos", label: "Fotos dos produtos", icon: Images, ready: true },
   ],
@@ -63,6 +64,7 @@ function Soon({ label }: { label: string }) {
 }
 
 function SideButton({ item, pathname }: { item: Item; pathname: string }) {
+  const { total } = useUnread();
   const active = isActive(pathname, item.href);
   const Icon = item.icon;
   const cls = cn(
@@ -80,8 +82,9 @@ function SideButton({ item, pathname }: { item: Item; pathname: string }) {
     );
   }
   return (
-    <Link href={item.href} className={cls} aria-label={item.label} aria-current={active ? "page" : undefined}>
+    <Link href={item.href} className={cls} aria-label={item.badge && total ? `${item.label} (${total} novas)` : item.label} aria-current={active ? "page" : undefined}>
       <Icon className="size-[18px]" strokeWidth={1.9} />
+      {item.badge ? <CountBadge n={total} /> : null}
       {tip}
     </Link>
   );
@@ -137,6 +140,8 @@ const ROUND = "flex size-10 items-center justify-center rounded-full border bord
 
 function Header() {
   const waiting = useWaiting();
+  const { chats } = useUnread();
+  const bellN = waiting.length + chats.length;
   const [open, setOpen] = React.useState(false);
   const box = React.useRef<HTMLDivElement>(null);
   React.useEffect(() => {
@@ -156,17 +161,41 @@ function Header() {
           <Search className="size-[18px]" strokeWidth={1.9} />
         </button>
         <div className="relative">
-          <button onClick={() => setOpen(!open)} className={cn(ROUND, "relative")} aria-label="Posts esperando foto">
+          <button
+            onClick={() => {
+              setOpen(!open);
+              if (typeof Notification !== "undefined" && Notification.permission === "default") Notification.requestPermission().catch(() => {});
+            }}
+            className={cn(ROUND, "relative")}
+            aria-label="Notificações"
+          >
             <Bell className="size-[18px]" strokeWidth={1.9} />
-            {waiting.length > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 flex size-[18px] items-center justify-center rounded-full bg-accent text-[10px] font-bold text-accent-foreground ring-2 ring-card">
-                {waiting.length}
-              </span>
-            )}
+            <CountBadge n={bellN} className="!-top-0.5 !-right-0.5" />
           </button>
           {open && (
-            <div className="absolute top-full right-0 z-40 mt-2 w-72 rounded-2xl border bg-card p-2 shadow-lg">
-              <div className="px-2 pt-1 pb-2 text-[11px] font-semibold text-muted-foreground uppercase">Esperando foto</div>
+            <div className="absolute top-full right-0 z-40 mt-2 w-80 max-w-[calc(100vw-24px)] rounded-2xl border bg-card p-2 shadow-lg">
+              <div className="px-2 pt-1 pb-2 text-[11px] font-semibold text-muted-foreground uppercase">Mensagens no privado</div>
+              {chats.length ? (
+                <ul className="mb-2">
+                  {chats.slice(0, 8).map((c) => (
+                    <li key={c.key}>
+                      <Link href={`/atendimento?aba=${c.app}`} onClick={() => setOpen(false)} className="flex items-center gap-2.5 rounded-xl px-2 py-2 hover:bg-muted">
+                        <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-full text-white", c.app === "whatsapp" ? "bg-[#25d366]" : "bg-gradient-to-tr from-[#feda75] via-[#d62976] to-[#4f5bd5]")}>
+                          {c.app === "whatsapp" ? <MessageCircle className="size-4" /> : <Camera className="size-4" />}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-[13px] font-semibold">{c.name}</span>
+                          <span className="block truncate text-[12px] text-muted-foreground">{c.text || "Nova mensagem"}</span>
+                        </span>
+                        {c.count > 1 ? <span className="rounded-full bg-[#25d366] px-1.5 text-[10.5px] font-bold text-white">{c.count}</span> : null}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="px-2 pb-3 text-[13px] text-muted-foreground">Nenhuma mensagem esperando.</p>
+              )}
+              <div className="border-t border-border px-2 pt-2.5 pb-2 text-[11px] font-semibold text-muted-foreground uppercase">Esperando foto</div>
               {waiting.length ? (
                 <ul>
                   {waiting.map((w) => (
@@ -193,7 +222,8 @@ function Header() {
 /** Celular e janela estreita: a barra lateral vira uma barra flutuante embaixo. */
 function BottomBar() {
   const pathname = usePathname();
-  const items = [...SIDE.flat().filter((i) => i.ready), { href: "/configuracoes", label: "Configurações", icon: Settings, ready: true }];
+  const { total } = useUnread();
+  const items: Item[] = [...SIDE.flat().filter((i) => i.ready), { href: "/configuracoes", label: "Configurações", icon: Settings, ready: true }];
   return (
     <nav className="fixed inset-x-0 bottom-3 z-40 flex justify-center lg:hidden" aria-label="Navegação">
       <div className="flex max-w-[calc(100vw-24px)] items-center gap-1 overflow-x-auto rounded-full bg-card p-2 [scrollbar-width:none] shadow-[0_8px_24px_-8px_rgb(16_24_20/0.25)]">
@@ -205,9 +235,10 @@ function BottomBar() {
               key={it.href}
               href={it.href}
               aria-label={it.label}
-              className={cn("flex h-10 shrink-0 items-center gap-2 rounded-full px-3 text-[12.5px] font-semibold transition-colors", active ? "bg-primary text-white" : "text-gray-500 hover:bg-muted")}
+              className={cn("relative flex h-10 shrink-0 items-center gap-2 rounded-full px-3 text-[12.5px] font-semibold transition-colors", active ? "bg-primary text-white" : "text-gray-500 hover:bg-muted")}
             >
               <Icon className="size-[18px]" strokeWidth={1.9} />
+              {it.badge ? <CountBadge n={total} className="!top-0 !right-0" /> : null}
               {active ? <span className="hidden sm:inline">{it.label.split(" ")[0]}</span> : null}
             </Link>
           );
@@ -219,6 +250,7 @@ function BottomBar() {
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
+    <UnreadProvider>
     <div className="flex h-dvh flex-col overflow-hidden bg-background">
       <WaitingWatch />
       <Header />
@@ -228,5 +260,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </div>
       <BottomBar />
     </div>
+    </UnreadProvider>
   );
 }

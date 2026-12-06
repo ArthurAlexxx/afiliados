@@ -20,6 +20,7 @@ export type IgHealth = {
   videos?: number | null;
   lastPublished?: string | null;
   lastError?: string | null;
+  autoDm?: { on?: boolean; hasLink?: boolean; last7d?: { sent?: number } | null; lastSent?: string | null; checkedAt?: string | null } | null;
 };
 
 const n = (v: number | null | undefined) => (v == null ? "—" : v.toLocaleString("pt-BR"));
@@ -117,6 +118,11 @@ export function InstagramHealthCard() {
         </div>
         <div className="mt-2 flex flex-wrap justify-between gap-2 text-[11.5px] text-muted-foreground">
           <span>{h?.lastError ? `Último erro: ${h.lastError}` : "Sem erros recentes"}</span>
+          {h?.autoDm ? (
+            <a href="/instagram/dm" className={cn("font-semibold hover:underline", h.autoDm.on && h.autoDm.hasLink ? "text-primary" : "text-danger")}>
+              DM automática {h.autoDm.on ? (h.autoDm.hasLink ? "ligada" : "ligada, mas sem link") : "desligada"} · {h.autoDm.last7d?.sent ?? 0} enviadas em 7 dias
+            </a>
+          ) : null}
           <span>Conferido {when(h?.checkedAt)}</span>
         </div>
       </div>
