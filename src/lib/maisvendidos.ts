@@ -10,7 +10,7 @@
 import { UA } from "./links.ts";
 import { db, log } from "./db.ts";
 import { normKey, saveGallery } from "./gradephotos.ts";
-import { fotosAnuncios, fotosCatalogo, mlStatus } from "./mlapi.ts";
+import { fotosCatalogo, mlStatus } from "./mlapi.ts";
 import { getSettings, getState, setState } from "./settings.ts";
 
 const BASE = "https://www.mercadolivre.com.br";
@@ -210,38 +210,41 @@ export async function buscarGaleria(item: { id: string; catalogo: string | null 
 }
 
 /**
- * Pela API oficial (quando autorizada): até 20 anúncios sem galeria numa chamada só (/items/bulk);
- * o que vier sem foto tenta o catálogo (/products). Sem CAPTCHA, então não usa a pausa das páginas.
+ * Pela API oficial (quando autorizada). Só o catálogo (/products/MLB...) devolve as fotos para um app
+ * de terceiro; /items, /items/bulk e /user-products de outros vendedores dão 403 (testado em 06/dez).
+ * Anúncio sem catálogo fica só com a capa da lista.
  */
 async function galeriasPelaApi(): Promise<boolean> {
-  const rows = db()
+  const d = db();
+  // uma vez: devolve as tentativas gastas no /items/bulk, que não traz foto de outros vendedores
+  if (!getState("mvGalTriesResetV1")) {
+    d.prepare("UPDATE mv_items SET gal_tries = 0 WHERE catalogo IS NOT NULL").run();
+    setState("mvGalTriesResetV1", "1");
+  }
+  const rows = d
     .prepare(
       `SELECT cat, id, catalogo FROM mv_items m
-       WHERE gal_tries < 3 AND last_seen >= datetime('now','-2 days')
+       WHERE catalogo IS NOT NULL AND gal_tries < 3 AND last_seen >= datetime('now','-2 days')
          AND NOT EXISTS (SELECT 1 FROM grade_photos g WHERE g.pkey = m.id)
-       ORDER BY gal_tries, pos LIMIT 20`,
+       ORDER BY gal_tries, pos LIMIT 5`,
     )
-    .all() as { cat: string; id: string; catalogo: string | null }[];
+    .all() as { cat: string; id: string; catalogo: string }[];
   if (!rows.length) return false;
   const t0 = Date.now();
-  const inc = db().prepare("UPDATE mv_items SET gal_tries = gal_tries + 1 WHERE cat = ? AND id = ?");
-  for (const r of rows) inc.run(r.cat, r.id);
+  const inc = d.prepare("UPDATE mv_items SET gal_tries = gal_tries + 1 WHERE cat = ? AND id = ?");
   let feitos = 0;
-  let chamadas = 1;
-  try {
-    const fotos = await fotosAnuncios(rows.map((r) => r.id));
-    for (const r of rows) {
-      let f = fotos.get(r.id) || [];
-      if (!f.length && r.catalogo) {
-        chamadas++;
-        f = await fotosCatalogo(r.catalogo).catch(() => []);
-      }
+  const erros: string[] = [];
+  for (const r of rows) {
+    inc.run(r.cat, r.id);
+    try {
+      const f = await fotosCatalogo(r.catalogo);
       if (f.length) (saveGallery(normKey(r.id), f), feitos++);
+      else erros.push(`${r.catalogo} sem fotos`);
+    } catch (e) {
+      erros.push((e as Error).message.slice(0, 120));
     }
-    registrar(rows[0].cat, "galeria", "ok", chamadas, feitos, Date.now() - t0, feitos < rows.length ? `${rows.length - feitos} sem foto na API` : undefined);
-  } catch (e) {
-    registrar(rows[0].cat, "galeria", "erro", chamadas, feitos, Date.now() - t0, (e as Error).message.slice(0, 300));
   }
+  registrar(rows[0].cat, "galeria", erros.length && !feitos ? "erro" : "ok", rows.length, feitos, Date.now() - t0, erros.length ? erros.join(" | ").slice(0, 300) : undefined);
   return true;
 }
 
