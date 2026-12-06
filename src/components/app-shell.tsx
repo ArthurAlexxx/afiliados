@@ -11,6 +11,7 @@ import { usePathname } from "next/navigation";
 import { WaitingWatch } from "./waiting-watch";
 import {
   LayoutGrid,
+  ListOrdered,
   MessagesSquare,
   Radio,
   BadgeDollarSign,
@@ -31,12 +32,13 @@ type Item = { href: string; label: string; icon: React.ElementType; ready?: bool
 const SIDE: Item[][] = [
   [
     { href: "/", label: "Dashboard", icon: LayoutGrid, ready: true },
+    { href: "/fila", label: "Fila de posts", icon: ListOrdered, ready: true },
+    { href: "/fotos", label: "Fotos dos produtos", icon: Images, ready: true },
+  ],
+  [
     { href: "/aovivo", label: "Ao vivo", icon: Radio },
     { href: "/precos", label: "Preços", icon: BadgeDollarSign },
     { href: "/cupons", label: "Cupons", icon: Ticket },
-  ],
-  [
-    { href: "/fotos", label: "Fotos dos produtos", icon: Images, ready: true },
     { href: "/whatsapp", label: "WhatsApp", icon: MessageCircle },
     { href: "/mensagens", label: "Mensagens do dia", icon: MessagesSquare },
   ],
