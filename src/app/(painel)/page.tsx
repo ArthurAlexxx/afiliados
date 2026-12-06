@@ -229,7 +229,24 @@ function ActivityChart({ st }: { st: Stats | null }) {
               <div key={t} className="border-t border-dashed border-border" />
             ))}
           </div>
-          <div className="relative flex flex-1 justify-around gap-3">
+          <div
+            className="relative flex flex-1 justify-around gap-3"
+            onMouseMove={(e) => {
+              // destaca a coluna mais perto do mouse, mesmo no espaço entre elas
+              const cols = Array.from(e.currentTarget.children) as HTMLElement[];
+              let best = 0;
+              let dist = Infinity;
+              cols.forEach((c, i) => {
+                const r = c.getBoundingClientRect();
+                const dx = Math.abs(e.clientX - (r.left + r.width / 2));
+                if (dx < dist) {
+                  dist = dx;
+                  best = i;
+                }
+              });
+              setHover(best);
+            }}
+          >
             {days.map((d, i) => {
               const v = vals[i];
               const h = (v / top) * 100;
@@ -238,8 +255,6 @@ function ActivityChart({ st }: { st: Stats | null }) {
                 <div
                   key={d.day}
                   className="flex h-full w-full max-w-[64px] flex-col items-center"
-                  onMouseEnter={() => setHover(i)}
-                  onMouseLeave={() => setHover(null)}
                 >
                   <div className="relative flex w-full flex-1 items-end">
                     {on && v > 0 && (
