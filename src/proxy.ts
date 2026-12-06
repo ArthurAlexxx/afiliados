@@ -11,6 +11,10 @@ const isLanding = (p: string) => p === "/grupo" || p.startsWith("/grupo/");
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
   if (isLanding(pathname) || PUBLIC.some((p) => pathname.startsWith(p))) return NextResponse.next();
+  // agente diário do Instagram (sessão na nuvem): só a pauta e o envio de vídeos, com o token próprio
+  const agent = process.env.IG_AGENT_TOKEN;
+  if (agent && agent.length >= 24 && (pathname === "/api/instagram/plan" || pathname === "/api/instagram/videos") && req.headers.get("authorization") === `Bearer ${agent}`)
+    return NextResponse.next();
   const ok = await isValidSession(req.cookies.get(SESSION_COOKIE)?.value);
   if (ok) return NextResponse.next();
   if (pathname.startsWith("/api/")) return NextResponse.json({ error: "não autorizado" }, { status: 401 });
