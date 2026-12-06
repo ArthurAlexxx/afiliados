@@ -14,8 +14,8 @@ type Stats = {
   today: { sent: number; captured: number; rejected: number };
   days: { day: string; captured: number; sent: number }[];
   bySource: { name: string; captured: number; sent: number }[];
-  ml: { pct: number | null; ganhos: number | null; withGanhos: number; queued: number };
-  recent: GradeRow[];
+  ml?: { pct: number | null; ganhos: number | null; withGanhos: number; queued: number };
+  recent?: GradeRow[];
   groups: Record<string, number>;
   config: {
     evolution: boolean;
@@ -161,7 +161,7 @@ function HeroToday({ st }: { st: Stats | null }) {
 
 function CapturedToday({ st }: { st: Stats | null }) {
   const y = st ? fillDays(st.days, 2)[0].captured : 0;
-  const bits = st ? [st.ml.pct ? `desconto médio ${st.ml.pct}%` : "", st.ml.withGanhos ? `${st.ml.withGanhos} com comissão extra` : ""].filter(Boolean) : [];
+  const bits = st ? [st.ml?.pct ? `desconto médio ${st.ml?.pct}%` : "", st.ml?.withGanhos ? `${st.ml?.withGanhos} com comissão extra` : ""].filter(Boolean) : [];
   return (
     <Card delay={0.04}>
       <div className="text-[12px] text-muted-foreground">Produtos do ML hoje</div>
@@ -511,7 +511,7 @@ function Queue({ st }: { st: Stats | null }) {
         </div>
       </div>
       <div className="mt-4 flex items-end justify-between gap-2">
-        <Big>{st ? st.ml.queued : <Skel w={40} h={32} className="my-[3px] !align-top" />}</Big>
+        <Big>{st ? (st.ml?.queued ?? 0) : <Skel w={40} h={32} className="my-[3px] !align-top" />}</Big>
         {!st ? <Skel w={100} h={24} /> : <span className={cn("rounded-full px-2.5 py-1 text-[11px] font-bold", st?.config.inWindow ? "bg-accent text-accent-foreground" : "bg-muted text-muted-foreground")}>
           {st?.config.inWindow ? "enviando agora" : "fora do horário"}
         </span>}
@@ -633,7 +633,7 @@ export default function Dashboard() {
         </div>
 
         <div className="md:col-span-2 xl:col-span-9">
-          <RecentPosts rows={st?.recent} />
+          <RecentPosts rows={st ? st.recent || [] : undefined} />
         </div>
         <div className="flex flex-col gap-4 md:col-span-2 xl:col-span-3">
           <Queue st={st} />
