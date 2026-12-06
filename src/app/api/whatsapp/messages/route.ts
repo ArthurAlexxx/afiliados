@@ -11,7 +11,7 @@ export async function GET(req: Request) {
   const jid = u.searchParams.get("jid") || "";
   if (!jid) return Response.json({ error: "jid obrigatório" }, { status: 400 });
   try {
-    const [messages, pic] = await Promise.all([chatMessages(jid, Number(u.searchParams.get("limit") || 60)), picOf(jid)]);
+    const [messages, pic] = await Promise.all([chatMessages(jid, Number(u.searchParams.get("limit") || 60)), jid.endsWith("@g.us") ? picOf(jid) : Promise.resolve(`/api/whatsapp/avatar?jid=${encodeURIComponent(jid)}`)]);
     return Response.json({ messages, pic });
   } catch (e) {
     return Response.json({ error: (e as Error).message }, { status: 502 });

@@ -107,6 +107,8 @@ export async function listChats(): Promise<WaChat[]> {
     if (g.role === "destination" && !rows.some((r) => r.jid === g.jid))
       rows.push({ jid: g.jid, name: g.name, pic: null, group: true, pinned: true, ts: 0, unread: 0, last: null, role: g.role });
   rows.sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.ts - a.ts);
+  // foto de pessoas: o link guardado pela Evolution vence; o painel serve uma cópia que se renova
+  for (const r of rows) if (!r.group) r.pic = `/api/whatsapp/avatar?jid=${encodeURIComponent(r.jid)}`;
   chatCache = { at: Date.now(), rows };
   return rows;
 }
@@ -143,4 +145,25 @@ export async function picOf(jid: string): Promise<string | null> {
   if (!url && ph) url = await evo().profilePictureUrl(`${ph}@s.whatsapp.net`).catch(() => null);
   picCache.set(jid, { at: Date.now(), url });
   return url;
+}
+
+/** Foto de perfil atual de um contato, baixada e guardada por 12 h (o link do WhatsApp expira). */
+const AVATARS = path.join(MEDIA_DIR, "wa-avatar");
+export async function avatarOf(jid: string): Promise<{ buf: Buffer; type: string } | null> {
+  fs.mkdirSync(AVATARS, { recursive: true });
+  const f = path.join(AVATARS, jid.replace(/[^\w.@-]/g, "_"));
+  const fresh = (p: string, ms: number) => fs.existsSync(p) && Date.now() - fs.statSync(p).mtimeMs < ms;
+  if (fresh(f, 12 * 3600e3)) return { buf: fs.readFileSync(f), type: "image/jpeg" };
+  if (fresh(f + ".none", 3600e3)) return null; // sem foto pública: tenta de novo em 1 h
+  picCache.delete(jid);
+  const url = await picOf(jid);
+  const r = url ? await fetch(url).catch(() => null) : null;
+  if (!r?.ok) {
+    fs.writeFileSync(f + ".none", "");
+    return fs.existsSync(f) ? { buf: fs.readFileSync(f), type: "image/jpeg" } : null;
+  }
+  const buf = Buffer.from(await r.arrayBuffer());
+  fs.writeFileSync(f, buf);
+  fs.rmSync(f + ".none", { force: true });
+  return { buf, type: r.headers.get("content-type") || "image/jpeg" };
 }

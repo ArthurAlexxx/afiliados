@@ -15,31 +15,76 @@ function acc() {
 
 const q = (o: Record<string, string>) => new URLSearchParams(o).toString();
 
-type Msg = { id: string; message?: string; created_time: string; from?: { id: string; username?: string }; attachments?: { data?: { image_data?: { url: string }; video_data?: { url: string }; file_url?: string }[] } };
+type Msg = {
+  id: string;
+  message?: string;
+  created_time: string;
+  from?: { id: string; username?: string };
+  attachments?: { data?: { image_data?: { url: string }; video_data?: { url: string }; file_url?: string; generic_template?: { url?: string; title?: string } }[] };
+  shares?: { data?: { link?: string; name?: string; template?: { payload?: { url?: string } } }[] };
+  story?: { mention?: { link?: string }; reply_to?: { link?: string } };
+  is_unsupported?: boolean;
+};
+
+const FULL_FIELDS = "id,message,created_time,from,attachments,shares,story,is_unsupported";
+const BASIC_FIELDS = "id,message,created_time,from,attachments";
+let MSG_FIELDS = FULL_FIELDS;
+
+/** Se a Meta recusar algum campo extra (shares/story), volta para os campos básicos. */
+async function withFields<T>(fn: () => Promise<T>): Promise<T> {
+  try {
+    return await fn();
+  } catch (e) {
+    if (MSG_FIELDS === FULL_FIELDS && /field|param/i.test((e as Error).message)) {
+      MSG_FIELDS = BASIC_FIELDS;
+      return fn();
+    }
+    throw e;
+  }
+}
 
 function toMsg(m: Msg, me: string) {
   const att = m.attachments?.data?.[0];
   const media = att?.image_data?.url || att?.video_data?.url || att?.file_url || null;
+  const share = m.shares?.data?.[0];
+  const shareLink = share?.link || share?.template?.payload?.url || att?.generic_template?.url || null;
+  const storyLink = m.story?.reply_to?.link || m.story?.mention?.link || null;
+  const type = att?.video_data
+    ? "video"
+    : att?.image_data
+      ? "image"
+      : media
+        ? "file"
+        : shareLink
+          ? "share"
+          : storyLink
+            ? "story"
+            : m.is_unsupported || (!m.message && (att || m.shares))
+              ? "unsupported"
+              : "text";
   return {
     id: m.id,
     text: m.message || "",
     ts: m.created_time,
     fromMe: m.from?.id === me,
-    media_url: media,
-    type: att?.video_data ? "video" : att?.image_data ? "image" : media ? "file" : "text",
+    media_url: media || storyLink,
+    /** post/reels compartilhado na conversa */
+    link: shareLink,
+    /** text | image | video | file | share (post compartilhado) | story (resposta/menção de story) | unsupported (a Meta não entrega o conteúdo pela API) */
+    type,
   };
 }
 
 export async function listThreads() {
   const a = acc();
-  const r = (await ig(
+  const r = (await withFields(() => ig(
     `${graph()}/${a.userId}/conversations?${q({
       platform: "instagram",
-      fields: "id,updated_time,participants,messages.limit(1){id,message,created_time,from,attachments}",
+      fields: `id,updated_time,participants,messages.limit(1){${MSG_FIELDS}}`,
       limit: "50",
       access_token: a.token,
     })}`,
-  )) as { data?: { id: string; updated_time: string; participants?: { data: { id: string; username?: string; name?: string }[] }; messages?: { data: Msg[] } }[] };
+  ))) as { data?: { id: string; updated_time: string; participants?: { data: { id: string; username?: string; name?: string }[] }; messages?: { data: Msg[] } }[] };
   return (r.data || []).map((c) => {
     const other = c.participants?.data.find((p) => p.id !== a.userId);
     const last = c.messages?.data?.[0];
@@ -51,7 +96,7 @@ export async function listThreads() {
       name: other?.name ?? null,
       pic: null, // a API de conversas não devolve a foto
       updated_at: c.updated_time,
-      last: last ? { text: last.message || (last.attachments ? "[mídia]" : ""), ts: last.created_time, fromMe: last.from?.id === a.userId } : null,
+      last: last ? { text: last.message || (last.shares ? "[post compartilhado]" : last.story ? "[story]" : last.attachments ? "[mídia]" : last.is_unsupported ? "[mensagem não suportada]" : ""), ts: last.created_time, fromMe: last.from?.id === a.userId } : null,
       unread: null, // a API não informa lidas/não lidas
     };
   });
@@ -59,7 +104,7 @@ export async function listThreads() {
 
 export async function listMessages(thread: string) {
   const a = acc();
-  const r = (await ig(`${graph()}/${encodeURIComponent(thread)}?${q({ fields: "messages.limit(50){id,message,created_time,from,attachments}", access_token: a.token })}`)) as {
+  const r = (await withFields(() => ig(`${graph()}/${encodeURIComponent(thread)}?${q({ fields: `messages.limit(50){${MSG_FIELDS}}`, access_token: a.token })}`))) as {
     messages?: { data: Msg[] };
   };
   return (r.messages?.data || []).map((m) => toMsg(m, a.userId)).reverse();
