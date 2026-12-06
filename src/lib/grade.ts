@@ -28,6 +28,8 @@ export type GradeInput = {
   image?: string | null;
   /** todas as fotos do anúncio no ML (galeria), para escolher a capa na tela de fotos */
   images?: string[] | null;
+  /** % de comissão do selo Ganhos extras do ML (null = comissão normal da categoria) */
+  ganhos?: number | null;
   /** legenda pronta; sem ela, o painel monta no formato padrão */
   text?: string | null;
 };
@@ -48,6 +50,7 @@ export type GradeRow = {
   pct: number | null;
   link: string | null;
   image_url: string | null;
+  ganhos?: number | null;
   text: string;
   status: string;
   error: string | null;
@@ -262,7 +265,11 @@ export type ImportResult = { day: string; received: number; added: number; repea
  * Monta (ou remonta) a grade do dia de um grupo com a lista recebida, na ordem dela.
  * replace=true apaga o que ainda não saiu da grade desse dia; o que já saiu fica.
  */
-export async function importGrade(jid: string, items: GradeInput[], opts: { day?: string; replace?: boolean } = {}): Promise<ImportResult> {
+export async function importGrade(
+  jid: string,
+  items: GradeInput[],
+  opts: { day?: string; replace?: boolean; /** produtos que podem voltar antes de repeatDays (ex.: os mais vendidos) */ repeatOk?: Set<string> } = {},
+): Promise<ImportResult> {
   const day = opts.day || todayTz();
   const c = gradeConfig();
   const d = db();
@@ -287,7 +294,7 @@ export async function importGrade(jid: string, items: GradeInput[], opts: { day?
       continue;
     }
     const pkey = keyOf(raw);
-    if (recent.has(pkey)) {
+    if (recent.has(pkey) && !opts.repeatOk?.has(pkey)) {
       repeated++;
       continue;
     }
@@ -310,8 +317,8 @@ export async function importGrade(jid: string, items: GradeInput[], opts: { day?
 
   const posBase = (d.prepare("SELECT COALESCE(MAX(pos), -1) + 1 p FROM grade WHERE day = ? AND jid = ?").get(day, jid) as { p: number }).p;
   const ins = d.prepare(
-    `INSERT INTO grade (day, jid, pos, slot_at, pkey, title, category, source, store, de, por, pct, link, image_url, text, status)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO grade (day, jid, pos, slot_at, pkey, title, category, source, store, de, por, pct, link, image_url, text, status, ganhos)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   );
   d.exec("BEGIN");
   try {
@@ -335,6 +342,7 @@ export async function importGrade(jid: string, items: GradeInput[], opts: { day?
         coverFor(i.pkey) || i.image || null,
         (i.text || "").trim() || buildText(i),
         slot ? "queued" : "extra",
+        i.ganhos ?? null,
       );
     });
     d.exec("COMMIT");
