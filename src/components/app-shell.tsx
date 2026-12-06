@@ -16,8 +16,6 @@ import {
   UsersRound,
   CalendarRange,
   MessagesSquare,
-  Radio,
-  BadgeDollarSign,
   Ticket,
   Images,
   MessageCircle,
@@ -41,10 +39,6 @@ const SIDE: Item[][] = [
     { href: "/atendimento", label: "Mensagens no privado", icon: MessageCircle, ready: true, badge: "msgs" },
     { href: "/instagram", label: "Instagram", icon: Camera, ready: true },
     { href: "/fotos", label: "Fotos dos produtos", icon: Images, ready: true },
-  ],
-  [
-    { href: "/aovivo", label: "Ao vivo", icon: Radio },
-    { href: "/precos", label: "Preços", icon: BadgeDollarSign },
   ],
 ];
 
@@ -92,13 +86,13 @@ function Sidebar() {
   return (
     <aside className="relative z-30 hidden w-[60px] shrink-0 flex-col items-center gap-4 pb-6 lg:flex" aria-label="Navegação">
       {SIDE.map((group, i) => (
-        <div key={i} className="flex flex-col items-center gap-1.5 rounded-full bg-card p-2.5 shadow-[0_1px_2px_rgb(16_24_20/0.04)]">
+        <div key={i} className="my-auto flex flex-col items-center gap-1.5 rounded-full bg-card p-2.5 shadow-[0_1px_2px_rgb(16_24_20/0.04)]">
           {group.map((it) => (
             <SideButton key={it.href + it.label} item={it} pathname={pathname} />
           ))}
         </div>
       ))}
-      <div className="mt-auto flex flex-col items-center gap-1.5 rounded-full bg-card p-2.5 shadow-[0_1px_2px_rgb(16_24_20/0.04)]">
+      <div className="flex flex-col items-center gap-1.5 rounded-full bg-card p-2.5 shadow-[0_1px_2px_rgb(16_24_20/0.04)]">
         <SideButton item={{ href: "/configuracoes", label: "Configurações", icon: Settings, ready: true }} pathname={pathname} />
       </div>
     </aside>
