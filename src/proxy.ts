@@ -15,6 +15,9 @@ export async function proxy(req: NextRequest) {
   const agent = process.env.IG_AGENT_TOKEN;
   if (agent && agent.length >= 24 && (pathname === "/api/instagram/plan" || pathname === "/api/instagram/videos") && req.headers.get("authorization") === `Bearer ${agent}`)
     return NextResponse.next();
+  // scripts nossos (mineração, importações): token próprio no cabeçalho, só quando configurado
+  const api = process.env.PANEL_API_TOKEN;
+  if (api && api.length >= 24 && pathname.startsWith("/api/") && req.headers.get("authorization") === `Bearer ${api}`) return NextResponse.next();
   const ok = await isValidSession(req.cookies.get(SESSION_COOKIE)?.value);
   if (ok) return NextResponse.next();
   if (pathname.startsWith("/api/")) return NextResponse.json({ error: "não autorizado" }, { status: 401 });
