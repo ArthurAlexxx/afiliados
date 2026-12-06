@@ -55,23 +55,18 @@ export async function linksEmLote(urls: string[]): Promise<Map<string, string>> 
           cookie: s.meliCookie,
           ...(sess?.csrf || s.meliCsrf ? { "x-csrf-token": sess?.csrf || s.meliCsrf } : {}),
         },
-        body: JSON.stringify({ urls: lote, tag: s.meliTag || undefined }),
+        body: JSON.stringify({ urls: lote, tag: s.meliTag || process.env.MELI_TAG || "alexarthur20231126113536" }),
         signal: AbortSignal.timeout(20000),
       });
       const j = (await r.json().catch(() => null)) as unknown;
-      // procura objetos com a URL de origem e um link curto, em qualquer formato de resposta
-      const walk = (x: unknown) => {
-        if (Array.isArray(x)) return x.forEach(walk);
-        if (!x || typeof x !== "object") return;
-        const o = x as Record<string, unknown>;
-        const vals = Object.values(o).filter((v) => typeof v === "string") as string[];
-        // o link pode vir dentro de um texto de compartilhar ("Cole este texto no buscador… https://meli.la/xxx"): pega só a URL
-        const short = vals.map((v) => v.match(/https?:\/\/(?:meli\.la|mercadolivre\.com(?:\.br)?\/sec)\/[A-Za-z0-9_-]+/)?.[0]).find(Boolean);
-        const orig = lote.find((u) => vals.some((v) => v === u || v.replace(/\/$/, "") === u || decodeURIComponent(v) === decodeURIComponent(u)));
-        if (short && orig) out.set(orig, short);
-        Object.values(o).forEach((v) => typeof v === "object" && walk(v));
-      };
-      walk(j);
+      // resposta: { urls: [{ origin_url, short_url, text, ... }] }. Usa short_url (o "text" traz outros meli.la, ex.: o perfil social)
+      const norm = (v: string) => { try { return decodeURIComponent(v).replace(/\/$/, ""); } catch { return v.replace(/\/$/, ""); } };
+      const lista = ((j as { urls?: unknown[] } | null)?.urls || []) as { origin_url?: string; short_url?: string }[];
+      for (const x of lista) {
+        if (!x?.short_url || !/^https?:\/\/meli\.la\/[A-Za-z0-9_-]+$/.test(x.short_url) || !x.origin_url) continue;
+        const orig = lote.find((u) => u === x.origin_url || norm(u) === norm(x.origin_url!));
+        if (orig) out.set(orig, x.short_url);
+      }
     } catch {
       /* cai no um por um */
     }
