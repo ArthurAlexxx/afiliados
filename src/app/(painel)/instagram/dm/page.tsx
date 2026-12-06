@@ -15,7 +15,7 @@ type Cfg = { autoDm?: boolean; groupLink?: string; keyword?: string; dmKeywords?
 type Reason = "palavra" | "emoji" | "ia" | "ignorado";
 type Status = "sent" | "skipped" | "dup" | "failed";
 type Row = { comment_id: string; media_id?: string; permalink?: string | null; username: string; text: string; reason: Reason; status: Status; error?: string | null; public_reply?: string | null; commented_at?: string | null; created_at?: string | null };
-type Data = { config: Cfg; preview?: string | null; stats?: { last7d?: Partial<Record<Status, number>>; lastSent?: string | null; checkedAt?: string | null }; items: Row[] };
+type Data = { config: Cfg; preview?: string | null; stats?: { last7d?: Partial<Record<Status, number>>; lastSent?: { username: string; created_at: string } | string | null; checkedAt?: string | number | null }; items: Row[] };
 
 const REASON: Record<Reason, string> = { palavra: "Palavra-chave", emoji: "Emoji", ia: "IA", ignorado: "Ignorado" };
 const STATUS: Record<Status, [string, string]> = {
@@ -24,8 +24,10 @@ const STATUS: Record<Status, [string, string]> = {
   dup: ["Já recebeu", "bg-muted text-muted-foreground"],
   failed: ["Falhou", "bg-red-50 text-danger"],
 };
-const when = (iso?: string | null) =>
-  iso ? new Date(/[TZ]/.test(iso) ? iso : iso.replace(" ", "T") + "Z").toLocaleString("pt-BR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }).replace(".", "") : "—";
+// aceita ISO, "AAAA-MM-DD HH:MM:SS" (UTC do SQLite) ou milissegundos
+const toDate = (v: string | number) => (typeof v === "number" ? new Date(v) : /^\d+$/.test(v) ? new Date(Number(v)) : new Date(/[TZ]/.test(v) ? v : v.replace(" ", "T") + "Z"));
+const when = (iso?: string | number | null) =>
+  iso ? toDate(iso).toLocaleString("pt-BR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }).replace(".", "") : "—";
 
 function Chips({ value, onChange, placeholder }: { value: string[]; onChange: (v: string[]) => void; placeholder: string }) {
   const [t, setT] = React.useState("");
@@ -169,7 +171,7 @@ export default function AutoDmPage() {
             ["Comentários", items.length, false],
             ["Respondidos", `${answered} de ${items.length}`, false],
             ["Falharam", s7.failed ?? 0, false],
-            ["Última DM", when(d?.stats?.lastSent), false],
+            ["Última DM", when(typeof d?.stats?.lastSent === "object" ? d?.stats?.lastSent?.created_at : d?.stats?.lastSent), false],
           ] as const
         ).map(([l, v, hi]) => (
           <div key={l} className={cn("rounded-[20px] px-4 py-3", hi ? "bg-primary text-white" : "bg-card")}>
