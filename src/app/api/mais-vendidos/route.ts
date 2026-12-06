@@ -53,7 +53,7 @@ export async function POST(req: Request) {
     const { db } = await import("@/lib/db");
     const g = db().prepare("SELECT jid FROM groups WHERE role = 'baby' LIMIT 1").get() as { jid: string } | undefined;
     if (!g) return Response.json({ error: "nenhum grupo de bebê" }, { status: 400 });
-    return Response.json(await montarGradeMaisVendidos(g.jid, { simular: !!(b as { simular?: boolean }).simular }));
+    return Response.json(await montarGradeMaisVendidos(g.jid, { simular: !!(b as { simular?: boolean }).simular, refazer: !!(b as { refazer?: boolean }).refazer }));
   }
   if (b.acao === "coletarTodas") return Response.json({ iniciou: coletarTodasAgora() });
   if (b.acao === "coletar") {
