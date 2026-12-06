@@ -377,10 +377,10 @@ function when(r: GradeRow) {
 
 function RecentPosts({ rows }: { rows: GradeRow[] | undefined }) {
   return (
-    <Card delay={0.16} className="h-full">
+    <Card delay={0.16} className="flex h-full flex-col">
       <CardTitle title="Últimos posts" sub="Produtos do Mercado Livre que saíram no grupo agora há pouco" action={<RoundIcon icon={Bot} />} />
-      <div className="mt-4 overflow-x-auto">
-        <table className="w-full min-w-[760px] table-fixed text-left">
+      <div className="mt-4 flex-1 overflow-x-auto">
+        <table className="h-full w-full min-w-[760px] table-fixed text-left">
           <colgroup>
             <col />
             <col className="w-[150px]" />
@@ -389,7 +389,7 @@ function RecentPosts({ rows }: { rows: GradeRow[] | undefined }) {
             <col className="w-[210px]" />
           </colgroup>
           <thead>
-            <tr className="text-[12px] text-muted-foreground">
+            <tr className="h-8 text-[12px] text-muted-foreground">
               <th className="pb-2 pl-2 font-medium">Produto</th>
               <th className="pb-2 font-medium">Preço</th>
               <th className="pb-2 font-medium">Quando</th>
