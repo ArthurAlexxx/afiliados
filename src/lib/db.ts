@@ -347,6 +347,18 @@ function migrate(db: DatabaseSync) {
       erro      TEXT
     );
 
+    -- agente do nicho: cada produto é julgado uma vez por nicho (Claude ou regras)
+    CREATE TABLE IF NOT EXISTS nicho_check (
+      nicho  TEXT NOT NULL,
+      pkey   TEXT NOT NULL,
+      titulo TEXT,
+      ok     INTEGER NOT NULL,
+      motivo TEXT,
+      por    TEXT NOT NULL,                 -- claude | regra
+      at     TEXT NOT NULL DEFAULT (datetime('now')),
+      PRIMARY KEY (nicho, pkey)
+    );
+
     CREATE TABLE IF NOT EXISTS logs (
       id         INTEGER PRIMARY KEY AUTOINCREMENT,
       level      TEXT NOT NULL,

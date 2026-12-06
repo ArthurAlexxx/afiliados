@@ -5,6 +5,7 @@
  *
  * - Fonte: tudo que a mineração viu nas últimas horas (Mais vendidos de Bebês + Ganhos extras), sem repetir.
  * - Só com De/Por e sem fórmula infantil.
+ * - Agente do nicho (nichofiltro.ts): o Claude confere se cada produto é mesmo do nicho do grupo antes de entrar.
  * - Top vendidos (posição ≤ TOP na lista de Bebês) entram todo dia, mesmo que tenham saído ontem.
  * - O resto não repete por repeatDays (regra da grade), ordenado por comissão e desconto e intercalando subcategorias.
  * - Links meli.la gerados em lote pelo Gerador de links da conta (cookie do painel).
@@ -16,9 +17,10 @@ import { groupWindow, importGrade, todayTz, type GradeInput } from "./grade.ts";
 import { getSettings, getState, setState } from "./settings.ts";
 import { db } from "./db.ts";
 import { UA } from "./links.ts";
+import { FORMULA_INFANTIL, limparFilaForaDoNicho, nichoDoGrupo, verificarNicho } from "./nichofiltro.ts";
 
 export const MVG = { porHora: 20, top: 50 };
-const FORMULA = /f[óo]rmula|leite em p[óo]|aptamil|\bnan\b|milnutri|neston|nestogeno|enfamil/i;
+const FORMULA = FORMULA_INFANTIL;
 
 export const mvgPorHora = () => Number(getState("mvgPorHora") || MVG.porHora);
 export const mvgLigado = () => getState("mvgOff") !== "1";
@@ -83,7 +85,18 @@ export async function linksEmLote(urls: string[]): Promise<Map<string, string>> 
   return out;
 }
 
-export type MontagemGrade = { day: string; jid: string; candidatos: number; escolhidos: number; top: number; semLink: number; resultado?: unknown; amostra?: unknown };
+export type MontagemGrade = {
+  day: string;
+  jid: string;
+  candidatos: number;
+  escolhidos: number;
+  top: number;
+  semLink: number;
+  foraDoNicho: number;
+  amostraFora?: { titulo: string | null; motivo: string }[];
+  resultado?: unknown;
+  amostra?: unknown;
+};
 
 /** Monta a grade do dia do grupo a partir da mineração. simular=true não grava nem gera links. */
 export async function montarGradeMaisVendidos(jid: string, opts: { day?: string; simular?: boolean; porHora?: number; refazer?: boolean } = {}): Promise<MontagemGrade> {
@@ -95,7 +108,12 @@ export async function montarGradeMaisVendidos(jid: string, opts: { day?: string;
   const horas = Math.max(1, (w.end.getTime() - Math.max(w.start.getTime(), Date.now())) / 3600e3);
   const meta = Math.round(horas * (opts.porHora || mvgPorHora()));
 
-  const todos = mvTodos().filter((i) => i.de && i.por && i.de > i.por && !FORMULA.test(i.titulo || ""));
+  const comPreco = mvTodos().filter((i) => i.de && i.por && i.de > i.por && !FORMULA.test(i.titulo || ""));
+  // agente do nicho: só entra o que é mesmo do nicho do grupo
+  const nicho = nichoDoGrupo(jid);
+  const vered = nicho ? await verificarNicho(nicho, comPreco.map((i) => ({ key: i.id, titulo: i.titulo || "", categoria: sub(i.fontes) }))) : null;
+  const todos = vered ? comPreco.filter((i) => vered.get(i.id)?.ok !== false) : comPreco;
+  const fora = vered ? comPreco.filter((i) => vered.get(i.id)?.ok === false) : [];
   // enviados nas últimas 20h (top pode repetir de um dia para o outro, mas não no mesmo dia)
   const hoje = new Set((db().prepare("SELECT pkey FROM grade WHERE jid = ? AND status IN ('sent','queued') AND (sent_at >= datetime('now','-20 hours') OR day = ?)").all(jid, day) as { pkey: string }[]).map((r) => r.pkey));
   const ehTop = (i: (typeof todos)[number]) => i.fontes.includes("MLB1384") && i.pos <= MVG.top;
@@ -121,7 +139,16 @@ export async function montarGradeMaisVendidos(jid: string, opts: { day?: string;
   while (t < top.length) lista.push(top[t++]);
   const escolhidos = lista.slice(0, Math.round(meta * 1.4)); // folga: a grade tira os repetidos de dias anteriores
 
-  const base: MontagemGrade = { day, jid, candidatos: todos.length, escolhidos: Math.min(meta, escolhidos.length), top: top.length, semLink: 0 };
+  const base: MontagemGrade = {
+    day,
+    jid,
+    candidatos: todos.length,
+    escolhidos: Math.min(meta, escolhidos.length),
+    top: top.length,
+    semLink: 0,
+    foraDoNicho: fora.length,
+    amostraFora: fora.slice(0, 20).map((i) => ({ titulo: i.titulo, motivo: vered?.get(i.id)?.motivo || "" })),
+  };
   if (opts.simular)
     return { ...base, amostra: escolhidos.slice(0, 15).map((i) => ({ pos: i.pos, titulo: i.titulo, por: i.por, de: i.de, ganhos: i.ganhos, sub: sub(i.fontes), top: ehTop(i) })) };
 
@@ -153,24 +180,32 @@ export async function montarGradeMaisVendidos(jid: string, opts: { day?: string;
   const finais = itens.filter((i) => topIds.has(i.key!) || !recentes.has(i.key!)).slice(0, meta);
   const resultado = await importGrade(jid, finais, { day, replace: false, repeatOk: topIds });
   setState(`mvgFeita:${jid}:${day}`, new Date().toISOString());
-  log("info", `Grade dos Mais vendidos de ${day}: ${resultado.added} posts (${top.length} top vendidos, ${base.semLink} sem link)`);
+  log("info", `Grade dos Mais vendidos de ${day}: ${resultado.added} posts (${top.length} top vendidos, ${base.semLink} sem link, ${fora.length} fora do nicho)`);
   return { ...base, resultado };
 }
 
 /** Rotina: depois da coleta da manhã (6h em diante), monta a grade do dia de cada grupo de bebê, uma vez. */
 export async function gradeDiariaTick() {
   if (!mvgLigado()) return;
+  const day = todayTz();
+  const grupos = db().prepare("SELECT jid FROM groups WHERE role = 'baby'").all() as { jid: string }[];
+  // fila montada antes do agente do nicho existir: passa o agente nela uma vez no dia (a qualquer hora)
+  for (const g of grupos) {
+    if (getState(`mvgFeita:${g.jid}:${day}`) && !getState(`nichoLimpo:${g.jid}:${day}`)) {
+      setState(`nichoLimpo:${g.jid}:${day}`, new Date().toISOString());
+      await limparFilaForaDoNicho(g.jid, day, { aplicar: true }).catch((e) => log("error", `Agente do nicho na fila: ${(e as Error).message}`));
+    }
+  }
   const h = Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hour12: false, timeZone: getSettings().timezone || "America/Sao_Paulo" }).format(new Date()));
   if (h < 6 || h > 20) return;
-  const day = todayTz();
   // a coleta de hoje precisa ter rodado (lista de Bebês depois das 5h locais)
   const ok = db().prepare("SELECT 1 FROM mv_runs WHERE cat = 'MLB1384' AND kind = 'lista' AND status = 'ok' AND at >= datetime('now','-3 hours') LIMIT 1").get();
   if (!ok) return;
-  const grupos = db().prepare("SELECT jid FROM groups WHERE role = 'baby'").all() as { jid: string }[];
   for (const g of grupos) {
     if (getState(`mvgFeita:${g.jid}:${day}`)) continue;
     try {
       await montarGradeMaisVendidos(g.jid, { day });
+      setState(`nichoLimpo:${g.jid}:${day}`, new Date().toISOString()); // já montada com o agente
     } catch (e) {
       log("error", `Grade dos Mais vendidos: ${(e as Error).message}`);
       setState(`mvgFeita:${g.jid}:${day}`, "erro");
