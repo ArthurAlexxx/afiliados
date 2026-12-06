@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { Evolution } from "@/lib/evolution";
 import { getSettings } from "@/lib/settings";
 import { syncGroups } from "@/lib/bootstrap";
+import { PERFUME_ATIVO } from "@/lib/ativos";
 
 export const dynamic = "force-dynamic";
 
@@ -68,6 +69,10 @@ export async function PATCH(req: Request) {
   }
   if (!jid || !role || !["none", "source", "destination", "deals", "general", "baby", "babysource"].includes(role)) {
     return Response.json({ error: "dados inválidos" }, { status: 400 });
+  }
+  // perfume desligado (só Mamãe & Bebê): não deixa marcar grupo de perfume de novo pelo painel
+  if (!PERFUME_ATIVO && ["source", "destination", "deals"].includes(role)) {
+    return Response.json({ error: "perfumes estão desligados (só Mamãe & Bebê por enquanto)" }, { status: 400 });
   }
   // só um grupo de ofertas boas por vez
   if (role === "general") db().prepare("UPDATE groups SET role = 'none' WHERE role = 'general' AND jid <> ?").run(jid.trim());

@@ -10,6 +10,7 @@ import { Evolution } from "./evolution.ts";
 import { evaluateInstant, recordOffer } from "./curation.ts";
 import { handlePrivateMessage, handleWishMessage, notifyWishes } from "./wishes.ts";
 import { couponForProduct } from "./coupons.ts";
+import { PERFUME_ATIVO } from "./ativos.ts";
 
 export type PostStatus = "pending" | "queued" | "sending" | "sent" | "failed" | "skipped" | "duplicate";
 
@@ -248,6 +249,7 @@ async function ingestMessage(d: UpsertData): Promise<string> {
     return `fonte bebê: ${r}`;
   }
   if (!group || group.role !== "source") return "ignorado: grupo não é de origem";
+  if (!PERFUME_ATIVO) return "ignorado: perfumes desligados (só Mamãe & Bebê)";
 
   if (messageId) {
     const exists = db().prepare("SELECT 1 FROM posts WHERE message_id = ?").get(messageId);
@@ -558,11 +560,13 @@ type W = typeof globalThis & { __afiliadosWorker?: NodeJS.Timeout };
 export function startWorker() {
   const w = globalThis as W;
   if (w.__afiliadosWorker) return;
-  import("./curation.ts").then((m) => m.startCuration());
+  // perfume desligado (Arthur, 06/dez): sem curadoria, ofertas boas, agente de nomes e Pinterest
+  if (PERFUME_ATIVO) import("./curation.ts").then((m) => m.startCuration());
+  else log("info", "Perfumes desligados: só Mamãe & Bebê (curadoria, ofertas boas, agente de nomes e Pinterest parados)");
   import("./telegram.ts").then((m) => m.startTelegram());
   w.__afiliadosWorker = setInterval(() => {
     processQueue().catch((e) => log("error", `Worker: ${(e as Error).message}`));
-    processDeals().catch((e) => log("error", `Ofertas boas: ${(e as Error).message}`));
+    if (PERFUME_ATIVO) processDeals().catch((e) => log("error", `Ofertas boas: ${(e as Error).message}`));
     import("./daily.ts").then((m) => m.dailyTick()).catch((e) => log("error", `Mensagens do dia: ${(e as Error).message}`));
     import("./grade.ts").then((m) => m.gradeTick()).catch((e) => log("error", `Grade do dia: ${(e as Error).message}`));
     import("./cuponsliberados.ts").then((m) => m.couponTick()).catch((e) => log("error", `Cupons liberados: ${(e as Error).message}`));
@@ -588,6 +592,15 @@ export function startWorker() {
       db().prepare("UPDATE posts SET status = 'skipped', reason = 'Grupo desligado (só Mamãe & Bebê por enquanto)' WHERE status = 'queued' AND (dest IS NULL OR dest NOT IN (SELECT jid FROM groups WHERE role = 'baby'))").run();
       setState("onlyBabyV1", "1");
       if (off.length) log("info", `Só Mamãe & Bebê: desliguei ${off.map((g) => `${g.name} (${g.role})`).join(", ")}`);
+    }
+    // Arthur (06/dez): "tire todo o sistema de grupos de perfume". O que ficou parado na fila ou esperando
+    // foto/aprovação e não é do Mamãe & Bebê sai da fila (os posts continuam no banco, só não são enviados).
+    if (!PERFUME_ATIVO && getState("perfumeOffV1") !== "1") {
+      const r = db()
+        .prepare("UPDATE posts SET status = 'skipped', reason = 'Perfumes desligados (só Mamãe & Bebê)' WHERE status IN ('queued','pending','review','photo') AND (dest IS NULL OR dest NOT IN (SELECT jid FROM groups WHERE role = 'baby'))")
+        .run();
+      setState("perfumeOffV1", "1");
+      log("info", `Perfumes desligados: ${r.changes} post(s) parados que não eram do Mamãe & Bebê saíram da fila`);
     }
     // repasse ao vivo do Mamãe & Bebê desligado: o que já estava na fila vindo das fontes sai da fila
     if (getState("babyLiveOffV1") !== "1") {
@@ -756,7 +769,7 @@ export function startWorker() {
     }
   });
   // fotos: medidas das fotos antigas (para a escolha automática aprender com as principais)
-  setTimeout(() => import("./photoprefs.ts").then((m) => m.backfillFeatures()).catch((e) => log("warn", `Fotos: ${(e as Error).message}`)), 90e3);
+  if (PERFUME_ATIVO) setTimeout(() => import("./photoprefs.ts").then((m) => m.backfillFeatures()).catch((e) => log("warn", `Fotos: ${(e as Error).message}`)), 90e3);
   // notas com lixo do link ("🎯 f_from_perfume_id, ...") nos posts que ainda não saíram
   {
     const rows = db().prepare("SELECT id, formatted_text FROM posts WHERE status IN ('queued','photo','review','failed') AND formatted_text LIKE '%f_from_perfume_id%'").all() as { id: number; formatted_text: string }[];
@@ -783,8 +796,10 @@ export function startWorker() {
       import("./curation.ts")
         .then((m) => m.syncNames())
         .catch((e) => log("warn", `Agente de nomes: ${(e as Error).message}`));
-    setTimeout(run, 20e3);
-    if (!g.__syncNames) g.__syncNames = setInterval(run, 10 * 60e3);
+    if (PERFUME_ATIVO) {
+      setTimeout(run, 20e3);
+      if (!g.__syncNames) g.__syncNames = setInterval(run, 10 * 60e3);
+    }
   }
   // "Rayhaan Aquatica" tinha sido juntado ao "Mawwal Rayhan" (aquatica é nome, não família olfativa)
   if (!getState("unmergeAquaticaV1"))
@@ -907,7 +922,7 @@ export function startWorker() {
       }, 120_000);
   });
   // Pinterest (teste): busca fotos para ~10 perfumes das promoções com menos de 2 fotos; tudo espera aprovação.
-  import("./settings.ts").then(({ getState, setState }) => {
+  if (PERFUME_ATIVO) import("./settings.ts").then(({ getState, setState }) => {
     import("./pinterest.ts")
       .then(async (m) => {
         await m.importPinSeed();
@@ -939,5 +954,5 @@ export function startWorker() {
     if (rows.length) log("info", `Marca d'água: ${rows.length} foto(s) limpas tiradas dos posts e voltaram para a sua aprovação`);
   });
   // volume de postagens de cada grupo (ontem e hoje) nos logs, 1 min depois de subir
-  setTimeout(() => import("./volume.ts").then((m) => m.logGroupVolume()).catch((e) => log("warn", `Volume: ${(e as Error).message}`)), 60e3);
+  if (PERFUME_ATIVO) setTimeout(() => import("./volume.ts").then((m) => m.logGroupVolume()).catch((e) => log("warn", `Volume: ${(e as Error).message}`)), 60e3);
 }
