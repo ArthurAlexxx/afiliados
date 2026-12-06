@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { toast } from "sonner";
 import { Check, ExternalLink, Images, ImageOff, RotateCcw, Search, Sparkles, Clock, CheckCircle2, X } from "lucide-react";
 import { api, useApi } from "@/lib/client";
+import { mlUrl } from "@/lib/ml";
 import { cn } from "@/lib/utils";
 import { Skel } from "@/components/ui/skeleton";
 
@@ -237,9 +238,9 @@ function ProductRow({ it, onPick, onClear, onZoom, i }: { it: Item; onPick: (url
               <span className="rounded-full bg-accent px-2.5 py-1 text-[11px] font-bold text-accent-foreground">{it.chosen.by === "agente" ? "agente" : "escolhida"}</span>
             ) : null}
           </div>
-          <div className="mt-1.5 line-clamp-2 text-[14px] leading-snug font-bold" title={it.title}>
+          <a href={mlUrl(it.pkey, it.link) || undefined} target="_blank" rel="noreferrer" className="mt-1.5 line-clamp-2 text-[14px] leading-snug font-bold hover:text-primary hover:underline" title={`${it.title} · abrir no Mercado Livre`}>
             {it.title}
-          </div>
+          </a>
           <div className="mt-1 flex items-center gap-2 text-[12.5px]">
             <span className="font-bold tabular-nums">{brl(it.por)}</span>
             {it.de ? <span className="text-muted-foreground line-through tabular-nums">{brl(it.de)}</span> : null}

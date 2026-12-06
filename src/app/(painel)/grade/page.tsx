@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { toast } from "sonner";
 import { CalendarDays, ChevronLeft, ChevronRight, FileUp, ImageOff, LayoutList, PieChart, RotateCcw, Search, Timer, Trash2, Upload } from "lucide-react";
 import { api, useApi } from "@/lib/client";
+import { mlUrl } from "@/lib/ml";
 import { cn } from "@/lib/utils";
 import { Skel } from "@/components/ui/skeleton";
 
@@ -19,6 +20,8 @@ type Row = {
   por: number | null;
   pct: number | null;
   image_url: string | null;
+  pkey?: string | null;
+  link?: string | null;
   status: string;
   error: string | null;
 };
@@ -417,10 +420,12 @@ function List({ g, reload }: { g: Grade | null; reload: () => void }) {
                       <td className="py-2 pl-3 font-bold tabular-nums">{hhmm(r.slot_at)}</td>
                       <td className="py-2">
                         <div className="flex min-w-0 items-center gap-3">
-                          <Thumb url={r.image_url} />
-                          <span className="truncate font-semibold" title={r.title}>
+                          <a href={mlUrl(r.pkey, r.link) || undefined} target="_blank" rel="noreferrer" className="shrink-0" title="Abrir no Mercado Livre">
+                            <Thumb url={r.image_url} />
+                          </a>
+                          <a href={mlUrl(r.pkey, r.link) || undefined} target="_blank" rel="noreferrer" className="truncate font-semibold hover:text-primary hover:underline" title={`${r.title} · abrir no Mercado Livre`}>
                             {r.title}
-                          </span>
+                          </a>
                         </div>
                       </td>
                       <td className="truncate pr-2 text-muted-foreground">{r.category || "—"}</td>
