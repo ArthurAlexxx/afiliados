@@ -12,6 +12,7 @@
 import { db, log } from "./db.ts";
 import { getSettings, getState, setState } from "./settings.ts";
 import { formatPrice, manchete, renderTemplate } from "./parser.ts";
+import { coverFor, saveGallery } from "./gradephotos.ts";
 
 export type GradeInput = {
   /** anúncio (MLB...) ou catálogo; sem isso, vale o link */
@@ -25,6 +26,8 @@ export type GradeInput = {
   pct?: number | null;
   link?: string | null;
   image?: string | null;
+  /** todas as fotos do anúncio no ML (galeria), para escolher a capa na tela de fotos */
+  images?: string[] | null;
   /** legenda pronta; sem ela, o painel monta no formato padrão */
   text?: string | null;
 };
@@ -294,6 +297,7 @@ export async function importGrade(jid: string, items: GradeInput[], opts: { day?
     }
     already.add(pkey);
     keep.push({ ...raw, pkey });
+    if (raw.images?.length) saveGallery(pkey, raw.images);
   }
 
   // horários: da janela do grupo (ou de agora + margem, se o dia já começou)
@@ -328,7 +332,7 @@ export async function importGrade(jid: string, items: GradeInput[], opts: { day?
         i.por ?? null,
         pct,
         i.link || null,
-        i.image || null,
+        coverFor(i.pkey) || i.image || null,
         (i.text || "").trim() || buildText(i),
         slot ? "queued" : "extra",
       );
