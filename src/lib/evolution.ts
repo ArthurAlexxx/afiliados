@@ -180,6 +180,11 @@ export class Evolution {
   }
 
   /** mentionAll: marca todo mundo do grupo (gera notificação até para quem silenciou). */
+  /** Marca como lidas as mensagens recebidas (some o contador de não lidas no celular também). */
+  markRead(jid: string, ids: string[]) {
+    return this.call("POST", `/chat/markMessageAsRead/${this.inst}`, { readMessages: ids.map((id) => ({ remoteJid: jid, fromMe: false, id })) });
+  }
+
   sendText(number: string, text: string, opts: { mentionAll?: boolean } = {}) {
     return this.call("POST", `/message/sendText/${this.inst}`, { number, text, linkPreview: true, ...(opts.mentionAll ? { mentionsEveryOne: true } : {}) });
   }
