@@ -274,7 +274,7 @@ function migrate(db: DatabaseSync) {
     CREATE TABLE IF NOT EXISTS ig_plan (
       id         TEXT PRIMARY KEY,
       data_post  TEXT,                       -- ISO com fuso
-      status     TEXT NOT NULL DEFAULT 'ideia', -- ideia | roteiro | aprovado | voz | renderizado | agendado | publicado | erro | pulado
+      status     TEXT NOT NULL DEFAULT 'ideia', -- ideia | roteiro | aprovado | previa | previa_aprovada | voz | renderizado | agendado | publicado | erro | pulado
       data_json  TEXT NOT NULL DEFAULT '{}', -- o registro inteiro
       video_id   INTEGER,
       post_id    INTEGER,
@@ -345,6 +345,8 @@ function migrate(db: DatabaseSync) {
     "ALTER TABLE posts ADD COLUMN dest TEXT",
     // Instagram: motivo de quando o Arthur recusa um post
     "ALTER TABLE ig_posts ADD COLUMN reject_reason TEXT",
+    // pauta do Instagram: vídeo de prévia (motion sem áudio) que o Arthur aprova antes de gerar a voz
+    "ALTER TABLE ig_plan ADD COLUMN preview_video_id INTEGER",
   ]) {
     try {
       db.exec(sql);

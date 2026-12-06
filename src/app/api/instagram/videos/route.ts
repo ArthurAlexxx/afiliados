@@ -1,5 +1,5 @@
 import { createPost, deleteVideo, saveVideo } from "@/lib/instagram";
-import { getPlan, linkPlan } from "@/lib/igplan";
+import { getPlan, linkPlan, linkPreview } from "@/lib/igplan";
 
 export const dynamic = "force-dynamic";
 
@@ -8,6 +8,7 @@ export const dynamic = "force-dynamic";
  * reels (mp4 9:16, obrigatório na criação), feed (mp4 4:5), cover (jpg). Com id, atualiza.
  * planId: id do registro da pauta. O vídeo é ligado ao registro e já nasce o post (rascunho, esperando aprovação)
  * no horário data_post, com a legenda_post do registro como primeira versão.
+ * planId + preview=1: é a prévia em motion SEM áudio. Só liga ao registro (status "previa"), não cria post.
  */
 export async function POST(req: Request) {
   try {
@@ -25,9 +26,13 @@ export async function POST(req: Request) {
         fd.set("offers", JSON.stringify((p.ofertas as { titulo: string; de?: number; por: number }[]).map((o) => ({ title: o.titulo, de: o.de, por: o.por }))));
       if (!fd.get("storyNo") && p.historia_id) fd.set("storyNo", String(p.historia_id));
     }
+    const preview = fd.get("preview") === "1";
+    if (preview && !plan) throw new Error("prévia precisa de planId");
+    if (preview) fd.set("title", `[prévia] ${fd.get("title")}`);
     const id = await saveVideo(fd);
     let postId: number | null = null;
-    if (plan) {
+    if (plan && preview) linkPreview(planId, id);
+    else if (plan) {
       const when = plan.data_post && Date.parse(plan.data_post) > Date.now() ? new Date(plan.data_post).toISOString() : null;
       if (!plan.post_id) postId = await createPost(id, when);
       linkPlan(planId, id, postId);
