@@ -465,7 +465,6 @@ export default function InstagramPage() {
           </h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-        <VideoTabs active="aprovar" />
         {acc === undefined ? (
           <Skel w={190} h={40} />
         ) : acc?.connected ? (
@@ -481,6 +480,7 @@ export default function InstagramPage() {
         <button onClick={() => setUploading((v) => !v)} className="inline-flex h-10 items-center gap-2 rounded-full bg-primary px-4 text-[13px] font-semibold text-white hover:bg-primary-strong">
           <Upload className="size-4" /> Enviar vídeo
         </button>
+        <VideoTabs active="aprovar" />
         </div>
       </div>
 

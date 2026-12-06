@@ -309,7 +309,6 @@ export default function VideosPage() {
           </h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <VideoTabs active="proximos" />
           <div className="flex items-center gap-1 rounded-full bg-card p-1">
             <button onClick={() => start && setStart(addDays(start, -7))} aria-label="Semana anterior" className="flex size-8 items-center justify-center rounded-full hover:bg-muted">
               <ChevronLeft className="size-4" />
@@ -322,6 +321,7 @@ export default function VideosPage() {
               <ChevronRight className="size-4" />
             </button>
           </div>
+          <VideoTabs active="proximos" />
         </div>
       </div>
 
