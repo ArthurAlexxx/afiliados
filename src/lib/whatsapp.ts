@@ -107,6 +107,10 @@ export async function listChats(): Promise<WaChat[]> {
     if (g.role === "destination" && !rows.some((r) => r.jid === g.jid))
       rows.push({ jid: g.jid, name: g.name, pic: null, group: true, pinned: true, ts: 0, unread: 0, last: null, role: g.role });
   rows.sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.ts - a.ts);
+  // conversas com pessoas sem foto na lista: pede a foto direto (fica em cache por 6 h)
+  const noPic = rows.filter((r) => !r.group && !r.pic).slice(0, 30);
+  for (let i = 0; i < noPic.length; i += 5)
+    await Promise.all(noPic.slice(i, i + 5).map(async (r) => (r.pic = await picOf(r.jid).catch(() => null))));
   chatCache = { at: Date.now(), rows };
   return rows;
 }
