@@ -44,6 +44,10 @@ export async function POST(req: Request) {
     setMvLigado(b.acao === "ligar");
     return Response.json(mvStatus());
   }
+  if (b.acao === "ponte") {
+    const { novoTokenPonte } = await import("@/lib/maisvendidos");
+    return Response.json({ token: novoTokenPonte() });
+  }
   if (b.acao === "coletar") {
     const r = await coletarCategoria((b.cat || "MLB1384").toUpperCase());
     return Response.json({ status: r.status, produtos: r.itens.length, chamadas: r.chamadas, erro: r.erro });
