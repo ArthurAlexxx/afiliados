@@ -179,6 +179,12 @@ export class Evolution {
     return (Array.isArray(r) ? r : []) as Record<string, unknown>[];
   }
 
+  /** Contatos que a Evolution conhece (pushName, foto e, para @lid, às vezes o número real). */
+  async findContacts() {
+    const r = await this.call<unknown>("POST", `/chat/findContacts/${this.inst}`, {});
+    return (Array.isArray(r) ? r : []) as Record<string, unknown>[];
+  }
+
   /** mentionAll: marca todo mundo do grupo (gera notificação até para quem silenciou). */
   /** Marca como lidas as mensagens recebidas (some o contador de não lidas no celular também). */
   markRead(jid: string, ids: string[]) {
