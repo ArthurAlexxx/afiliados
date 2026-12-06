@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import { Skel } from "@/components/ui/skeleton";
 
 /** Registro do agente diário (formato em instagram/formato-video-diario.md), servido por GET/POST /api/instagram/plan. */
-type Stage = "ideia" | "roteiro" | "aprovado" | "voz" | "renderizado" | "agendado" | "publicado" | "erro" | "pulado";
+type Stage = "ideia" | "roteiro" | "aprovado" | "previa" | "previa_aprovada" | "voz" | "renderizado" | "agendado" | "publicado" | "erro" | "pulado";
 type Cena = { ordem: number; lugar?: string; fala: string; acao?: string; texto_tela?: string; duracao_aprox_s?: number };
 type Oferta = { mlb?: string; titulo: string; de?: number | null; por: number; link?: string; imagem?: string };
 type Raw = {
@@ -29,6 +29,7 @@ type Raw = {
   permalink?: string | null;
   thumb_url?: string | null;
   reels_url?: string | null;
+  previa_url?: string | null;
   feed_url?: string | null;
 };
 type Item = Raw & { date: string; time: string; stage: Stage };
@@ -39,6 +40,8 @@ const STAGES: { key: Stage; label: string }[] = [
   { key: "ideia", label: "Ideia" },
   { key: "roteiro", label: "Roteiro" },
   { key: "aprovado", label: "Aprovado" },
+  { key: "previa", label: "Prévia" },
+  { key: "previa_aprovada", label: "Prévia ok" },
   { key: "voz", label: "Voz" },
   { key: "renderizado", label: "Vídeo pronto" },
   { key: "agendado", label: "Agendado" },
@@ -49,6 +52,8 @@ const STAGE_TONE: Record<Stage, string> = {
   ideia: "bg-muted text-foreground/70",
   roteiro: "bg-accent text-accent-foreground",
   aprovado: "bg-primary-soft text-primary",
+  previa: "bg-accent text-accent-foreground",
+  previa_aprovada: "bg-primary-soft text-primary",
   voz: "bg-primary-soft text-primary",
   renderizado: "bg-primary-soft text-primary",
   agendado: "bg-primary-soft text-primary",
@@ -110,6 +115,7 @@ function VideoCard({ it, onOpen, selected }: { it: Item; onOpen: () => void; sel
 
 function Detail({ it, onClose, onAct }: { it: Item; onClose: () => void; onAct: (action: string, extra?: Record<string, unknown>) => Promise<void> }) {
   const [busy, setBusy] = React.useState<string | null>(null);
+  const [motivo, setMotivo] = React.useState("");
   const run = async (a: string, extra?: Record<string, unknown>) => {
     setBusy(a);
     await onAct(a, extra);
@@ -137,15 +143,32 @@ function Detail({ it, onClose, onAct }: { it: Item; onClose: () => void; onAct: 
         </button>
       </div>
       <div className="mt-3">
-        <div className="mb-1.5 flex justify-between text-[11px] font-semibold text-muted-foreground">
-          {STAGES.map((s) => (
-            <span key={s.key} className={cn(stageIdx(it.stage) >= stageIdx(s.key) && it.stage !== "erro" && "text-primary")}>{s.label}</span>
-          ))}
+        <div className="mb-1.5 flex justify-between text-[11.5px] font-semibold">
+          <span className={it.stage === "erro" ? "text-danger" : "text-primary"}>{it.stage === "erro" ? "Erro" : it.stage === "pulado" ? "Pulado" : STAGES[stageIdx(it.stage)]?.label}</span>
+          {stageIdx(it.stage) >= 0 ? <span className="text-muted-foreground">etapa {stageIdx(it.stage) + 1} de {STAGES.length}</span> : null}
         </div>
         <Progress stage={it.stage} />
       </div>
       {it.erro ? <p className="mt-3 rounded-[14px] bg-red-50 px-3 py-2 text-[12px] text-danger">{it.erro}</p> : null}
 
+      {it.stage === "previa" && it.previa_url ? (
+        <div className="mt-4 rounded-[20px] bg-accent/60 p-3">
+          <div className="text-[12.5px] font-bold text-accent-foreground">Prévia em motion, ainda sem voz</div>
+          <p className="text-[11.5px] text-accent-foreground/80">Aprove para gerar a narração no ElevenLabs.</p>
+          <video src={it.previa_url} poster={it.thumb_url || undefined} controls muted playsInline preload="metadata" className="mx-auto mt-3 aspect-[9/16] w-[190px] rounded-[18px] bg-foreground object-cover" />
+          <input value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="O que mudar? (opcional, para refazer)" className="mt-3 h-10 w-full rounded-full border border-border bg-card px-4 text-[12.5px] outline-none focus:border-primary" />
+          <div className="mt-2 flex justify-end gap-2">
+            <button onClick={() => run("reject_preview", motivo.trim() ? { motivo: motivo.trim() } : {})} disabled={!!busy} className="inline-flex h-10 items-center gap-1.5 rounded-full border border-border bg-card px-4 text-[12.5px] font-semibold hover:border-primary hover:text-primary disabled:opacity-60">
+              <RefreshCw className={cn("size-3.5", busy === "reject_preview" && "animate-spin")} /> Refazer
+            </button>
+            <button onClick={() => run("approve_preview")} disabled={!!busy} className="inline-flex h-10 items-center gap-1.5 rounded-full bg-primary px-4 text-[12.5px] font-semibold text-white hover:bg-primary-strong disabled:opacity-60">
+              <Check className="size-3.5" /> Aprovar prévia
+            </button>
+          </div>
+        </div>
+      ) : !it.reels_url && it.previa_url ? (
+        <video src={it.previa_url} poster={it.thumb_url || undefined} controls muted playsInline preload="none" className="mx-auto mt-4 aspect-[9/16] w-[170px] rounded-[18px] bg-foreground object-cover" />
+      ) : null}
       {it.reels_url ? (
         <video src={it.reels_url} poster={it.thumb_url || undefined} controls playsInline preload="none" className="mx-auto mt-4 aspect-[9/16] w-[170px] rounded-[18px] bg-foreground object-cover" />
       ) : null}
@@ -270,7 +293,7 @@ export default function VideosPage() {
     if (!cur) return;
     try {
       await api("/api/instagram/plan", { method: "POST", json: { action, id: cur.id, ...extra } });
-      toast.success(action === "regenerate" ? "O agente vai refazer o roteiro" : action === "approve" ? "Roteiro aprovado" : "Feito");
+      toast.success(action === "regenerate" ? "O agente vai refazer o roteiro" : action === "approve" ? "Roteiro aprovado" : action === "approve_preview" ? "Prévia aprovada, agora vem a voz" : action === "reject_preview" ? "O motion vai ser refeito" : "Feito");
       load();
     } catch (e) {
       toast.error((e as Error).message);
@@ -303,11 +326,11 @@ export default function VideosPage() {
         </div>
       </div>
 
-      <div className="mb-4 grid grid-cols-4 gap-2 sm:grid-cols-7">
+      <div className="mb-4 grid grid-cols-3 gap-2 sm:grid-cols-5 xl:grid-cols-9">
         {STAGES.map((s, i) => (
-          <div key={s.key} className={cn("rounded-[20px] px-3.5 py-3", i === 6 ? "bg-primary text-white" : "bg-card")}>
-            <div className={cn("text-[11.5px]", i === 6 ? "text-white/75" : "text-muted-foreground")}>{s.label}</div>
-            <div className="mt-0.5 text-[22px] font-extrabold tabular-nums">{items ? counts[i] : <Skel w={28} h={20} onGreen={i === 6} className="my-[3px] !align-top" />}</div>
+          <div key={s.key} className={cn("rounded-[20px] px-3.5 py-3", s.key === "publicado" ? "bg-primary text-white" : "bg-card")}>
+            <div className={cn("text-[11.5px]", s.key === "publicado" ? "text-white/75" : "text-muted-foreground")}>{s.label}</div>
+            <div className="mt-0.5 text-[22px] font-extrabold tabular-nums">{items ? counts[i] : <Skel w={28} h={20} onGreen={s.key === "publicado"} className="my-[3px] !align-top" />}</div>
           </div>
         ))}
       </div>
@@ -358,7 +381,7 @@ export default function VideosPage() {
             </div>
           ) : null}
         </section>
-        {cur ? <Detail it={cur} onClose={() => setOpen(null)} onAct={act} /> : null}
+        {cur ? <Detail key={cur.id} it={cur} onClose={() => setOpen(null)} onAct={act} /> : null}
       </div>
     </div>
   );
