@@ -23,6 +23,10 @@ export type Oferta = {
   vendas: string | null; // "top 3 vendas ML" / "em alta no ML" (RadarHub)
   largura: number | null;
   altura: number | null;
+  /** foto fora do banco de posts (grade: a foto do anúncio no ML). Sem ela, /grupo/foto/[id]. */
+  foto?: string;
+  /** chave única na vitrine (posts e grade têm ids de tabelas diferentes) */
+  chave?: string;
 };
 
 export type DadosLanding = {
@@ -187,8 +191,10 @@ export async function dadosBebe(limite = 8): Promise<DadosBebe> {
     }
   })();
   const postsHoje = contar(
-    `SELECT COUNT(*) n FROM posts WHERE status = 'sent' AND dest IN (SELECT jid FROM groups WHERE role = 'baby')
-     AND date(sent_at, '-3 hours') = date('now', '-3 hours')`,
+    `SELECT (SELECT COUNT(*) FROM posts WHERE status = 'sent' AND dest IN (SELECT jid FROM groups WHERE role = 'baby')
+       AND date(sent_at, '-3 hours') = date('now', '-3 hours'))
+     + (SELECT COUNT(*) FROM grade WHERE status = 'sent' AND jid IN (SELECT jid FROM groups WHERE role = 'baby')
+       AND date(sent_at, '-3 hours') = date('now', '-3 hours')) n`,
   );
 
   const candidatas: (Oferta & { path: string })[] = [];
@@ -229,6 +235,43 @@ export async function dadosBebe(limite = 8): Promise<DadosBebe> {
     }
   } catch {}
 
+  // Grade do dia: é o robô que mais posta no Mamãe & Bebê, e não grava em posts.
+  // A foto é a do anúncio no ML (a capa escolhida, se houver).
+  try {
+    const { rowText } = await import("./grade.ts");
+    const rows = db()
+      .prepare(
+        `SELECT g.*, COALESCE(c.url, g.image_url) foto FROM grade g LEFT JOIN grade_cover c ON c.pkey = g.pkey
+         WHERE g.status = 'sent' AND g.sent_at >= datetime('now', '-10 days')
+           AND g.jid IN (SELECT jid FROM groups WHERE role = 'baby')
+         ORDER BY g.sent_at DESC LIMIT 200`,
+      )
+      .all() as unknown as (Parameters<typeof rowText>[0] & { foto: string | null; sent_at: string; title: string; de: number | null; por: number | null; pct: number | null; pkey: string })[];
+    const vistos = new Set(candidatas.map((c) => c.nome.toLowerCase().slice(0, 40)));
+    for (const r of rows) {
+      const nome = (r.title || "").trim();
+      const chave = nome.toLowerCase().slice(0, 40);
+      if (!nome || !r.foto || !/^https:\/\//.test(r.foto) || !r.por || vistos.has(chave)) continue;
+      vistos.add(chave);
+      const de = r.de && r.de > r.por ? r.de : null;
+      const pct = de ? Math.round((1 - r.por / de) * 100) : r.pct;
+      let texto = "";
+      try {
+        texto = rowText(r);
+      } catch {}
+      if (!texto.trim()) continue;
+      candidatas.push({
+        id: -r.id, chave: `g${r.id}`, foto: r.foto, nome, por: r.por, de, pct: pct && pct >= 5 && pct < 95 ? Math.round(pct) : null,
+        quando: r.sent_at.replace(" ", "T") + "Z", texto: semCupom(texto), vendas: null, largura: null, altura: null, path: "",
+      });
+    }
+  } catch {}
+
+  // preço que não fecha (ex.: "R$ 0,48" por unidade com -98%) não vai pra vitrine de prova
+  const criveis = candidatas.filter((c) => c.por >= 3 && (c.pct == null || c.pct <= 80));
+  candidatas.length = 0;
+  candidatas.push(...criveis);
+
   // as de hoje primeiro; madrugada (pouca coisa hoje) completa com as 48 h anteriores
   const hoje = hojeSP();
   const doDia = candidatas.filter((c) => diaSP(c.quando) === hoje);
@@ -238,6 +281,7 @@ export async function dadosBebe(limite = 8): Promise<DadosBebe> {
 
   const ofertas = await Promise.all(
     melhores.map(async ({ path, ...o }) => {
+      if (!path) return o as Oferta;
       try {
         const m = await sharp(path).metadata();
         o.largura = m.width ?? null;

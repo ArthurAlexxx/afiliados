@@ -86,7 +86,7 @@ function Balao({ o }: { o: Oferta }) {
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         className="mb-wa__foto"
-        src={`/grupo/foto/${o.id}`}
+        src={o.foto ?? `/grupo/foto/${o.id}`}
         alt={o.nome}
         width={o.largura ?? 600}
         height={o.altura ?? 600}
@@ -163,7 +163,7 @@ export default async function MamaeBebePage() {
             </p>
             <ul className="mb-vitrine">
               {ofertas.map((o) => (
-                <li className="mb-vitrine__item" key={o.id}>
+                <li className="mb-vitrine__item" key={o.chave ?? o.id}>
                   <p className="mb-vitrine__meta">
                     {o.pct ? <span className="mb-vitrine__pct">−{o.pct}%</span> : null}
                     <span>{haQuanto(o.quando)}</span>
