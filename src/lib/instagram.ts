@@ -326,7 +326,7 @@ function fallbackCaption(v: IgVideo, kw: string): CaptionVariant {
   const caption =
     v.caption_hint.trim() ||
     hintFromScript(v.script) ||
-    `${v.title} 👀\n\nComenta ${kw} que eu te mando o link do Achadinhos 2R · Mamãe & Bebê 💗 E marca aquela amiga que precisa ver isso!\n\n#maternidade #mãedeprimeiraviagem #enxovaldebebe #achadinhos #promoção`;
+    `${v.title}...\n\nMarca aquele amigo que precisa ver isso 👇\n\n#humor #historiaanimada #achadinhos`;
   return { caption, firstComment: `Comenta ${kw} aqui embaixo que eu te mando o link no direct 💌`, angle: "sugestão do roteiro" };
 }
 
@@ -337,25 +337,27 @@ export async function writeCaptions(v: IgVideo): Promise<CaptionVariant[]> {
   const base = fallbackCaption(v, kw);
   if (!s.anthropicApiKey) return [base];
   const offers = safeJson<Offer[]>(v.offers_json, []);
-  const prompt = `Você escreve as legendas do Instagram do "Achadinhos 2R · Mamãe & Bebê", um grupo de WhatsApp de ofertas para mães (fraldas, lenços, roupinhas, enxoval). Os vídeos são Reels animados que contam uma história curta e terminam pedindo para comentar ${kw}.
+  const prompt = `Você escreve as legendas dos Reels do @achadinhos2r. O objetivo é VIRALIZAR para o público geral do Instagram (não só mães): os vídeos são histórias animadas curtas, de humor e situações do dia a dia, que terminam mostrando um achadinho. Só os anúncios pagos é que são direcionados; o post orgânico fala com todo mundo.
 
 Vídeo: ${v.title}
 Roteiro / narração:
 """
 ${v.script.slice(0, 4000)}
 """
-${offers.length ? `Ofertas citadas no vídeo:\n${offers.map((o) => `- ${o.title}: ${o.de ? `de R$ ${fmt(o.de)} ` : ""}por R$ ${fmt(o.por)}`).join("\n")}` : ""}
-${v.caption_hint || hintFromScript(v.script) ? `Sugestão de legenda do roteiro: ${v.caption_hint || hintFromScript(v.script)}` : ""}
+${offers.length ? `Ofertas citadas no vídeo (não precisa citar):\n${offers.map((o) => `- ${o.title}: ${o.de ? `de R$ ${fmt(o.de)} ` : ""}por R$ ${fmt(o.por)}`).join("\n")}` : ""}
+${v.caption_hint || hintFromScript(v.script) ? `Sugestão do roteiro (pode ignorar se não seguir as regras): ${v.caption_hint || hintFromScript(v.script)}` : ""}
 
-Escreva 3 versões de legenda, cada uma com um ângulo diferente (ex.: curiosidade, identificação de mãe, economia em reais).
-Regras de cada legenda:
-- Primeira linha é o gancho, curta (até 60 caracteres), que faz a pessoa abrir o "mais".
-- Depois 1 a 3 frases curtas, tom de mãe falando com mãe, português do Brasil, emojis com moderação (no máximo 4).
-- Chamada clara: "Comenta ${kw} que eu te mando o link" e um pedido para marcar alguém (quem marcar depende da história).
-- Não invente preços: só use os preços listados acima, se usar.
-- Termine com 4 ou 5 hashtags do nicho (maternidade, enxoval, achadinhos, promoção), todas em minúsculas.
-- Máximo de 900 caracteres.
-Também escreva para cada versão um comentário curto para fixar no post (reforçando o ${kw}).
+Siga o padrão de legendas de Reels que viralizaram (estudo de 12 vídeos virais, em instagram/estudo-descricoes-hashtags-virais.md):
+- A legenda é o GANCHO, não um resumo. 1 frase no começo, sem contexto antes. Não conte o final: deixe o vídeo responder (reticências "..." ajudam).
+- Fórmulas que funcionam: pergunta absurda ("Será que... consegue...?", "E se...?", "Você sabia...?"), situação reconhecível ("Quando você...", "Se você..."), ou o próprio pedido de envio ("Manda pro amigo que...", "Marca aquele amigo...").
+- Fale com "você". Português do Brasil, tom de quem conta pra um amigo. Nada em inglês.
+- Curta: até ~150 caracteres antes das hashtags.
+- No máximo 1 chamada (CTA), específica: marcar/mandar para uma pessoa concreta ("marca o pai que já passou por isso"), ou nenhuma. Nunca duas chamadas. Não peça para comentar palavra na legenda (isso vai no comentário fixado).
+- 0 a 2 emojis, com função (👇 na chamada, ou um ligado ao tema). Nenhuma @menção.
+- 3 a 5 hashtags no fim, minúsculas: a maioria do nicho do assunto do vídeo (ex.: #humordecasal #casal #sogra #amigas), mais 1 genérica (#humor ou #curiosidades) e, se couber, #historiaanimada. Nada de hashtag de mãe/maternidade a não ser que o vídeo seja sobre isso.
+- Não invente preços.
+Escreva 3 versões com ganchos de fórmulas diferentes.
+Para cada versão escreva também o comentário que vamos fixar no post, curto, com a chamada do funil: "Comenta ${kw} que eu te mando o link no direct 💌" (pode adaptar ao tema do vídeo).
 
 Responda APENAS um JSON: [{"angle": "...", "caption": "...", "firstComment": "..."}, ...]`;
   try {
