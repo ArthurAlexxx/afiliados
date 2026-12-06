@@ -7,6 +7,7 @@
  * - Ritmo lento de propósito (1 chamada por vez, pausa entre páginas): IP de servidor
  *   tem mais risco de CAPTCHA que o do Chrome de casa.
  */
+import { randomBytes } from "node:crypto";
 import { UA } from "./links.ts";
 import { db, log } from "./db.ts";
 import { normKey, saveGallery } from "./gradephotos.ts";
@@ -364,3 +365,11 @@ export function mvItens(cat: string, limite = 1000) {
     .all(cat, limite)
     .map((r) => ({ ...(r as object), galeria: JSON.parse(String((r as { galeria: string }).galeria || "[]")) }));
 }
+
+/** Token curto (15 min) da ponte /api/mv-ponte: leva listas do Chrome para o painel e devolve a de hoje. */
+export function novoTokenPonte() {
+  const t = randomBytes(18).toString("base64url");
+  setState("mvPonte", JSON.stringify({ t, ate: Date.now() + 15 * 60e3 }));
+  return t;
+}
+
