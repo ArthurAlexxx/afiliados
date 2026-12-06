@@ -20,7 +20,7 @@ const IG_GRAPH = "https://graph.instagram.com";
  */
 const envToken = () => process.env.IG_ACCESS_TOKEN || "";
 const envUserId = () => process.env.IG_USER_ID || "";
-const graph = () => (envToken() && envUserId() ? "https://graph.facebook.com" : IG_GRAPH);
+export const graph = () => (envToken() && envUserId() ? "https://graph.facebook.com" : IG_GRAPH);
 export const IG_DIR = path.join(/*turbopackIgnore: true*/ MEDIA_DIR, "instagram");
 
 /* ---------------- configuração e conta ---------------- */
@@ -156,7 +156,7 @@ async function learnUsername() {
   }
 }
 
-async function ig(url: string, init?: RequestInit): Promise<Record<string, unknown>> {
+export async function ig(url: string, init?: RequestInit): Promise<Record<string, unknown>> {
   const res = await fetch(url, { ...init, signal: AbortSignal.timeout(30000) });
   const j = (await res.json().catch(() => ({}))) as Record<string, unknown> & { error?: { message?: string } };
   if (!res.ok || j.error) throw new Error(j.error?.message || `HTTP ${res.status}`);
