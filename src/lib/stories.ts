@@ -296,7 +296,9 @@ async function startPublish(r: Row) {
   const { igAccount, igConfig, graph, ig, publicMediaUrl } = await import("./instagram.ts");
   const buf =
     r.model === "fixo"
-      ? JSON.parse(r.offers_json)[0]?.overlay
+      ? JSON.parse(r.offers_json)[0]?.repost
+        ? fs.readFileSync(await storyFile(Number(JSON.parse(r.offers_json)[0].repost)))
+        : JSON.parse(r.offers_json)[0]?.overlay
         ? await overlayFixo(JSON.parse(r.offers_json)[0].overlay)
         : JSON.parse(r.offers_json)[0]?.card
         ? await storyCard(JSON.parse(r.offers_json)[0].card as StoryInput)
@@ -402,4 +404,25 @@ export function queueOverlay(o: OverlayReq, label: string) {
   db().prepare("INSERT INTO ig_stories (day, n, time, at, model, offers_json, status) VALUES (?, ?, ?, ?, 'fixo', ?, 'queued')").run(day, n, hhmm, now.toISOString(), key);
   log("info", `Story fixo na fila: ${label}`);
   return { queued: true };
+}
+
+/** Publica de novo, uma vez só, a mesma arte de um story que já saiu (ex.: apagado por engano). */
+export async function queueRepost(id: number) {
+  if (!fs.existsSync(await storyFile(id))) throw new Error("arte desse story não existe");
+  ensure();
+  const day = todayTz();
+  const key = JSON.stringify([{ repost: id, at: day }]);
+  const dup = db().prepare("SELECT 1 FROM ig_stories WHERE model = 'fixo' AND offers_json = ? AND status IN ('queued','publishing','published')").get(key);
+  if (dup) return { queued: false };
+  const n = 100 + ((db().prepare("SELECT COUNT(*) AS c FROM ig_stories WHERE day = ? AND n >= 100").get(day) as { c: number }).c || 0);
+  const now = new Date();
+  const hhmm = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(now);
+  db().prepare("INSERT INTO ig_stories (day, n, time, at, model, offers_json, status) VALUES (?, ?, ?, ?, 'fixo', ?, 'queued')").run(day, n, hhmm, now.toISOString(), key);
+  log("info", `Story #${id} na fila para sair de novo`);
+  return { queued: true };
+}
+
+export function storiesOfDay(day = todayTz()) {
+  ensure();
+  return db().prepare("SELECT id, n, time, model, status, media_id, published_at FROM ig_stories WHERE day = ? ORDER BY at").all(day);
 }
