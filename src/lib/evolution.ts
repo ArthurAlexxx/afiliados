@@ -43,6 +43,17 @@ export class Evolution {
     );
   }
 
+  /** Perfil do próprio WhatsApp (nome e foto de perfil). */
+  async profile(): Promise<{ jid: string; name: string | null; pic: string | null }> {
+    const r = await this.call<unknown>("GET", `/instance/fetchInstances?instanceName=${this.inst}`);
+    const row = (Array.isArray(r) ? r[0] : r) as { ownerJid?: string; profileName?: string; profilePicUrl?: string; instance?: { owner?: string; profileName?: string; profilePictureUrl?: string } } | undefined;
+    return {
+      jid: row?.ownerJid || row?.instance?.owner || "",
+      name: row?.profileName || row?.instance?.profileName || null,
+      pic: row?.profilePicUrl || row?.instance?.profilePictureUrl || null,
+    };
+  }
+
   /** Número do próprio bot (dono da instância). */
   async ownerJid(): Promise<string> {
     const r = await this.call<unknown>("GET", `/instance/fetchInstances?instanceName=${this.inst}`);
