@@ -160,28 +160,20 @@ export async function hubMaisVendidos(categoria: string, opts: { maxPaginas?: nu
  * Fontes do grupo Mamãe & Bebê (Arthur, 06/dez: a lista geral de Bebês quase não muda):
  * Mais vendidos de Bebês + de cada subcategoria do hub + os com Ganhos extras.
  */
-export const FONTES_BEBE = [
-  "MLB1384", // Bebês (geral)
-  "MLB420361", // Quarto do Bebê
-  "MLB420334", // Banho do Bebê
-  "MLB1392", // Brinquedos para Bebês
-  "MLB420332", // Andadores e Mini Veículos
-  "MLB5358", // Segurança para Bebê
-  "MLB5360", // Alimentação e Amamentação
-  "MLB420293", // Chupetas e Mordedores
-  "MLB420353", // Saúde do Bebê
-  "MLB420409", // Passeio do Bebê
-  "MLB420375", // Higiene e Cuidados com o Bebê
-  "MLB1396", // Roupas de Bebê
-  "MLB420295", // Maternidade
-  "MLB1384+EXTRA", // Bebês com Ganhos extras
-];
+const SUB_BEBE = ["MLB420361", "MLB420334", "MLB1392", "MLB420332", "MLB5358", "MLB5360", "MLB420293", "MLB420353", "MLB420409", "MLB420375", "MLB1396", "MLB420295"];
+/**
+ * Testado em 06/dez: os Mais vendidos das subcategorias somam exatamente os 643 de Bebês (é a mesma lista
+ * fatiada), então não entram. O que traz produto novo é o filtro Ganhos extras, que o hub corta em ~200
+ * por busca; por subcategoria, cada fatia volta com os seus ~200.
+ */
+export const FONTES_BEBE = ["MLB1384", "MLB1384+EXTRA", ...SUB_BEBE.map((c) => `${c}+EXTRA`)];
 export const NOME_FONTE: Record<string, string> = {
   MLB1384: "Bebês", MLB420361: "Quarto do Bebê", MLB420334: "Banho do Bebê", MLB1392: "Brinquedos para Bebês",
   MLB420332: "Andadores e Mini Veículos", MLB5358: "Segurança para Bebê", MLB5360: "Alimentação e Amamentação",
   MLB420293: "Chupetas e Mordedores", MLB420353: "Saúde do Bebê", MLB420409: "Passeio do Bebê",
-  MLB420375: "Higiene e Cuidados", MLB1396: "Roupas de Bebê", MLB420295: "Maternidade", "MLB1384+EXTRA": "Ganhos extras",
+  MLB420375: "Higiene e Cuidados", MLB1396: "Roupas de Bebê", MLB420295: "Maternidade",
 };
+export const nomeFonte = (f: string) => (f.endsWith("+EXTRA") ? `Ganhos extras · ${NOME_FONTE[f.split("+")[0]] || f}` : `Mais vendidos · ${NOME_FONTE[f] || f}`);
 
 /** Categorias coletadas: estado "mvCategorias" ou env MV_CATEGORIAS (ex.: "MLB1384,MLB1430"). Padrão: Bebês. */
 export function mvCategorias(): string[] {
