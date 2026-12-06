@@ -4,6 +4,7 @@ import * as React from "react";
 import { motion } from "framer-motion";
 import { ArrowUpRight, CalendarDays, RefreshCw, Send, Ban, Radio, Clock, Bot, CheckCircle2, AlertTriangle } from "lucide-react";
 import { useApi } from "@/lib/client";
+import { Skel } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
 type Stats = {
@@ -146,10 +147,10 @@ function HeroToday({ st }: { st: Stats | null }) {
           <Send className="size-4 opacity-80" />
         </div>
         <div className="relative mt-5 text-[12px] text-white/75">Posts enviados</div>
-        <Big className="relative mt-1 text-white">{st ? nf.format(st.today.sent) : "–"}</Big>
+        <Big className="relative mt-1 text-white">{st ? nf.format(st.today.sent) : <Skel onGreen w={64} h={34} />}</Big>
         <div className="relative mt-5 flex items-center justify-between text-[11.5px] text-white/80">
-          <span>{minutesAgo(st?.lastSentAt ?? null)}</span>
-          <span className="rounded-full bg-white/15 px-2 py-0.5">{st?.config.perHour ?? "–"}/h</span>
+          <span>{st ? minutesAgo(st.lastSentAt) : <Skel onGreen w={110} h={10} />}</span>
+          <span className="rounded-full bg-white/15 px-2 py-0.5">{st ? `${st.config.perHour}/h` : <Skel onGreen w={22} h={9} />}</span>
         </div>
       </div>
     </Card>
@@ -162,23 +163,23 @@ function CapturedToday({ st }: { st: Stats | null }) {
     <Card delay={0.04}>
       <div className="text-[12px] text-muted-foreground">Ofertas lidas hoje</div>
       <div className="mt-1.5 flex items-center justify-between gap-2">
-        <div className="text-[26px] font-extrabold tracking-tight tabular-nums">{st ? nf.format(st.today.captured) : "–"}</div>
-        {st && pct(st.today.captured, y) !== undefined ? <Chip value={pct(st.today.captured, y)!} /> : null}
+        <div className="text-[26px] font-extrabold tracking-tight tabular-nums">{st ? nf.format(st.today.captured) : <Skel w={90} h={24} />}</div>
+        {!st ? <Skel w={52} h={26} /> : pct(st.today.captured, y) !== undefined ? <Chip value={pct(st.today.captured, y)!} /> : null}
       </div>
-      <div className="mt-1 text-[11.5px] text-muted-foreground">vs. ontem · {st?.groups.source || 0} grupos de origem</div>
+      <div className="mt-1 text-[11.5px] text-muted-foreground">{st ? `vs. ontem · ${st.groups.source || 0} grupos de origem` : <Skel w={170} h={10} />}</div>
     </Card>
   );
 }
 
 function ActivityChart({ st }: { st: Stats | null }) {
   const [mode, setMode] = React.useState<"sent" | "captured">("sent");
-  const days = st ? fillDays(st.days, 7) : [];
+  const days = fillDays(st?.days || [], 7);
   const vals = days.map((d) => d[mode]);
   const max = Math.max(1, ...vals);
   const step = Math.max(1, Math.ceil((max * 1.25) / 4));
   const top = step * 4;
   const ticks = [4, 3, 2, 1, 0].map((i) => i * step);
-  const peak = vals.length ? vals.lastIndexOf(Math.max(...vals)) : -1;
+  const peak = st && vals.length ? vals.lastIndexOf(Math.max(...vals)) : -1;
   const [hover, setHover] = React.useState<number | null>(null);
   const focus = hover ?? peak;
 
@@ -215,9 +216,9 @@ function ActivityChart({ st }: { st: Stats | null }) {
 
       <div className="mt-6 flex min-h-[230px] flex-1 gap-3">
         <div className="flex flex-col justify-between pb-7 text-right text-[11px] text-muted-foreground tabular-nums">
-          {ticks.map((t) => (
-            <span key={t}>{t >= 1000 ? `${(t / 1000).toFixed(t % 1000 ? 1 : 0)}k` : t}</span>
-          ))}
+          {ticks.map((t, ti) =>
+            st ? <span key={t}>{t >= 1000 ? `${(t / 1000).toFixed(t % 1000 ? 1 : 0)}k` : t}</span> : <Skel key={ti} w={18} h={9} className="ml-auto" />,
+          )}
         </div>
         <div className="relative flex flex-1 flex-col">
           <div className="pointer-events-none absolute inset-x-0 top-0 bottom-7 flex flex-col justify-between">
@@ -245,12 +246,16 @@ function ActivityChart({ st }: { st: Stats | null }) {
                         <span className="size-3.5 rounded-full border-[3px] border-card bg-primary" />
                       </div>
                     )}
+                    {!st ? (
+                      <span className="skel block w-full rounded-full" style={{ height: `${[48, 70, 56, 86, 62, 78, 52][i]}%` }} />
+                    ) : (
                     <motion.div
                       initial={{ height: 0 }}
                       animate={{ height: `${Math.max(h, v ? 4 : 1.5)}%` }}
                       transition={{ delay: i * 0.04, duration: 0.55, ease: EASE }}
                       className={cn("w-full rounded-full", on ? "bar-hatch-strong" : "bar-hatch")}
                     />
+                    )}
                   </div>
                   <span className={cn("flex h-7 items-end text-[11px] uppercase", on ? "font-bold text-foreground" : "text-muted-foreground")}>
                     {i === days.length - 1 ? "hoje" : wd(d.day)}
@@ -302,19 +307,25 @@ function TotalSent({ st }: { st: Stats | null }) {
       <div className="mt-5 text-center">
         <div className="text-[12px] text-muted-foreground">Total no grupo</div>
         <div className="mt-1 text-[34px] leading-none font-extrabold tracking-tight tabular-nums">
-          {st ? nf.format(st.counts.sent || 0) : "–"}
+          {st ? nf.format(st.counts.sent || 0) : <Skel w={110} h={30} />}
         </div>
-        <div className="mt-1.5 text-[11.5px] text-muted-foreground">{nf.format(total14)} nos últimos 14 dias</div>
+        <div className="mt-1.5 text-[11.5px] text-muted-foreground">{st ? `${nf.format(total14)} nos últimos 14 dias` : <Skel w={130} h={10} />}</div>
       </div>
       <div className="-mx-5 mt-3 flex-1">
-        <Spark values={days.map((d) => d.sent)} />
+        {st ? (
+          <Spark values={days.map((d) => d.sent)} />
+        ) : (
+          <div className="px-5">
+            <Skel w="100%" h={110} round="xl" className="!block" />
+          </div>
+        )}
       </div>
       <div className="mt-3 flex items-center justify-center gap-2">
         <span className="flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-[12.5px] font-semibold text-white">
-          <Send className="size-3.5" /> {st?.today.sent ?? 0} hoje
+          <Send className="size-3.5" /> {st ? st.today.sent : <Skel onGreen w={16} h={10} />} hoje
         </span>
         <span className="flex items-center gap-1.5 rounded-full border border-border px-4 py-2 text-[12.5px] font-semibold text-foreground/80">
-          <Ban className="size-3.5" /> {st?.today.rejected ?? 0} descartados
+          <Ban className="size-3.5" /> {st ? st.today.rejected : <Skel w={22} h={10} />} descartados
         </span>
       </div>
     </Card>
@@ -382,10 +393,40 @@ function RecentPosts({ rows }: { rows: Post[] | undefined }) {
           </thead>
           <tbody>
             {rows === undefined
-              ? [0, 1, 2, 3].map((i) => (
-                  <tr key={i}>
-                    <td colSpan={5} className="py-1.5">
-                      <div className="h-11 animate-pulse rounded-2xl bg-muted" />
+              ? [0, 1, 2, 3, 4, 5, 6].map((i) => (
+                  <tr key={i} className="text-[13px] odd:bg-muted/70 [&>td:first-child]:rounded-l-2xl [&>td:last-child]:rounded-r-2xl">
+                    <td className="py-2.5 pl-2">
+                      <div className="flex items-center gap-3">
+                        <Skel w={40} h={40} />
+                        <div className="flex flex-col gap-1.5 py-[3px]">
+                          <Skel w={[220, 180, 250, 200, 170, 230, 190][i]} h={11} />
+                          <Skel w={90} h={9} />
+                        </div>
+                      </div>
+                    </td>
+                    <td>
+                      <div className="flex items-center gap-2">
+                        <div className="flex flex-col gap-1.5">
+                          <Skel w={70} h={11} />
+                          <Skel w={50} h={9} />
+                        </div>
+                        <Skel w={38} h={18} />
+                      </div>
+                    </td>
+                    <td>
+                      <div className="flex flex-col gap-1.5">
+                        <Skel w={36} h={11} />
+                        <Skel w={44} h={9} />
+                      </div>
+                    </td>
+                    <td>
+                      <Skel w={70} h={11} />
+                    </td>
+                    <td className="pr-2">
+                      <div className="flex flex-col gap-1.5">
+                        <Skel w={140} h={11} />
+                        <Skel w={190} h={9} />
+                      </div>
                     </td>
                   </tr>
                 ))
@@ -452,17 +493,17 @@ function Queue({ st }: { st: Stats | null }) {
         <div>
           <h2 className="text-[15px] font-bold">Na fila</h2>
           <p className="text-[12px] text-muted-foreground">
-            Janela {st?.config.activeFrom || "--"} às {st?.config.activeTo || "--"}
+            {st ? `Janela ${st.config.activeFrom} às ${st.config.activeTo}` : <Skel w={120} h={10} />}
           </p>
         </div>
       </div>
       <div className="mt-4 flex items-end justify-between gap-2">
-        <Big>{st ? q : "–"}</Big>
-        <span className={cn("rounded-full px-2.5 py-1 text-[11px] font-bold", st?.config.inWindow ? "bg-accent text-accent-foreground" : "bg-muted text-muted-foreground")}>
+        <Big>{st ? q : <Skel w={40} h={34} />}</Big>
+        {!st ? <Skel w={100} h={24} /> : <span className={cn("rounded-full px-2.5 py-1 text-[11px] font-bold", st?.config.inWindow ? "bg-accent text-accent-foreground" : "bg-muted text-muted-foreground")}>
           {st?.config.inWindow ? "enviando agora" : "fora do horário"}
-        </span>
+        </span>}
       </div>
-      <div className="mt-2 text-[11.5px] text-muted-foreground">{waiting} esperando foto ou aprovação</div>
+      <div className="mt-2 text-[11.5px] text-muted-foreground">{st ? `${waiting} esperando foto ou aprovação` : <Skel w={160} h={10} />}</div>
     </Card>
   );
 }
@@ -480,8 +521,13 @@ function Health({ st }: { st: Stats | null }) {
       <ul className="mt-2.5 flex flex-col gap-2">
         {items.map((it) => (
           <li key={it.label} className="flex items-center gap-2 text-[12.5px]">
-            {it.ok ? <CheckCircle2 className="size-4 text-primary" /> : <AlertTriangle className="size-4 text-warning" />}
-            <span className={it.ok ? "" : "font-semibold text-warning"}>{it.label}</span>
+            {!st ? (
+              <>
+                <Skel w={16} h={16} />
+                <Skel w={[130, 120, 140, 110][items.indexOf(it)]} h={10} />
+              </>
+            ) : it.ok ? <CheckCircle2 className="size-4 text-primary" /> : <AlertTriangle className="size-4 text-warning" />}
+            {st ? <span className={it.ok ? "" : "font-semibold text-warning"}>{it.label}</span> : null}
           </li>
         ))}
       </ul>
@@ -514,7 +560,8 @@ function Sources({ st }: { st: Stats | null }) {
             +{list.length - 4}
           </span>
         )}
-        {!list.length && <span className="text-[12.5px] text-muted-foreground">Nenhuma oferta nos últimos 7 dias.</span>}
+        {!st && [0, 1, 2, 3, 4].map((i) => <Skel key={i} w={44} h={44} className={cn("border-[3px] border-card", i > 0 && "-ml-3")} />)}
+        {st && !list.length && <span className="text-[12.5px] text-muted-foreground">Nenhuma oferta nos últimos 7 dias.</span>}
       </div>
       <Health st={st} />
     </Card>

@@ -162,3 +162,30 @@ h1, h2, h3 {
 }
 .drag-region { -webkit-app-region: drag; }
 .no-drag { -webkit-app-region: no-drag; }
+
+/* Skeleton: brilho que passa da esquerda para a direita */
+.skel {
+  position: relative;
+  overflow: hidden;
+  background-color: #e9edeb;
+}
+.skel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.65), transparent);
+  animation: skel-shine 1.4s ease-in-out infinite;
+}
+.skel-on-green {
+  background-color: rgb(255 255 255 / 0.18);
+}
+.skel-on-green::after {
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.25), transparent);
+}
+@keyframes skel-shine {
+  to { transform: translateX(100%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skel::after { animation: none; }
+}

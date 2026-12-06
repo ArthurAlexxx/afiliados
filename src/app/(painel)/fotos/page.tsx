@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Check, ExternalLink, Images, ImageOff, RotateCcw, Search, Sparkles, Clock, CheckCircle2, X } from "lucide-react";
 import { api, useApi } from "@/lib/client";
 import { cn } from "@/lib/utils";
+import { Skel } from "@/components/ui/skeleton";
 
 type Item = {
   id: number;
@@ -86,27 +87,37 @@ function DayPill({ d, active, onClick }: { d: { day: string; n: number }; active
   );
 }
 
-function Stat({ label, value, sub, tone = "plain" }: { label: string; value: React.ReactNode; sub?: string; tone?: "plain" | "green" }) {
+function Stat({ label, value, sub, tone = "plain", loading }: { label: string; value: React.ReactNode; sub?: string; tone?: "plain" | "green"; loading?: boolean }) {
   return (
     <div className={cn("rounded-[26px] p-5", tone === "green" ? "bg-primary text-white" : "bg-card")}>
       <div className={cn("text-[12px]", tone === "green" ? "text-white/75" : "text-muted-foreground")}>{label}</div>
-      <div className="mt-1.5 text-[30px] leading-none font-extrabold tracking-tight tabular-nums">{value}</div>
-      {sub ? <div className={cn("mt-2 text-[11.5px]", tone === "green" ? "text-white/75" : "text-muted-foreground")}>{sub}</div> : null}
+      <div className="mt-1.5 text-[30px] leading-none font-extrabold tracking-tight tabular-nums">{loading ? <Skel onGreen={tone === "green"} w={56} h={28} /> : value}</div>
+      {sub ? (
+        <div className={cn("mt-2 text-[11.5px]", tone === "green" ? "text-white/75" : "text-muted-foreground")}>
+          {loading ? <Skel onGreen={tone === "green"} w={120} h={10} /> : sub}
+        </div>
+      ) : null}
     </div>
   );
 }
 
-function Progress({ done, total }: { done: number; total: number }) {
+function Progress({ done, total, loading }: { done: number; total: number; loading?: boolean }) {
   const pct = total ? Math.round((done / total) * 100) : 0;
   return (
     <div className="rounded-[26px] bg-card p-5">
       <div className="flex items-center justify-between text-[12px] text-muted-foreground">
         <span>Capas escolhidas</span>
-        <span className="rounded-full bg-accent px-2.5 py-0.5 text-[11px] font-bold text-accent-foreground">{pct}%</span>
+        {loading ? <Skel w={38} h={20} /> : <span className="rounded-full bg-accent px-2.5 py-0.5 text-[11px] font-bold text-accent-foreground">{pct}%</span>}
       </div>
       <div className="mt-1.5 text-[30px] leading-none font-extrabold tracking-tight tabular-nums">
-        {done}
-        <span className="text-[18px] text-muted-foreground">/{total}</span>
+        {loading ? (
+          <Skel w={84} h={28} />
+        ) : (
+          <>
+            {done}
+            <span className="text-[18px] text-muted-foreground">/{total}</span>
+          </>
+        )}
       </div>
       <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-muted">
         <motion.div className="bar-hatch-strong h-full rounded-full" initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 0.6, ease: EASE }} />
@@ -270,6 +281,34 @@ function ProductRow({ it, onPick, onClear, onZoom, i }: { it: Item; onPick: (url
   );
 }
 
+function RowSkeleton({ i }: { i: number }) {
+  return (
+    <li className="flex flex-col gap-4 rounded-[26px] bg-card p-4 lg:flex-row lg:items-center">
+      <div className="flex min-w-0 items-center gap-4 lg:w-[360px] lg:shrink-0">
+        <Skel w={104} h={104} round="xl" className="shrink-0" />
+        <div className="flex min-w-0 flex-col gap-2.5">
+          <Skel w={110} h={24} />
+          <Skel w={[200, 170, 220, 185, 160][i]} h={12} />
+          <Skel w={[150, 120, 170, 140, 110][i]} h={12} />
+          <div className="flex gap-2">
+            <Skel w={64} h={11} />
+            <Skel w={52} h={11} />
+            <Skel w={36} h={16} />
+          </div>
+          <Skel w={130} h={9} />
+        </div>
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="flex gap-2.5 overflow-hidden p-1 pb-2">
+          {Array.from({ length: [6, 4, 7, 5, 3][i] }).map((_, k) => (
+            <Skel key={k} w={118} h={118} round="lg" className="shrink-0" />
+          ))}
+        </div>
+      </div>
+    </li>
+  );
+}
+
 function Lightbox({ url, onClose }: { url: string; onClose: () => void }) {
   React.useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -354,6 +393,14 @@ export default function FotosPage() {
       </div>
 
       <div className="scroll-thin -mx-1 mb-5 flex gap-2 overflow-x-auto px-1 pb-1">
+        {!data &&
+          [0, 1, 2].map((i) => (
+            <span key={i} className="flex min-w-[76px] flex-col items-center gap-[7px] rounded-[20px] bg-card px-3 py-[13px]">
+              <Skel w={30} h={9} />
+              <Skel w={22} h={16} />
+              <Skel w={44} h={9} />
+            </span>
+          ))}
         {(data?.days || []).map((d) => (
           <DayPill key={d.day} d={d} active={d.day === data?.day} onClick={() => setDay(d.day)} />
         ))}
@@ -361,10 +408,10 @@ export default function FotosPage() {
       </div>
 
       <div className="mb-5 grid grid-cols-2 gap-4 xl:grid-cols-4">
-        <Stat label="Posts do dia" value={s?.total ?? "–"} sub={`${s?.sent ?? 0} já enviados`} tone="green" />
-        <Progress done={s?.chosen ?? 0} total={s?.total ?? 0} />
-        <Stat label="Faltando escolher" value={data ? missing : "–"} sub="posts que ainda não saíram" />
-        <Stat label="Com galeria completa" value={s?.withGallery ?? "–"} sub="mais de uma foto do anúncio" />
+        <Stat loading={!data} label="Posts do dia" value={s?.total} sub={`${s?.sent ?? 0} já enviados`} tone="green" />
+        <Progress loading={!data} done={s?.chosen ?? 0} total={s?.total ?? 0} />
+        <Stat loading={!data} label="Faltando escolher" value={missing} sub="posts que ainda não saíram" />
+        <Stat loading={!data} label="Com galeria completa" value={s?.withGallery} sub="mais de uma foto do anúncio" />
       </div>
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -395,8 +442,8 @@ export default function FotosPage() {
 
       {!data ? (
         <ul className="flex flex-col gap-3">
-          {[0, 1, 2, 3].map((i) => (
-            <li key={i} className="h-[150px] animate-pulse rounded-[26px] bg-card" />
+          {[0, 1, 2, 3, 4].map((i) => (
+            <RowSkeleton key={i} i={i} />
           ))}
         </ul>
       ) : items.length ? (
