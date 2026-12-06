@@ -36,12 +36,12 @@ const SIDE: Item[][] = [
     { href: "/fila", label: "Fila de posts", icon: ListOrdered, ready: true },
     { href: "/grade", label: "Grade do dia", icon: CalendarRange, ready: true },
     { href: "/mensagens", label: "Mensagens do dia", icon: MessagesSquare, ready: true },
+    { href: "/cupons", label: "Cupons", icon: Ticket, ready: true },
     { href: "/fotos", label: "Fotos dos produtos", icon: Images, ready: true },
   ],
   [
     { href: "/aovivo", label: "Ao vivo", icon: Radio },
     { href: "/precos", label: "Preços", icon: BadgeDollarSign },
-    { href: "/cupons", label: "Cupons", icon: Ticket },
     { href: "/whatsapp", label: "WhatsApp", icon: MessageCircle },
   ],
 ];
@@ -192,7 +192,7 @@ function BottomBar() {
   const items = [...SIDE.flat().filter((i) => i.ready), { href: "/configuracoes", label: "Configurações", icon: Settings, ready: true }];
   return (
     <nav className="fixed inset-x-0 bottom-3 z-40 flex justify-center lg:hidden" aria-label="Navegação">
-      <div className="flex items-center gap-1.5 rounded-full bg-card p-2 shadow-[0_8px_24px_-8px_rgb(16_24_20/0.25)]">
+      <div className="flex max-w-[calc(100vw-24px)] items-center gap-1 overflow-x-auto rounded-full bg-card p-2 [scrollbar-width:none] shadow-[0_8px_24px_-8px_rgb(16_24_20/0.25)]">
         {items.map((it) => {
           const active = isActive(pathname, it.href);
           const Icon = it.icon;
@@ -201,10 +201,10 @@ function BottomBar() {
               key={it.href}
               href={it.href}
               aria-label={it.label}
-              className={cn("flex h-10 items-center gap-2 rounded-full px-3.5 text-[12.5px] font-semibold transition-colors", active ? "bg-primary text-white" : "text-gray-500 hover:bg-muted")}
+              className={cn("flex h-10 shrink-0 items-center gap-2 rounded-full px-3 text-[12.5px] font-semibold transition-colors", active ? "bg-primary text-white" : "text-gray-500 hover:bg-muted")}
             >
               <Icon className="size-[18px]" strokeWidth={1.9} />
-              {active ? <span>{it.label.split(" ")[0]}</span> : null}
+              {active ? <span className="hidden sm:inline">{it.label.split(" ")[0]}</span> : null}
             </Link>
           );
         })}
