@@ -574,6 +574,7 @@ export async function igTick() {
     await fillSlots();
     await advance();
     await (await import("./igautodm.ts")).autoDmTick().catch((e) => log("warn", `Instagram DM automática: ${(e as Error).message}`));
+    await (await import("./iginsights.ts")).snapshotFollowers().catch(() => {});
   } finally {
     busy = false;
   }
