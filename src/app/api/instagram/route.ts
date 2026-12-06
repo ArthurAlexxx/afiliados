@@ -1,3 +1,4 @@
+import { probeContainer, probeStatus } from "@/lib/instagram";
 import { igAccountPublic, igConfig, listPosts, listVideos, publishingLimit, saveIgConfig, disconnect, type IgConfig } from "@/lib/instagram";
 
 export const dynamic = "force-dynamic";
@@ -22,7 +23,13 @@ export async function PUT(req: Request) {
 
 /** Ações: disconnect */
 export async function POST(req: Request) {
-  const b = (await req.json()) as { action: string };
+  const b = (await req.json()) as { action: string; videoId?: number; url?: string; mode?: "url" | "resumable"; id?: string };
+  try {
+    if (b.action === "probe") return Response.json({ ok: true, result: await probeContainer(b) });
+    if (b.action === "probe_status" && b.id) return Response.json({ ok: true, result: await probeStatus(b.id) });
+  } catch (e) {
+    return Response.json({ ok: false, error: (e as Error).message }, { status: 400 });
+  }
   if (b.action === "disconnect") {
     disconnect();
     return Response.json({ ok: true });
