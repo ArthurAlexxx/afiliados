@@ -48,7 +48,23 @@ const spToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_
 const thumb = (u: string) =>
   /mlstatic\.com/.test(u) ? u.replace("D_NQ_NP_2X_", "D_NQ_NP_").replace(/-[OF]\.(webp|jpg|jpeg|png)$/i, "-V.$1") : u;
 
-type Filter = "todos" | "faltando" | "escolhidas" | "enviados";
+/** Mesma foto do ML em tamanhos diferentes (-O.webp, 2X_-F.jpg...) tem o mesmo id. */
+const picId = (u: string | null) => (u ? u.match(/D_NQ_[A-Z_]*?(\d+-ML[A-Z]\d+_\d+)/)?.[1] || u : "");
+
+/** Galeria sem repetidas; a capa atual fica no lugar dela (ou na frente, se não estiver na galeria). */
+function dedupe(it: Item): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const u of it.photos) {
+    const id = picId(u);
+    if (seen.has(id)) continue;
+    seen.add(id);
+    out.push(u);
+  }
+  return out;
+}
+
+type Filter = "todos" | "faltando" | "escolhidas" | "galeria" | "enviados";
 
 function DayPill({ d, active, onClick }: { d: { day: string; n: number }; active: boolean; onClick: () => void }) {
   const date = new Date(d.day + "T12:00:00Z");
@@ -180,6 +196,7 @@ function Photo({
 
 function ProductRow({ it, onPick, onClear, onZoom, i }: { it: Item; onPick: (url: string) => void; onClear: () => void; onZoom: (url: string) => void; i: number }) {
   const locked = it.status === "sent";
+  const photos = dedupe(it);
   return (
     <motion.li
       layout="position"
@@ -234,10 +251,10 @@ function ProductRow({ it, onPick, onClear, onZoom, i }: { it: Item; onPick: (url
       </div>
 
       <div className="min-w-0 flex-1">
-        {it.photos.length ? (
+        {photos.length ? (
           <div className="scroll-thin flex gap-2.5 overflow-x-auto pb-1">
-            {it.photos.map((u, idx) => (
-              <Photo key={u} url={u} index={idx} selected={u === it.cover} locked={locked} onPick={() => onPick(u)} onZoom={() => onZoom(u)} />
+            {photos.map((u, idx) => (
+              <Photo key={u} url={u} index={idx} selected={picId(u) === picId(it.cover)} locked={locked} onPick={() => onPick(u)} onZoom={() => onZoom(u)} />
             ))}
           </div>
         ) : (
@@ -245,7 +262,7 @@ function ProductRow({ it, onPick, onClear, onZoom, i }: { it: Item; onPick: (url
             Sem galeria ainda: a mineração do ML traz as fotos deste anúncio.
           </div>
         )}
-        {it.photos.length === 1 && it.gallery <= 1 ? (
+        {photos.length === 1 ? (
           <p className="mt-1.5 text-[11.5px] text-muted-foreground">Só a capa do anúncio por enquanto; a galeria completa chega com a mineração.</p>
         ) : null}
       </div>
@@ -281,7 +298,7 @@ export default function FotosPage() {
   const [zoom, setZoom] = React.useState<string | null>(null);
 
   async function pick(it: Item, photo: string) {
-    if (photo === it.cover || it.status === "sent") return;
+    if (picId(photo) === picId(it.cover) || it.status === "sent") return;
     const prev = data;
     setData((d) =>
       d
@@ -314,6 +331,7 @@ export default function FotosPage() {
     if (filter === "faltando") return !it.chosen && it.status !== "sent";
     if (filter === "escolhidas") return !!it.chosen;
     if (filter === "enviados") return it.status === "sent";
+    if (filter === "galeria") return dedupe(it).length > 1;
     return true;
   });
   const s = data?.stats;
@@ -356,6 +374,7 @@ export default function FotosPage() {
               ["todos", "Todos"],
               ["faltando", "Faltando"],
               ["escolhidas", "Escolhidas"],
+              ["galeria", "Com galeria"],
               ["enviados", "Enviados"],
             ] as const
           ).map(([k, l]) => (
