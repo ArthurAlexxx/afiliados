@@ -252,7 +252,7 @@ function ProductRow({ it, onPick, onClear, onZoom, i }: { it: Item; onPick: (url
 
       <div className="min-w-0 flex-1">
         {photos.length ? (
-          <div className="scroll-thin flex gap-2.5 overflow-x-auto pb-1">
+          <div className="scroll-thin -m-1 flex gap-2.5 overflow-x-auto p-1 pb-2">
             {photos.map((u, idx) => (
               <Photo key={u} url={u} index={idx} selected={picId(u) === picId(it.cover)} locked={locked} onPick={() => onPick(u)} onZoom={() => onZoom(u)} />
             ))}

@@ -11,9 +11,6 @@ import { usePathname } from "next/navigation";
 import { WaitingWatch } from "./waiting-watch";
 import {
   LayoutGrid,
-  ListOrdered,
-  CalendarClock,
-  Users,
   MessagesSquare,
   Radio,
   BadgeDollarSign,
@@ -30,13 +27,6 @@ import { cn } from "@/lib/utils";
 
 type Item = { href: string; label: string; icon: React.ElementType; ready?: boolean };
 
-const TABS: Item[] = [
-  { href: "/", label: "Dashboard", icon: LayoutGrid, ready: true },
-  { href: "/fotos", label: "Fotos", icon: Images, ready: true },
-  { href: "/posts", label: "Posts", icon: ListOrdered },
-  { href: "/grade", label: "Grade do dia", icon: CalendarClock },
-  { href: "/grupos", label: "Grupos", icon: Users },
-];
 
 const SIDE: Item[][] = [
   [
@@ -137,7 +127,6 @@ function useWaiting() {
 const ROUND = "flex size-10 items-center justify-center rounded-full border border-border bg-card text-foreground/80 transition-colors hover:bg-muted";
 
 function Header() {
-  const pathname = usePathname();
   const waiting = useWaiting();
   const [open, setOpen] = React.useState(false);
   const box = React.useRef<HTMLDivElement>(null);
@@ -152,25 +141,6 @@ function Header() {
         <Logo />
       </div>
 
-      <nav className="no-drag hidden items-center gap-1 rounded-full bg-muted p-1 md:flex" aria-label="Seções">
-        {TABS.map((t) => {
-          const active = isActive(pathname, t.href);
-          const cls = cn(
-            "rounded-full px-4 py-2 text-[13.5px] font-medium transition-colors",
-            active ? "bg-card text-foreground shadow-[0_1px_3px_rgb(16_24_20/0.08)]" : "text-gray-600 hover:text-foreground",
-            !t.ready && "cursor-default text-gray-400 hover:text-gray-400",
-          );
-          return t.ready ? (
-            <Link key={t.href} href={t.href} className={cls} aria-current={active ? "page" : undefined}>
-              {t.label}
-            </Link>
-          ) : (
-            <span key={t.href} className={cls} title="Em breve" aria-disabled="true">
-              {t.label}
-            </span>
-          );
-        })}
-      </nav>
 
       <div ref={box} className="no-drag flex items-center gap-2">
         <button className={cn(ROUND, "hidden sm:flex")} aria-label="Buscar" title="Busca: em breve">
