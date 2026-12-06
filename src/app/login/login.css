@@ -1,0 +1,299 @@
+/* Tela de senha do painel. Mesma família visual do site da marca (/site): fundo #EEF1EF,
+   bloco escuro #121A16 com anéis, verde #17804A e lima #C6F24E. Fontes do painel:
+   Inter nos títulos, Roboto no texto. Mobile first: o bloco escuro vira o topo da tela;
+   a partir de 960px ele fica à esquerda e o formulário à direita. */
+
+.lg {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  background: var(--background);
+  overflow-x: clip;
+}
+@media (min-width: 960px) {
+  .lg { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); grid-template-rows: 1fr; padding: 1rem; gap: 1rem; }
+}
+
+/* ---------- Bloco escuro (arte) ---------- */
+.lg-arte {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 28px;
+  background: #121a16;
+  color: #fff;
+  padding: 1.25rem 1.25rem 1.5rem;
+  min-height: 300px;
+  display: flex;
+  flex-direction: column;
+}
+@media (min-width: 960px) {
+  .lg-arte { border-radius: 32px; padding: 2.25rem 2.5rem 2.5rem; min-height: 0; }
+}
+
+/* anéis como os da faixa escura do site, pulsando devagar */
+.lg-aneis { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.lg-anel {
+  position: absolute;
+  left: 50%;
+  top: 108%;
+  border-radius: 50%;
+  border: 1px solid rgb(255 255 255 / 0.08);
+  transform: translate(-50%, -50%);
+}
+.lg-anel:nth-child(1) { width: 380px; height: 380px; }
+.lg-anel:nth-child(2) { width: 640px; height: 640px; }
+.lg-anel:nth-child(3) { width: 920px; height: 920px; }
+.lg-onda {
+  position: absolute;
+  left: 50%;
+  top: 108%;
+  width: 380px;
+  height: 380px;
+  border-radius: 50%;
+  border: 1.5px solid rgb(198 242 78 / 0.45);
+  transform: translate(-50%, -50%) scale(1);
+  opacity: 0;
+  animation: lg-onda 5.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+.lg-onda--2 { animation-delay: 2.8s; }
+@keyframes lg-onda {
+  0% { transform: translate(-50%, -50%) scale(0.6); opacity: 0; }
+  12% { opacity: 0.9; }
+  100% { transform: translate(-50%, -50%) scale(2.6); opacity: 0; }
+}
+.lg-brilho {
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 520px;
+  height: 520px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(23 128 74 / 0.55), transparent);
+  filter: blur(10px);
+}
+@media (min-width: 960px) {
+  .lg-anel, .lg-onda, .lg-brilho { top: 100%; }
+  .lg-anel:nth-child(1) { width: 520px; height: 520px; }
+  .lg-anel:nth-child(2) { width: 860px; height: 860px; }
+  .lg-anel:nth-child(3) { width: 1200px; height: 1200px; }
+  .lg-onda { width: 520px; height: 520px; }
+  .lg-brilho { width: 760px; height: 760px; }
+}
+
+.lg-logo { display: inline-flex; align-items: center; gap: 0.6rem; }
+.lg-logo img { width: 44px; height: auto; border-radius: 6px; background: #fff; padding: 3px 4px; }
+.lg-logo span { font-family: var(--font-heading); font-weight: 800; font-size: 1.02rem; letter-spacing: -0.02em; }
+
+.lg-titulo {
+  margin-top: 1.4rem;
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: clamp(1.65rem, 7.2vw, 2.1rem);
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  max-width: 17ch;
+}
+@media (min-width: 960px) {
+  .lg-titulo { margin-top: auto; font-size: clamp(2.3rem, 3.4vw, 3.3rem); max-width: 14ch; }
+}
+.lg-titulo .lg-palavra { display: inline-block; white-space: pre; }
+.lg-lima {
+  position: relative;
+  display: inline-block;
+  color: #121a16;
+  padding: 0 0.22em 0.04em;
+  z-index: 0;
+}
+.lg-lima::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 0.24em;
+  background: var(--accent);
+  transform-origin: left center;
+  transform: scaleX(var(--lima, 1));
+}
+.lg-sub {
+  margin-top: 0.7rem;
+  color: rgb(255 255 255 / 0.66);
+  font-size: 0.92rem;
+  line-height: 1.5;
+  max-width: 36ch;
+}
+@media (min-width: 960px) { .lg-sub { font-size: 1rem; margin-top: 1rem; } }
+
+/* ---------- Cartões flutuando (o que o painel faz) ---------- */
+.lg-palco { position: relative; display: none; }
+@media (min-width: 960px) {
+  .lg-palco { display: block; height: 300px; margin: 2.2rem 0 2.4rem; }
+}
+.lg-cartao {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.75rem 1rem 0.75rem 0.75rem;
+  border-radius: 18px;
+  background: #fff;
+  color: var(--foreground);
+  box-shadow: 0 24px 40px -24px rgb(0 0 0 / 0.6);
+  white-space: nowrap;
+}
+.lg-cartao b { display: block; font-family: var(--font-heading); font-size: 0.92rem; font-weight: 700; letter-spacing: -0.01em; }
+.lg-cartao small { display: block; font-size: 0.78rem; color: var(--muted-foreground); }
+.lg-cartao__ico {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+.lg-cartao__ico--lima { background: var(--accent); color: #142010; }
+.lg-cartao__ico--zap { background: #25d366; color: #fff; }
+.lg-flutua { animation: lg-flutua 6s ease-in-out infinite; }
+.lg-flutua--2 { animation-duration: 7s; animation-delay: -2s; }
+.lg-flutua--3 { animation-duration: 8s; animation-delay: -4s; }
+@keyframes lg-flutua {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+
+/* faixa de chips do celular: rola sozinha, sem cortar no meio da tela */
+.lg-chips {
+  margin-top: auto;
+  padding-top: 1.2rem;
+  display: flex;
+  gap: 0.5rem;
+  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+  overflow: hidden;
+}
+.lg-chips__trilho { display: flex; gap: 0.5rem; flex: none; animation: lg-trilho 26s linear infinite; }
+@keyframes lg-trilho { to { transform: translateX(calc(-100% - 0.5rem)); } }
+.lg-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex: none;
+  padding: 0.45rem 0.8rem;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.08);
+  border: 1px solid rgb(255 255 255 / 0.1);
+  font-size: 0.8rem;
+  color: rgb(255 255 255 / 0.85);
+}
+.lg-chip svg { color: var(--accent); }
+@media (min-width: 960px) { .lg-chips { display: none; } }
+
+.lg-estrela { position: absolute; color: var(--accent); pointer-events: none; }
+
+/* ---------- Formulário ---------- */
+.lg-lado { display: grid; place-items: center; padding: 0.5rem 0 1.5rem; }
+@media (min-width: 960px) { .lg-lado { padding: 2rem; } }
+.lg-form {
+  width: 100%;
+  max-width: 400px;
+  border-radius: 28px;
+  background: var(--card);
+  padding: 1.6rem 1.4rem 1.4rem;
+  box-shadow: 0 30px 60px -36px rgb(16 24 20 / 0.35);
+}
+@media (min-width: 960px) { .lg-form { padding: 2.2rem 2rem 1.8rem; } }
+.lg-cadeado {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+.lg-campo {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  height: 54px;
+  padding: 0 0.5rem 0 1.1rem;
+  border-radius: 999px;
+  border: 1.5px solid var(--border);
+  background: var(--muted);
+  transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+.lg-campo:focus-within { border-color: var(--primary); background: #fff; box-shadow: 0 0 0 4px var(--ring); }
+.lg-campo[data-erro] { border-color: var(--danger); box-shadow: 0 0 0 4px color-mix(in srgb, var(--danger) 18%, transparent); }
+.lg-campo input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  background: transparent;
+  outline: none;
+  font-size: 16px; /* 16px evita o zoom automático no iPhone */
+  letter-spacing: 0.04em;
+}
+.lg-campo input::placeholder { letter-spacing: 0; color: var(--muted-foreground); }
+.lg-olho {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  color: var(--muted-foreground);
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.lg-olho:hover { background: var(--border-soft); color: var(--foreground); }
+.lg-olho:focus-visible { outline: 3px solid var(--ring); }
+
+.lg-botao {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  height: 54px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: #fff;
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 0.98rem;
+  box-shadow: 0 14px 26px -16px rgb(23 128 74 / 0.95);
+  transition: background-color 0.2s ease, transform 0.15s ease, opacity 0.2s ease;
+}
+.lg-botao:hover:not(:disabled) { background: var(--primary-strong); transform: translateY(-1px); }
+.lg-botao:active:not(:disabled) { transform: translateY(1px); }
+.lg-botao:disabled { cursor: default; }
+.lg-botao[data-vazio] { opacity: 0.55; box-shadow: none; }
+.lg-botao:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
+/* reflexo que atravessa o botão quando a senha está pronta para enviar */
+.lg-botao::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-120%);
+  background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.28) 50%, transparent 70%);
+}
+.lg-botao[data-pronto]::after { animation: lg-reflexo 2.8s ease-in-out 0.4s infinite; }
+@keyframes lg-reflexo { 0% { transform: translateX(-120%); } 45%, 100% { transform: translateX(120%); } }
+.lg-botao[data-ok] { background: var(--primary-strong); }
+
+.lg-giro { width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid rgb(255 255 255 / 0.35); border-top-color: #fff; animation: lg-giro 0.7s linear infinite; }
+@keyframes lg-giro { to { transform: rotate(360deg); } }
+
+/* cortina verde que cobre a tela ao entrar */
+.lg-cortina { position: fixed; inset: 0; z-index: 60; background: var(--primary); pointer-events: none; display: grid; place-items: center; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lg-onda, .lg-flutua, .lg-chips__trilho, .lg-botao[data-pronto]::after { animation: none; }
+  .lg-onda { display: none; }
+}
