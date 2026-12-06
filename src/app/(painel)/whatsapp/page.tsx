@@ -253,6 +253,12 @@ function Conversation({ chat, onBack }: { chat: Chat; onBack: () => void }) {
           const el = e.currentTarget;
           stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
         }}
+        onLoadCapture={() => {
+          if (box.current && stick.current) box.current.scrollTop = box.current.scrollHeight;
+        }}
+        onLoadedMetadataCapture={() => {
+          if (box.current && stick.current) box.current.scrollTop = box.current.scrollHeight;
+        }}
         className="scroll-thin min-h-0 flex-1 overflow-y-auto bg-[#efeae2] px-[4%] py-3"
         style={{ backgroundImage: "radial-gradient(rgb(0 0 0 / 0.035) 1px, transparent 1px)", backgroundSize: "18px 18px" }}
       >
