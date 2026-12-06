@@ -3,7 +3,7 @@
 import * as React from "react";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
-import { Wallet, RefreshCw, Megaphone, AudioLines, Bot, KeyRound, Save, Loader2, CalendarDays, AlertTriangle, ExternalLink, BarChart3 } from "lucide-react";
+import { Wallet, RefreshCw, Megaphone, AudioLines, Bot, KeyRound, CalendarDays, AlertTriangle, BarChart3 } from "lucide-react";
 import { api, useApi } from "@/lib/client";
 import { Skel } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -345,87 +345,27 @@ function ClaudeBreakdown({ d }: { d: CostsReport | null }) {
   );
 }
 
-/* ---------- chaves ---------- */
+/* ---------- conexões (chaves ficam no servidor) ---------- */
 
-type KeySettings = { metaAdsToken: string; metaAdAccountId: string; elevenlabsApiKey: string; anthropicAdminKey: string };
-const INPUT =
-  "h-10 w-full min-w-0 rounded-full border border-border bg-muted px-4 text-[13px] outline-none transition-colors placeholder:text-muted-foreground focus:border-primary focus:bg-card";
-
-function Keys({ d, onSaved }: { d: CostsReport | null; onSaved: () => void }) {
-  const { data: s } = useApi<KeySettings>("/api/settings");
-  const [form, setForm] = React.useState<KeySettings | null>(null);
-  const [busy, setBusy] = React.useState(false);
-  React.useEffect(() => {
-    if (s && !form) setForm({ metaAdsToken: s.metaAdsToken || "", metaAdAccountId: s.metaAdAccountId || "", elevenlabsApiKey: s.elevenlabsApiKey || "", anthropicAdminKey: s.anthropicAdminKey || "" });
-  }, [s, form]);
-  async function save() {
-    if (!form) return;
-    setBusy(true);
-    try {
-      await api("/api/settings", { method: "PUT", json: form });
-      toast.success("Chaves salvas. Atualizando os custos…");
-      onSaved();
-    } catch (e) {
-      toast.error((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  }
-  const field = (k: keyof KeySettings, label: string, placeholder: string, hint: React.ReactNode) => (
-    <label className="flex min-w-0 flex-col gap-1.5">
-      <span className="text-[12px] font-semibold text-foreground/80">{label}</span>
-      {form ? (
-        <input
-          className={INPUT}
-          type={k === "metaAdAccountId" ? "text" : "password"}
-          autoComplete="off"
-          placeholder={placeholder}
-          value={form[k]}
-          onChange={(e) => setForm({ ...form, [k]: e.target.value })}
-        />
-      ) : (
-        <Skel w="100%" h={40} />
-      )}
-      <span className="text-[11px] leading-relaxed text-muted-foreground">{hint}</span>
-    </label>
-  );
-  const link = (href: string, t: string) => (
-    <a href={href} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 font-semibold text-primary hover:underline">
-      {t} <ExternalLink className="size-3" />
-    </a>
-  );
+function Connections({ d }: { d: CostsReport | null }) {
+  const rows: { label: string; ok?: boolean; hint: string }[] = [
+    { label: "Meta Ads", ok: d ? d.meta.status === "api" : undefined, hint: "META_ADS_TOKEN e META_AD_ACCOUNT_ID" },
+    { label: "ElevenLabs", ok: d ? d.eleven.status === "api" : undefined, hint: "ELEVENLABS_API_KEY" },
+    { label: "Claude", ok: d ? d.claude.status === "api" || d.claude.status === "estimativa" : undefined, hint: d?.keys.anthropicAdmin ? "ANTHROPIC_ADMIN_KEY (custo exato)" : "estimativa pelo uso registrado" },
+  ];
   return (
     <Card delay={0.28}>
-      <Head
-        icon={KeyRound}
-        title="Chaves dos custos"
-        sub="Só leitura de gasto e uso. Ficam guardadas no painel, nunca aparecem inteiras."
-        right={
-          <button
-            onClick={save}
-            disabled={!form || busy}
-            className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full bg-primary px-4 text-[13px] font-semibold text-white transition-colors hover:bg-primary-strong disabled:opacity-60"
-          >
-            {busy ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
-            <span className="hidden sm:inline">Salvar</span>
-          </button>
-        }
-      />
-      <div className="mt-5 grid gap-4 md:grid-cols-2">
-        {field(
-          "metaAdsToken",
-          "Token do Meta Ads (ads_read)",
-          d?.keys.metaFromInstagram ? "Usando o token do Instagram" : "EAAG…",
-          <>Vazio = tenta o token do Instagram. Crie em {link("https://business.facebook.com/settings/system-users", "Usuários do sistema")} com a permissão ads_read.</>,
-        )}
-        {field("metaAdAccountId", "Conta de anúncios", "act_123456789 (opcional)", "Vazio = a primeira conta que o token enxerga.")}
-        {field("elevenlabsApiKey", "Chave da API do ElevenLabs", "sk_…", <>Em {link("https://elevenlabs.io/app/settings/api-keys", "ElevenLabs › API Keys")}, com acesso a “User” (leitura).</>)}
-        {field(
-          "anthropicAdminKey",
-          "Admin API key da Anthropic (opcional)",
-          "sk-ant-admin…",
-          <>Dá o custo exato do Claude. Sem ela, o painel estima pelas chamadas. Crie em {link("https://console.anthropic.com/settings/admin-keys", "Console › Admin keys")}.</>,
-        )}
+      <Head icon={KeyRound} title="Conexões" sub="As chaves ficam no servidor (variáveis da Railway), não no painel." />
+      <div className="mt-4 grid gap-2 sm:grid-cols-3">
+        {rows.map((r) => (
+          <div key={r.label} className="flex min-w-0 items-center gap-3 rounded-[18px] border border-border px-3.5 py-3">
+            {r.ok === undefined ? <Skel w={10} h={10} /> : <span className={cn("size-2.5 shrink-0 rounded-full", r.ok ? "bg-primary" : "bg-warning")} />}
+            <div className="min-w-0">
+              <div className="text-[13px] font-semibold">{r.label}</div>
+              <div className="truncate text-[11.5px] text-muted-foreground">{r.hint}</div>
+            </div>
+          </div>
+        ))}
       </div>
     </Card>
   );
@@ -434,7 +374,6 @@ function Keys({ d, onSaved }: { d: CostsReport | null; onSaved: () => void }) {
 /* ---------- tela ---------- */
 
 export default function Custos() {
-  const [force, setForce] = React.useState(0);
   const { data: d, reload, setData } = useApi<CostsReport>("/api/costs", 5 * 60e3);
   const [spin, setSpin] = React.useState(false);
   async function refresh() {
@@ -447,10 +386,6 @@ export default function Custos() {
       setTimeout(() => setSpin(false), 400);
     }
   }
-  React.useEffect(() => {
-    if (force) refresh();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [force]);
   void reload;
 
   return (
@@ -500,7 +435,7 @@ export default function Custos() {
         </div>
 
         <div className="md:col-span-2 xl:col-span-12">
-          <Keys d={d} onSaved={() => setForce((n) => n + 1)} />
+          <Connections d={d} />
         </div>
       </div>
     </div>
