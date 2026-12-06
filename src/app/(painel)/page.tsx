@@ -145,7 +145,7 @@ function HeroToday({ st }: { st: Stats | null }) {
         <div className="pointer-events-none absolute -top-16 -right-10 size-44 rounded-full bg-white/10" />
         <div className="pointer-events-none absolute -right-16 -bottom-20 size-48 rounded-full bg-white/5" />
         <div className="relative flex items-center justify-between">
-          <span className="text-[13px] font-extrabold tracking-wide">2R PROMOS</span>
+          <span className="text-[13px] font-extrabold tracking-wide">ACHADINHOS 2R</span>
           <Send className="size-4 opacity-80" />
         </div>
         <div className="relative mt-5 text-[12px] text-white/75">Posts enviados</div>
@@ -399,13 +399,13 @@ function RecentPosts({ rows }: { rows: GradeRow[] | undefined }) {
           </thead>
           <tbody>
             {rows === undefined
-              ? [0, 1, 2, 3, 4, 5, 6].map((i) => (
+              ? [0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
                   <tr key={i} className="text-[13px] odd:bg-muted/70 [&>td:first-child]:rounded-l-2xl [&>td:last-child]:rounded-r-2xl">
                     <td className="py-2.5 pl-2">
                       <div className="flex items-center gap-3">
                         <Skel w={40} h={40} />
                         <div className="flex flex-col gap-1.5 py-[3px]">
-                          <Skel w={[220, 180, 250, 200, 170, 230, 190][i]} h={11} />
+                          <Skel w={[220, 180, 250, 200, 170, 230, 190, 210][i]} h={11} />
                           <Skel w={90} h={9} />
                         </div>
                       </div>
@@ -437,7 +437,8 @@ function RecentPosts({ rows }: { rows: GradeRow[] | undefined }) {
                   const s = STATUS[r.status] || { label: r.status, dot: "bg-gray-400" };
                   const d = when(r);
                   const href = mlUrl(r.pkey, r.link || undefined);
-                  const rank = (r.source || "").match(/^(.*?)\s*#(\d+)$/);
+                  const src = (r.source || "").replace(/\s+ML$/i, "");
+                  const rank = src.match(/^(.*?)\s*#(\d+)$/);
                   return (
                     <tr key={r.id} className="text-[13px] odd:bg-muted/70 [&>td:first-child]:rounded-l-2xl [&>td:last-child]:rounded-r-2xl">
                       <td className="py-2.5 pl-2">
@@ -482,7 +483,7 @@ function RecentPosts({ rows }: { rows: GradeRow[] | undefined }) {
                       </td>
                       <td className="pr-2">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="truncate">{rank ? rank[1] : r.source || "Mercado Livre"}</span>
+                          <span className="truncate">{rank ? rank[1] : src || "Mercado Livre"}</span>
                           {rank ? <span className="rounded-full bg-primary-soft px-1.5 py-0.5 text-[11px] font-bold text-primary tabular-nums">#{rank[2]}</span> : null}
                           {r.ganhos ? <span className="rounded-full bg-primary px-1.5 py-0.5 text-[11px] font-bold text-white tabular-nums">{Math.round(r.ganhos)}% comissão</span> : null}
                         </div>
@@ -504,7 +505,7 @@ function Queue({ st }: { st: Stats | null }) {
       <div className="flex items-center gap-3">
         <RoundIcon icon={Clock} />
         <div>
-          <h2 className="text-[15px] font-bold">Na grade de hoje</h2>
+          <h2 className="text-[15px] font-bold">Esperando horário</h2>
           <p className="text-[12px] text-muted-foreground">
             {st ? `Janela ${st.config.activeFrom} às ${st.config.activeTo}` : <Skel w={120} h={10} />}
           </p>
@@ -516,7 +517,7 @@ function Queue({ st }: { st: Stats | null }) {
           {st?.config.inWindow ? "enviando agora" : "fora do horário"}
         </span>}
       </div>
-      <div className="mt-2 text-[11.5px] text-muted-foreground">{st ? "esperando o horário sorteado" : <Skel w={160} h={10} />}</div>
+      <div className="mt-2 text-[11.5px] text-muted-foreground">{st ? "produtos da grade de hoje que ainda não saíram" : <Skel w={160} h={10} />}</div>
     </Card>
   );
 }
