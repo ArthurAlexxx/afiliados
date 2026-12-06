@@ -270,6 +270,19 @@ function migrate(db: DatabaseSync) {
       created_at    TEXT NOT NULL DEFAULT (datetime('now'))
     );
     CREATE INDEX IF NOT EXISTS idx_igposts_status ON ig_posts(status, scheduled_at);
+    -- pauta do Instagram: um registro por vídeo (formato em instagram/formato-video-diario.md), criado pelo agente diário
+    CREATE TABLE IF NOT EXISTS ig_plan (
+      id         TEXT PRIMARY KEY,
+      data_post  TEXT,                       -- ISO com fuso
+      status     TEXT NOT NULL DEFAULT 'ideia', -- ideia | roteiro | aprovado | voz | renderizado | agendado | publicado | erro | pulado
+      data_json  TEXT NOT NULL DEFAULT '{}', -- o registro inteiro
+      video_id   INTEGER,
+      post_id    INTEGER,
+      erro       TEXT,
+      regenerate INTEGER NOT NULL DEFAULT 0, -- 1 = o Arthur pediu outro roteiro
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE INDEX IF NOT EXISTS idx_igplan_data ON ig_plan(data_post);
 
     -- Galeria do ML de cada produto da grade (todas as fotos do anúncio), para escolher a capa
     CREATE TABLE IF NOT EXISTS grade_photos (
