@@ -11,6 +11,11 @@ export async function GET(req: Request) {
     ok: true,
     config: {
       autoDm: cfg.autoDm,
+      // nomes que a tela Comentários e DMs usa (e devolve no PUT /api/instagram)
+      groupLink: cfg.groupLink,
+      keyword: cfg.keyword,
+      dmKeywords: cfg.dmKeywords,
+      dmUseAi: cfg.dmUseAi,
       link: cfg.groupLink,
       keywords: [cfg.keyword, ...cfg.dmKeywords].filter(Boolean),
       useAi: cfg.dmUseAi,
