@@ -9,41 +9,46 @@ import { cn } from "@/lib/utils";
 import { Skel } from "@/components/ui/skeleton";
 
 /** Contrato combinado com a conversa "Instagram automático" (rotas /api/instagram/*). */
-type Status = "rascunho" | "aguardando_aprovacao" | "aprovado" | "agendado" | "publicando" | "publicado" | "recusado" | "erro";
+type Status = "draft" | "scheduled" | "publishing" | "published" | "held" | "rejected" | "failed";
 type Post = {
-  id: number | string;
+  id: number;
+  video_title?: string | null;
   status: Status;
   video_url: string | null;
   thumb_url: string | null;
-  legenda: string;
-  hashtags?: string | null;
-  agendado_para: string | null;
-  publicado_em?: string | null;
-  erro?: string | null;
+  caption: string;
+  first_comment?: string | null;
+  hashtags?: string[] | null;
+  variants?: { angle: string; caption: string; firstComment?: string }[] | null;
+  scheduled_at: string | null;
+  published_at?: string | null;
+  error?: string | null;
   permalink?: string | null;
-  motivo_recusa?: string | null;
+  reject_reason?: string | null;
+  simulated?: number;
 };
+type Account = { account?: { connected: boolean; username?: string | null; expiresAt?: string | null } };
 
 const EASE = [0.23, 1, 0.32, 1] as const;
 const TZ = "America/Sao_Paulo";
 const ST: Record<Status, { label: string; cls: string }> = {
-  rascunho: { label: "Rascunho", cls: "bg-muted text-muted-foreground" },
-  aguardando_aprovacao: { label: "Para aprovar", cls: "bg-accent text-accent-foreground" },
-  aprovado: { label: "Aprovado", cls: "bg-primary-soft text-primary" },
-  agendado: { label: "Agendado", cls: "bg-primary-soft text-primary" },
-  publicando: { label: "Publicando", cls: "bg-primary text-white" },
-  publicado: { label: "Publicado", cls: "bg-primary text-white" },
-  recusado: { label: "Recusado", cls: "bg-muted text-muted-foreground" },
-  erro: { label: "Erro", cls: "bg-red-50 text-danger" },
+  draft: { label: "Para aprovar", cls: "bg-accent text-accent-foreground" },
+  scheduled: { label: "Aprovado", cls: "bg-primary-soft text-primary" },
+  publishing: { label: "Publicando", cls: "bg-primary text-white" },
+  published: { label: "Publicado", cls: "bg-primary text-white" },
+  held: { label: "Segurado", cls: "bg-amber-50 text-warning" },
+  rejected: { label: "Recusado", cls: "bg-muted text-muted-foreground" },
+  failed: { label: "Erro", cls: "bg-red-50 text-danger" },
 };
 const TABS: { key: string; label: string; match: (s: Status) => boolean }[] = [
-  { key: "aprovar", label: "Para aprovar", match: (s) => s === "aguardando_aprovacao" || s === "rascunho" },
-  { key: "agenda", label: "Agendados", match: (s) => s === "aprovado" || s === "agendado" || s === "publicando" },
-  { key: "feitos", label: "Publicados", match: (s) => s === "publicado" },
-  { key: "outros", label: "Recusados e erros", match: (s) => s === "recusado" || s === "erro" },
+  { key: "aprovar", label: "Para aprovar", match: (s) => s === "draft" },
+  { key: "agenda", label: "Agendados", match: (s) => s === "scheduled" || s === "publishing" },
+  { key: "feitos", label: "Publicados", match: (s) => s === "published" },
+  { key: "outros", label: "Segurados, recusados e erros", match: (s) => s === "held" || s === "rejected" || s === "failed" },
 ];
+const parse = (v: string) => new Date(/[TZ]/.test(v) ? v : v.replace(" ", "T") + "Z");
 const fmt = (iso: string | null | undefined) =>
-  iso ? new Date(iso).toLocaleString("pt-BR", { weekday: "short", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", timeZone: TZ }).replace(/\./g, "") : "Sem horário";
+  iso ? parse(iso).toLocaleString("pt-BR", { weekday: "short", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", timeZone: TZ }).replace(/\./g, "") : "Sem horário";
 /** ISO → valor do <input type="datetime-local"> no fuso de SP. */
 const toLocal = (iso: string | null) => {
   if (!iso) return "";
@@ -73,13 +78,14 @@ function Video({ p }: { p: Post }) {
 
 function PostCard({ p, i, onDone }: { p: Post; i: number; onDone: () => void }) {
   const [edit, setEdit] = React.useState(false);
-  const [legenda, setLegenda] = React.useState(p.legenda);
-  const [quando, setQuando] = React.useState(toLocal(p.agendado_para));
+  const [legenda, setLegenda] = React.useState(p.caption);
+  const [quando, setQuando] = React.useState(toLocal(p.scheduled_at));
   const [rejecting, setRejecting] = React.useState(false);
   const [motivo, setMotivo] = React.useState("");
   const [busy, setBusy] = React.useState(false);
-  const pending = p.status === "aguardando_aprovacao" || p.status === "rascunho";
-  const changed = legenda !== p.legenda || quando !== toLocal(p.agendado_para);
+  const pending = p.status === "draft";
+  const [comment, setComment] = React.useState(p.first_comment || "");
+  const changed = legenda !== p.caption || quando !== toLocal(p.scheduled_at);
 
   async function act(action: string, extra: Record<string, unknown> = {}) {
     setBusy(true);
@@ -95,7 +101,11 @@ function PostCard({ p, i, onDone }: { p: Post; i: number; onDone: () => void }) 
       setBusy(false);
     }
   }
-  const approve = () => act("approve", { ...(changed ? { legenda } : {}), agendado_para: fromLocal(quando) });
+  const approve = async () => {
+    if (!quando) return toast.error("Escolha o horário antes de aprovar");
+    if (changed || comment !== (p.first_comment || "")) await act("edit", { caption: legenda, firstComment: comment, scheduledAt: fromLocal(quando) });
+    await act("approve", { scheduledAt: fromLocal(quando) });
+  };
 
   return (
     <motion.article
@@ -110,7 +120,7 @@ function PostCard({ p, i, onDone }: { p: Post; i: number; onDone: () => void }) 
       <div className="flex min-w-0 flex-col">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 text-[13px] font-bold">
-            <CalendarClock className="size-4 text-primary" /> {p.status === "publicado" ? `Publicado ${fmt(p.publicado_em)}` : fmt(p.agendado_para)}
+            <CalendarClock className="size-4 text-primary" /> {p.status === "published" ? `Publicado ${fmt(p.published_at)}${p.simulated ? " (teste)" : ""}` : fmt(p.scheduled_at)}
           </span>
           {p.permalink ? (
             <a href={p.permalink} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-primary hover:underline">
@@ -118,12 +128,13 @@ function PostCard({ p, i, onDone }: { p: Post; i: number; onDone: () => void }) 
             </a>
           ) : null}
         </div>
-        {p.erro ? (
+        {p.error ? (
           <p className="mt-2 flex items-start gap-1.5 rounded-[14px] bg-red-50 px-3 py-2 text-[12px] text-danger">
-            <CircleAlert className="mt-px size-3.5 shrink-0" /> {p.erro}
+            <CircleAlert className="mt-px size-3.5 shrink-0" /> {p.error}
           </p>
         ) : null}
-        {p.motivo_recusa ? <p className="mt-2 text-[12px] text-muted-foreground">Recusado: {p.motivo_recusa}</p> : null}
+        {p.reject_reason ? <p className="mt-2 text-[12px] text-muted-foreground">Recusado: {p.reject_reason}</p> : null}
+        {p.video_title ? <p className="mt-1 text-[12px] font-semibold text-muted-foreground">{p.video_title}</p> : null}
 
         {edit ? (
           <div className="mt-3 flex flex-1 flex-col gap-2">
@@ -135,6 +146,16 @@ function PostCard({ p, i, onDone }: { p: Post; i: number; onDone: () => void }) 
               className="scroll-thin min-h-[180px] w-full flex-1 resize-y rounded-[18px] border border-border bg-muted px-3.5 py-3 text-[13px] leading-relaxed outline-none focus:border-primary"
               aria-label="Legenda"
             />
+            {p.variants?.length ? (
+              <div className="flex flex-wrap gap-1.5">
+                {p.variants.map((v, k) => (
+                  <button key={k} type="button" onClick={() => { setLegenda(v.caption); if (v.firstComment) setComment(v.firstComment); }} className="rounded-full border border-border px-3 py-1 text-[11.5px] font-semibold capitalize hover:border-primary hover:text-primary">
+                    Versão {k + 1}: {v.angle}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+            <input value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Primeiro comentário" className="h-10 w-full rounded-full border border-border bg-muted px-4 text-[12.5px] outline-none focus:border-primary" aria-label="Primeiro comentário" />
             <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-muted-foreground">
               <label className="flex items-center gap-2">
                 Horário
@@ -145,8 +166,8 @@ function PostCard({ p, i, onDone }: { p: Post; i: number; onDone: () => void }) 
           </div>
         ) : (
           <div className="scroll-thin mt-3 max-h-[260px] flex-1 overflow-y-auto whitespace-pre-line rounded-[18px] bg-muted/70 px-3.5 py-3 text-[13px] leading-relaxed">
-            {p.legenda || <span className="text-muted-foreground">Sem legenda</span>}
-            {p.hashtags ? <span className="mt-2 block text-primary">{p.hashtags}</span> : null}
+            {p.caption || <span className="text-muted-foreground">Sem legenda</span>}
+            {p.first_comment ? <span className="mt-3 block border-t border-border pt-2 text-[12px] text-muted-foreground">💬 1º comentário: {p.first_comment}</span> : null}
           </div>
         )}
 
@@ -163,20 +184,20 @@ function PostCard({ p, i, onDone }: { p: Post; i: number; onDone: () => void }) 
               <button onClick={() => setRejecting(false)} className="h-10 rounded-full px-3 text-[12.5px] font-semibold text-muted-foreground hover:bg-muted">
                 Voltar
               </button>
-              <button onClick={() => act("reject", { motivo })} disabled={busy} className="h-10 rounded-full bg-foreground px-4 text-[12.5px] font-semibold text-white disabled:opacity-60">
+              <button onClick={() => act("reject", { reason: motivo })} disabled={busy} className="h-10 rounded-full bg-foreground px-4 text-[12.5px] font-semibold text-white disabled:opacity-60">
                 Recusar
               </button>
             </div>
           ) : (
             <>
-              {p.status !== "publicado" && p.status !== "publicando" ? (
+              {p.status !== "published" && p.status !== "publishing" ? (
                 edit ? (
                   <>
-                    <button onClick={() => { setEdit(false); setLegenda(p.legenda); setQuando(toLocal(p.agendado_para)); }} className="h-10 rounded-full px-3 text-[12.5px] font-semibold text-muted-foreground hover:bg-muted">
+                    <button onClick={() => { setEdit(false); setLegenda(p.caption); setComment(p.first_comment || ""); setQuando(toLocal(p.scheduled_at)); }} className="h-10 rounded-full px-3 text-[12.5px] font-semibold text-muted-foreground hover:bg-muted">
                       Cancelar
                     </button>
                     {!pending ? (
-                      <button onClick={() => act("edit", { legenda, agendado_para: fromLocal(quando) })} disabled={!changed || busy} className="h-10 rounded-full border border-border px-4 text-[12.5px] font-semibold hover:border-primary hover:text-primary disabled:opacity-50">
+                      <button onClick={() => act("edit", { caption: legenda, firstComment: comment, scheduledAt: fromLocal(quando) })} disabled={!changed || busy} className="h-10 rounded-full border border-border px-4 text-[12.5px] font-semibold hover:border-primary hover:text-primary disabled:opacity-50">
                         Salvar
                       </button>
                     ) : null}
@@ -186,6 +207,11 @@ function PostCard({ p, i, onDone }: { p: Post; i: number; onDone: () => void }) 
                     <Pencil className="size-3.5" /> Editar
                   </button>
                 )
+              ) : null}
+              {p.status === "failed" || p.status === "held" ? (
+                <button onClick={async () => { setBusy(true); try { await api(`/api/instagram/posts/${p.id}`, { method: "PATCH", json: { action: "retry" } }); toast.success("Vai tentar de novo"); onDone(); } catch (e) { toast.error((e as Error).message); } finally { setBusy(false); } }} disabled={busy} className="h-10 rounded-full bg-primary px-4 text-[12.5px] font-semibold text-white hover:bg-primary-strong disabled:opacity-60">
+                  Tentar de novo
+                </button>
               ) : null}
               {pending ? (
                 <>
@@ -241,13 +267,13 @@ function Week({ posts }: { posts: Post[] | null }) {
     const key = new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(d);
     return { key, wd: d.toLocaleDateString("pt-BR", { weekday: "short", timeZone: TZ }).replace(".", ""), dd: d.toLocaleDateString("pt-BR", { day: "2-digit", timeZone: TZ }) };
   });
-  const by = (k: string) => (posts || []).filter((p) => p.agendado_para && new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(new Date(p.agendado_para)) === k);
+  const by = (k: string) => (posts || []).filter((p) => p.scheduled_at && new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(parse(p.scheduled_at)) === k);
   return (
     <div className="grid grid-cols-7 gap-2">
       {days.map((d, i) => {
         const l = by(d.key);
-        const ok = l.filter((p) => p.status !== "aguardando_aprovacao" && p.status !== "rascunho" && p.status !== "recusado" && p.status !== "erro").length;
-        const wait = l.filter((p) => p.status === "aguardando_aprovacao" || p.status === "rascunho").length;
+        const ok = l.filter((p) => ["scheduled", "publishing", "published"].includes(p.status)).length;
+        const wait = l.filter((p) => p.status === "draft").length;
         return (
           <div key={d.key} className={cn("rounded-[20px] px-2 py-3 text-center", i === 0 ? "bg-primary text-white" : "bg-card")}>
             <div className={cn("text-[11px] capitalize", i === 0 ? "text-white/75" : "text-muted-foreground")}>{d.wd}</div>
@@ -289,8 +315,18 @@ export default function InstagramPage() {
     const t = setInterval(load, 30000);
     return () => clearInterval(t);
   }, [load]);
+  const [acc, setAcc] = React.useState<Account["account"] | null | undefined>(undefined);
+  React.useEffect(() => {
+    api<Account>("/api/instagram").then((r) => setAcc(r.account || null)).catch(() => setAcc(null));
+    const c = new URLSearchParams(window.location.search).get("conexao");
+    if (c) {
+      if (c.startsWith("ok")) toast.success(`Instagram conectado ${c.slice(3)}`);
+      else toast.error(`Não conectou: ${c.slice(5)}`);
+      window.history.replaceState(null, "", "/instagram");
+    }
+  }, []);
   const cur = TABS.find((t) => t.key === tab)!;
-  const list = (posts || []).filter((p) => cur.match(p.status)).sort((a, b) => (a.agendado_para || "").localeCompare(b.agendado_para || "") * (tab === "feitos" ? -1 : 1));
+  const list = (posts || []).filter((p) => cur.match(p.status)).sort((a, b) => (a.scheduled_at || "").localeCompare(b.scheduled_at || "") * (tab === "feitos" ? -1 : 1));
 
   return (
     <div className="pr-1">
@@ -301,6 +337,17 @@ export default function InstagramPage() {
           </h1>
           <p className="mt-1 text-[13px] text-muted-foreground">Nada é publicado sem você aprovar. Confira o vídeo, ajuste a legenda e o horário.</p>
         </div>
+        {acc === undefined ? (
+          <Skel w={190} h={40} />
+        ) : acc?.connected ? (
+          <span className="inline-flex h-10 items-center gap-2 rounded-full bg-card px-4 text-[13px] font-semibold">
+            <span className="size-2 rounded-full bg-primary" /> {acc.username ? `@${acc.username}` : "Instagram"} conectado
+          </span>
+        ) : (
+          <a href="/api/instagram/oauth" className="inline-flex h-10 items-center gap-2 rounded-full bg-primary px-4 text-[13px] font-semibold text-white hover:bg-primary-strong">
+            <Camera className="size-4" /> Conectar Instagram
+          </a>
+        )}
       </div>
 
       <Week posts={posts} />
