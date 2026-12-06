@@ -26,7 +26,7 @@ Ler a pauta dos próximos 7 dias: `GET $PAINEL/api/instagram/plan?from=HOJE&to=H
 3. **Prévia ou roteiro recusado** (status `aprovado` com `erro`, ou `ideia` com `regenerar=true`): ler o motivo, transformar em
    lição geral em `licoes-videos-virais.md` e refazer o roteiro.
 4. **Dias sem pauta** (até 3 dias à frente): escolher a próxima história do banco (sem repetir história nem estrutura da semana),
-   puxar ofertas da grade (`GET /api/grade?day=AAAA-MM-DD`, linhas com `pct` ≥ 30, coerentes com a cena), escrever narração, cenas,
+   puxar ofertas da grade (`GET /api/grade?day=AAAA-MM-DD`, campo `rows`, linhas com `pct` ≥ 30, coerentes com a cena; de madrugada a grade do dia ainda está vazia, então usar a do dia anterior e conferir o preço de novo antes da prévia), escrever narração, cenas,
    legenda e hashtags e gravar com `POST /api/instagram/plan {"action":"upsert","registro":{...,"status":"roteiro"}}`.
    Horário padrão do post: 19:00 de Brasília.
    Imagens de produto: se baixar a foto da oferta falhar (rede), usar o desenho `produto: {svg: lenco|body|fralda}` do motor.
