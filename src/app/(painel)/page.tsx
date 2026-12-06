@@ -147,10 +147,10 @@ function HeroToday({ st }: { st: Stats | null }) {
           <Send className="size-4 opacity-80" />
         </div>
         <div className="relative mt-5 text-[12px] text-white/75">Posts enviados</div>
-        <Big className="relative mt-1 text-white">{st ? nf.format(st.today.sent) : <Skel onGreen w={64} h={34} />}</Big>
+        <Big className="relative mt-1 text-white">{st ? nf.format(st.today.sent) : <Skel onGreen w={64} h={32} className="my-[3px] !align-top" />}</Big>
         <div className="relative mt-5 flex items-center justify-between text-[11.5px] text-white/80">
           <span>{st ? minutesAgo(st.lastSentAt) : <Skel onGreen w={110} h={10} />}</span>
-          <span className="rounded-full bg-white/15 px-2 py-0.5">{st ? `${st.config.perHour}/h` : <Skel onGreen w={22} h={9} />}</span>
+          <span className="rounded-full bg-white/15 px-2 py-0.5">{st ? `${st.config.perHour}/h` : <Skel onGreen w={18} h={9} />}</span>
         </div>
       </div>
     </Card>
@@ -381,7 +381,14 @@ function RecentPosts({ rows }: { rows: Post[] | undefined }) {
     <Card delay={0.16} className="h-full">
       <CardTitle title="Últimas decisões do agente" sub="O que foi postado ou descartado agora há pouco" action={<RoundIcon icon={Bot} />} />
       <div className="mt-4 overflow-x-auto">
-        <table className="w-full min-w-[720px] text-left">
+        <table className="w-full min-w-[760px] table-fixed text-left">
+          <colgroup>
+            <col />
+            <col className="w-[150px]" />
+            <col className="w-[90px]" />
+            <col className="w-[140px]" />
+            <col className="w-[250px]" />
+          </colgroup>
           <thead>
             <tr className="text-[12px] text-muted-foreground">
               <th className="pb-2 pl-2 font-medium">Produto</th>
@@ -498,7 +505,7 @@ function Queue({ st }: { st: Stats | null }) {
         </div>
       </div>
       <div className="mt-4 flex items-end justify-between gap-2">
-        <Big>{st ? q : <Skel w={40} h={34} />}</Big>
+        <Big>{st ? q : <Skel w={40} h={32} className="my-[3px] !align-top" />}</Big>
         {!st ? <Skel w={100} h={24} /> : <span className={cn("rounded-full px-2.5 py-1 text-[11px] font-bold", st?.config.inWindow ? "bg-accent text-accent-foreground" : "bg-muted text-muted-foreground")}>
           {st?.config.inWindow ? "enviando agora" : "fora do horário"}
         </span>}
