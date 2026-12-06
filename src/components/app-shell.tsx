@@ -22,6 +22,7 @@ import {
   Settings,
   Bell,
   Wallet,
+  Clapperboard,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CountBadge, UnreadProvider, useUnread } from "@/components/inbox/unread";
@@ -39,6 +40,7 @@ const SIDE: Item[][] = [
     { href: "/cupons", label: "Cupons", icon: Ticket, ready: true },
     { href: "/grupos", label: "Grupos", icon: UsersRound, ready: true },
     { href: "/atendimento", label: "Mensagens no privado", icon: MessageCircle, ready: true, badge: "msgs" },
+    { href: "/videos", label: "Vídeos", icon: Clapperboard, ready: true },
     { href: "/instagram", label: "Instagram", icon: Camera, ready: true },
     { href: "/fotos", label: "Fotos dos produtos", icon: Images, ready: true },
   ],
