@@ -429,7 +429,6 @@ export default function ConfiguracoesPage() {
         <h1 className="text-[34px] font-semibold tracking-tight">
           Configu<span className="text-muted-foreground">rações</span>
         </h1>
-        <p className="mt-1 text-[13px] text-muted-foreground">Conexão do WhatsApp e do Instagram, horários da grade e integrações.</p>
       </div>
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
         <div className="xl:col-span-7">

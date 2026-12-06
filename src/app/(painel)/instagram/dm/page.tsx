@@ -155,7 +155,6 @@ export default function AutoDmPage() {
           <h1 className="text-[34px] font-semibold tracking-tight">
             Comentários <span className="text-muted-foreground">e DMs</span>
           </h1>
-          <p className="mt-1 text-[13px] text-muted-foreground">Acompanhe o robô: quem comentou, se recebeu a DM com o link e se o comentário foi respondido. Ele confere a cada 2 minutos.</p>
         </div>
         <InstagramTabs active="dm" />
       </div>

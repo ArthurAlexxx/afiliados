@@ -463,7 +463,6 @@ export default function InstagramPage() {
           <h1 className="text-[34px] font-semibold tracking-tight">
             Instagram <span className="text-muted-foreground">para aprovar</span>
           </h1>
-          <p className="mt-1 text-[13px] text-muted-foreground">Nada é publicado sem você aprovar. Confira o vídeo, ajuste a legenda e o horário.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
         <InstagramTabs active="posts" />

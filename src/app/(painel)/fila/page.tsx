@@ -339,7 +339,6 @@ export default function FilaPage() {
           <h1 className="text-[34px] font-semibold tracking-tight">
             Fila de <span className="text-muted-foreground">posts</span>
           </h1>
-          <p className="mt-1 text-[13px] text-muted-foreground">{group ? `Grade do dia · ${group}` : <Skel w={220} h={10} />}</p>
         </div>
         <div className="flex items-center gap-2">
           <button
