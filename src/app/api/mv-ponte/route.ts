@@ -1,4 +1,4 @@
-import { mvItens } from "@/lib/maisvendidos";
+import { mvItens, mvTodos } from "@/lib/maisvendidos";
 import { getState, setState } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
@@ -37,6 +37,7 @@ type It = { id: string; titulo: string | null; por: number | null; de: number | 
 export function GET(req: Request) {
   if (!ok(req)) return Response.json({ error: "token inválido" }, { status: 401, headers: cors });
   const u = new URL(req.url);
+  if (u.searchParams.get("todos")) return Response.json({ todos: mvTodos() }, { headers: cors });
   const cat = (u.searchParams.get("cat") || "MLB1384").toUpperCase();
   const nome = u.searchParams.get("nome") || "ontem";
   const hoje = (mvItens(cat) as unknown as (It & { galeria: string[] })[]).map((i) => ({ ...i, fotos: i.galeria.length, galeria: undefined }));

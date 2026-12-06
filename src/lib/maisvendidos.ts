@@ -65,6 +65,23 @@ function ganhosExtras(card: J): number | null {
   return m ? Number(m[1].replace(",", ".")) : null;
 }
 
+/**
+ * Fonte = categoria + filtro do hub. "MLB420361" = Mais vendidos da subcategoria;
+ * "MLB1384+extra" = produtos com Ganhos extras (comissão maior) da categoria, vendidos ou não.
+ */
+export function filtrosDaFonte(fonte: string) {
+  const [cat, flag] = fonte.toUpperCase().split("+");
+  return flag === "EXTRA"
+    ? [
+        { id: "extra_commission", value: true },
+        { id: "category", value: cat },
+      ]
+    : [
+        { id: "best_seller", value: true },
+        { id: "category", value: cat },
+      ];
+}
+
 /** Puxa os Mais vendidos de uma categoria (ex.: MLB1384 Bebês) página por página. */
 export async function hubMaisVendidos(categoria: string, opts: { maxPaginas?: number; pausaMs?: number } = {}): Promise<HubResult> {
   const t0 = Date.now();
@@ -95,10 +112,7 @@ export async function hubMaisVendidos(categoria: string, opts: { maxPaginas?: nu
       body: JSON.stringify({
         search: "",
         sort: "relevance",
-        filters: [
-          { id: "best_seller", value: true },
-          { id: "category", value: categoria },
-        ],
+        filters: filtrosDaFonte(categoria),
         offset,
       }),
       signal: AbortSignal.timeout(20000),
@@ -142,10 +156,37 @@ export async function hubMaisVendidos(categoria: string, opts: { maxPaginas?: nu
 
 // ───────────────────────── coleta agendada (24h na Railway) ─────────────────────────
 
+/**
+ * Fontes do grupo Mamãe & Bebê (Arthur, 06/dez: a lista geral de Bebês quase não muda):
+ * Mais vendidos de Bebês + de cada subcategoria do hub + os com Ganhos extras.
+ */
+export const FONTES_BEBE = [
+  "MLB1384", // Bebês (geral)
+  "MLB420361", // Quarto do Bebê
+  "MLB420334", // Banho do Bebê
+  "MLB1392", // Brinquedos para Bebês
+  "MLB420332", // Andadores e Mini Veículos
+  "MLB5358", // Segurança para Bebê
+  "MLB5360", // Alimentação e Amamentação
+  "MLB420293", // Chupetas e Mordedores
+  "MLB420353", // Saúde do Bebê
+  "MLB420409", // Passeio do Bebê
+  "MLB420375", // Higiene e Cuidados com o Bebê
+  "MLB1396", // Roupas de Bebê
+  "MLB420295", // Maternidade
+  "MLB1384+EXTRA", // Bebês com Ganhos extras
+];
+export const NOME_FONTE: Record<string, string> = {
+  MLB1384: "Bebês", MLB420361: "Quarto do Bebê", MLB420334: "Banho do Bebê", MLB1392: "Brinquedos para Bebês",
+  MLB420332: "Andadores e Mini Veículos", MLB5358: "Segurança para Bebê", MLB5360: "Alimentação e Amamentação",
+  MLB420293: "Chupetas e Mordedores", MLB420353: "Saúde do Bebê", MLB420409: "Passeio do Bebê",
+  MLB420375: "Higiene e Cuidados", MLB1396: "Roupas de Bebê", MLB420295: "Maternidade", "MLB1384+EXTRA": "Ganhos extras",
+};
+
 /** Categorias coletadas: estado "mvCategorias" ou env MV_CATEGORIAS (ex.: "MLB1384,MLB1430"). Padrão: Bebês. */
 export function mvCategorias(): string[] {
-  const raw = getState("mvCategorias") || process.env.MV_CATEGORIAS || "MLB1384";
-  return raw.split(/[\s,;]+/).map((x) => x.trim().toUpperCase()).filter((x) => /^MLB\d+$/.test(x));
+  const raw = getState("mvCategorias") || process.env.MV_CATEGORIAS || FONTES_BEBE.join(",");
+  return raw.split(/[\s,;]+/).map((x) => x.trim().toUpperCase()).filter((x) => /^MLB\d+(\+EXTRA)?$/.test(x));
 }
 
 /** Liga/desliga a coleta automática (começa ligada; só lê o ML). */
@@ -283,10 +324,14 @@ function galeriasUltimaHora(): number {
 export const MV = {
   /** lista de novo a cada 2h, das 5h às 22h (preço fresco para a grade) */
   intervaloListaH: 2,
+  /** subcategorias e Ganhos extras: a cada 6h (cada uma custa ~10 a 40 chamadas) */
+  intervaloFontesH: 6,
   janela: [5, 22] as const,
   /** uma página de produto a cada 25s, no máximo 120 por hora */
   galeriaSeg: 25,
   galeriaPorHora: 120,
+  /** pela API oficial não há CAPTCHA: 5 por rodada de 25s */
+  galeriaPorHoraApi: 600,
 };
 
 let rodando = false;
@@ -312,18 +357,56 @@ async function tick() {
       for (const cat of mvCategorias()) {
         const last = db().prepare("SELECT at FROM mv_runs WHERE cat = ? AND kind = 'lista' AND status = 'ok' ORDER BY id DESC LIMIT 1").get(cat) as { at: string } | undefined;
         const idade = last ? (Date.now() - Date.parse(last.at.replace(" ", "T") + "Z")) / 3600e3 : 99;
-        if (idade >= MV.intervaloListaH) {
+        if (idade >= (cat === mvCategorias()[0] ? MV.intervaloListaH : MV.intervaloFontesH)) {
           await coletarCategoria(cat);
           if (mvPausa()) return;
         }
       }
     }
-    if (galeriasUltimaHora() < MV.galeriaPorHora) await proximaGaleria();
+    if (galeriasUltimaHora() < (mlStatus().autorizado ? MV.galeriaPorHoraApi : MV.galeriaPorHora)) await proximaGaleria();
   } catch (e) {
     log("warn", `Mineração Mais vendidos: ${(e as Error).message}`);
   } finally {
     rodando = false;
   }
+}
+
+/** Coleta todas as fontes em sequência, em segundo plano (para o botão "coletar tudo"). */
+export function coletarTodasAgora(): boolean {
+  if (rodando) return false;
+  rodando = true;
+  (async () => {
+    try {
+      for (const cat of mvCategorias()) {
+        await coletarCategoria(cat);
+        if (mvPausa()) break;
+      }
+    } catch (e) {
+      log("warn", `Coleta de todas as fontes: ${(e as Error).message}`);
+    } finally {
+      rodando = false;
+    }
+  })();
+  return true;
+}
+
+/** Todos os produtos atuais (vistos nas últimas 8h) de todas as fontes, sem repetir, com a lista de fontes. */
+export function mvTodos() {
+  const rows = db()
+    .prepare(
+      `SELECT m.*, (SELECT COUNT(*) FROM grade_photos g WHERE g.pkey = m.id) fotos FROM mv_items m
+       WHERE last_seen >= datetime('now','-8 hours') ORDER BY pos`,
+    )
+    .all() as (HubItem & { cat: string; fotos: number; first_seen: string })[];
+  const by = new Map<string, HubItem & { fontes: string[]; fotos: number; first_seen: string }>();
+  for (const r of rows) {
+    const x = by.get(r.id);
+    if (x) {
+      x.fontes.push(r.cat);
+      if (r.first_seen < x.first_seen) x.first_seen = r.first_seen;
+    } else by.set(r.id, { ...r, fontes: [r.cat] });
+  }
+  return [...by.values()];
 }
 
 /** Liga o relógio da mineração (uma vez por processo). */
