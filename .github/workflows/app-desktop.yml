@@ -31,6 +31,10 @@ jobs:
       - run: npm ci
       # versão automática: 1.1.<número da execução>, sem precisar editar o package.json
       - run: npm version "1.1.${{ github.run_number }}" --no-git-tag-version --allow-same-version
+      # cria a release com a tag antes; o electron-builder só sobe os arquivos nela
+      - run: gh release create "v1.1.${{ github.run_number }}" --target "${{ github.sha }}" --title "App do PC 1.1.${{ github.run_number }}" --notes "Atualização automática do app Achadinhos 2R."
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - run: npx electron-builder --win nsis --publish always
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
