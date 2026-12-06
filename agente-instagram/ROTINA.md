@@ -10,8 +10,14 @@ tudo o que importa está nesta pasta (manual, lições, banco, aprendizados) e n
    Todas as chamadas levam `Authorization: Bearer $IG_AGENT_TOKEN`. Sem o token, parar e dizer isso no resumo final.
 3. Fuso: America/Sao_Paulo. "Hoje" e "amanhã" são no horário de Brasília.
 
-## Passo a passo (avançar cada item da pauta um degrau por execução)
+## Passo a passo (levar cada item o mais longe possível, até o próximo portão do Arthur)
 Ler a pauta dos próximos 7 dias: `GET $PAINEL/api/instagram/plan?from=HOJE&to=HOJE+7`.
+
+O agente roda várias vezes por dia. Em cada execução, **não** avançar só um degrau: levar cada item até onde der sem o Arthur
+(os portões são: roteiro aprovado, prévia aprovada e post aprovado no painel). Fazer todos os itens que estiverem prontos para andar.
+Ordem: primeiro o que sai mais cedo (data_post mais próxima); dentro do mesmo dia, voz/vídeo final antes de prévia, prévia antes de roteiro.
+Prazo: o vídeo final de cada post tem que estar no painel pelo menos 6 h antes do horário dele. Se não der tempo para todos,
+priorizar os das próximas 48 h e dizer no resumo quais ficaram para a próxima execução.
 
 1. **previa_aprovada → voz → renderizado** (só se `ELEVENLABS_API_KEY` estiver no ambiente; senão deixar como está e avisar):
    - `python3 agente-instagram/motor/voz.py REG.json SAIDA/voz` (voz da Bea numa take só + tempos por palavra);
