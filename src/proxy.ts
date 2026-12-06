@@ -57,6 +57,8 @@ export async function proxy(req: NextRequest) {
   if (pathname.startsWith("/api/")) return NextResponse.json({ error: "não autorizado" }, { status: 401 });
   const url = req.nextUrl.clone();
   url.pathname = "/login";
+  // volta para a página que a pessoa tentou abrir depois de entrar
+  url.search = pathname === "/" ? "" : `?de=${encodeURIComponent(pathname + req.nextUrl.search)}`;
   return NextResponse.redirect(url);
 }
 
