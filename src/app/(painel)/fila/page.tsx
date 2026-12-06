@@ -20,6 +20,8 @@ type Row = {
   de: number | null;
   por: number | null;
   pct: number | null;
+  ganhos?: number | null;
+  source?: string | null;
   link: string | null;
   image_url: string | null;
   status: string;
@@ -137,6 +139,7 @@ function NextPost({ g, now, onSend, busy }: { g: Grade | null; now: number; onSe
               <div className="mt-1 flex items-center gap-2 text-[12.5px]">
                 <span className="font-bold tabular-nums">{brl(row.por)}</span>
                 {row.de ? <span className="text-white/65 line-through tabular-nums">{brl(row.de)}</span> : null}
+                {row.ganhos ? <span className="rounded-full bg-accent px-2 py-0.5 text-[10.5px] font-bold text-accent-foreground">{Math.round(row.ganhos)}% comissão</span> : null}
               </div>
               <button
                 onClick={() => onSend(row)}
@@ -245,7 +248,12 @@ function QueueRow({ r, now, busy, onSend, onRemove, onRestore }: { r: Row; now: 
           <span className="font-semibold tabular-nums">{brl(r.por)}</span>
           {r.de ? <span className="text-muted-foreground line-through tabular-nums">{brl(r.de)}</span> : null}
           {r.pct ? <span className="rounded-full bg-accent px-2 py-0.5 text-[10.5px] font-bold text-accent-foreground">-{r.pct}%</span> : null}
-          <span className="truncate text-muted-foreground">{[r.category, r.store].filter(Boolean).join(" · ")}</span>
+          {r.ganhos ? (
+            <span className="shrink-0 whitespace-nowrap rounded-full bg-primary px-2 py-0.5 text-[10.5px] font-bold text-white" title="Ganhos extras do Mercado Livre">
+              {Math.round(r.ganhos)}% comissão
+            </span>
+          ) : null}
+          <span className="truncate text-muted-foreground">{[r.source, r.category, r.store].filter(Boolean).join(" · ")}</span>
         </div>
       </div>
       <span className={cn("hidden shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold sm:inline-flex", st.cls)} title={r.error || undefined}>
