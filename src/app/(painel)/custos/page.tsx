@@ -84,7 +84,7 @@ function Total({ d }: { d: CostsReport | null }) {
           </div>
           <div className="mt-2 flex justify-between text-[11.5px] text-white/80">
             <span>{d ? `Dia ${d.month.day} de ${d.month.daysInMonth}` : <Skel onGreen w={80} h={9} />}</span>
-            <span>{d ? `US$ 1 = ${d.fx.rate.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}` : <Skel onGreen w={70} h={9} />}</span>
+            <span>{d ? `US$ 1 = ${d.fx.rate.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}${d.fx.source === "valor padrão" ? " (aprox.)" : ""}` : <Skel onGreen w={70} h={9} />}</span>
           </div>
         </div>
       </div>
