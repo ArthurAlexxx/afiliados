@@ -3,7 +3,7 @@
 import * as React from "react";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
-import { Camera, CalendarClock, Check, CircleAlert, ExternalLink, Film, Pencil, X } from "lucide-react";
+import { Camera, CalendarClock, Check, CircleAlert, ExternalLink, Film, Pencil, Upload, X } from "lucide-react";
 import { api } from "@/lib/client";
 import { InstagramTabs } from "./videos/page";
 import { cn } from "@/lib/utils";
@@ -28,7 +28,7 @@ type Post = {
   reject_reason?: string | null;
   simulated?: number;
 };
-type Account = { account?: { connected: boolean; username?: string | null; expiresAt?: string | null } };
+type Account = { account?: { connected: boolean; username?: string | null; expiresAt?: string | null; mode?: string }; config?: { dryRun?: boolean } };
 
 const EASE = [0.23, 1, 0.32, 1] as const;
 const TZ = "America/Sao_Paulo";
@@ -297,6 +297,114 @@ function Week({ posts }: { posts: Post[] | null }) {
   );
 }
 
+function UploadCard({ onDone, onClose }: { onDone: () => void; onClose: () => void }) {
+  const [title, setTitle] = React.useState("");
+  const [script, setScript] = React.useState("");
+  const [reels, setReels] = React.useState<File | null>(null);
+  const [cover, setCover] = React.useState<File | null>(null);
+  const [quando, setQuando] = React.useState("");
+  const [busy, setBusy] = React.useState(false);
+  async function send() {
+    if (!title.trim() || !reels) return toast.error("Coloque o título e o vídeo 9:16");
+    setBusy(true);
+    try {
+      const fd = new FormData();
+      fd.set("title", title.trim());
+      fd.set("script", script);
+      fd.set("reels", reels);
+      if (cover) fd.set("cover", cover);
+      const res = await fetch("/api/instagram/videos", { method: "POST", body: fd });
+      const j = (await res.json().catch(() => ({}))) as { ok?: boolean; id?: number; error?: string };
+      if (!res.ok || !j.ok || !j.id) throw new Error(j.error || "Não consegui enviar o vídeo");
+      await api("/api/instagram/posts", { method: "POST", json: { action: "create", videoId: j.id, ...(quando ? { scheduledAt: fromLocal(quando) } : {}) } });
+      toast.success("Vídeo enviado. A IA escreveu a legenda, é só aprovar.");
+      onDone();
+      onClose();
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  const pick = (label: string, file: File | null, set: (f: File | null) => void, accept: string) => (
+    <label className="flex h-11 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-full border border-dashed border-border bg-muted px-4 text-[12.5px] hover:border-primary">
+      <Upload className="size-4 shrink-0 text-muted-foreground" />
+      <span className={cn("truncate", file ? "font-semibold" : "text-muted-foreground")}>{file ? file.name : label}</span>
+      <input type="file" accept={accept} className="hidden" onChange={(e) => set(e.target.files?.[0] || null)} />
+    </label>
+  );
+  return (
+    <motion.section initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, ease: EASE }} className="mb-4 rounded-[26px] bg-card p-5">
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <h2 className="text-[15px] font-bold">Enviar vídeo</h2>
+          <p className="text-[12px] text-muted-foreground">A IA escreve a legenda e o post entra em “Para aprovar”.</p>
+        </div>
+        <button onClick={onClose} aria-label="Fechar" className="flex size-8 items-center justify-center rounded-full hover:bg-muted">
+          <X className="size-4" />
+        </button>
+      </div>
+      <div className="mt-4 grid gap-3 lg:grid-cols-2">
+        <div className="flex flex-col gap-3">
+          <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Título do vídeo (ex.: O segredo da Júlia)" className="h-11 rounded-full border border-border bg-muted px-4 text-[13px] outline-none focus:border-primary" />
+          <div className="flex flex-wrap gap-2">
+            {pick("Vídeo Reels 9:16 (mp4)", reels, setReels, "video/mp4,video/*")}
+            {pick("Capa (opcional)", cover, setCover, "image/*")}
+          </div>
+          <label className="flex items-center gap-2 text-[12.5px] text-muted-foreground">
+            Horário
+            <input type="datetime-local" value={quando} onChange={(e) => setQuando(e.target.value)} className="h-10 rounded-full border border-border bg-muted px-3 text-foreground outline-none focus:border-primary" />
+            <span className="text-[11.5px]">(pode escolher depois)</span>
+          </label>
+        </div>
+        <textarea value={script} onChange={(e) => setScript(e.target.value)} rows={5} placeholder="Roteiro ou narração (ajuda a IA a escrever a legenda)" className="scroll-thin min-h-[128px] resize-y rounded-[20px] border border-border bg-muted px-4 py-3 text-[13px] outline-none focus:border-primary" />
+      </div>
+      <div className="mt-4 flex justify-end">
+        <button onClick={send} disabled={busy} className="inline-flex h-10 items-center gap-2 rounded-full bg-primary px-5 text-[13px] font-semibold text-white hover:bg-primary-strong disabled:opacity-60">
+          <Upload className="size-4" /> {busy ? "Enviando e escrevendo a legenda…" : "Enviar vídeo"}
+        </button>
+      </div>
+    </motion.section>
+  );
+}
+
+function TestMode({ on, onChange }: { on: boolean | undefined; onChange: (v: boolean) => Promise<void> }) {
+  const [confirm, setConfirm] = React.useState(false);
+  if (on === undefined) return <Skel w={150} h={40} />;
+  if (confirm)
+    return (
+      <div className="flex items-center gap-1.5 rounded-full bg-card p-1 pl-4 text-[12.5px]">
+        <span className="font-semibold">Publicar de verdade no Instagram?</span>
+        <button onClick={() => setConfirm(false)} className="h-8 rounded-full px-3 font-semibold text-muted-foreground hover:bg-muted">
+          Não
+        </button>
+        <button
+          onClick={async () => {
+            await onChange(false);
+            setConfirm(false);
+          }}
+          className="h-8 rounded-full bg-primary px-3.5 font-semibold text-white hover:bg-primary-strong"
+        >
+          Sim, publicar
+        </button>
+      </div>
+    );
+  return (
+    <button
+      role="switch"
+      aria-checked={on}
+      onClick={() => (on ? setConfirm(true) : onChange(true))}
+      className={cn("inline-flex h-10 items-center gap-2.5 rounded-full px-4 text-[12.5px] font-semibold", on ? "bg-accent text-accent-foreground" : "bg-card")}
+      title={on ? "O robô só simula as publicações" : "O robô publica de verdade"}
+    >
+      <span className={cn("relative h-5 w-9 rounded-full transition-colors", on ? "bg-accent-foreground/80" : "bg-primary")}>
+        <span className={cn("absolute top-0.5 size-4 rounded-full bg-white transition-[left]", on ? "left-[18px]" : "left-0.5")} />
+      </span>
+      {on ? "Modo teste" : "Publicando de verdade"}
+    </button>
+  );
+}
+
 export default function InstagramPage() {
   const [posts, setPosts] = React.useState<Post[] | null>(null);
   const [missing, setMissing] = React.useState(false);
@@ -317,8 +425,27 @@ export default function InstagramPage() {
     return () => clearInterval(t);
   }, [load]);
   const [acc, setAcc] = React.useState<Account["account"] | null | undefined>(undefined);
+  const [dry, setDry] = React.useState<boolean | undefined>(undefined);
+  const [uploading, setUploading] = React.useState(false);
+  async function setDryRun(v: boolean) {
+    try {
+      await api("/api/instagram", { method: "PUT", json: { dryRun: v } });
+      setDry(v);
+      toast.success(v ? "Modo teste ligado: o robô só simula" : "Agora o robô publica de verdade no horário");
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
+  }
   React.useEffect(() => {
-    api<Account>("/api/instagram").then((r) => setAcc(r.account || null)).catch(() => setAcc(null));
+    api<Account>("/api/instagram")
+      .then((r) => {
+        setAcc(r.account || null);
+        setDry(r.config?.dryRun !== false);
+      })
+      .catch(() => {
+        setAcc(null);
+        setDry(true);
+      });
     const c = new URLSearchParams(window.location.search).get("conexao");
     if (c) {
       if (c.startsWith("ok")) toast.success(`Instagram conectado ${c.slice(3)}`);
@@ -347,13 +474,18 @@ export default function InstagramPage() {
             <span className="size-2 rounded-full bg-primary" /> {acc.username ? `@${acc.username}` : "Instagram"} conectado
           </span>
         ) : (
-          <a href="/api/instagram/oauth" className="inline-flex h-10 items-center gap-2 rounded-full bg-primary px-4 text-[13px] font-semibold text-white hover:bg-primary-strong">
-            <Camera className="size-4" /> Conectar Instagram
-          </a>
+          <span className="inline-flex h-10 items-center gap-2 rounded-full bg-card px-4 text-[13px] font-semibold text-danger">
+            <span className="size-2 rounded-full bg-danger" /> Instagram desconectado
+          </span>
         )}
+        <TestMode on={dry} onChange={setDryRun} />
+        <button onClick={() => setUploading((v) => !v)} className="inline-flex h-10 items-center gap-2 rounded-full bg-primary px-4 text-[13px] font-semibold text-white hover:bg-primary-strong">
+          <Upload className="size-4" /> Enviar vídeo
+        </button>
         </div>
       </div>
 
+      {uploading ? <UploadCard onDone={load} onClose={() => setUploading(false)} /> : null}
       <Week posts={posts} />
 
       <div className="scroll-thin -m-1 mt-4 flex max-w-full gap-2 overflow-x-auto p-1">
