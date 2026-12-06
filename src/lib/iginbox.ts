@@ -90,6 +90,9 @@ export async function listComments() {
   const privateSent = new Set(
     (db().prepare("SELECT value FROM settings WHERE key LIKE 'igPrivateReply:%'").all() as { value: string }[]).map((r) => r.value),
   );
+  const auto = new Map(
+    (db().prepare("SELECT comment_id, status, reason FROM ig_autodm").all() as { comment_id: string; status: string; reason: string | null }[]).map((r) => [r.comment_id, r]),
+  );
   const out = [];
   for (const m of media.data || []) {
     if (!m.comments_count) continue;
@@ -109,7 +112,9 @@ export async function listComments() {
         replied: ours.length > 0,
         replies: (x.replies?.data || []).map((r) => ({ id: r.id, username: r.username ?? null, text: r.text, ts: r.timestamp, fromMe: r.username === a.username })),
         dm_sent: privateSent.has(x.id),
-        auto_reply: null as string | null, // preenchido quando a resposta automática (fase 3) existir
+        /** DM automática: sent | skipped | dup | failed (null = ainda não avaliado) */
+        auto_reply: auto.get(x.id)?.status ?? null,
+        auto_reason: auto.get(x.id)?.reason ?? null,
       });
     }
   }

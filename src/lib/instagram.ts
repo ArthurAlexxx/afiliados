@@ -36,11 +36,37 @@ export type IgConfig = {
   dryRun: boolean;
   /** palavra que dispara a DM (fase 3) */
   keyword: string;
-  /** link mandado no direct para quem comentar a palavra (fase 3) */
+  /** link mandado no direct (landing page ou convite do grupo) */
   groupLink: string;
+  /** DM automática para quem comentar com interesse (palavra-chave, elogio, emoji) */
+  autoDm: boolean;
+  /** palavras que sempre disparam a DM, além da `keyword` */
+  dmKeywords: string[];
+  /** usar a IA para reconhecer elogios e interesse ("amei", "que lindo", "😍") */
+  dmUseAi: boolean;
+  /** texto da DM; {link} vira o link e {nome} o @ da pessoa */
+  dmText: string;
+  /** responder o comentário em público avisando do direct */
+  publicReply: boolean;
+  /** respostas públicas (sorteia uma) */
+  publicReplyTexts: string[];
 };
 
-const DEFAULT_CONFIG: IgConfig = { mode: "approve", slots: ["12:00", "20:00"], fillSlots: false, dryRun: true, keyword: "GRUPO", groupLink: "" };
+const DEFAULT_CONFIG: IgConfig = {
+  mode: "approve",
+  slots: ["12:00", "20:00"],
+  fillSlots: false,
+  dryRun: true,
+  keyword: "GRUPO",
+  groupLink: "",
+  autoDm: true,
+  dmKeywords: ["GRUPO", "EU QUERO", "QUERO", "SAIBA MAIS", "LINK", "ONDE COMPRA", "QUANTO"],
+  dmUseAi: true,
+  dmText:
+    "Oi, {nome}! 💗 Que bom que você gostou! Separei pra você o link do Achadinhos 2R · Mamãe & Bebê, onde a gente manda todo dia os melhores achadinhos pra mamãe e pro bebê com desconto de verdade:\n\n{link}\n\nQualquer dúvida é só me chamar aqui 😉",
+  publicReply: true,
+  publicReplyTexts: ["Te mandei no direct! 💌", "Corre no direct que te mandei o link 💗", "Te chamei no direct, mamãe! 😉", "Enviei no seu direct 💌✨"],
+};
 
 export function igConfig(): IgConfig {
   try {
@@ -55,6 +81,8 @@ export function saveIgConfig(p: Partial<IgConfig>) {
   const next: IgConfig = { ...cur, ...p };
   next.slots = (next.slots || []).filter((s) => /^\d{2}:\d{2}$/.test(s)).sort();
   if (next.mode !== "auto") next.mode = "approve";
+  next.dmKeywords = (next.dmKeywords || []).map((k) => String(k).trim()).filter(Boolean);
+  next.publicReplyTexts = (next.publicReplyTexts || []).map((k) => String(k).trim()).filter(Boolean);
   setState("igConfig", JSON.stringify(next));
   return next;
 }
@@ -535,6 +563,7 @@ export async function igTick() {
     await refreshToken();
     await fillSlots();
     await advance();
+    await (await import("./igautodm.ts")).autoDmTick().catch((e) => log("warn", `Instagram DM automática: ${(e as Error).message}`));
   } finally {
     busy = false;
   }
@@ -725,6 +754,7 @@ export async function igHealth(force = false) {
     videos: (db().prepare("SELECT COUNT(*) AS n FROM ig_videos").get() as { n: number }).n,
     lastPublished: lastPub ? { at: lastPub.published_at, permalink: lastPub.permalink, simulated: Boolean(lastPub.simulated) } : null,
     lastError: lastErr ? { postId: lastErr.id, error: lastErr.error, at: lastErr.created_at } : null,
+    autoDm: { on: cfg.autoDm, hasLink: Boolean(cfg.groupLink.trim()), ...(await import("./igautodm.ts")).autoDmStats() },
   };
   if (!acc) {
     const r = { ...base, ok: false, status: "desconectado", error: "Instagram não conectado" };
