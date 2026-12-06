@@ -8,6 +8,7 @@ Cada vídeo vira **um registro** (JSON) com status. O painel mostra o calendári
   "data_post": "2026-12-08T19:00:00-03:00",
   "status": "ideia | roteiro | aprovado | voz | renderizado | agendado | publicado | erro",
   "historia_id": 2,
+  "referencia": {"perfil": "humordocasal", "shortcode": "ABC123", "url": "https://www.instagram.com/reel/ABC123/", "arquivo": "agente-instagram/engenharia-reversa/2026-12-06-humordocasal-ABC123.md"},
   "titulo": "O segredo da Júlia",
   "gancho_tela": "O segredo da Júlia",
   "narrador": "1a pessoa (Mari)",
@@ -40,7 +41,7 @@ Cada vídeo vira **um registro** (JSON) com status. O painel mostra o calendári
 - Gancho nos 2 primeiros segundos; fim sempre "Comenta GRUPO que eu te mando o link" + "marca [alguém]".
 - No máximo legenda + **1 destaque** na tela por vez; a tela final não repete a fala.
 - Preços só da grade do dia (lista-produtos/grade-*.json) e conferidos no dia da postagem.
-- Uma história por vídeo, tirada do banco-de-historias.md, sem repetir a história (nem a estrutura) da semana.
+- Uma história por vídeo, com a ideia tirada de um Reels que deu certo (referencias.md), sem repetir a história (nem a estrutura) da semana.
 - Personagens animados, sem pessoas reais; pés no chão; telas de app (WhatsApp) fiéis ao real.
 
 ## Etapas do agente diário (pipeline)

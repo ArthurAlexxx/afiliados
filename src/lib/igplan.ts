@@ -7,8 +7,10 @@ import { db } from "./db.ts";
  */
 
 /**
- * Fluxo (Arthur, 05/12): roteiro → aprovado → previa (vídeo em motion SEM áudio) → previa_aprovada → voz (ElevenLabs)
- * → renderizado (com voz) → agendado → publicado. A voz só é gerada depois que a prévia é aprovada.
+ * Fluxo automático (Arthur, 06/12): o agente faz a engenharia reversa de Reels que deram certo, escreve o roteiro,
+ * gera a voz e o vídeo final e sobe; o Arthur só aprova o post (que já nasce com o horário) e ele fica agendado.
+ * roteiro → renderizado (post em rascunho) → agendado → publicado. Post recusado volta como "erro" com o motivo.
+ * Os status aprovado/previa/previa_aprovada/voz são do fluxo antigo (05/12) e continuam aceitos.
  */
 export const PLAN_STATUS = ["ideia", "roteiro", "aprovado", "previa", "previa_aprovada", "voz", "renderizado", "agendado", "publicado", "erro", "pulado"] as const;
 
@@ -16,8 +18,8 @@ type Row = { id: string; data_post: string | null; status: string; data_json: st
 
 function postInfo(postId: number | null) {
   if (!postId) return null;
-  return db().prepare("SELECT status, scheduled_at, permalink, error FROM ig_posts WHERE id = ?").get(postId) as
-    | { status: string; scheduled_at: string | null; permalink: string | null; error: string | null }
+  return db().prepare("SELECT status, scheduled_at, permalink, error, reject_reason FROM ig_posts WHERE id = ?").get(postId) as
+    | { status: string; scheduled_at: string | null; permalink: string | null; error: string | null; reject_reason: string | null }
     | undefined;
 }
 
@@ -41,6 +43,8 @@ function toItem(r: Row) {
     if (post.status === "published") status = "publicado";
     else if (post.status === "failed" || post.status === "held") [status, erro] = ["erro", post.error || erro];
     else if (post.status === "scheduled" || post.status === "publishing") status = "agendado";
+    else if (post.status === "rejected") [status, erro] = ["erro", `vídeo recusado: ${post.reject_reason || "sem motivo"}`];
+    else if (post.status === "canceled" && status !== "pulado") [status, erro] = ["erro", "post cancelado"];
   }
   const v = r.video_id;
   return {
@@ -93,13 +97,19 @@ export function upsertPlan(rec: Record<string, unknown>) {
 
 /** Liga o vídeo renderizado (e o post criado com ele) ao registro. */
 /** Liga a prévia sem áudio ao registro e põe o registro esperando a aprovação da prévia. */
+/** O post ligado ao registro ainda vale (não foi recusado nem cancelado)? Senão o vídeo novo cria outro post. */
+export function planPostAlive(postId: number | null | undefined) {
+  const p = postInfo(postId ?? null);
+  return Boolean(p && p.status !== "rejected" && p.status !== "canceled");
+}
+
 export function linkPreview(id: string, videoId: number) {
   db().prepare("UPDATE ig_plan SET preview_video_id = ?, status = 'previa', erro = NULL, updated_at = datetime('now') WHERE id = ?").run(videoId, id);
 }
 
 export function linkPlan(id: string, videoId: number, postId?: number | null) {
   db()
-    .prepare("UPDATE ig_plan SET video_id = ?, post_id = COALESCE(?, post_id), status = CASE WHEN status IN ('ideia','roteiro','aprovado','previa','previa_aprovada','voz') THEN 'renderizado' ELSE status END, updated_at = datetime('now') WHERE id = ?")
+    .prepare("UPDATE ig_plan SET video_id = ?, post_id = COALESCE(?, post_id), status = CASE WHEN status IN ('ideia','roteiro','aprovado','previa','previa_aprovada','voz','erro') THEN 'renderizado' ELSE status END, erro = NULL, regenerate = 0, updated_at = datetime('now') WHERE id = ?")
     .run(videoId, postId ?? null, id);
 }
 
