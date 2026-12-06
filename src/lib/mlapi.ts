@@ -6,6 +6,7 @@
  * - O Arthur autoriza uma vez em /api/ml/auth; o painel guarda o refresh token no banco e renova sozinho
  *   (access token dura 6h; o refresh token é de uso único e vem um novo a cada renovação).
  */
+import { createHash, randomBytes } from "node:crypto";
 import { log } from "./db.ts";
 import { getState, setState } from "./settings.ts";
 
@@ -20,8 +21,17 @@ export function mlRedirectUri(origin: string) {
   return process.env.ML_REDIRECT_URI || `${origin.replace(/\/$/, "")}/api/ml/callback`;
 }
 
-export function mlAuthUrl(origin: string, state: string) {
+/** PKCE (o app exige): verifier aleatório guardado até o retorno; challenge = SHA-256 em base64url. */
+export function pkce() {
+  const verifier = randomBytes(48).toString("base64url");
+  const challenge = createHash("sha256").update(verifier).digest("base64url");
+  return { verifier, challenge };
+}
+
+export function mlAuthUrl(origin: string, state: string, challenge: string) {
   const u = new URL(AUTH);
+  u.searchParams.set("code_challenge", challenge);
+  u.searchParams.set("code_challenge_method", "S256");
   u.searchParams.set("response_type", "code");
   u.searchParams.set("client_id", process.env.ML_APP_ID || "");
   u.searchParams.set("redirect_uri", mlRedirectUri(origin));
@@ -53,8 +63,8 @@ async function pedirToken(body: Record<string, string>): Promise<Tok> {
 }
 
 /** Troca o code do retorno da autorização pelos tokens. */
-export async function mlTrocarCode(code: string, origin: string) {
-  const t = await pedirToken({ grant_type: "authorization_code", code, redirect_uri: mlRedirectUri(origin) });
+export async function mlTrocarCode(code: string, origin: string, verifier: string) {
+  const t = await pedirToken({ grant_type: "authorization_code", code, redirect_uri: mlRedirectUri(origin), code_verifier: verifier });
   log("info", `API do ML autorizada (usuário ${t.user ?? "?"})`);
   return t;
 }

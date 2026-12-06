@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { mlAppConfigurado, mlAuthUrl, mlStatus } from "@/lib/mlapi";
+import { mlAppConfigurado, mlAuthUrl, mlStatus, pkce } from "@/lib/mlapi";
 import { setState } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
@@ -10,7 +10,9 @@ export function GET(req: Request) {
   if (u.searchParams.get("status")) return Response.json(mlStatus());
   if (!mlAppConfigurado()) return Response.json({ error: "Faltam ML_APP_ID e ML_APP_SECRET na Railway" }, { status: 400 });
   const state = randomUUID();
+  const { verifier, challenge } = pkce();
   setState("mlApiState", state);
+  setState("mlApiVerifier", verifier);
   const origin = process.env.PUBLIC_URL || `https://${req.headers.get("x-forwarded-host") || u.host}`;
-  return Response.redirect(mlAuthUrl(origin, state), 302);
+  return Response.redirect(mlAuthUrl(origin, state, challenge), 302);
 }
