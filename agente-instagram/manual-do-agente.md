@@ -16,9 +16,9 @@ Arquivos que o agente lê sempre:
 4. Escolher para cada história ofertas da grade com desconto real (≥ 30%), coerentes com a cena.
 5. Registrar as 7 pautas no calendário (status "ideia").
 
-> **Fluxo automático (Arthur, 06/12):** os roteiros nascem da engenharia reversa de Reels que deram certo (`referencias.md`),
-> e o agente faz roteiro, voz e vídeo final sozinho. O Arthur só aprova o vídeo pronto no painel, que já fica agendado.
-> Onde este manual fala em aprovar roteiro ou prévia, vale a `ROTINA.md`.
+> **Fluxo (Arthur, 06/12):** os roteiros nascem da engenharia reversa de Reels que deram certo (`referencias.md`).
+> O Arthur aprova o roteiro e o vídeo é gerado na hora (fila de no máximo 2, `GERAR-VIDEO.md`), sem prévia sem áudio.
+> Depois ele aprova o post pronto, que fica agendado. Onde este manual diverge, vale a `ROTINA.md`.
 
 ## Rotina 2 · Diária: produção
 1. Pegar a pauta do dia seguinte e conferir os preços na grade do dia. Se uma oferta acabou ou subiu, trocar por outra parecida.
@@ -38,6 +38,6 @@ Arquivos que o agente lê sempre:
 6. Mandar ao Arthur um resumo curto da semana: o que funcionou, o que vai mudar e o que vai ser testado.
 
 ## Limites
-- Não publicar nada sem o Arthur aprovar o vídeo pronto no painel.
+- Não gerar vídeo sem o roteiro aprovado e não publicar sem o Arthur aprovar o post no painel.
 - Não usar pessoas reais, marcas de terceiros na arte (o nome do produto pode aparecer no texto) nem preço que não esteja na grade.
 - Não repetir a mesma história dentro de 30 dias.

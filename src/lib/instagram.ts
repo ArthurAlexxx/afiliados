@@ -574,6 +574,7 @@ export async function igTick() {
     await refreshToken();
     await fillSlots();
     await advance();
+    await (await import("./igfila.ts")).filaTick().catch((e) => log("warn", `Vídeos (fila): ${(e as Error).message}`));
     await (await import("./stories.ts")).storiesTick().catch((e) => log("warn", `Stories: ${(e as Error).message}`));
     await (await import("./igautodm.ts")).storyReplyTick().catch((e) => log("warn", `Instagram resposta de story: ${(e as Error).message}`));
     await (await import("./igautodm.ts")).autoDmTick().catch((e) => log("warn", `Instagram DM automática: ${(e as Error).message}`));
