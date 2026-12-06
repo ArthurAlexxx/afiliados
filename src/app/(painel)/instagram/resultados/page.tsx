@@ -249,7 +249,7 @@ function Thumb({ m, className }: { m: Media; className?: string }) {
   const [bad, setBad] = React.useState(false);
   return m.thumb && !bad ? (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={m.thumb} alt="" referrerPolicy="no-referrer" onError={() => setBad(true)} className={cn("shrink-0 rounded-[14px] bg-muted object-cover", className)} />
+    <img src={m.thumb} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setBad(true)} className={cn("shrink-0 rounded-[14px] bg-muted object-cover", className)} />
   ) : (
     <span className={cn("flex shrink-0 items-center justify-center rounded-[14px] bg-gradient-to-tr from-[#feda75] via-[#d62976] to-[#4f5bd5] text-white", className)}>
       <Eye className="size-4" />
