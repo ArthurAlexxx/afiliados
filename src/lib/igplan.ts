@@ -1,0 +1,124 @@
+import { db } from "./db.ts";
+
+/**
+ * Pauta do Instagram: cada vídeo é um registro (formato em instagram/formato-video-diario.md).
+ * O agente diário cria e avança os registros; o painel mostra o calendário e aprova.
+ * Quando o vídeo renderizado sobe (POST /api/instagram/videos com planId) e vira post, o status acompanha o post.
+ */
+
+export const PLAN_STATUS = ["ideia", "roteiro", "aprovado", "voz", "renderizado", "agendado", "publicado", "erro", "pulado"] as const;
+
+type Row = { id: string; data_post: string | null; status: string; data_json: string; video_id: number | null; post_id: number | null; erro: string | null; regenerate: number; updated_at: string };
+
+function postInfo(postId: number | null) {
+  if (!postId) return null;
+  return db().prepare("SELECT status, scheduled_at, permalink, error FROM ig_posts WHERE id = ?").get(postId) as
+    | { status: string; scheduled_at: string | null; permalink: string | null; error: string | null }
+    | undefined;
+}
+
+function hasFile(videoId: number | null, col: "feed_path" | "cover_path") {
+  if (!videoId) return false;
+  const r = db().prepare(`SELECT ${col} AS f FROM ig_videos WHERE id = ?`).get(videoId) as { f: string | null } | undefined;
+  return Boolean(r?.f);
+}
+
+function toItem(r: Row) {
+  let rec: Record<string, unknown> = {};
+  try {
+    rec = JSON.parse(r.data_json);
+  } catch {
+    /* registro quebrado: devolve só as colunas */
+  }
+  const post = postInfo(r.post_id);
+  let status = r.status;
+  let erro = r.erro;
+  if (post) {
+    if (post.status === "published") status = "publicado";
+    else if (post.status === "failed" || post.status === "held") [status, erro] = ["erro", post.error || erro];
+    else if (post.status === "scheduled" || post.status === "publishing") status = "agendado";
+  }
+  const v = r.video_id;
+  return {
+    ...rec,
+    id: r.id,
+    data_post: r.data_post,
+    status,
+    erro,
+    regenerar: Boolean(r.regenerate),
+    video_id: v,
+    post_id: r.post_id,
+    permalink: post?.permalink ?? null,
+    reels_url: v ? `/api/instagram/media/${v}?kind=reels` : null,
+    feed_url: hasFile(v, "feed_path") ? `/api/instagram/media/${v}?kind=feed` : null,
+    thumb_url: hasFile(v, "cover_path") ? `/api/instagram/media/${v}?kind=cover` : null,
+    updated_at: r.updated_at,
+  };
+}
+
+export function listPlan(from?: string, to?: string) {
+  const rows = db()
+    .prepare("SELECT * FROM ig_plan WHERE (data_post IS NULL OR (substr(data_post,1,10) >= ? AND substr(data_post,1,10) <= ?)) ORDER BY data_post")
+    .all(from || "0000", to || "9999") as Row[];
+  return rows.map(toItem);
+}
+
+export function getPlan(id: string) {
+  const r = db().prepare("SELECT * FROM ig_plan WHERE id = ?").get(id) as Row | undefined;
+  return r ? toItem(r) : null;
+}
+
+/** O agente grava (cria ou substitui) um registro. Campos fora do formato são guardados como vieram. */
+export function upsertPlan(rec: Record<string, unknown>) {
+  const id = String(rec.id || "").trim();
+  if (!id) throw new Error("registro sem id");
+  const status = String(rec.status || "roteiro");
+  if (!PLAN_STATUS.includes(status as (typeof PLAN_STATUS)[number])) throw new Error(`status inválido: ${status}`);
+  const cur = db().prepare("SELECT status FROM ig_plan WHERE id = ?").get(id) as { status: string } | undefined;
+  db()
+    .prepare(
+      `INSERT INTO ig_plan (id, data_post, status, data_json, erro, regenerate, updated_at) VALUES (?, ?, ?, ?, ?, 0, datetime('now'))
+       ON CONFLICT(id) DO UPDATE SET data_post = excluded.data_post, status = excluded.status, data_json = excluded.data_json,
+         erro = excluded.erro, regenerate = 0, updated_at = excluded.updated_at`,
+    )
+    .run(id, rec.data_post ? String(rec.data_post) : null, status, JSON.stringify(rec), rec.erro ? String(rec.erro) : null);
+  return { id, created: !cur };
+}
+
+/** Liga o vídeo renderizado (e o post criado com ele) ao registro. */
+export function linkPlan(id: string, videoId: number, postId?: number | null) {
+  db()
+    .prepare("UPDATE ig_plan SET video_id = ?, post_id = COALESCE(?, post_id), status = CASE WHEN status IN ('ideia','roteiro','aprovado','voz') THEN 'renderizado' ELSE status END, updated_at = datetime('now') WHERE id = ?")
+    .run(videoId, postId ?? null, id);
+}
+
+export function planAction(b: { action: string; id: string; data_post?: string; motivo?: string }) {
+  const r = db().prepare("SELECT * FROM ig_plan WHERE id = ?").get(b.id) as Row | undefined;
+  if (!r) throw new Error("registro não encontrado");
+  const up = (sql: string, ...a: (string | number | null)[]) => db().prepare(`UPDATE ig_plan SET ${sql}, updated_at = datetime('now') WHERE id = ?`).run(...a, b.id);
+  switch (b.action) {
+    case "approve":
+      if (!["ideia", "roteiro", "erro"].includes(r.status)) throw new Error(`não dá para aprovar o roteiro no status ${r.status}`);
+      up("status = 'aprovado', erro = NULL");
+      break;
+    case "regenerate":
+      if (r.post_id && postInfo(r.post_id)?.status === "published") throw new Error("já publicado");
+      up("status = 'ideia', regenerate = 1, erro = ?", b.motivo ? `refazer: ${b.motivo}` : null);
+      break;
+    case "skip":
+      up("status = 'pulado'");
+      if (r.post_id) db().prepare("UPDATE ig_posts SET status = 'canceled' WHERE id = ? AND status IN ('draft','scheduled','held','failed')").run(r.post_id);
+      break;
+    case "move": {
+      if (!b.data_post || isNaN(Date.parse(b.data_post))) throw new Error("data_post inválida");
+      const rec = JSON.parse(r.data_json || "{}");
+      rec.data_post = b.data_post;
+      up("data_post = ?, data_json = ?", b.data_post, JSON.stringify(rec));
+      if (r.post_id) db().prepare("UPDATE ig_posts SET scheduled_at = ? WHERE id = ? AND status IN ('draft','scheduled','held')").run(new Date(b.data_post).toISOString(), r.post_id);
+      break;
+    }
+    default:
+      throw new Error("ação desconhecida");
+  }
+  return getPlan(b.id);
+}

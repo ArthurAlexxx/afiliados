@@ -1,15 +1,38 @@
-import { deleteVideo, saveVideo } from "@/lib/instagram";
+import { createPost, deleteVideo, saveVideo } from "@/lib/instagram";
+import { getPlan, linkPlan } from "@/lib/igplan";
 
 export const dynamic = "force-dynamic";
 
 /**
  * multipart/form-data: title, storyNo, script, captionHint, offers (JSON [{title, de, por}]),
  * reels (mp4 9:16, obrigatório na criação), feed (mp4 4:5), cover (jpg). Com id, atualiza.
+ * planId: id do registro da pauta. O vídeo é ligado ao registro e já nasce o post (rascunho, esperando aprovação)
+ * no horário data_post, com a legenda_post do registro como primeira versão.
  */
 export async function POST(req: Request) {
   try {
-    const id = await saveVideo(await req.formData());
-    return Response.json({ ok: true, id });
+    const fd = await req.formData();
+    const planId = String(fd.get("planId") || "");
+    const plan = planId ? getPlan(planId) : null;
+    if (planId && !plan) throw new Error("registro da pauta não encontrado");
+    if (plan) {
+      const p = plan as Record<string, unknown>;
+      if (!fd.get("title")) fd.set("title", String(p.titulo || planId));
+      if (!fd.get("script")) fd.set("script", String(p.narracao || ""));
+      const tags = Array.isArray(p.hashtags) ? (p.hashtags as string[]).join(" ") : "";
+      if (!fd.get("captionHint") && p.legenda_post) fd.set("captionHint", `${p.legenda_post}${tags && !String(p.legenda_post).includes("#") ? `\n\n${tags}` : ""}`);
+      if (!fd.get("offers") && Array.isArray(p.ofertas))
+        fd.set("offers", JSON.stringify((p.ofertas as { titulo: string; de?: number; por: number }[]).map((o) => ({ title: o.titulo, de: o.de, por: o.por }))));
+      if (!fd.get("storyNo") && p.historia_id) fd.set("storyNo", String(p.historia_id));
+    }
+    const id = await saveVideo(fd);
+    let postId: number | null = null;
+    if (plan) {
+      const when = plan.data_post && Date.parse(plan.data_post) > Date.now() ? new Date(plan.data_post).toISOString() : null;
+      if (!plan.post_id) postId = await createPost(id, when);
+      linkPlan(planId, id, postId);
+    }
+    return Response.json({ ok: true, id, postId });
   } catch (e) {
     return Response.json({ ok: false, error: (e as Error).message }, { status: 400 });
   }

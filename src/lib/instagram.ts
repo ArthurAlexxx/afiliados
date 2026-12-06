@@ -12,7 +12,15 @@ import { getSettings, getState, setState } from "./settings.ts";
  * o post é marcado como publicado com simulated = 1.
  */
 
-const GRAPH = "https://graph.instagram.com";
+const IG_GRAPH = "https://graph.instagram.com";
+/**
+ * Apps novos da Meta (2026) só usam o "login unificado" pelo portfólio empresarial: o acesso é um token de
+ * usuário do sistema (não expira) em graph.facebook.com. Com IG_ACCESS_TOKEN + IG_USER_ID no Railway, vale esse modo;
+ * sem eles, o login do Instagram (/api/instagram/oauth) continua disponível para apps antigos.
+ */
+const envToken = () => process.env.IG_ACCESS_TOKEN || "";
+const envUserId = () => process.env.IG_USER_ID || "";
+const graph = () => (envToken() && envUserId() ? "https://graph.facebook.com" : IG_GRAPH);
 export const IG_DIR = path.join(/*turbopackIgnore: true*/ MEDIA_DIR, "instagram");
 
 /* ---------------- configuração e conta ---------------- */
@@ -54,6 +62,8 @@ export function saveIgConfig(p: Partial<IgConfig>) {
 type IgAccount = { userId: string; username: string; token: string; expiresAt: string; connectedAt: string };
 
 export function igAccount(): IgAccount | null {
+  if (envToken() && envUserId())
+    return { userId: envUserId(), username: process.env.IG_USERNAME || getState("igEnvUsername") || "", token: envToken(), expiresAt: "", connectedAt: "" };
   try {
     const a = JSON.parse(getState("igAccount") || "null") as IgAccount | null;
     return a?.token ? a : null;
@@ -65,7 +75,9 @@ export function igAccount(): IgAccount | null {
 /** O que a tela pode ver da conta (sem o token). */
 export function igAccountPublic() {
   const a = igAccount();
-  return a ? { connected: true, userId: a.userId, username: a.username, expiresAt: a.expiresAt, connectedAt: a.connectedAt } : { connected: false };
+  return a
+    ? { connected: true, mode: envToken() ? "system_user" : "instagram_login", userId: a.userId, username: a.username, expiresAt: a.expiresAt || null, connectedAt: a.connectedAt || null }
+    : { connected: false };
 }
 
 const appId = () => process.env.IG_APP_ID || "";
@@ -89,11 +101,11 @@ export function oauthUrl(state: string) {
 export async function finishOauth(code: string) {
   const form = new URLSearchParams({ client_id: appId(), client_secret: appSecret(), grant_type: "authorization_code", redirect_uri: redirectUri(), code });
   const short = (await ig("https://api.instagram.com/oauth/access_token", { method: "POST", body: form })) as { access_token: string; user_id: number | string };
-  const long = (await ig(`${GRAPH}/access_token?${new URLSearchParams({ grant_type: "ig_exchange_token", client_secret: appSecret(), access_token: short.access_token })}`)) as {
+  const long = (await ig(`${IG_GRAPH}/access_token?${new URLSearchParams({ grant_type: "ig_exchange_token", client_secret: appSecret(), access_token: short.access_token })}`)) as {
     access_token: string;
     expires_in: number;
   };
-  const me = (await ig(`${GRAPH}/me?${new URLSearchParams({ fields: "user_id,username", access_token: long.access_token })}`)) as { user_id: string; username: string };
+  const me = (await ig(`${IG_GRAPH}/me?${new URLSearchParams({ fields: "user_id,username", access_token: long.access_token })}`)) as { user_id: string; username: string };
   const acc: IgAccount = {
     userId: String(me.user_id || short.user_id),
     username: me.username,
@@ -113,6 +125,7 @@ export function disconnect() {
 
 /** O token dura 60 dias; renova quando faltam menos de 10. */
 async function refreshToken() {
+  if (envToken()) return learnUsername(); // token de usuário do sistema não expira
   const a = igAccount();
   if (!a) return;
   if (new Date(a.expiresAt).getTime() - Date.now() > 10 * 86400_000) return;
@@ -120,11 +133,26 @@ async function refreshToken() {
   if (Date.now() - last < 6 * 3600_000) return;
   setState("igRefreshTry", String(Date.now()));
   try {
-    const r = (await ig(`${GRAPH}/refresh_access_token?${new URLSearchParams({ grant_type: "ig_refresh_token", access_token: a.token })}`)) as { access_token: string; expires_in: number };
+    const r = (await ig(`${IG_GRAPH}/refresh_access_token?${new URLSearchParams({ grant_type: "ig_refresh_token", access_token: a.token })}`)) as { access_token: string; expires_in: number };
     setState("igAccount", JSON.stringify({ ...a, token: r.access_token, expiresAt: new Date(Date.now() + r.expires_in * 1000).toISOString() }));
     log("info", "Instagram: token renovado por mais 60 dias");
   } catch (e) {
     log("error", `Instagram: não consegui renovar o token (${(e as Error).message})`);
+  }
+}
+
+/** No modo usuário do sistema, descobre o @ da conta uma vez (só para mostrar na tela). */
+async function learnUsername() {
+  if (process.env.IG_USERNAME || getState("igEnvUsername") || Number(getState("igEnvUsernameTry") || 0) > Date.now() - 3600_000) return;
+  setState("igEnvUsernameTry", String(Date.now()));
+  try {
+    const r = (await ig(`${graph()}/${envUserId()}?${new URLSearchParams({ fields: "username", access_token: envToken() })}`)) as { username?: string };
+    if (r.username) {
+      setState("igEnvUsername", r.username);
+      log("info", `Instagram: conta @${r.username} conectada pelo usuário do sistema`);
+    }
+  } catch (e) {
+    log("warn", `Instagram: token do usuário do sistema não funcionou (${(e as Error).message})`);
   }
 }
 
@@ -599,7 +627,7 @@ async function startPublish(p: IgPost) {
     access_token: acc.token,
   });
   if (v.cover_path) q.set("cover_url", publicMediaUrl(v.id, "cover"));
-  const r = (await ig(`${GRAPH}/${acc.userId}/media`, { method: "POST", body: q })) as { id: string };
+  const r = (await ig(`${graph()}/${acc.userId}/media`, { method: "POST", body: q })) as { id: string };
   db().prepare("UPDATE ig_posts SET status = 'publishing', container_id = ?, checked_at = datetime('now'), error = NULL WHERE id = ?").run(r.id, p.id);
   log("info", `Instagram: post #${p.id} enviado, a Meta está processando o vídeo`);
 }
@@ -611,23 +639,23 @@ async function continuePublish(p: IgPost) {
   // a Meta recomenda checar no máximo 1x por minuto
   if (p.checked_at && Date.now() - Date.parse(p.checked_at + "Z") < 55_000) return;
   db().prepare("UPDATE ig_posts SET checked_at = datetime('now') WHERE id = ?").run(p.id);
-  const st = (await ig(`${GRAPH}/${p.container_id}?${new URLSearchParams({ fields: "status_code,status", access_token: acc.token })}`)) as { status_code: string; status?: string };
+  const st = (await ig(`${graph()}/${p.container_id}?${new URLSearchParams({ fields: "status_code,status", access_token: acc.token })}`)) as { status_code: string; status?: string };
   if (st.status_code === "IN_PROGRESS") {
     if (Date.now() - Date.parse(p.scheduled_at || p.created_at) > 30 * 60_000) throw new Error("a Meta não terminou de processar em 30 min");
     return;
   }
   if (st.status_code !== "FINISHED") throw new Error(`processamento: ${st.status_code} ${st.status || ""}`.trim());
-  const pub = (await ig(`${GRAPH}/${acc.userId}/media_publish`, { method: "POST", body: new URLSearchParams({ creation_id: p.container_id, access_token: acc.token }) })) as { id: string };
+  const pub = (await ig(`${graph()}/${acc.userId}/media_publish`, { method: "POST", body: new URLSearchParams({ creation_id: p.container_id, access_token: acc.token }) })) as { id: string };
   let permalink: string | null = null;
   try {
-    permalink = ((await ig(`${GRAPH}/${pub.id}?${new URLSearchParams({ fields: "permalink", access_token: acc.token })}`)) as { permalink?: string }).permalink || null;
+    permalink = ((await ig(`${graph()}/${pub.id}?${new URLSearchParams({ fields: "permalink", access_token: acc.token })}`)) as { permalink?: string }).permalink || null;
   } catch {
     /* sem link, tudo bem */
   }
   db().prepare("UPDATE ig_posts SET status = 'published', media_id = ?, permalink = ?, published_at = datetime('now') WHERE id = ?").run(pub.id, permalink, p.id);
   log("info", `Instagram: post #${p.id} publicado ${permalink || pub.id}`);
   if (p.first_comment.trim()) {
-    await ig(`${GRAPH}/${pub.id}/comments`, { method: "POST", body: new URLSearchParams({ message: p.first_comment, access_token: acc.token }) }).catch((e) =>
+    await ig(`${graph()}/${pub.id}/comments`, { method: "POST", body: new URLSearchParams({ message: p.first_comment, access_token: acc.token }) }).catch((e) =>
       log("warn", `Instagram: não consegui comentar no post #${p.id} (${(e as Error).message})`),
     );
   }
@@ -638,7 +666,7 @@ export async function publishingLimit() {
   const acc = igAccount();
   if (!acc || igConfig().dryRun) return null;
   try {
-    const r = (await ig(`${GRAPH}/${acc.userId}/content_publishing_limit?${new URLSearchParams({ fields: "quota_usage,config", access_token: acc.token })}`)) as {
+    const r = (await ig(`${graph()}/${acc.userId}/content_publishing_limit?${new URLSearchParams({ fields: "quota_usage,config", access_token: acc.token })}`)) as {
       data?: { quota_usage: number; config?: { quota_total: number } }[];
     };
     const d = r.data?.[0];
