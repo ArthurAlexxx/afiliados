@@ -20,6 +20,7 @@ import Lenis from "lenis";
  */
 const REVELA = [
   ".s-faixa__titulo",
+  ".s-numeros li",
   ".s-cardcel",
   ".s-sec__titulo",
   ".s-sec__frase",
@@ -57,6 +58,31 @@ export function MovimentoSite() {
       { rootMargin: "0px 0px -8% 0px", threshold: 0.12 },
     );
     alvos.forEach((a) => io.observe(a));
+
+    // ---------- contagem dos números (sobe de 0 até o valor quando aparece) ----------
+    const fmt = (n: number) => Math.round(n).toLocaleString("pt-BR");
+    const contadores = [...raiz.querySelectorAll<HTMLElement>("[data-conta]")];
+    contadores.forEach((c) => (c.textContent = "0"));
+    const ioConta = new IntersectionObserver(
+      (es) => {
+        for (const e of es) {
+          if (!e.isIntersecting) continue;
+          ioConta.unobserve(e.target);
+          const el = e.target as HTMLElement;
+          const fim = Number(el.dataset.conta) || 0;
+          const t0 = performance.now();
+          const dur = 1600;
+          const passo = (t: number) => {
+            const k = Math.min(1, (t - t0) / dur);
+            el.textContent = fmt(fim * (1 - Math.pow(1 - k, 4)));
+            if (k < 1) requestAnimationFrame(passo);
+          };
+          requestAnimationFrame(passo);
+        }
+      },
+      { threshold: 0.6 },
+    );
+    contadores.forEach((c) => ioConta.observe(c));
 
     // ---------- rolagem suave ----------
     const lenis = new Lenis({
@@ -124,6 +150,7 @@ export function MovimentoSite() {
       removeEventListener("load", mede);
       lenis.destroy();
       io.disconnect();
+      ioConta.disconnect();
       document.documentElement.classList.remove("s-js");
     };
   }, []);
