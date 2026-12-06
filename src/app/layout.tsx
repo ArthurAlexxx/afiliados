@@ -4,10 +4,10 @@ import { Toaster } from "sonner";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "2R PROMOS · Painel",
+  title: "Achadinhos 2R · Painel",
   description: "Automação de promoções do WhatsApp com links de afiliado do Mercado Livre",
-  applicationName: "2R PROMOS",
-  appleWebApp: { capable: true, title: "2R PROMOS", statusBarStyle: "default" },
+  applicationName: "Achadinhos 2R",
+  appleWebApp: { capable: true, title: "Achadinhos 2R", statusBarStyle: "default" },
   icons: { icon: "/icons/icon-192.png", apple: "/icons/apple-touch-icon.png" },
   formatDetection: { telephone: false },
 };

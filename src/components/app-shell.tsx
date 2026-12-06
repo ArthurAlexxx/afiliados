@@ -97,7 +97,7 @@ function Sidebar() {
         </div>
       ))}
       <div className="mt-auto flex flex-col items-center gap-1.5 rounded-full bg-card p-2.5 shadow-[0_1px_2px_rgb(16_24_20/0.04)]">
-        <SideButton item={{ href: "/configuracoes", label: "Configurações", icon: Settings }} pathname={pathname} />
+        <SideButton item={{ href: "/configuracoes", label: "Configurações", icon: Settings, ready: true }} pathname={pathname} />
         <button onClick={logout} className="group relative flex size-10 items-center justify-center rounded-full text-gray-500 hover:bg-muted hover:text-foreground" aria-label="Sair">
           <LogOut className="size-[18px]" strokeWidth={1.9} />
           <Soon label="Sair" />
@@ -110,8 +110,9 @@ function Sidebar() {
 function Logo() {
   return (
     <Link href="/" className="flex items-center gap-2.5">
-      <span className="flex size-9 items-center justify-center rounded-full bg-primary text-[15px] font-extrabold text-white">2R</span>
-      <span className="text-[19px] font-extrabold tracking-tight text-primary">2R Promos</span>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/brand/logo-mark.png" alt="" className="size-10 rounded-full ring-1 ring-border" />
+      <span className="text-[19px] font-extrabold tracking-tight text-primary">Achadinhos 2R</span>
     </Link>
   );
 }
@@ -186,7 +187,7 @@ function Header() {
 /** Celular e janela estreita: a barra lateral vira uma barra flutuante embaixo. */
 function BottomBar() {
   const pathname = usePathname();
-  const items = SIDE.flat().filter((i) => i.ready);
+  const items = [...SIDE.flat().filter((i) => i.ready), { href: "/configuracoes", label: "Configurações", icon: Settings, ready: true }];
   return (
     <nav className="fixed inset-x-0 bottom-3 z-40 flex justify-center lg:hidden" aria-label="Navegação">
       <div className="flex items-center gap-1.5 rounded-full bg-card p-2 shadow-[0_8px_24px_-8px_rgb(16_24_20/0.25)]">
