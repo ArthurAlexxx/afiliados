@@ -566,6 +566,7 @@ export function startWorker() {
     import("./daily.ts").then((m) => m.dailyTick()).catch((e) => log("error", `Mensagens do dia: ${(e as Error).message}`));
     import("./grade.ts").then((m) => m.gradeTick()).catch((e) => log("error", `Grade do dia: ${(e as Error).message}`));
     import("./cuponsliberados.ts").then((m) => m.couponTick()).catch((e) => log("error", `Cupons liberados: ${(e as Error).message}`));
+    import("./instagram.ts").then((m) => m.igTick()).catch((e) => log("error", `Instagram: ${(e as Error).message}`));
   }, 15000);
   // não existe mais aprovação manual: o que ficou parado esperando aprovação é descartado
   const old = db().prepare("UPDATE posts SET status='skipped', reason='Descartado: aprovação manual não existe mais (o agente decide)' WHERE status='pending'").run();

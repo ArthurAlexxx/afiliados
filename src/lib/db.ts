@@ -238,6 +238,39 @@ function migrate(db: DatabaseSync) {
     CREATE INDEX IF NOT EXISTS idx_grade_day ON grade(day, jid, slot_at);
     CREATE INDEX IF NOT EXISTS idx_grade_key ON grade(pkey, status);
 
+    -- Instagram: vídeos prontos (biblioteca) e os posts agendados com eles
+    CREATE TABLE IF NOT EXISTS ig_videos (
+      id          INTEGER PRIMARY KEY AUTOINCREMENT,
+      title       TEXT NOT NULL,
+      story_no    INTEGER,                      -- nº no banco de histórias
+      script      TEXT NOT NULL DEFAULT '',     -- roteiro/narração, base da legenda
+      caption_hint TEXT NOT NULL DEFAULT '',    -- sugestão de legenda do roteiro
+      offers_json TEXT NOT NULL DEFAULT '[]',   -- [{title, de, por}] ditas no vídeo
+      reels_path  TEXT,                         -- mp4 9:16
+      feed_path   TEXT,                         -- mp4 4:5 (opcional)
+      cover_path  TEXT,                         -- jpg da capa (opcional)
+      created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE TABLE IF NOT EXISTS ig_posts (
+      id            INTEGER PRIMARY KEY AUTOINCREMENT,
+      video_id      INTEGER NOT NULL,
+      caption       TEXT NOT NULL DEFAULT '',
+      first_comment TEXT NOT NULL DEFAULT '',
+      variants_json TEXT NOT NULL DEFAULT '[]', -- as versões que a IA escreveu
+      scheduled_at  TEXT,                       -- ISO UTC
+      status        TEXT NOT NULL DEFAULT 'draft', -- draft | scheduled | publishing | published | held | failed | canceled
+      container_id  TEXT,
+      media_id      TEXT,
+      permalink     TEXT,
+      simulated     INTEGER NOT NULL DEFAULT 0,  -- 1 = modo teste, nada foi ao Instagram
+      error         TEXT,
+      attempts      INTEGER NOT NULL DEFAULT 0,
+      checked_at    TEXT,
+      published_at  TEXT,
+      created_at    TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE INDEX IF NOT EXISTS idx_igposts_status ON ig_posts(status, scheduled_at);
+
     -- Galeria do ML de cada produto da grade (todas as fotos do anúncio), para escolher a capa
     CREATE TABLE IF NOT EXISTS grade_photos (
       id         INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -297,6 +330,8 @@ function migrate(db: DatabaseSync) {
     "ALTER TABLE products ADD COLUMN frag_accords TEXT",
     // grupo de ofertas boas (teste 2): post com destino próprio, fora da fila do grupo principal
     "ALTER TABLE posts ADD COLUMN dest TEXT",
+    // Instagram: motivo de quando o Arthur recusa um post
+    "ALTER TABLE ig_posts ADD COLUMN reject_reason TEXT",
   ]) {
     try {
       db.exec(sql);
