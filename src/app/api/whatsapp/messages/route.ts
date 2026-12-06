@@ -1,4 +1,7 @@
 import { chatMessages, picOf } from "@/lib/whatsapp";
+import { Evolution } from "@/lib/evolution";
+import { getSettings } from "@/lib/settings";
+import { log } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
@@ -12,5 +15,30 @@ export async function GET(req: Request) {
     return Response.json({ messages, pic });
   } catch (e) {
     return Response.json({ error: (e as Error).message }, { status: 502 });
+  }
+}
+
+/**
+ * Responder uma conversa privada pelo painel (atendimento).
+ * { jid, text } manda texto · { jid, action: "read", ids } marca como lidas.
+ * Só conversas privadas: grupo não recebe mensagem por aqui.
+ */
+export async function POST(req: Request) {
+  const b = (await req.json().catch(() => ({}))) as { jid?: string; text?: string; action?: string; ids?: string[] };
+  const jid = String(b.jid || "");
+  if (!/@(s\.whatsapp\.net|lid)$/.test(jid)) return Response.json({ ok: false, error: "só conversas privadas" }, { status: 400 });
+  const evo = new Evolution(getSettings());
+  try {
+    if (b.action === "read") {
+      if (Array.isArray(b.ids) && b.ids.length) await evo.markRead(jid, b.ids.slice(0, 50));
+      return Response.json({ ok: true });
+    }
+    const text = String(b.text || "").trim();
+    if (!text) return Response.json({ ok: false, error: "mensagem vazia" }, { status: 400 });
+    const r = await evo.sendText(jid, text.slice(0, 4000));
+    log("info", `Resposta pelo painel para ${jid.split("@")[0]}`);
+    return Response.json({ ok: true, result: r });
+  } catch (e) {
+    return Response.json({ ok: false, error: (e as Error).message }, { status: 502 });
   }
 }
