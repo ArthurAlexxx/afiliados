@@ -1,0 +1,375 @@
+/**
+ * Mineração dos Mais vendidos do ML pela Railway (Arthur, 06/dez): a mesma lista que a coleta
+ * puxava no Chrome dele, agora pelo servidor, com o cookie da sessão de afiliado do painel.
+ *
+ * - O hub da Central de afiliados (POST /affiliate-program/api/hub/search) exige o cookie
+ *   e o x-csrf-token, que vem na <meta name="csrf-token"> da página /afiliados/hub.
+ * - Ritmo lento de propósito (1 chamada por vez, pausa entre páginas): IP de servidor
+ *   tem mais risco de CAPTCHA que o do Chrome de casa.
+ */
+import { randomBytes } from "node:crypto";
+import { UA } from "./links.ts";
+import { db, log } from "./db.ts";
+import { normKey, saveGallery } from "./gradephotos.ts";
+import { fotosCatalogo, mlStatus } from "./mlapi.ts";
+import { getSettings, getState, setState } from "./settings.ts";
+
+const BASE = "https://www.mercadolivre.com.br";
+
+export type HubItem = {
+  id: string;
+  catalogo: string | null;
+  titulo: string | null;
+  de: number | null;
+  por: number | null;
+  off: string | null;
+  /** % do selo "GANHOS EXTRAS", quando o produto tem */
+  ganhos: number | null;
+  foto: string | null;
+  pos: number;
+};
+
+export type HubResult = {
+  ok: boolean;
+  status: string;
+  conta: string | null;
+  chamadas: number;
+  ms: number;
+  itens: HubItem[];
+  erro?: string;
+  amostra?: unknown;
+};
+
+type J = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+
+function headers(cookie: string, extra: Record<string, string> = {}) {
+  return { "user-agent": UA, "accept-language": "pt-BR,pt;q=0.9", cookie, ...extra };
+}
+
+const isCaptcha = (status: number, body: string) =>
+  status === 403 || status === 429 || /captcha|are you human|account-verification|security\/challenge/i.test(body.slice(0, 5000));
+
+/** Abre /afiliados/hub com o cookie: devolve o csrf e, se aparecer, o apelido da conta logada. */
+export async function hubSession(cookie: string): Promise<{ csrf: string | null; conta: string | null; status: number; captcha: boolean; final: string }> {
+  const r = await fetch(`${BASE}/afiliados/hub`, { headers: headers(cookie, { accept: "text/html" }), signal: AbortSignal.timeout(20000) });
+  const html = await r.text();
+  const csrf = html.match(/<meta[^>]+name="csrf-token"[^>]+content="([^"]+)"/)?.[1] || html.match(/"csrfToken"\s*:\s*"([^"]+)"/)?.[1] || null;
+  const conta = html.match(/"nickname"\s*:\s*"([^"]+)"/)?.[1] || html.match(/"nick_?name"\s*:\s*"([^"]+)"/i)?.[1] || null;
+  return { csrf, conta, status: r.status, captcha: isCaptcha(r.status, html), final: r.url };
+}
+
+/** % do selo "GANHOS EXTRAS" (componente affiliates_commission_chip, ex.: label "20%"). */
+function ganhosExtras(card: J): number | null {
+  const chip = ((card.components || []) as J[]).find((x) => x.id === "affiliates_commission_chip");
+  const m = String(chip?.chip?.label?.text || "").match(/(\d{1,2}(?:[.,]\d+)?)\s*%/);
+  return m ? Number(m[1].replace(",", ".")) : null;
+}
+
+/** Puxa os Mais vendidos de uma categoria (ex.: MLB1384 Bebês) página por página. */
+export async function hubMaisVendidos(categoria: string, opts: { maxPaginas?: number; pausaMs?: number } = {}): Promise<HubResult> {
+  const t0 = Date.now();
+  const maxPaginas = opts.maxPaginas ?? 40;
+  const pausa = opts.pausaMs ?? 1500;
+  const cookie = getSettings().meliCookie;
+  const out: HubResult = { ok: false, status: "erro", conta: null, chamadas: 0, ms: 0, itens: [] };
+  if (!cookie) return { ...out, erro: "Cookie do Mercado Livre não configurado no painel" };
+
+  const sess = await hubSession(cookie);
+  out.conta = sess.conta;
+  out.chamadas++;
+  if (sess.captcha) return { ...out, status: "captcha", ms: Date.now() - t0, erro: `CAPTCHA ao abrir o hub (HTTP ${sess.status})` };
+  if (!sess.csrf) return { ...out, status: "sem_login", ms: Date.now() - t0, erro: `Sem csrf na página do hub (HTTP ${sess.status}, foi para ${sess.final}): cookie vencido?` };
+
+  let offset: number | null = 0;
+  for (let p = 0; p < maxPaginas && offset != null; p++) {
+    const r = await fetch(`${BASE}/affiliate-program/api/hub/search?is_affiliate=true&device=desktop`, {
+      method: "POST",
+      headers: headers(cookie, {
+        accept: "application/json, text/plain, */*",
+        "content-type": "application/json",
+        "x-csrf-token": sess.csrf,
+        "x-custom-origin": BASE,
+        origin: BASE,
+        referer: `${BASE}/afiliados/hub`,
+      }),
+      body: JSON.stringify({
+        search: "",
+        sort: "relevance",
+        filters: [
+          { id: "best_seller", value: true },
+          { id: "category", value: categoria },
+        ],
+        offset,
+      }),
+      signal: AbortSignal.timeout(20000),
+    });
+    out.chamadas++;
+    const text = await r.text();
+    if (!r.ok) {
+      out.status = isCaptcha(r.status, text) ? "captcha" : "erro";
+      out.erro = `Hub respondeu ${r.status} na página ${p + 1}: ${text.slice(0, 200)}`;
+      break;
+    }
+    const j = JSON.parse(text) as J;
+    const cards = (j.polycard_client_model?.polycards || []) as J[];
+    if (!cards.length) break;
+    if (p === 0) out.amostra = cards[0];
+    for (const card of cards) {
+      const c = Object.fromEntries(((card.components || []) as J[]).map((x) => [x.type, x]));
+      const pr = c.price?.price || {};
+      out.itens.push({
+        id: card.metadata?.id,
+        catalogo: card.metadata?.product_id || null,
+        titulo: c.title?.title?.text || null,
+        de: pr.previous_price?.value ?? null,
+        por: pr.current_price?.value ?? null,
+        off: pr.discount_label?.text || null,
+        ganhos: ganhosExtras(card),
+        foto: card.pictures?.pictures?.[0]?.id || null,
+        pos: out.itens.length + 1,
+      });
+    }
+    offset = typeof j.next_offset === "number" ? j.next_offset : null;
+    if (offset != null) await new Promise((res) => setTimeout(res, pausa));
+  }
+  if (out.status !== "captcha" && !out.erro) {
+    out.ok = true;
+    out.status = "ok";
+  } else if (out.itens.length) out.ok = true;
+  out.ms = Date.now() - t0;
+  return out;
+}
+
+// ───────────────────────── coleta agendada (24h na Railway) ─────────────────────────
+
+/** Categorias coletadas: estado "mvCategorias" ou env MV_CATEGORIAS (ex.: "MLB1384,MLB1430"). Padrão: Bebês. */
+export function mvCategorias(): string[] {
+  const raw = getState("mvCategorias") || process.env.MV_CATEGORIAS || "MLB1384";
+  return raw.split(/[\s,;]+/).map((x) => x.trim().toUpperCase()).filter((x) => /^MLB\d+$/.test(x));
+}
+
+/** Liga/desliga a coleta automática (começa ligada; só lê o ML). */
+export const mvLigado = () => getState("mvOff") !== "1";
+export const setMvLigado = (on: boolean) => setState("mvOff", on ? "0" : "1");
+
+/** Pausa depois de CAPTCHA/login vencido: nada vai ao ML até passar. */
+export function mvPausa(): { ate: string; motivo: string } | null {
+  const ate = getState("mvPausaAte");
+  if (!ate || Date.parse(ate) <= Date.now()) return null;
+  return { ate, motivo: getState("mvPausaMotivo") || "" };
+}
+function pausar(horas: number, motivo: string) {
+  setState("mvPausaAte", new Date(Date.now() + horas * 3600e3).toISOString());
+  setState("mvPausaMotivo", motivo);
+  log("error", `Mineração Mais vendidos pausada por ${horas}h: ${motivo}`);
+}
+
+function registrar(cat: string, kind: string, status: string, chamadas: number, produtos: number, ms: number, erro?: string) {
+  db().prepare("INSERT INTO mv_runs (cat, kind, status, chamadas, produtos, ms, erro) VALUES (?, ?, ?, ?, ?, ?, ?)").run(cat, kind, status, chamadas, produtos, ms, erro || null);
+}
+
+/** Puxa a lista inteira de uma categoria e grava: novos entram, os que já existiam ganham preço e posição de agora. */
+export async function coletarCategoria(cat: string): Promise<HubResult> {
+  const r = await hubMaisVendidos(cat);
+  const d = db();
+  const up = d.prepare(`INSERT INTO mv_items (cat, id, catalogo, titulo, de, por, off, ganhos, foto, pos)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(cat, id) DO UPDATE SET catalogo = excluded.catalogo, titulo = excluded.titulo, de = excluded.de, por = excluded.por,
+      off = excluded.off, ganhos = excluded.ganhos, foto = excluded.foto, pos = excluded.pos, last_seen = datetime('now')`);
+  for (const i of r.itens) if (i.id) up.run(cat, i.id, i.catalogo, i.titulo, i.de, i.por, i.off, i.ganhos, i.foto, i.pos);
+  registrar(cat, "lista", r.status, r.chamadas, r.itens.length, r.ms, r.erro);
+  if (r.status === "captcha") pausar(3, r.erro || "CAPTCHA no hub");
+  else if (r.status === "sem_login") pausar(6, r.erro || "cookie do ML vencido");
+  log(r.ok ? "info" : "error", `Mais vendidos ${cat}: ${r.itens.length} produtos em ${Math.round(r.ms / 1000)}s (${r.chamadas} chamadas, ${r.status})${r.erro ? ` · ${r.erro}` : ""}`);
+  return r;
+}
+
+const PIC = /^\d+-ML[A-Z]\d+_\d{6}$/;
+const picUrl = (id: string) => `https://http2.mlstatic.com/D_NQ_NP_2X_${id}-F.jpg`;
+
+/** Lê a galeria (todas as fotos) da página do produto: catálogo /p/MLB... ou anúncio produto.mercadolivre. */
+export function parseGaleria(html: string): string[] {
+  // 1) o array "pictures" do estado da página (o primeiro com fotos é a galeria principal)
+  for (const m of html.matchAll(/"pictures"\s*:\s*\[(.{0,6000}?)\]/g)) {
+    const ids = [...m[1].matchAll(/"id"\s*:\s*"([^"]+)"/g)].map((x) => x[1]).filter((x) => PIC.test(x));
+    if (ids.length) return [...new Set(ids)].slice(0, 12);
+  }
+  // 2) reserva: as imagens grandes da galeria no HTML
+  const ids = [...html.matchAll(/D_NQ_NP_(?:2X_)?(\d+-ML[A-Z]\d+_\d{6})-[OF]\./g)].map((x) => x[1]);
+  return [...new Set(ids)].slice(0, 12);
+}
+
+export async function buscarGaleria(item: { id: string; catalogo: string | null }): Promise<{ status: string; fotos: string[]; http: number; url: string }> {
+  const url = item.catalogo ? `${BASE}/p/${item.catalogo}?pdp_filters=item_id%3A${item.id}` : `https://produto.mercadolivre.com.br/${item.id.replace(/^MLB/, "MLB-")}`;
+  // com o cookie da sessão: sem ele, o IP da Railway cai direto na verificação de conta do ML
+  const r = await fetch(url, { headers: headers(getSettings().meliCookie, { accept: "text/html" }), signal: AbortSignal.timeout(20000) });
+  const html = await r.text();
+  if (isCaptcha(r.status, html) || /\/gz\/account-verification|captcha/i.test(r.url)) return { status: "captcha", fotos: [], http: r.status, url: r.url };
+  if (!r.ok) return { status: "erro", fotos: [], http: r.status, url: r.url };
+  const fotos = parseGaleria(html).map(picUrl);
+  return { status: fotos.length ? "ok" : "vazio", fotos, http: r.status, url: r.url };
+}
+
+/**
+ * Pela API oficial (quando autorizada). Só o catálogo (/products/MLB...) devolve as fotos para um app
+ * de terceiro; /items, /items/bulk e /user-products de outros vendedores dão 403 (testado em 06/dez).
+ * Anúncio sem catálogo fica só com a capa da lista.
+ */
+async function galeriasPelaApi(): Promise<boolean> {
+  const d = db();
+  // uma vez: devolve as tentativas gastas no /items/bulk, que não traz foto de outros vendedores
+  if (!getState("mvGalTriesResetV1")) {
+    d.prepare("UPDATE mv_items SET gal_tries = 0 WHERE catalogo IS NOT NULL").run();
+    setState("mvGalTriesResetV1", "1");
+  }
+  const rows = d
+    .prepare(
+      `SELECT cat, id, catalogo FROM mv_items m
+       WHERE catalogo IS NOT NULL AND gal_tries < 3 AND last_seen >= datetime('now','-2 days')
+         AND NOT EXISTS (SELECT 1 FROM grade_photos g WHERE g.pkey = m.id)
+       ORDER BY gal_tries, pos LIMIT 5`,
+    )
+    .all() as { cat: string; id: string; catalogo: string }[];
+  if (!rows.length) return false;
+  const t0 = Date.now();
+  const inc = d.prepare("UPDATE mv_items SET gal_tries = gal_tries + 1 WHERE cat = ? AND id = ?");
+  let feitos = 0;
+  const erros: string[] = [];
+  for (const r of rows) {
+    inc.run(r.cat, r.id);
+    try {
+      const f = await fotosCatalogo(r.catalogo);
+      if (f.length) (saveGallery(normKey(r.id), f), feitos++);
+      else erros.push(`${r.catalogo} sem fotos`);
+    } catch (e) {
+      erros.push((e as Error).message.slice(0, 120));
+    }
+  }
+  registrar(rows[0].cat, "galeria", erros.length && !feitos ? "erro" : "ok", rows.length, feitos, Date.now() - t0, erros.length ? erros.join(" | ").slice(0, 300) : undefined);
+  return true;
+}
+
+/** Uma galeria por vez: o próximo produto da lista ainda sem fotos guardadas. */
+async function proximaGaleria() {
+  if (mlStatus().autorizado) return galeriasPelaApi();
+  const row = db()
+    .prepare(
+      `SELECT cat, id, catalogo FROM mv_items m
+       WHERE gal_tries < 3 AND last_seen >= datetime('now','-2 days')
+         AND NOT EXISTS (SELECT 1 FROM grade_photos g WHERE g.pkey = m.id)
+       ORDER BY gal_tries, pos LIMIT 1`,
+    )
+    .get() as { cat: string; id: string; catalogo: string | null } | undefined;
+  if (!row) return false;
+  const t0 = Date.now();
+  db().prepare("UPDATE mv_items SET gal_tries = gal_tries + 1 WHERE cat = ? AND id = ?").run(row.cat, row.id);
+  const g = await buscarGaleria(row);
+  if (g.fotos.length) saveGallery(normKey(row.id), g.fotos);
+  if (g.status !== "ok") registrar(row.cat, "galeria", g.status, 1, 0, Date.now() - t0, `${row.id}: HTTP ${g.http} ${g.url.slice(0, 120)}`);
+  if (g.status === "captcha") pausar(2, `CAPTCHA na página do produto ${row.id}`);
+  return true;
+}
+
+function horaLocal(): number {
+  const tz = getSettings().timezone || "America/Sao_Paulo";
+  return Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hour12: false, timeZone: tz }).format(new Date()));
+}
+
+/** Contador de galerias feitas na última hora (teto para não chamar atenção). */
+function galeriasUltimaHora(): number {
+  return (db().prepare("SELECT COUNT(DISTINCT pkey) n FROM grade_photos WHERE created_at >= datetime('now','-1 hour')").get() as { n: number }).n;
+}
+
+export const MV = {
+  /** lista de novo a cada 2h, das 5h às 22h (preço fresco para a grade) */
+  intervaloListaH: 2,
+  janela: [5, 22] as const,
+  /** uma página de produto a cada 25s, no máximo 120 por hora */
+  galeriaSeg: 25,
+  galeriaPorHora: 120,
+};
+
+let rodando = false;
+async function tick() {
+  if (rodando || !mvLigado() || !getSettings().meliCookie) return;
+  // pausa (CAPTCHA) barra o hub e as páginas; a API oficial não sofre CAPTCHA e segue
+  if (mvPausa()) {
+    if (!mlStatus().autorizado) return;
+    rodando = true;
+    try {
+      await galeriasPelaApi();
+    } catch (e) {
+      log("warn", `Galerias pela API do ML: ${(e as Error).message}`);
+    } finally {
+      rodando = false;
+    }
+    return;
+  }
+  rodando = true;
+  try {
+    const h = horaLocal();
+    if (h >= MV.janela[0] && h <= MV.janela[1]) {
+      for (const cat of mvCategorias()) {
+        const last = db().prepare("SELECT at FROM mv_runs WHERE cat = ? AND kind = 'lista' AND status = 'ok' ORDER BY id DESC LIMIT 1").get(cat) as { at: string } | undefined;
+        const idade = last ? (Date.now() - Date.parse(last.at.replace(" ", "T") + "Z")) / 3600e3 : 99;
+        if (idade >= MV.intervaloListaH) {
+          await coletarCategoria(cat);
+          if (mvPausa()) return;
+        }
+      }
+    }
+    if (galeriasUltimaHora() < MV.galeriaPorHora) await proximaGaleria();
+  } catch (e) {
+    log("warn", `Mineração Mais vendidos: ${(e as Error).message}`);
+  } finally {
+    rodando = false;
+  }
+}
+
+/** Liga o relógio da mineração (uma vez por processo). */
+export function startMaisVendidos() {
+  const g = globalThis as { __mvTimer?: NodeJS.Timeout };
+  if (g.__mvTimer) return;
+  setTimeout(tick, 60e3);
+  g.__mvTimer = setInterval(tick, MV.galeriaSeg * 1000);
+}
+
+/** Resumo para a tela/rota: últimas rodadas, contagens e pausa. */
+export function mvStatus() {
+  const d = db();
+  const cats = mvCategorias().map((cat) => {
+    const c = d
+      .prepare(
+        `SELECT COUNT(*) total,
+           SUM(last_seen >= datetime('now','-3 hours')) atuais,
+           SUM(de IS NOT NULL AND last_seen >= datetime('now','-3 hours')) com_de,
+           SUM(ganhos IS NOT NULL AND last_seen >= datetime('now','-3 hours')) com_ganhos,
+           SUM(EXISTS (SELECT 1 FROM grade_photos g WHERE g.pkey = mv_items.id)) com_galeria,
+           SUM(first_seen >= datetime('now','-1 day')) novos_24h
+         FROM mv_items WHERE cat = ?`,
+      )
+      .get(cat);
+    return { cat, ...(c as object) };
+  });
+  const runs = d.prepare("SELECT * FROM mv_runs ORDER BY id DESC LIMIT 30").all();
+  return { ligado: mvLigado(), pausa: mvPausa(), apiMl: mlStatus(), categorias: cats, galeriasUltimaHora: galeriasUltimaHora(), config: MV, runs };
+}
+
+/** Itens atuais de uma categoria (vistos na última coleta), com a galeria guardada. */
+export function mvItens(cat: string, limite = 1000) {
+  return db()
+    .prepare(
+      `SELECT m.*, (SELECT json_group_array(url) FROM (SELECT url FROM grade_photos g WHERE g.pkey = m.id ORDER BY pos, id)) galeria
+       FROM mv_items m WHERE cat = ? AND last_seen >= datetime('now','-3 hours') ORDER BY pos LIMIT ?`,
+    )
+    .all(cat, limite)
+    .map((r) => ({ ...(r as object), galeria: JSON.parse(String((r as { galeria: string }).galeria || "[]")) }));
+}
+
+/** Token curto (15 min) da ponte /api/mv-ponte: leva listas do Chrome para o painel e devolve a de hoje. */
+export function novoTokenPonte() {
+  const t = randomBytes(18).toString("base64url");
+  setState("mvPonte", JSON.stringify({ t, ate: Date.now() + 15 * 60e3 }));
+  return t;
+}
+

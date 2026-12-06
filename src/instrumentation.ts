@@ -4,5 +4,8 @@ export async function register() {
     const { startBootstrap } = await import("./lib/bootstrap");
     startWorker();
     startBootstrap();
+    // mineração 24h dos Mais vendidos do ML (lista a cada 2h + galerias, devagar)
+    const { startMaisVendidos } = await import("./lib/maisvendidos");
+    startMaisVendidos();
   }
 }

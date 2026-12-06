@@ -2,6 +2,7 @@ import fs from "node:fs";
 import sharp from "sharp";
 import { db } from "./db.ts";
 import { salesBoostFor } from "./sales.ts";
+import { isBabyNiche } from "./telegram.ts";
 
 /**
  * Dados da landing page do anúncio (/grupo).
@@ -22,6 +23,10 @@ export type Oferta = {
   vendas: string | null; // "top 3 vendas ML" / "em alta no ML" (RadarHub)
   largura: number | null;
   altura: number | null;
+  /** foto fora do banco de posts (grade: a foto do anúncio no ML). Sem ela, /grupo/foto/[id]. */
+  foto?: string;
+  /** chave única na vitrine (posts e grade têm ids de tabelas diferentes) */
+  chave?: string;
 };
 
 export type DadosLanding = {
@@ -154,4 +159,136 @@ export function midiaPublica(id: number) {
   return db().prepare("SELECT media_path, media_mime FROM posts WHERE id = ? AND status = 'sent'").get(id) as
     | { media_path: string | null; media_mime: string | null }
     | undefined;
+}
+
+/* ---------------------------------------------------------------------------
+   Landing do Achadinhos 2R · Mamãe & Bebê (/mamae-bebe, e o subdomínio do nicho)
+   Mesma regra da /grupo: só post que SAIU no grupo de bebê, com a foto e o
+   texto de verdade. Sem RadarHub (que é de perfume): ordena pelo desconto. */
+
+export type DadosBebe = {
+  ofertas: Oferta[];
+  membros: number | null; // pessoas no grupo Mamãe & Bebê (Evolution guarda em groups.size)
+  postsHoje: number | null;
+};
+
+/** Primeira linha "de nome" do post, quando o post não tem produto ligado nem título nos dados. */
+function tituloDoTexto(texto: string) {
+  for (const raw of texto.replace(/[*_~]/g, "").split("\n")) {
+    const l = raw.replace(/^[^\p{L}\p{N}]+/u, "").trim();
+    if (l.length >= 8 && /\p{Ll}/u.test(l) && !/https?:\/\/|R\$|cupom|frete|baixou|^de\b|^por\b/i.test(l)) return l;
+  }
+  return "";
+}
+
+export async function dadosBebe(limite = 8): Promise<DadosBebe> {
+  const membros = (() => {
+    try {
+      const r = db().prepare("SELECT MAX(size) n FROM groups WHERE role = 'baby'").get() as { n: number | null } | undefined;
+      return r?.n ?? null;
+    } catch {
+      return null;
+    }
+  })();
+  const postsHoje = contar(
+    `SELECT (SELECT COUNT(*) FROM posts WHERE status = 'sent' AND dest IN (SELECT jid FROM groups WHERE role = 'baby')
+       AND date(sent_at, '-3 hours') = date('now', '-3 hours'))
+     + (SELECT COUNT(*) FROM grade WHERE status = 'sent' AND jid IN (SELECT jid FROM groups WHERE role = 'baby')
+       AND date(sent_at, '-3 hours') = date('now', '-3 hours')) n`,
+  );
+
+  const candidatas: (Oferta & { path: string })[] = [];
+  try {
+    const rows = db()
+      .prepare(
+        `SELECT q.id, COALESCE(p.name, '') name, q.data_json, q.formatted_text, q.media_path, q.sent_at
+         FROM posts q LEFT JOIN products p ON p.id = q.product_id
+         WHERE q.status = 'sent' AND q.media_path IS NOT NULL AND q.sent_at >= datetime('now', '-10 days')
+           AND q.dest IN (SELECT jid FROM groups WHERE role = 'baby')
+         ORDER BY q.sent_at DESC LIMIT 200`,
+      )
+      .all() as { id: number; name: string; data_json: string; formatted_text: string; media_path: string; sent_at: string }[];
+    const vistos = new Set<string>();
+    for (const r of rows) {
+      const texto = r.formatted_text?.trim();
+      if (!texto || !fs.existsSync(r.media_path)) continue;
+      let j: { curation?: { bestPrice?: number }; data?: Record<string, unknown> } = {};
+      try {
+        j = JSON.parse(r.data_json || "{}");
+      } catch {}
+      const nome = (r.name || String(j.data?.titulo || "") || tituloDoTexto(texto)).trim();
+      const por = num(j.curation?.bestPrice) ?? num(j.data?.preco);
+      // vitrine é prova de oferta de bebê: post sem preço (aviso de cupom) ou fora do nicho
+      // (a placa de vídeo que escapou no grupo em 05/dez) não entra
+      if (!nome || !por || !isBabyNiche(texto, nome)) continue;
+      const chave = nome.toLowerCase().slice(0, 40);
+      if (vistos.has(chave)) continue;
+      vistos.add(chave);
+      let de = num(j.data?.preco_antigo);
+      if (de != null && de <= por) de = null;
+      const pct = de ? Math.round((1 - por / de) * 100) : num(j.data?.desconto_pct);
+      candidatas.push({
+        id: r.id, nome, por, de, pct: pct && pct >= 5 && pct < 95 ? Math.round(pct) : null,
+        quando: r.sent_at.replace(" ", "T") + "Z", texto: semCupom(texto),
+        vendas: null, largura: null, altura: null, path: r.media_path,
+      });
+    }
+  } catch {}
+
+  // Grade do dia: é o robô que mais posta no Mamãe & Bebê, e não grava em posts.
+  // A foto é a do anúncio no ML (a capa escolhida, se houver).
+  try {
+    const { rowText } = await import("./grade.ts");
+    const rows = db()
+      .prepare(
+        `SELECT g.*, COALESCE(c.url, g.image_url) foto FROM grade g LEFT JOIN grade_cover c ON c.pkey = g.pkey
+         WHERE g.status = 'sent' AND g.sent_at >= datetime('now', '-10 days')
+           AND g.jid IN (SELECT jid FROM groups WHERE role = 'baby')
+         ORDER BY g.sent_at DESC LIMIT 200`,
+      )
+      .all() as unknown as (Parameters<typeof rowText>[0] & { foto: string | null; sent_at: string; title: string; de: number | null; por: number | null; pct: number | null; pkey: string })[];
+    const vistos = new Set(candidatas.map((c) => c.nome.toLowerCase().slice(0, 40)));
+    for (const r of rows) {
+      const nome = (r.title || "").trim();
+      const chave = nome.toLowerCase().slice(0, 40);
+      if (!nome || !r.foto || !/^https:\/\//.test(r.foto) || !r.por || vistos.has(chave)) continue;
+      vistos.add(chave);
+      const de = r.de && r.de > r.por ? r.de : null;
+      const pct = de ? Math.round((1 - r.por / de) * 100) : r.pct;
+      let texto = "";
+      try {
+        texto = rowText(r);
+      } catch {}
+      if (!texto.trim()) continue;
+      candidatas.push({
+        id: -r.id, chave: `g${r.id}`, foto: r.foto, nome, por: r.por, de, pct: pct && pct >= 5 && pct < 95 ? Math.round(pct) : null,
+        quando: r.sent_at.replace(" ", "T") + "Z", texto: semCupom(texto), vendas: null, largura: null, altura: null, path: "",
+      });
+    }
+  } catch {}
+
+  // preço que não fecha (ex.: "R$ 0,48" por unidade com -98%) não vai pra vitrine de prova
+  const criveis = candidatas.filter((c) => c.por >= 3 && (c.pct == null || c.pct <= 80));
+  candidatas.length = 0;
+  candidatas.push(...criveis);
+
+  // as de hoje primeiro; madrugada (pouca coisa hoje) completa com as 48 h anteriores
+  const hoje = hojeSP();
+  const doDia = candidatas.filter((c) => diaSP(c.quando) === hoje);
+  const ate48h = candidatas.filter((c) => Date.now() - new Date(c.quando).getTime() <= 48 * 3600_000);
+  const base = doDia.length >= 4 ? doDia : ate48h.length >= 4 ? ate48h : candidatas;
+  const melhores = [...base].sort((a, b) => (b.pct ?? 0) - (a.pct ?? 0) || b.quando.localeCompare(a.quando)).slice(0, limite);
+
+  const ofertas = await Promise.all(
+    melhores.map(async ({ path, ...o }) => {
+      if (!path) return o as Oferta;
+      try {
+        const m = await sharp(path).metadata();
+        o.largura = m.width ?? null;
+        o.altura = m.height ?? null;
+      } catch {}
+      return o as Oferta;
+    }),
+  );
+  return { ofertas, membros, postsHoje };
 }
