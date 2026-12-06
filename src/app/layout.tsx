@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   description: "Automação de promoções do WhatsApp com links de afiliado do Mercado Livre",
   applicationName: "Achadinhos 2R",
   appleWebApp: { capable: true, title: "Achadinhos 2R", statusBarStyle: "default" },
-  icons: { icon: "/icons/icon-192.png", apple: "/icons/apple-touch-icon.png" },
+  icons: { apple: "/icons/apple-touch-icon.png" },
   formatDetection: { telephone: false },
 };
 
