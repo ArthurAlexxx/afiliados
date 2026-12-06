@@ -111,8 +111,8 @@ function Logo() {
   return (
     <Link href="/" className="flex items-center gap-2.5">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/brand/2r-promos-640.jpg" alt="" className="size-10 rounded-full ring-1 ring-border" />
-      <span className="text-[19px] font-extrabold tracking-tight text-primary">2R Promos</span>
+      <img src="/brand/logo-mark.png" alt="" className="size-10 rounded-full ring-1 ring-border" />
+      <span className="text-[19px] font-extrabold tracking-tight text-primary">Achadinhos 2R</span>
     </Link>
   );
 }

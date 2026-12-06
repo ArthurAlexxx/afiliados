@@ -1,4 +1,4 @@
-// App do Windows do painel 2R Promos.
+// App do Windows do painel Achadinhos 2R.
 // O robô (grade do dia, webhook do WhatsApp) continua rodando na Railway 24h;
 // este app só abre o painel numa janela própria e liga junto com o Windows.
 const { app, BrowserWindow, shell, Menu } = require("electron");
@@ -19,7 +19,7 @@ function createWindow() {
     minWidth: 1100,
     minHeight: 700,
     backgroundColor: "#eef1ef",
-    title: "2R Promos",
+    title: "Achadinhos 2R",
     icon: path.join(__dirname, "icon.png"),
     autoHideMenuBar: true,
     show: false,
