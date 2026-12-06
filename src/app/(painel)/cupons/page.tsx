@@ -94,7 +94,7 @@ function Hero({ d, onToggle }: { d: Liberados | null; onToggle: (off: boolean) =
           <div className="pb-1.5 text-[13px] text-white/80">cupons valendo agora</div>
         </div>
         <div className="mt-2 text-[13px] text-white/80">
-          {d ? best ? <>O melhor: <b className="text-accent">{off(best)} OFF</b> em {best.title}</> : "Nenhum cupom guardado. Use o favorito ao lado." : <Skel w={220} h={11} onGreen />}
+          {d ? best ? <>O maior: <b className="text-accent">{off(best)} OFF</b>{best.title.includes(off(best)) ? "" : ` em ${best.title}`}</> : "Nenhum cupom guardado. Use o favorito ao lado." : <Skel w={220} h={11} onGreen />}
         </div>
         <div className="mt-auto grid grid-cols-2 gap-2 pt-6">
           <div className="rounded-[18px] bg-white/12 px-3 py-2.5">
@@ -161,14 +161,14 @@ function Preview({ d, onSend }: { d: Liberados | null; onSend: () => Promise<voi
       <Head icon={Send} title="Post de cupons" sub={d?.groups[0] ? `Vai para ${d.groups[0].name}, marcando todos` : "Prévia do que vai para o grupo"} />
       <div className="mt-4 flex flex-1 flex-col rounded-[20px] bg-[#e7efe9] p-3">
         {!d ? (
-          <Skel w="100%" h={220} round="lg" className="!block" />
+          <Skel w="100%" h={300} round="lg" className="!block" />
         ) : d.preview ? (
           <div className="max-w-[94%] self-start overflow-hidden rounded-[14px] rounded-tl-[4px] bg-white text-[12.5px] leading-[1.45] text-[#111b21] shadow-sm">
             {imgOk ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src="/api/cupons/liberados?img=1" alt="" onError={() => setImgOk(false)} className="aspect-square w-full max-w-[240px] object-cover p-1" />
+              <img src="/api/cupons/liberados?img=1" alt="" onError={() => setImgOk(false)} className="size-[150px] rounded-[10px] object-cover p-1" />
             ) : null}
-            <div className="scroll-thin max-h-[180px] overflow-y-auto px-3 pb-2 pt-1">
+            <div className="scroll-thin max-h-[150px] overflow-y-auto px-3 pb-2 pt-1">
               <WaText text={d.preview} />
             </div>
           </div>
