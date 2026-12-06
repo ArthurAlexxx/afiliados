@@ -32,10 +32,10 @@ type Item = { href: string; label: string; icon: React.ElementType; ready?: bool
 
 const TABS: Item[] = [
   { href: "/", label: "Dashboard", icon: LayoutGrid, ready: true },
+  { href: "/fotos", label: "Fotos", icon: Images, ready: true },
   { href: "/posts", label: "Posts", icon: ListOrdered },
   { href: "/grade", label: "Grade do dia", icon: CalendarClock },
   { href: "/grupos", label: "Grupos", icon: Users },
-  { href: "/mensagens", label: "Mensagens", icon: MessagesSquare },
 ];
 
 const SIDE: Item[][] = [
@@ -46,8 +46,9 @@ const SIDE: Item[][] = [
     { href: "/cupons", label: "Cupons", icon: Ticket },
   ],
   [
-    { href: "/fotos", label: "Fotos", icon: Images },
+    { href: "/fotos", label: "Fotos dos produtos", icon: Images, ready: true },
     { href: "/whatsapp", label: "WhatsApp", icon: MessageCircle },
+    { href: "/mensagens", label: "Mensagens do dia", icon: MessagesSquare },
   ],
 ];
 
@@ -95,7 +96,7 @@ function Sidebar() {
     window.location.href = "/login";
   }
   return (
-    <aside className="hidden w-[60px] shrink-0 flex-col items-center gap-4 pb-6 lg:flex" aria-label="Navegação">
+    <aside className="relative z-30 hidden w-[60px] shrink-0 flex-col items-center gap-4 pb-6 lg:flex" aria-label="Navegação">
       {SIDE.map((group, i) => (
         <div key={i} className="flex flex-col items-center gap-1.5 rounded-full bg-card p-2.5 shadow-[0_1px_2px_rgb(16_24_20/0.04)]">
           {group.map((it) => (
