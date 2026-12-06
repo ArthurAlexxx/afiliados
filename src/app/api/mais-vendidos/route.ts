@@ -1,5 +1,5 @@
 import { log } from "@/lib/db";
-import { buscarGaleria, coletarCategoria, hubMaisVendidos, mvItens, mvStatus, setMvLigado } from "@/lib/maisvendidos";
+import { buscarGaleria, coletarCategoria, coletarTodasAgora, hubMaisVendidos, mvItens, mvStatus, setMvLigado } from "@/lib/maisvendidos";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
@@ -48,6 +48,7 @@ export async function POST(req: Request) {
     const { novoTokenPonte } = await import("@/lib/maisvendidos");
     return Response.json({ token: novoTokenPonte() });
   }
+  if (b.acao === "coletarTodas") return Response.json({ iniciou: coletarTodasAgora() });
   if (b.acao === "coletar") {
     const r = await coletarCategoria((b.cat || "MLB1384").toUpperCase());
     return Response.json({ status: r.status, produtos: r.itens.length, chamadas: r.chamadas, erro: r.erro });
