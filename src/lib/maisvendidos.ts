@@ -54,13 +54,11 @@ export async function hubSession(cookie: string): Promise<{ csrf: string | null;
   return { csrf, conta, status: r.status, captcha: isCaptcha(r.status, html), final: r.url };
 }
 
-/** % do selo "GANHOS EXTRAS" em qualquer componente do card. */
+/** % do selo "GANHOS EXTRAS" (componente affiliates_commission_chip, ex.: label "20%"). */
 function ganhosExtras(card: J): number | null {
-  const s = JSON.stringify(card);
-  const i = s.search(/GANHOS EXTRAS/i);
-  if (i < 0) return null;
-  const m = s.slice(Math.max(0, i - 300), i + 300).match(/(\d{1,2})\s*%/);
-  return m ? Number(m[1]) : null;
+  const chip = ((card.components || []) as J[]).find((x) => x.id === "affiliates_commission_chip");
+  const m = String(chip?.chip?.label?.text || "").match(/(\d{1,2}(?:[.,]\d+)?)\s*%/);
+  return m ? Number(m[1].replace(",", ".")) : null;
 }
 
 /** Puxa os Mais vendidos de uma categoria (ex.: MLB1384 Bebês) página por página. */
