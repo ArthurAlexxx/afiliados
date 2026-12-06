@@ -372,7 +372,7 @@ export default function WhatsAppInbox({ onUnread }: { onUnread?: (n: number) => 
     <div className="pr-1">
       <div
         className={cn(
-          "flex overflow-hidden rounded-[22px] bg-white shadow-[0_1px_3px_rgb(11_20_26/0.08)] md:h-[calc(100dvh-314px)] md:min-h-[440px] lg:h-[calc(100dvh-272px)]",
+          "flex overflow-hidden rounded-[22px] bg-white shadow-[0_1px_3px_rgb(11_20_26/0.08)] md:h-[calc(100dvh-262px)] md:min-h-[440px] lg:h-[calc(100dvh-220px)]",
           cur && "max-md:fixed max-md:inset-0 max-md:z-50 max-md:h-dvh max-md:rounded-none",
         )}
       >

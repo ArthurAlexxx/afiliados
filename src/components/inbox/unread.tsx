@@ -66,7 +66,8 @@ export function UnreadProvider({ children }: { children: React.ReactNode }) {
   const seenTick = React.useRef(0);
 
   const load = React.useCallback(async () => {
-    const [wa, ig] = await Promise.all([quiet<{ chats: WaRow[] }>("/api/whatsapp"), quiet<{ threads: IgRow[] }>("/api/instagram/inbox")]);
+    // Instagram Direct fica de fora por enquanto (só WhatsApp)
+    const [wa, ig] = await Promise.all([quiet<{ chats: WaRow[] }>("/api/whatsapp"), Promise.resolve(null as { threads: IgRow[] } | null)]);
     const seen = readSeen();
     const rows: UnreadChat[] = [];
     for (const c of wa?.chats || [])

@@ -140,6 +140,11 @@ export default function AutoDmPage() {
   }
 
   const s7 = d?.stats?.last7d || {};
+  const todayKey = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
+  const dayOf = (iso?: string | null) => (iso ? new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date(/[TZ]/.test(iso) ? iso : iso.replace(" ", "T") + "Z")) : "");
+  const items = d?.items || [];
+  const sentToday = items.filter((r) => r.status === "sent" && dayOf(r.created_at || r.commented_at) === todayKey).length;
+  const answered = items.filter((r) => r.status === "sent" || r.status === "dup" || r.public_reply).length;
   const preview = (cfg.dmText || "").replaceAll("{link}", cfg.groupLink || "{link}").replaceAll("{nome}", "Maria");
   const ready = !!d;
 
@@ -148,22 +153,24 @@ export default function AutoDmPage() {
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-[34px] font-semibold tracking-tight">
-            DM <span className="text-muted-foreground">automática</span>
+            Comentários <span className="text-muted-foreground">e DMs</span>
           </h1>
-          <p className="mt-1 text-[13px] text-muted-foreground">Quem comenta nos posts recebe o link no direct. O robô confere os comentários a cada 2 minutos.</p>
+          <p className="mt-1 text-[13px] text-muted-foreground">Acompanhe o robô: quem comentou, se recebeu a DM com o link e se o comentário foi respondido. Ele confere a cada 2 minutos.</p>
         </div>
         <InstagramTabs active="dm" />
       </div>
 
       {err ? <p className="mb-4 rounded-[18px] bg-red-50 px-4 py-3 text-[12.5px] text-danger">{err}</p> : null}
 
-      <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
         {(
           [
-            ["Enviadas (7 dias)", s7.sent ?? 0, true],
-            ["Não enviou", (s7.skipped ?? 0) + (s7.dup ?? 0), false],
+            ["DMs hoje", sentToday, true],
+            ["DMs em 7 dias", s7.sent ?? 0, false],
+            ["Comentários", items.length, false],
+            ["Respondidos", `${answered} de ${items.length}`, false],
             ["Falharam", s7.failed ?? 0, false],
-            ["Última enviada", when(d?.stats?.lastSent), false],
+            ["Última DM", when(d?.stats?.lastSent), false],
           ] as const
         ).map(([l, v, hi]) => (
           <div key={l} className={cn("rounded-[20px] px-4 py-3", hi ? "bg-primary text-white" : "bg-card")}>
