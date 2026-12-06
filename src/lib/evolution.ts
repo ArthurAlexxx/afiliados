@@ -98,6 +98,11 @@ export class Evolution {
     return this.call("POST", `/chat/updateProfileName/${this.inst}`, { name });
   }
 
+  /** Link de convite de um grupo nosso (o número precisa ser admin dele). */
+  inviteCode(jid: string) {
+    return this.call<{ inviteUrl?: string; inviteCode?: string } & Record<string, unknown>>("GET", `/group/inviteCode/${this.inst}?groupJid=${encodeURIComponent(jid)}`);
+  }
+
   /** Nome e tamanho de um grupo pelo código do convite (sem entrar). */
   inviteInfo(code: string) {
     return this.call<{ id?: string; subject?: string; size?: number; desc?: string } & Record<string, unknown>>("GET", `/group/inviteInfo/${this.inst}?inviteCode=${encodeURIComponent(code)}`);

@@ -155,3 +155,93 @@ export function midiaPublica(id: number) {
     | { media_path: string | null; media_mime: string | null }
     | undefined;
 }
+
+/* ---------------------------------------------------------------------------
+   Landing do Achadinhos 2R · Mamãe & Bebê (/mamae-bebe, e o subdomínio do nicho)
+   Mesma regra da /grupo: só post que SAIU no grupo de bebê, com a foto e o
+   texto de verdade. Sem RadarHub (que é de perfume): ordena pelo desconto. */
+
+export type DadosBebe = {
+  ofertas: Oferta[];
+  membros: number | null; // pessoas no grupo Mamãe & Bebê (Evolution guarda em groups.size)
+  postsHoje: number | null;
+};
+
+/** Primeira linha "de nome" do post, quando o post não tem produto ligado nem título nos dados. */
+function tituloDoTexto(texto: string) {
+  for (const raw of texto.replace(/[*_~]/g, "").split("\n")) {
+    const l = raw.replace(/^[^\p{L}\p{N}]+/u, "").trim();
+    if (l.length >= 8 && /\p{Ll}/u.test(l) && !/https?:\/\/|R\$|cupom|frete|baixou|^de\b|^por\b/i.test(l)) return l;
+  }
+  return "";
+}
+
+export async function dadosBebe(limite = 8): Promise<DadosBebe> {
+  const membros = (() => {
+    try {
+      const r = db().prepare("SELECT MAX(size) n FROM groups WHERE role = 'baby'").get() as { n: number | null } | undefined;
+      return r?.n ?? null;
+    } catch {
+      return null;
+    }
+  })();
+  const postsHoje = contar(
+    `SELECT COUNT(*) n FROM posts WHERE status = 'sent' AND dest IN (SELECT jid FROM groups WHERE role = 'baby')
+     AND date(sent_at, '-3 hours') = date('now', '-3 hours')`,
+  );
+
+  const candidatas: (Oferta & { path: string })[] = [];
+  try {
+    const rows = db()
+      .prepare(
+        `SELECT q.id, COALESCE(p.name, '') name, q.data_json, q.formatted_text, q.media_path, q.sent_at
+         FROM posts q LEFT JOIN products p ON p.id = q.product_id
+         WHERE q.status = 'sent' AND q.media_path IS NOT NULL AND q.sent_at >= datetime('now', '-10 days')
+           AND q.dest IN (SELECT jid FROM groups WHERE role = 'baby')
+         ORDER BY q.sent_at DESC LIMIT 200`,
+      )
+      .all() as { id: number; name: string; data_json: string; formatted_text: string; media_path: string; sent_at: string }[];
+    const vistos = new Set<string>();
+    for (const r of rows) {
+      const texto = r.formatted_text?.trim();
+      if (!texto || !fs.existsSync(r.media_path)) continue;
+      let j: { curation?: { bestPrice?: number }; data?: Record<string, unknown> } = {};
+      try {
+        j = JSON.parse(r.data_json || "{}");
+      } catch {}
+      const nome = (r.name || String(j.data?.titulo || "") || tituloDoTexto(texto)).trim();
+      const por = num(j.curation?.bestPrice) ?? num(j.data?.preco);
+      if (!nome) continue;
+      const chave = nome.toLowerCase().slice(0, 40);
+      if (vistos.has(chave)) continue;
+      vistos.add(chave);
+      let de = num(j.data?.preco_antigo);
+      if (de != null && por != null && de <= por) de = null;
+      const pct = de && por ? Math.round((1 - por / de) * 100) : num(j.data?.desconto_pct);
+      candidatas.push({
+        id: r.id, nome, por: por ?? 0, de, pct: pct && pct >= 5 && pct < 95 ? Math.round(pct) : null,
+        quando: r.sent_at.replace(" ", "T") + "Z", texto: semCupom(texto),
+        vendas: null, largura: null, altura: null, path: r.media_path,
+      });
+    }
+  } catch {}
+
+  // as de hoje primeiro; madrugada (pouca coisa hoje) completa com as 48 h anteriores
+  const hoje = hojeSP();
+  const doDia = candidatas.filter((c) => diaSP(c.quando) === hoje);
+  const ate48h = candidatas.filter((c) => Date.now() - new Date(c.quando).getTime() <= 48 * 3600_000);
+  const base = doDia.length >= 4 ? doDia : ate48h.length >= 4 ? ate48h : candidatas;
+  const melhores = [...base].sort((a, b) => (b.pct ?? 0) - (a.pct ?? 0) || b.quando.localeCompare(a.quando)).slice(0, limite);
+
+  const ofertas = await Promise.all(
+    melhores.map(async ({ path, ...o }) => {
+      try {
+        const m = await sharp(path).metadata();
+        o.largura = m.width ?? null;
+        o.altura = m.height ?? null;
+      } catch {}
+      return o as Oferta;
+    }),
+  );
+  return { ofertas, membros, postsHoje };
+}
