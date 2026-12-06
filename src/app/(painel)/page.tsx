@@ -5,7 +5,7 @@ import { motion } from "framer-motion";
 import { ArrowUpRight, CalendarDays, RefreshCw, Send, Ban, Radio, Clock, Bot, CheckCircle2, AlertTriangle } from "lucide-react";
 import { useApi } from "@/lib/client";
 import { Skel } from "@/components/ui/skeleton";
-import { mlFromText } from "@/lib/ml";
+import { mlUrl } from "@/lib/ml";
 import { cn } from "@/lib/utils";
 import { useIgHealth } from "@/components/instagram/health";
 
@@ -14,6 +14,8 @@ type Stats = {
   today: { sent: number; captured: number; rejected: number };
   days: { day: string; captured: number; sent: number }[];
   bySource: { name: string; captured: number; sent: number }[];
+  ml?: { pct: number | null; ganhos: number | null; withGanhos: number; queued: number };
+  recent?: GradeRow[];
   groups: Record<string, number>;
   config: {
     evolution: boolean;
@@ -28,25 +30,23 @@ type Stats = {
   lastSentAt: number | null;
 };
 
-type Post = {
+type GradeRow = {
   id: number;
-  source_name: string;
-  formatted_text: string;
+  title: string;
+  category: string | null;
+  source: string | null;
+  por: number | null;
+  de: number | null;
+  pct: number | null;
+  ganhos: number | null;
+  pkey: string;
+  link: string | null;
+  image_url: string | null;
   status: string;
-  reason: string | null;
-  created_at: string;
-  has_media?: number;
-  data_json?: string | null;
+  error: string | null;
+  slot_at: string | null;
+  sent_at: string | null;
 };
-type PostData = { titulo?: string; preco?: string; preco_antigo?: string; descontoPct?: number; loja_nome?: string };
-
-function postData(p: Post): PostData {
-  try {
-    return (JSON.parse(p.data_json || "{}").data || {}) as PostData;
-  } catch {
-    return {};
-  }
-}
 
 const EASE = [0.23, 1, 0.32, 1] as const;
 const nf = new Intl.NumberFormat("pt-BR");
@@ -161,14 +161,15 @@ function HeroToday({ st }: { st: Stats | null }) {
 
 function CapturedToday({ st }: { st: Stats | null }) {
   const y = st ? fillDays(st.days, 2)[0].captured : 0;
+  const bits = st ? [st.ml?.pct ? `desconto médio ${st.ml?.pct}%` : "", st.ml?.withGanhos ? `${st.ml?.withGanhos} com comissão extra` : ""].filter(Boolean) : [];
   return (
     <Card delay={0.04}>
-      <div className="text-[12px] text-muted-foreground">Ofertas lidas hoje</div>
+      <div className="text-[12px] text-muted-foreground">Produtos do ML hoje</div>
       <div className="mt-1.5 flex items-center justify-between gap-2">
         <div className="text-[26px] font-extrabold tracking-tight tabular-nums">{st ? nf.format(st.today.captured) : <Skel w={90} h={24} />}</div>
         {!st ? <Skel w={52} h={26} /> : pct(st.today.captured, y) !== undefined ? <Chip value={pct(st.today.captured, y)!} /> : null}
       </div>
-      <div className="mt-1 text-[11.5px] text-muted-foreground">{st ? `vs. ontem · ${st.groups.source || 0} grupos de origem` : <Skel w={170} h={10} />}</div>
+      <div className="mt-1 text-[11.5px] text-muted-foreground">{st ? (bits.length ? bits.join(" · ") : "vs. ontem") : <Skel w={170} h={10} />}</div>
     </Card>
   );
 }
@@ -201,7 +202,7 @@ function ActivityChart({ st }: { st: Stats | null }) {
           {(
             [
               ["sent", "Postados"],
-              ["captured", "Ofertas lidas"],
+              ["captured", "Minerados"],
             ] as const
           ).map(([k, l]) => (
             <button
@@ -344,7 +345,7 @@ function TotalSent({ st }: { st: Stats | null }) {
           <Send className="size-3.5" /> {st ? st.today.sent : <Skel onGreen w={16} h={10} />} hoje
         </span>
         <span className="flex items-center gap-1.5 rounded-full border border-border px-4 py-2 text-[12.5px] font-semibold text-foreground/80">
-          <Ban className="size-3.5" /> {st ? st.today.rejected : <Skel w={22} h={10} />} descartados
+          <Ban className="size-3.5" /> {st ? st.today.rejected : <Skel w={22} h={10} />} falharam
         </span>
       </div>
     </Card>
@@ -352,61 +353,40 @@ function TotalSent({ st }: { st: Stats | null }) {
 }
 
 const STATUS: Record<string, { label: string; dot: string }> = {
-  queued: { label: "Na fila", dot: "bg-info" },
-  sending: { label: "Enviando", dot: "bg-info" },
+  queued: { label: "Na grade", dot: "bg-info" },
   sent: { label: "Enviado", dot: "bg-primary" },
-  photo: { label: "Esperando foto", dot: "bg-warning" },
-  review: { label: "Para aprovar", dot: "bg-warning" },
   failed: { label: "Falhou", dot: "bg-danger" },
-  skipped: { label: "Descartado", dot: "bg-gray-400" },
-  duplicate: { label: "Duplicado", dot: "bg-gray-400" },
+  missed: { label: "Perdeu o horário", dot: "bg-warning" },
 };
 
-function productName(p: Post, d: PostData) {
-  if (d.titulo) return d.titulo;
-  const lines = (p.formatted_text || "").split("\n").map((l) => l.replace(/[*_~]/g, "").replace(/^[^\p{L}\p{N}]+/u, "").trim()).filter(Boolean);
-  return lines.find((l) => !/^(baixou|de:|por:|loja|link|https?:)/i.test(l) && l.length > 8) || lines[0] || "(sem texto)";
-}
+const brl = (v: number | null) => (v == null ? "" : v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }));
 
-function Thumb({ p }: { p: Post }) {
+function Thumb({ url }: { url: string | null }) {
   const [err, setErr] = React.useState(false);
-  if (p.has_media && !err) {
+  if (url && !err) {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={`/api/media/${p.id}`} alt="" onError={() => setErr(true)} className="size-10 shrink-0 rounded-full bg-muted object-cover" />;
+    return <img src={url} alt="" onError={() => setErr(true)} className="size-10 shrink-0 rounded-full bg-white object-contain ring-1 ring-border" />;
   }
-  return (
-    <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-soft text-[11px] font-bold text-primary">
-      {initials(p.source_name || "")}
-    </span>
-  );
+  return <span className="size-10 shrink-0 rounded-full bg-primary-soft" />;
 }
 
-function initials(s: string) {
-  return s
-    .replace(/[^\p{L}\p{N} ]/gu, " ")
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0].toUpperCase())
-    .join("") || "?";
+function when(r: GradeRow) {
+  const s = r.sent_at ? r.sent_at.replace(" ", "T") + "Z" : r.slot_at;
+  return s ? new Date(s) : null;
 }
 
-function sqlDate(s: string) {
-  return new Date(s.replace(" ", "T") + "Z");
-}
-
-function RecentPosts({ rows }: { rows: Post[] | undefined }) {
+function RecentPosts({ rows }: { rows: GradeRow[] | undefined }) {
   return (
     <Card delay={0.16} className="h-full">
-      <CardTitle title="Últimas decisões do agente" sub="O que foi postado ou descartado agora há pouco" action={<RoundIcon icon={Bot} />} />
+      <CardTitle title="Últimos posts" sub="Produtos do Mercado Livre que saíram no grupo agora há pouco" action={<RoundIcon icon={Bot} />} />
       <div className="mt-4 overflow-x-auto">
         <table className="w-full min-w-[760px] table-fixed text-left">
           <colgroup>
             <col />
             <col className="w-[150px]" />
             <col className="w-[90px]" />
-            <col className="w-[140px]" />
-            <col className="w-[250px]" />
+            <col className="w-[150px]" />
+            <col className="w-[210px]" />
           </colgroup>
           <thead>
             <tr className="text-[12px] text-muted-foreground">
@@ -414,7 +394,7 @@ function RecentPosts({ rows }: { rows: Post[] | undefined }) {
               <th className="pb-2 font-medium">Preço</th>
               <th className="pb-2 font-medium">Quando</th>
               <th className="pb-2 font-medium">Status</th>
-              <th className="pb-2 pr-2 font-medium">Origem</th>
+              <th className="pb-2 pr-2 font-medium">Origem no ML</th>
             </tr>
           </thead>
           <tbody>
@@ -431,12 +411,9 @@ function RecentPosts({ rows }: { rows: Post[] | undefined }) {
                       </div>
                     </td>
                     <td>
-                      <div className="flex items-center gap-2">
-                        <div className="flex flex-col gap-1.5">
-                          <Skel w={70} h={11} />
-                          <Skel w={50} h={9} />
-                        </div>
-                        <Skel w={38} h={18} />
+                      <div className="flex flex-col gap-1.5">
+                        <Skel w={70} h={11} />
+                        <Skel w={50} h={9} />
                       </div>
                     </td>
                     <td>
@@ -450,95 +427,96 @@ function RecentPosts({ rows }: { rows: Post[] | undefined }) {
                     </td>
                     <td className="pr-2">
                       <div className="flex flex-col gap-1.5">
-                        <Skel w={140} h={11} />
-                        <Skel w={190} h={9} />
+                        <Skel w={120} h={11} />
+                        <Skel w={150} h={9} />
                       </div>
                     </td>
                   </tr>
                 ))
-              : rows.map((p) => {
-                  const s = STATUS[p.status] || { label: p.status, dot: "bg-gray-400" };
-                  const d = sqlDate(p.created_at);
-                  const dt = postData(p);
+              : rows.map((r) => {
+                  const s = STATUS[r.status] || { label: r.status, dot: "bg-gray-400" };
+                  const d = when(r);
+                  const href = mlUrl(r.pkey, r.link || undefined);
+                  const rank = (r.source || "").match(/^(.*?)\s*#(\d+)$/);
                   return (
-                    <tr key={p.id} className="text-[13px] odd:bg-muted/70 [&>td:first-child]:rounded-l-2xl [&>td:last-child]:rounded-r-2xl">
+                    <tr key={r.id} className="text-[13px] odd:bg-muted/70 [&>td:first-child]:rounded-l-2xl [&>td:last-child]:rounded-r-2xl">
                       <td className="py-2.5 pl-2">
                         <div className="flex items-center gap-3">
-                          <Thumb p={p} />
+                          <Thumb url={r.image_url} />
                           <div className="min-w-0">
-                            {(() => {
-                              const href = mlFromText(p.data_json, p.formatted_text);
-                              return href ? (
-                                <a href={href} target="_blank" rel="noreferrer" className="block max-w-[340px] truncate font-semibold hover:text-primary hover:underline" title="Abrir no Mercado Livre">
-                                  {productName(p, dt)}
-                                </a>
-                              ) : (
-                                <div className="max-w-[340px] truncate font-semibold">{productName(p, dt)}</div>
-                              );
-                            })()}
-                            <div className="max-w-[340px] truncate text-[11.5px] text-muted-foreground">{dt.loja_nome ? `Loja ${dt.loja_nome}` : "Mercado Livre"}</div>
+                            <a href={href || undefined} target="_blank" rel="noreferrer" className="block truncate font-semibold hover:text-primary hover:underline" title={`${r.title} · abrir no Mercado Livre`}>
+                              {r.title}
+                            </a>
+                            <div className="truncate text-[11.5px] text-muted-foreground">{r.category || "Mercado Livre"}</div>
                           </div>
                         </div>
                       </td>
                       <td className="whitespace-nowrap">
-                        {dt.preco ? (
+                        {r.por ? (
                           <div className="flex items-center gap-2">
                             <div>
-                              <div className="font-semibold tabular-nums">R$ {dt.preco}</div>
-                              {dt.preco_antigo ? <div className="text-[11px] text-muted-foreground line-through tabular-nums">R$ {dt.preco_antigo}</div> : null}
+                              <div className="font-semibold tabular-nums">{brl(r.por)}</div>
+                              {r.de && r.de > r.por ? <div className="text-[11px] text-muted-foreground line-through tabular-nums">{brl(r.de)}</div> : null}
                             </div>
-                            {dt.descontoPct ? <span className="rounded-full bg-accent px-2 py-0.5 text-[10.5px] font-bold text-accent-foreground">-{dt.descontoPct}%</span> : null}
+                            {r.pct ? <span className="rounded-full bg-accent px-2 py-0.5 text-[10.5px] font-bold text-accent-foreground">-{r.pct}%</span> : null}
                           </div>
                         ) : (
                           <span className="text-muted-foreground">—</span>
                         )}
                       </td>
                       <td className="whitespace-nowrap">
-                        <div className="tabular-nums">{d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</div>
-                        <div className="text-[11px] text-muted-foreground">{d.toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })}</div>
+                        {d ? (
+                          <>
+                            <div className="tabular-nums">{d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</div>
+                            <div className="text-[11px] text-muted-foreground">{d.toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })}</div>
+                          </>
+                        ) : (
+                          "—"
+                        )}
                       </td>
                       <td className="whitespace-nowrap">
-                        <span className="inline-flex items-center gap-2">
+                        <span className="inline-flex items-center gap-2" title={r.error || undefined}>
                           <span className={cn("size-2 rounded-full", s.dot)} />
                           {s.label}
                         </span>
                       </td>
-                      <td className="max-w-[240px] pr-2">
-                        <div className="truncate">{p.source_name}</div>
-                        {p.reason ? <div className="truncate text-[11px] text-muted-foreground" title={p.reason}>{p.reason}</div> : null}
+                      <td className="pr-2">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="truncate">{rank ? rank[1] : r.source || "Mercado Livre"}</span>
+                          {rank ? <span className="rounded-full bg-primary-soft px-1.5 py-0.5 text-[11px] font-bold text-primary tabular-nums">#{rank[2]}</span> : null}
+                          {r.ganhos ? <span className="rounded-full bg-primary px-1.5 py-0.5 text-[11px] font-bold text-white tabular-nums">{Math.round(r.ganhos)}% comissão</span> : null}
+                        </div>
                       </td>
                     </tr>
                   );
                 })}
           </tbody>
         </table>
-        {rows && !rows.length && <p className="py-8 text-center text-[13px] text-muted-foreground">Nenhum post ainda.</p>}
+        {rows && !rows.length && <p className="py-8 text-center text-[13px] text-muted-foreground">Nenhum post da grade ainda.</p>}
       </div>
     </Card>
   );
 }
 
 function Queue({ st }: { st: Stats | null }) {
-  const q = (st?.counts.queued || 0) + (st?.counts.sending || 0);
-  const waiting = (st?.counts.photo || 0) + (st?.counts.review || 0);
   return (
     <Card delay={0.2}>
       <div className="flex items-center gap-3">
         <RoundIcon icon={Clock} />
         <div>
-          <h2 className="text-[15px] font-bold">Na fila</h2>
+          <h2 className="text-[15px] font-bold">Na grade de hoje</h2>
           <p className="text-[12px] text-muted-foreground">
             {st ? `Janela ${st.config.activeFrom} às ${st.config.activeTo}` : <Skel w={120} h={10} />}
           </p>
         </div>
       </div>
       <div className="mt-4 flex items-end justify-between gap-2">
-        <Big>{st ? q : <Skel w={40} h={32} className="my-[3px] !align-top" />}</Big>
+        <Big>{st ? (st.ml?.queued ?? 0) : <Skel w={40} h={32} className="my-[3px] !align-top" />}</Big>
         {!st ? <Skel w={100} h={24} /> : <span className={cn("rounded-full px-2.5 py-1 text-[11px] font-bold", st?.config.inWindow ? "bg-accent text-accent-foreground" : "bg-muted text-muted-foreground")}>
           {st?.config.inWindow ? "enviando agora" : "fora do horário"}
         </span>}
       </div>
-      <div className="mt-2 text-[11.5px] text-muted-foreground">{st ? `${waiting} esperando foto ou aprovação` : <Skel w={160} h={10} />}</div>
+      <div className="mt-2 text-[11.5px] text-muted-foreground">{st ? "esperando o horário sorteado" : <Skel w={160} h={10} />}</div>
     </Card>
   );
 }
@@ -548,7 +526,7 @@ function Health({ st }: { st: Stats | null }) {
   const items = [
     { ok: !!st?.config.evolution, label: "WhatsApp (Evolution)" },
     { ok: !!st?.config.meli, label: "Link de afiliado ML" },
-    { ok: (st?.groups.destination || 0) > 0, label: `${st?.groups.destination || 0} grupo(s) de destino` },
+    { ok: (st?.today.captured || 0) > 0, label: st?.today.captured ? "Grade do dia montada" : "Grade do dia vazia" },
     { ok: true, label: st?.config.agent === "claude" ? "Agente com Claude" : "Agente por regras" },
     { ok: !!ig?.ok, label: ig?.ok ? `Instagram @${ig.account?.username || "conectado"}` : ig ? "Instagram com problema" : "Instagram" },
   ];
@@ -574,32 +552,36 @@ function Health({ st }: { st: Stats | null }) {
 
 function Sources({ st }: { st: Stats | null }) {
   const list = st?.bySource || [];
-  const shown = list.slice(0, 4);
+  const max = Math.max(1, ...list.map((s) => s.captured));
   return (
     <Card delay={0.24} className="flex flex-col gap-4">
-      <CardTitle title="Grupos de origem" sub="Quem mais mandou ofertas · 7 dias" action={<RoundIcon icon={Radio} />} />
-      <div className="flex items-center">
-        {shown.map((g, i) => (
-          <span
-            key={g.name}
-            title={`${g.name}: ${g.captured} ofertas`}
-            className={cn(
-              "flex size-11 items-center justify-center rounded-full border-[3px] border-card text-[12px] font-bold",
-              ["bg-primary-soft text-primary", "bg-accent/60 text-accent-foreground", "bg-muted text-foreground", "bg-primary/15 text-primary-strong"][i % 4],
-              i > 0 && "-ml-3",
-            )}
-          >
-            {initials(g.name)}
-          </span>
-        ))}
-        {list.length > 4 && (
-          <span className="-ml-3 flex size-11 items-center justify-center rounded-full border-[3px] border-card bg-primary text-[12px] font-bold text-white">
-            +{list.length - 4}
-          </span>
-        )}
-        {!st && [0, 1, 2, 3, 4].map((i) => <Skel key={i} w={44} h={44} className={cn("border-[3px] border-card", i > 0 && "-ml-3")} />)}
-        {st && !list.length && <span className="text-[12.5px] text-muted-foreground">Nenhuma oferta nos últimos 7 dias.</span>}
-      </div>
+      <CardTitle title="De onde vêm os produtos" sub="Mineração no Mercado Livre · 7 dias" action={<RoundIcon icon={Radio} />} />
+      <ul className="flex flex-col gap-2.5">
+        {!st
+          ? [0, 1, 2].map((i) => (
+              <li key={i}>
+                <div className="mb-1.5 flex justify-between">
+                  <Skel w={[100, 80, 60][i]} h={10} />
+                  <Skel w={30} h={10} />
+                </div>
+                <Skel w="100%" h={8} className="!block" />
+              </li>
+            ))
+          : list.slice(0, 5).map((s) => (
+              <li key={s.name} title={`${s.name}: ${s.captured} produtos, ${s.sent} enviados`}>
+                <div className="mb-1 flex items-center justify-between text-[12.5px]">
+                  <span className="truncate font-medium">{s.name}</span>
+                  <span className="text-muted-foreground tabular-nums">
+                    {nf.format(s.captured)} · {nf.format(s.sent)} enviados
+                  </span>
+                </div>
+                <div className="h-2 overflow-hidden rounded-full bg-muted">
+                  <motion.div className="h-full rounded-full bg-primary" initial={{ width: 0 }} animate={{ width: `${(s.captured / max) * 100}%` }} transition={{ duration: 0.5, ease: EASE }} />
+                </div>
+              </li>
+            ))}
+        {st && !list.length && <li className="text-[12.5px] text-muted-foreground">Nenhum produto minerado nos últimos 7 dias.</li>}
+      </ul>
       <Health st={st} />
     </Card>
   );
@@ -617,11 +599,10 @@ function PeriodPill() {
 
 export default function Dashboard() {
   const { data: st, reload } = useApi<Stats>("/api/stats", 15000);
-  const { data: recent, reload: reloadPosts } = useApi<{ rows: Post[] }>("/api/posts?limit=7", 15000);
   const [spin, setSpin] = React.useState(false);
   async function refresh() {
     setSpin(true);
-    await Promise.all([reload(), reloadPosts()]);
+    await reload();
     setTimeout(() => setSpin(false), 400);
   }
 
@@ -652,7 +633,7 @@ export default function Dashboard() {
         </div>
 
         <div className="md:col-span-2 xl:col-span-9">
-          <RecentPosts rows={recent?.rows} />
+          <RecentPosts rows={st ? st.recent || [] : undefined} />
         </div>
         <div className="flex flex-col gap-4 md:col-span-2 xl:col-span-3">
           <Queue st={st} />
