@@ -837,7 +837,7 @@ export async function probeContainer(o: { videoId?: number; url?: string; mode?:
   let upload: unknown = null;
   if (bytes) {
     const url = r.uri || `https://rupload.facebook.com/ig-api-upload/${process.env.IG_GRAPH_VERSION || "v22.0"}/${r.id}`;
-    const up = await fetch(url, { method: "POST", headers: { Authorization: `OAuth ${acc.token}`, offset: "0", file_size: String(bytes.length) }, body: bytes });
+    const up = await fetch(url, { method: "POST", headers: { Authorization: `OAuth ${acc.token}`, offset: "0", file_size: String(bytes.length) }, body: new Uint8Array(bytes) });
     upload = { url: url.replace(/access_token=[^&]+/, "access_token=…"), status: up.status, body: await up.text() };
   }
   return { mode, container: { ...r, uri: r.uri ? "(veio)" : null }, upload, videoUrl: q.get("video_url")?.replace(/sig=[^&]+/, "sig=…") ?? null };
