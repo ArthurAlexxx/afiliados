@@ -329,7 +329,7 @@ async function convite(o: { count?: number | null; best?: number | null }) {
   const front = `
     <text x="540" y="${n ? 900 : 920}" text-anchor="middle" ${FONT} font-size="${n ? 64 : 70}" font-weight="900" fill="${C.plum}">${n ? `Hoje já saíram` : "Ofertas de bebê"}</text>
     ${n ? tag(540, 1000, `+${n} achadinhos`, 66, C.pink, "#fff", -2) : tag(540, 1010, "de mãe pra mãe", 66, C.pink, "#fff", -2)}
-    <text x="540" y="1120" text-anchor="middle" ${FONT} font-size="44" font-weight="700" fill="${C.plum2}">${best ? `no grupo, com até ${best}% de desconto` : "todo dia no seu WhatsApp"}</text>
+    <text x="540" y="1120" text-anchor="middle" ${FONT} font-size="44" font-weight="700" fill="${C.plum2}">${n ? (best ? `no grupo, com até ${best}% de desconto` : "no grupo de hoje") : best ? `todo dia no WhatsApp, com até ${best}% OFF` : "todo dia no seu WhatsApp"}</text>
     ${items
       .map((t, i) => {
         const y = 1230 + i * 78;
