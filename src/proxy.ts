@@ -1,15 +1,34 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { isValidSession, SESSION_COOKIE } from "@/lib/auth";
+import { nichoDoHost } from "@/lib/nichos";
 
 // Rotas públicas: login e o webhook (protegido pelo WEBHOOK_TOKEN).
-const PUBLIC = ["/manifest.webmanifest", "/sw.js", "/icons/", "/lp/", "/login", "/api/auth/login", "/api/webhook", "/api/health", "/api/fragram", "/api/instagram/media/"];
+const PUBLIC = ["/manifest.webmanifest", "/sw.js", "/icons/", "/lp/", "/login", "/api/auth/login", "/api/webhook", "/api/health", "/api/fragram", "/api/instagram/media/", "/brand/"];
 
 // Landing page do anúncio: /grupo e o que mora embaixo dela (/grupo/entrar, /grupo/foto/123).
 // Comparação exata, não startsWith("/grupo"): isso abriria também /grupos, que é do painel.
-const isLanding = (p: string) => p === "/grupo" || p.startsWith("/grupo/");
+const isLanding = (p: string) => p === "/grupo" || p.startsWith("/grupo/") || p === "/mamae-bebe" || p.startsWith("/mamae-bebe/");
+
+// No subdomínio de um nicho (ex.: mamaebebe.achadinhos2r.com.br) só existe a landing dele:
+// "/" é a página, "/entrar" é o botão. Fotos, fontes e logos passam; o resto volta pra "/".
+const LP_ARQUIVOS = ["/grupo/foto/", "/lp/", "/brand/", "/icons/", "/favicon.ico", "/icon.png", "/_next/"];
 
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
+  const nicho = nichoDoHost(req.headers.get("host"));
+  if (nicho) {
+    const base = `/${nicho.slug}`;
+    if (pathname === "/" || pathname === "/entrar") {
+      const url = req.nextUrl.clone();
+      url.pathname = pathname === "/" ? base : `${base}/entrar`;
+      return NextResponse.rewrite(url);
+    }
+    if (pathname === base || pathname.startsWith(`${base}/`) || LP_ARQUIVOS.some((p) => pathname.startsWith(p))) return NextResponse.next();
+    const url = req.nextUrl.clone();
+    url.pathname = "/";
+    url.search = "";
+    return NextResponse.redirect(url);
+  }
   if (isLanding(pathname) || PUBLIC.some((p) => pathname.startsWith(p))) return NextResponse.next();
   // agente diário do Instagram (sessão na nuvem): a pauta, o envio de vídeos e a leitura da grade (só GET), com o token próprio
   const agent = process.env.IG_AGENT_TOKEN;
