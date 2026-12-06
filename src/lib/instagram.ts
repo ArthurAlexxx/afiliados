@@ -198,7 +198,7 @@ function secret() {
   return (process.env.SESSION_SECRET || "") + (process.env.ADMIN_PASSWORD || "") + "ig-media";
 }
 
-export type MediaKind = "reels" | "feed" | "cover";
+export type MediaKind = "reels" | "feed" | "cover" | "story";
 
 export function signMedia(id: number, kind: MediaKind, exp: number) {
   return crypto.createHmac("sha256", secret()).update(`${id}:${kind}:${exp}`).digest("hex").slice(0, 32);
@@ -221,7 +221,8 @@ export function publicMediaUrl(id: number, kind: MediaKind) {
   ).replace(/\/$/, "");
   if (!base) throw new Error("PUBLIC_URL não configurado: a Meta precisa de um link público para o vídeo");
   const exp = Math.floor(Date.now() / 1000) + 6 * 3600;
-  return `${base}/api/instagram/media/${id}?kind=${kind}&exp=${exp}&sig=${signMedia(id, kind, exp)}`;
+  const p = kind === "story" ? `story/${id}` : String(id);
+  return `${base}/api/instagram/media/${p}?kind=${kind}&exp=${exp}&sig=${signMedia(id, kind, exp)}`;
 }
 
 /* ---------------- biblioteca ---------------- */
@@ -573,6 +574,9 @@ export async function igTick() {
     await refreshToken();
     await fillSlots();
     await advance();
+    await (await import("./igfila.ts")).filaTick().catch((e) => log("warn", `Vídeos (fila): ${(e as Error).message}`));
+    await (await import("./stories.ts")).storiesTick().catch((e) => log("warn", `Stories: ${(e as Error).message}`));
+    await (await import("./igautodm.ts")).storyReplyTick().catch((e) => log("warn", `Instagram resposta de story: ${(e as Error).message}`));
     await (await import("./igautodm.ts")).autoDmTick().catch((e) => log("warn", `Instagram DM automática: ${(e as Error).message}`));
     await (await import("./iginsights.ts")).snapshotFollowers().catch(() => {});
   } finally {

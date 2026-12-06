@@ -1,15 +1,26 @@
 "use client";
 
 import * as React from "react";
-import { X, Eye, CalendarClock, MessageCircleHeart } from "lucide-react";
-import { useApi } from "@/lib/client";
+import { X, Eye, CalendarClock, MessageCircleHeart, Radio } from "lucide-react";
+import { toast } from "sonner";
+import { api, useApi } from "@/lib/client";
 import { cn } from "@/lib/utils";
 import { Skel } from "@/components/ui/skeleton";
 import { InstagramTabs } from "@/components/instagram/tabs";
 
 type Model = { id: "oferta" | "relampago" | "top3" | "convite"; name: string; about: string };
-type Item = { n: number; time: string; model: Model["id"]; offers: number[]; titles: string[] };
-type Data = { day: string; source: "grade" | "exemplo"; offers: number; models: Model[]; plan: Item[] };
+type Item = { n: number; time: string; model: Model["id"]; titles: string[]; status: string; error: string | null; simulated: boolean };
+type Data = { day: string; source: "grade" | "exemplo" | "gravado"; offers: number; on: boolean; minGap: number; models: Model[]; plan: Item[] };
+
+const STATUS: Record<string, [string, string]> = {
+  preview: ["Prévia", "bg-muted text-foreground/60"],
+  queued: ["Agendado", "bg-accent text-accent-foreground"],
+  publishing: ["Publicando", "bg-primary-soft text-primary"],
+  published: ["Postado", "bg-primary text-white"],
+  marked: ["Postado", "bg-primary/70 text-white"],
+  missed: ["Pulado", "bg-muted text-muted-foreground"],
+  failed: ["Falhou", "bg-red-50 text-danger"],
+};
 
 const dayLabel = (d: string) => new Date(d + "T12:00:00Z").toLocaleDateString("pt-BR", { day: "2-digit", month: "short", timeZone: "UTC" }).replace(".", "");
 
@@ -26,7 +37,21 @@ function Story({ n, onOpen, className }: { n: number; onOpen?: () => void; class
 }
 
 export default function InstagramStories() {
-  const { data } = useApi<Data>("/api/instagram/stories");
+  const { data, reload } = useApi<Data>("/api/instagram/stories", 60_000);
+  const [saving, setSaving] = React.useState(false);
+  const toggle = async () => {
+    if (!data) return;
+    setSaving(true);
+    try {
+      await api("/api/instagram/stories", { method: "POST", json: { on: !data.on } });
+      toast.success(data.on ? "Stories automáticos desligados" : "Stories automáticos ligados");
+      await reload();
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setSaving(false);
+    }
+  };
   const [open, setOpen] = React.useState<number | null>(null);
   const names = Object.fromEntries((data?.models || []).map((m) => [m.id, m.name])) as Record<string, string>;
   const firstOf = (id: string) => data?.plan.find((p) => p.model === id)?.n;
@@ -52,19 +77,40 @@ export default function InstagramStories() {
         <InstagramTabs active="stories" />
       </div>
 
-      <div className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[22px] bg-primary-soft px-5 py-3.5 text-[13px]">
-        <span className="inline-flex items-center gap-1.5 font-bold text-primary">
-          <Eye className="size-4" /> Prévia para aprovar: nada é publicado ainda
-        </span>
-        <span className="text-foreground/70">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-[22px] bg-primary-soft px-5 py-3.5 text-[13px]">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1">
           {data ? (
-            <>
-              Ofertas {data.source === "grade" ? "da grade de" : "de exemplo de"} {dayLabel(data.day)} · {data.offers} produtos · {data.plan.length} stories no dia
-            </>
+            <span className="inline-flex items-center gap-1.5 font-bold text-primary">
+              {data.on ? <Radio className="size-4" /> : <Eye className="size-4" />}
+              {data.on ? "Robô ligado: posta sozinho nos horários abaixo" : "Robô desligado: só prévia, nada é publicado"}
+            </span>
           ) : (
-            <Skel w={260} h={12} />
+            <Skel w={220} h={12} />
           )}
-        </span>
+          <span className="text-foreground/70">
+            {data ? (
+              <>
+                Ofertas {data.source === "exemplo" ? "de exemplo de" : "da grade de"} {dayLabel(data.day)} · {data.offers} produtos · {data.plan.length} stories no dia
+              </>
+            ) : (
+              <Skel w={260} h={12} />
+            )}
+          </span>
+        </div>
+        {data ? (
+          <button
+            onClick={toggle}
+            disabled={saving}
+            className={cn(
+              "inline-flex h-9 shrink-0 items-center rounded-full px-4 text-[12.5px] font-semibold transition-colors disabled:opacity-60",
+              data.on ? "border border-border bg-card hover:border-danger hover:text-danger" : "bg-primary text-white hover:opacity-90",
+            )}
+          >
+            {data.on ? "Desligar" : "Ligar stories automáticos"}
+          </button>
+        ) : (
+          <Skel w={150} h={36} />
+        )}
       </div>
 
       <section className="mb-10">
@@ -102,16 +148,22 @@ export default function InstagramStories() {
         <h2 className="mb-1 flex items-center gap-2 text-[17px] font-bold">
           <CalendarClock className="size-[18px]" /> Como fica um dia
         </h2>
-        <p className="mb-4 text-[12.5px] text-muted-foreground">20 stories das 8h às 22h, mais perto do almoço e do fim da tarde. Toque para ver grande.</p>
+        <p className="mb-4 text-[12.5px] text-muted-foreground">
+          20 stories das 8h às 22h, em horários sorteados a cada dia, sempre com pelo menos {data?.minGap ?? 25} min entre um e outro. Toque para ver grande.
+        </p>
         <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5 xl:grid-cols-10">
           {(data?.plan || Array.from({ length: 20 }, (_, i) => ({ n: i + 1 }) as Item)).map((p) => (
             <div key={p.n} className="min-w-0">
               {data ? <Story n={p.n} onOpen={() => setOpen(p.n)} /> : <Skel w="100%" h="auto" round="lg" className="aspect-[9/16]" />}
-              <div className="mt-1.5 flex items-center justify-between gap-1 px-0.5 text-[11px]">
+              <div className="mt-1 truncate px-0.5 text-[11px] text-muted-foreground">{data ? names[p.model] : null}</div>
+              <div className="mt-0.5 flex items-center justify-between gap-1 px-0.5 text-[11px]">
                 {data ? (
                   <>
                     <span className="font-bold tabular-nums">{p.time}</span>
-                    <span className="truncate text-muted-foreground">{names[p.model]}</span>
+                    <span title={p.error || undefined} className={cn("truncate rounded-full px-1.5 py-px text-[10.5px] font-semibold", (STATUS[p.status] || STATUS.preview)[1])}>
+                      {(STATUS[p.status] || STATUS.preview)[0]}
+                      {p.simulated ? " (teste)" : ""}
+                    </span>
                   </>
                 ) : (
                   <Skel w="70%" h={9} />
@@ -124,7 +176,7 @@ export default function InstagramStories() {
 
       <div className="mt-8 flex items-start gap-3 rounded-[22px] bg-card px-5 py-4 text-[12.5px] text-foreground/75">
         <MessageCircleHeart className="mt-0.5 size-4 shrink-0 text-primary" />
-        <p>Depois da aprovação: o robô gera as artes com a grade do dia, publica nos horários acima pela API oficial e responde no direct quem mandar GRUPO no story, com o link do grupo.</p>
+        <p>Com o robô ligado, ele grava o plano do dia quando a grade chega, publica um story por vez no horário sorteado pela API oficial e responde no direct quem mandar GRUPO, com o link do grupo (uma vez por pessoa a cada 24 h). Se o painel ficar fora do ar, o horário que passou é pulado, nunca saem vários juntos.</p>
       </div>
 
       {open != null ? (

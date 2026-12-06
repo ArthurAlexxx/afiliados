@@ -1,4 +1,5 @@
 import { db } from "./db.ts";
+import { filaTick, posicoesFila } from "./igfila.ts";
 
 /**
  * Pauta do Instagram: cada vídeo é um registro (formato em instagram/formato-video-diario.md).
@@ -7,14 +8,15 @@ import { db } from "./db.ts";
  */
 
 /**
- * Fluxo automático (Arthur, 06/12): o agente faz a engenharia reversa de Reels que deram certo, escreve o roteiro,
- * gera a voz e o vídeo final e sobe; o Arthur só aprova o post (que já nasce com o horário) e ele fica agendado.
- * roteiro → renderizado (post em rascunho) → agendado → publicado. Post recusado volta como "erro" com o motivo.
- * Os status aprovado/previa/previa_aprovada/voz são do fluxo antigo (05/12) e continuam aceitos.
+ * Fluxo (Arthur, 06/12): o agente escreve o roteiro a partir da engenharia reversa de Reels que deram certo;
+ * o Arthur aprova o roteiro e o vídeo começa a ser gerado na hora (fila com no máximo 2 gerando, ver igfila.ts);
+ * o vídeo final sobe e vira post em rascunho no horário; o Arthur aprova o post e ele fica agendado.
+ * roteiro → aprovado (na fila) → gerando → renderizado → agendado → publicado. Post recusado volta como "erro" com o motivo.
+ * previa/previa_aprovada/voz são do fluxo antigo (05/12) e continuam aceitos.
  */
-export const PLAN_STATUS = ["ideia", "roteiro", "aprovado", "previa", "previa_aprovada", "voz", "renderizado", "agendado", "publicado", "erro", "pulado"] as const;
+export const PLAN_STATUS = ["ideia", "roteiro", "aprovado", "gerando", "previa", "previa_aprovada", "voz", "renderizado", "agendado", "publicado", "erro", "pulado"] as const;
 
-type Row = { id: string; data_post: string | null; status: string; data_json: string; video_id: number | null; preview_video_id: number | null; post_id: number | null; erro: string | null; regenerate: number; updated_at: string };
+type Row = { id: string; data_post: string | null; status: string; aprovado_em?: string | null; gerando_desde?: string | null; tentativas?: number; data_json: string; video_id: number | null; preview_video_id: number | null; post_id: number | null; erro: string | null; regenerate: number; updated_at: string };
 
 function postInfo(postId: number | null) {
   if (!postId) return null;
@@ -62,6 +64,8 @@ function toItem(r: Row) {
     thumb_url: hasFile(v, "cover_path") ? `/api/instagram/media/${v}?kind=cover` : hasFile(r.preview_video_id, "cover_path") ? `/api/instagram/media/${r.preview_video_id}?kind=cover` : null,
     preview_video_id: r.preview_video_id,
     previa_url: r.preview_video_id ? `/api/instagram/media/${r.preview_video_id}?kind=reels` : null,
+    aprovado_em: r.aprovado_em ?? null,
+    gerando_desde: r.gerando_desde ?? null,
     updated_at: r.updated_at,
   };
 }
@@ -70,7 +74,8 @@ export function listPlan(from?: string, to?: string) {
   const rows = db()
     .prepare("SELECT * FROM ig_plan WHERE (data_post IS NULL OR (substr(data_post,1,10) >= ? AND substr(data_post,1,10) <= ?)) ORDER BY data_post")
     .all(from || "0000", to || "9999") as Row[];
-  return rows.map(toItem);
+  const fila = posicoesFila();
+  return rows.map((r) => ({ ...toItem(r), fila_posicao: fila[r.id] ?? null }));
 }
 
 export function getPlan(id: string) {
@@ -85,6 +90,11 @@ export function upsertPlan(rec: Record<string, unknown>) {
   const status = String(rec.status || "roteiro");
   if (!PLAN_STATUS.includes(status as (typeof PLAN_STATUS)[number])) throw new Error(`status inválido: ${status}`);
   const cur = db().prepare("SELECT status FROM ig_plan WHERE id = ?").get(id) as { status: string } | undefined;
+  // o agente regrava o registro durante a geração (troca de preço etc.): não tira o item da fila nem da geração
+  if (cur && ["aprovado", "gerando"].includes(cur.status) && ["ideia", "roteiro", "aprovado", "gerando"].includes(status)) {
+    db().prepare("UPDATE ig_plan SET data_post = ?, data_json = ?, updated_at = datetime('now') WHERE id = ?").run(rec.data_post ? String(rec.data_post) : null, JSON.stringify({ ...rec, status: cur.status }), id);
+    return { id, created: false };
+  }
   db()
     .prepare(
       `INSERT INTO ig_plan (id, data_post, status, data_json, erro, regenerate, updated_at) VALUES (?, ?, ?, ?, ?, 0, datetime('now'))
@@ -109,8 +119,9 @@ export function linkPreview(id: string, videoId: number) {
 
 export function linkPlan(id: string, videoId: number, postId?: number | null) {
   db()
-    .prepare("UPDATE ig_plan SET video_id = ?, post_id = COALESCE(?, post_id), status = CASE WHEN status IN ('ideia','roteiro','aprovado','previa','previa_aprovada','voz','erro') THEN 'renderizado' ELSE status END, erro = NULL, regenerate = 0, updated_at = datetime('now') WHERE id = ?")
+    .prepare("UPDATE ig_plan SET video_id = ?, post_id = COALESCE(?, post_id), status = CASE WHEN status IN ('ideia','roteiro','aprovado','gerando','previa','previa_aprovada','voz','erro') THEN 'renderizado' ELSE status END, erro = NULL, regenerate = 0, gerando_desde = NULL, updated_at = datetime('now') WHERE id = ?")
     .run(videoId, postId ?? null, id);
+  void filaTick(); // abriu vaga: o próximo da fila começa
 }
 
 export function planAction(b: { action: string; id: string; data_post?: string; motivo?: string }) {
@@ -120,8 +131,16 @@ export function planAction(b: { action: string; id: string; data_post?: string; 
   switch (b.action) {
     case "approve":
       if (!["ideia", "roteiro", "erro"].includes(r.status)) throw new Error(`não dá para aprovar o roteiro no status ${r.status}`);
-      up("status = 'aprovado', erro = NULL");
+      up("status = 'aprovado', erro = NULL, aprovado_em = strftime('%Y-%m-%d %H:%M:%f', 'now'), tentativas = 0, gerando_desde = NULL");
+      void filaTick(); // começa a gerar na hora se houver vaga
       break;
+    case "fail": {
+      // o agente não conseguiu gerar o vídeo: vira erro com o motivo e libera a vaga
+      if (r.status !== "gerando") throw new Error(`o item não está gerando (status ${r.status})`);
+      up("status = 'erro', gerando_desde = NULL, erro = ?", `geração falhou: ${b.motivo || "sem motivo"}`);
+      void filaTick();
+      break;
+    }
     case "approve_preview":
       if (r.status !== "previa") throw new Error(`não há prévia esperando aprovação (status ${r.status})`);
       up("status = 'previa_aprovada', erro = NULL");
@@ -132,6 +151,7 @@ export function planAction(b: { action: string; id: string; data_post?: string; 
       break;
     case "regenerate":
       if (r.post_id && postInfo(r.post_id)?.status === "published") throw new Error("já publicado");
+      if (r.status === "gerando") throw new Error("o vídeo está sendo gerado agora; espere terminar");
       up("status = 'ideia', regenerate = 1, erro = ?", b.motivo ? `refazer: ${b.motivo}` : null);
       break;
     case "skip":

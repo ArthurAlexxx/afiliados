@@ -214,3 +214,64 @@ export function retryAutoDm(commentId: string) {
   db().prepare("DELETE FROM ig_autodm WHERE comment_id = ? AND status IN ('failed','skipped')").run(commentId);
   setState("igAutoDmCounts", "{}");
 }
+
+/**
+ * Respostas aos stories (Arthur, 06/dez): o story pede "Responde GRUPO"; a resposta chega como DM.
+ * A cada 2 min o robô olha as últimas conversas e, quando a última mensagem é da pessoa, tem uma das
+ * palavras-chave (GRUPO, QUERO, LINK…) e chegou depois de os stories serem ligados, manda o link do grupo.
+ * Uma resposta por mensagem e no máximo 1 por pessoa a cada 24 h (a Meta só deixa responder em até 24 h).
+ */
+export async function storyReplyTick(force = false) {
+  const { storiesOn } = await import("./stories.ts");
+  const cfg = igConfig();
+  const acc = igAccount();
+  if (!storiesOn() || !cfg.autoDm || !acc || !cfg.groupLink.trim()) return { ok: false, skipped: "desligado" };
+  const last = Number(getState("igStoryReplyAt") || 0);
+  if (!force && Date.now() - last < EVERY_MS) return { ok: true, skipped: "cedo" };
+  setState("igStoryReplyAt", String(Date.now()));
+  const since = Math.max(Date.parse(getState("storiesStartAt") || "") || 0, Date.now() - 23 * 3600_000);
+  type M = { id: string; message?: string; created_time: string; from?: { id: string; username?: string }; story?: unknown };
+  let r: { data?: { id: string; messages?: { data: M[] } }[] };
+  const url = (f: string) =>
+    `${graph()}/${acc.userId}/conversations?${new URLSearchParams({ platform: "instagram", fields: `id,updated_time,messages.limit(1){${f}}`, limit: "30", access_token: acc.token })}`;
+  try {
+    r = (await ig(url("id,message,created_time,from,story"))) as typeof r;
+  } catch {
+    r = (await ig(url("id,message,created_time,from"))) as typeof r;
+  }
+  const keywords = [cfg.keyword, ...cfg.dmKeywords].filter(Boolean);
+  let sent = 0;
+  for (const c of r.data || []) {
+    const m = c.messages?.data?.[0];
+    if (!m?.from?.id || m.from.id === acc.userId || !m.message) continue;
+    if (Date.parse(m.created_time) < since) continue;
+    const key = `dm:${m.id}`;
+    if (db().prepare("SELECT 1 FROM ig_autodm WHERE comment_id = ?").get(key)) continue;
+    const row: C = { id: key, text: m.message, username: m.from.username || null, user_id: m.from.id, ts: m.created_time, media_id: m.story ? "story" : "dm", permalink: null };
+    if (quickMatch(m.message, keywords) !== "palavra") {
+      record(row, "skipped", "ignorado");
+      continue;
+    }
+    const dup = db()
+      .prepare("SELECT 1 FROM ig_autodm WHERE (user_id = ? OR (username IS NOT NULL AND username = ?)) AND status = 'sent' AND media_id IN ('story','dm') AND created_at > datetime('now', '-1 day')")
+      .get(m.from.id, row.username);
+    if (dup) {
+      record(row, "dup", "palavra");
+      continue;
+    }
+    try {
+      await ig(`${graph()}/${acc.userId}/messages`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ recipient: { id: m.from.id }, message: { text: dmMessage(row.username).slice(0, 1000) }, access_token: acc.token }),
+      });
+      record(row, "sent", "palavra");
+      sent++;
+    } catch (e) {
+      record(row, "failed", "palavra", (e as Error).message);
+      log("warn", `Instagram resposta de story para @${row.username}: ${(e as Error).message}`);
+    }
+  }
+  if (sent) log("info", `Instagram: ${sent} link(s) do grupo mandados para quem respondeu GRUPO no direct`);
+  return { ok: true, sent };
+}

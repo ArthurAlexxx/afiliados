@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import { Skel } from "@/components/ui/skeleton";
 
 /** Registro do agente diário (formato em instagram/formato-video-diario.md), servido por GET/POST /api/instagram/plan. */
-type Stage = "ideia" | "roteiro" | "aprovado" | "previa" | "previa_aprovada" | "voz" | "renderizado" | "agendado" | "publicado" | "erro" | "pulado";
+type Stage = "ideia" | "roteiro" | "aprovado" | "gerando" | "previa" | "previa_aprovada" | "voz" | "renderizado" | "agendado" | "publicado" | "erro" | "pulado";
 type Cena = { ordem: number; lugar?: string; fala: string; acao?: string; texto_tela?: string; duracao_aprox_s?: number };
 type Oferta = { mlb?: string; titulo: string; de?: number | null; por: number; link?: string; imagem?: string };
 type Raw = {
@@ -39,10 +39,8 @@ const TZ = "America/Sao_Paulo";
 const STAGES: { key: Stage; label: string }[] = [
   { key: "ideia", label: "Ideia" },
   { key: "roteiro", label: "Roteiro" },
-  { key: "aprovado", label: "Aprovado" },
-  { key: "previa", label: "Prévia" },
-  { key: "previa_aprovada", label: "Prévia ok" },
-  { key: "voz", label: "Voz" },
+  { key: "aprovado", label: "Na fila" },
+  { key: "gerando", label: "Gerando vídeo" },
   { key: "renderizado", label: "Vídeo pronto" },
   { key: "agendado", label: "Agendado" },
   { key: "publicado", label: "Publicado" },
@@ -52,6 +50,7 @@ const STAGE_TONE: Record<Stage, string> = {
   ideia: "bg-muted text-foreground/70",
   roteiro: "bg-accent text-accent-foreground",
   aprovado: "bg-primary-soft text-primary",
+  gerando: "bg-primary-soft text-primary",
   previa: "bg-accent text-accent-foreground",
   previa_aprovada: "bg-primary-soft text-primary",
   voz: "bg-primary-soft text-primary",
@@ -107,7 +106,7 @@ function VideoCard({ it, onOpen, selected }: { it: Item; onOpen: () => void; sel
       </div>
       <div className="line-clamp-3 text-[12.5px] font-semibold leading-snug">{it.titulo}</div>
       {it.estrutura ? <div className="line-clamp-1 text-[11px] text-muted-foreground">{it.estrutura}</div> : null}
-      <span className={cn("self-start whitespace-nowrap rounded-full px-2 py-0.5 text-[10.5px] font-bold", STAGE_TONE[it.stage])}>{it.stage === "erro" ? "Erro" : it.stage === "pulado" ? "Pulado" : STAGES[stageIdx(it.stage)]?.label}</span>
+      <span className={cn("self-start whitespace-nowrap rounded-full px-2 py-0.5 text-[10.5px] font-bold", STAGE_TONE[it.stage])}>{it.stage === "erro" ? "Erro" : it.stage === "pulado" ? "Pulado" : STAGES[stageIdx(it.stage)]?.label ?? it.stage}</span>
       <Progress stage={it.stage} />
     </button>
   );
@@ -144,7 +143,7 @@ function Detail({ it, onClose, onAct }: { it: Item; onClose: () => void; onAct: 
       </div>
       <div className="mt-3">
         <div className="mb-1.5 flex justify-between text-[11.5px] font-semibold">
-          <span className={it.stage === "erro" ? "text-danger" : "text-primary"}>{it.stage === "erro" ? "Erro" : it.stage === "pulado" ? "Pulado" : STAGES[stageIdx(it.stage)]?.label}</span>
+          <span className={it.stage === "erro" ? "text-danger" : "text-primary"}>{it.stage === "erro" ? "Erro" : it.stage === "pulado" ? "Pulado" : STAGES[stageIdx(it.stage)]?.label ?? it.stage}</span>
           {stageIdx(it.stage) >= 0 ? <span className="text-muted-foreground">etapa {stageIdx(it.stage) + 1} de {STAGES.length}</span> : null}
         </div>
         <Progress stage={it.stage} />
@@ -293,7 +292,7 @@ export default function VideosPage() {
     if (!cur) return;
     try {
       await api("/api/instagram/plan", { method: "POST", json: { action, id: cur.id, ...extra } });
-      toast.success(action === "regenerate" ? "O agente vai refazer o roteiro" : action === "approve" ? "Roteiro aprovado" : action === "approve_preview" ? "Prévia aprovada, agora vem a voz" : action === "reject_preview" ? "O motion vai ser refeito" : "Feito");
+      toast.success(action === "regenerate" ? "O agente vai refazer o roteiro" : action === "approve" ? "Roteiro aprovado: o vídeo entrou na fila de geração" : action === "approve_preview" ? "Prévia aprovada, agora vem a voz" : action === "reject_preview" ? "O motion vai ser refeito" : "Feito");
       load();
     } catch (e) {
       toast.error((e as Error).message);

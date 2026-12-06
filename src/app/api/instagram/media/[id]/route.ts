@@ -5,7 +5,7 @@ import { checkMediaSig, getVideo, type MediaKind } from "@/lib/instagram";
 
 export const dynamic = "force-dynamic";
 
-const MIME: Record<MediaKind, string> = { reels: "video/mp4", feed: "video/mp4", cover: "image/jpeg" };
+const MIME: Record<MediaKind, string> = { reels: "video/mp4", feed: "video/mp4", cover: "image/jpeg", story: "image/jpeg" };
 
 /**
  * Arquivo de um vídeo da biblioteca (?kind=reels|feed|cover).
@@ -20,7 +20,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   const signed = checkMediaSig(id, kind, Number(u.searchParams.get("exp")), u.searchParams.get("sig") || "");
   if (!signed && !(await isValidSession((await cookies()).get(SESSION_COOKIE)?.value))) return new Response("não autorizado", { status: 401 });
   const v = getVideo(id);
-  const file = v && { reels: v.reels_path, feed: v.feed_path, cover: v.cover_path }[kind];
+  const file = v && kind !== "story" ? { reels: v.reels_path, feed: v.feed_path, cover: v.cover_path }[kind] : null;
   if (!file || !fs.existsSync(file)) return new Response("not found", { status: 404 });
   const size = fs.statSync(file).size;
   const type = kind === "cover" && file.endsWith(".png") ? "image/png" : MIME[kind];
