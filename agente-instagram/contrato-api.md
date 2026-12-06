@@ -108,3 +108,11 @@ Endpoints:
   - `{action:"retry", id}` avalia o comentário de novo.
 - `GET /api/instagram/comments`: cada comentário ganha `auto_reply` (status acima ou null) e `auto_reason`.
 - `GET /api/instagram/health`: ganha `autoDm: {on, hasLink, last7d, lastSent, checkedAt}`.
+
+# Fluxo automático e referências (06/12)
+- Vídeo final (sem `preview`) com `planId` a partir de `roteiro`: o item vira `renderizado` e nasce o post em rascunho no horário `data_post`.
+  Post recusado: o item aparece como `erro` com `vídeo recusado: motivo`; subir um vídeo novo com o mesmo `planId` cria um post novo.
+- `GET /api/instagram/referencias?perfis=a,b&limit=12[&force=1]` → `{ok, reels:[{id, perfil, url, legenda, views, curtidas, comentarios, duracao, postado, dias, views_por_dia, video, capa}], erros, atualizado}`.
+  Busca no Apify (robô apify~instagram-reel-scraper) e guarda cada perfil 3 dias.
+- `GET /api/instagram/referencias/video?id=SHORTCODE` → o mp4 (só de Reels já listados).
+- O token do agente (`IG_AGENT_TOKEN`) abre: pauta, envio de vídeos e, só leitura, `/api/grade`, `/api/instagram/insights` e `/api/instagram/referencias*`.

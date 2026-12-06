@@ -16,15 +16,18 @@ Arquivos que o agente lê sempre:
 4. Escolher para cada história ofertas da grade com desconto real (≥ 30%), coerentes com a cena.
 5. Registrar as 7 pautas no calendário (status "ideia").
 
+> **Fluxo automático (Arthur, 06/12):** os roteiros nascem da engenharia reversa de Reels que deram certo (`referencias.md`),
+> e o agente faz roteiro, voz e vídeo final sozinho. O Arthur só aprova o vídeo pronto no painel, que já fica agendado.
+> Onde este manual fala em aprovar roteiro ou prévia, vale a `ROTINA.md`.
+
 ## Rotina 2 · Diária: produção
 1. Pegar a pauta do dia seguinte e conferir os preços na grade do dia. Se uma oferta acabou ou subiu, trocar por outra parecida.
 2. Escrever o registro completo: narração (take única, 30 a 40 s, gancho em 2 s, fim "Comenta GRUPO que eu te mando o link" + "marca [alguém]") e cenas usando só o que o motor sabe fazer.
 3. Revisar o registro contra cada lição de `licoes-videos-virais.md`, item por item.
-4. Rodar o motor em **prévia sem voz** (`python3 agente-instagram/motor/gerar.py REGISTRO.json --previa SAIDA/`) e conferir os quadros (snapshot): pés no chão, nada cortado, um destaque por vez, preços legíveis.
-5. Enviar a prévia para aprovação do Arthur. **A voz (ElevenLabs) só é gerada depois da aprovação.**
-6. Aprovado: gerar a voz da Bea, rodar o motor completo, subir o Reels e o Feed, escrever 3 versões de legenda e agendar.
-7. Se o Arthur reprovar ou corrigir algo, transformar a correção em uma lição nova em `licoes-videos-virais.md` (regra geral, não só "neste vídeo").
-8. Se faltar no motor um cenário, personagem ou ação que a história pede, **não improvisar**: anotar o pedido em `agente-instagram/motor/pedidos.md` e escolher outra história.
+4. Gerar a voz da Bea (take única), rodar o motor completo e conferir os quadros: pés no chão, nada cortado, um destaque por vez, preços legíveis.
+5. Subir o Reels, o Feed e a capa ligados ao item da pauta: o post nasce em rascunho com o horário; o Arthur aprova e fica agendado.
+6. Se o Arthur reprovar ou corrigir algo, transformar a correção em uma lição nova em `licoes-videos-virais.md` (regra geral, não só "neste vídeo").
+7. Se faltar no motor um cenário, personagem ou ação que a história pede, **não improvisar**: anotar o pedido em `agente-instagram/motor/pedidos.md` e escolher outra história.
 
 ## Rotina 3 · Semanal: análise dos vídeos (engenharia reversa)
 1. Puxar as métricas de cada post pela Graph API: alcance, plays, retenção média, % que assistiu até o fim, compartilhamentos, salvamentos, comentários "GRUPO" e entradas no grupo vindas do Instagram.
@@ -35,6 +38,6 @@ Arquivos que o agente lê sempre:
 6. Mandar ao Arthur um resumo curto da semana: o que funcionou, o que vai mudar e o que vai ser testado.
 
 ## Limites
-- Não publicar nada sem a aprovação da prévia (até o Arthur liberar o modo automático).
+- Não publicar nada sem o Arthur aprovar o vídeo pronto no painel.
 - Não usar pessoas reais, marcas de terceiros na arte (o nome do produto pode aparecer no texto) nem preço que não esteja na grade.
 - Não repetir a mesma história dentro de 30 dias.

@@ -1,5 +1,5 @@
 import { createPost, deleteVideo, saveVideo } from "@/lib/instagram";
-import { getPlan, linkPlan, linkPreview } from "@/lib/igplan";
+import { getPlan, linkPlan, linkPreview, planPostAlive } from "@/lib/igplan";
 
 export const dynamic = "force-dynamic";
 
@@ -34,7 +34,8 @@ export async function POST(req: Request) {
     if (plan && preview) linkPreview(planId, id);
     else if (plan) {
       const when = plan.data_post && Date.parse(plan.data_post) > Date.now() ? new Date(plan.data_post).toISOString() : null;
-      if (!plan.post_id) postId = await createPost(id, when);
+      // refazer depois de um post recusado: o vídeo novo vira um post novo
+      if (!planPostAlive(plan.post_id)) postId = await createPost(id, when);
       linkPlan(planId, id, postId);
     }
     return Response.json({ ok: true, id, postId });
