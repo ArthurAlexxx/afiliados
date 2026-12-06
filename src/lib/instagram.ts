@@ -811,3 +811,40 @@ export async function igHealth(force = false) {
     return r;
   }
 }
+
+/* ---------------- diagnóstico (não publica nada) ---------------- */
+
+/**
+ * Cria um contêiner de Reels SEM publicar, para descobrir por que a Meta recusa um vídeo.
+ * mode "url": a Meta baixa `url` (ou o link assinado do vídeo `videoId`); mode "resumable": mandamos os bytes do vídeo.
+ * O contêiner que não é publicado expira sozinho em 24 h.
+ */
+export async function probeContainer(o: { videoId?: number; url?: string; mode?: "url" | "resumable" }) {
+  const acc = igAccount();
+  if (!acc) throw new Error("Instagram não conectado");
+  const mode = o.mode || "url";
+  const q = new URLSearchParams({ media_type: "REELS", share_to_feed: "false", caption: "teste", access_token: acc.token });
+  let bytes: Buffer | null = null;
+  if (mode === "url") {
+    q.set("video_url", o.url || publicMediaUrl(Number(o.videoId), "reels"));
+  } else {
+    const v = getVideo(Number(o.videoId));
+    if (!v?.reels_path) throw new Error("vídeo não encontrado");
+    bytes = fs.readFileSync(v.reels_path);
+    q.set("upload_type", "resumable");
+  }
+  const r = (await ig(`${graph()}/${acc.userId}/media`, { method: "POST", body: q })) as Record<string, unknown> & { id: string; uri?: string };
+  let upload: unknown = null;
+  if (bytes) {
+    const url = r.uri || `https://rupload.facebook.com/ig-api-upload/${process.env.IG_GRAPH_VERSION || "v22.0"}/${r.id}`;
+    const up = await fetch(url, { method: "POST", headers: { Authorization: `OAuth ${acc.token}`, offset: "0", file_size: String(bytes.length) }, body: bytes });
+    upload = { url: url.replace(/access_token=[^&]+/, "access_token=…"), status: up.status, body: await up.text() };
+  }
+  return { mode, container: { ...r, uri: r.uri ? "(veio)" : null }, upload, videoUrl: q.get("video_url")?.replace(/sig=[^&]+/, "sig=…") ?? null };
+}
+
+export async function probeStatus(id: string) {
+  const acc = igAccount();
+  if (!acc) throw new Error("Instagram não conectado");
+  return ig(`${graph()}/${encodeURIComponent(id)}?${new URLSearchParams({ fields: "status_code,status,id", access_token: acc.token })}`);
+}
