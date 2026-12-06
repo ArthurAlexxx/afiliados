@@ -5,7 +5,7 @@ import { motion } from "framer-motion";
 import { toast } from "sonner";
 import { Camera, CalendarClock, Check, CircleAlert, ExternalLink, Film, Pencil, Upload, X } from "lucide-react";
 import { api } from "@/lib/client";
-import { InstagramTabs } from "./videos/page";
+import { InstagramTabs } from "@/components/instagram/tabs";
 import { cn } from "@/lib/utils";
 import { Skel } from "@/components/ui/skeleton";
 

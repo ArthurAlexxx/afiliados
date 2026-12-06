@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
+import { InstagramTabs } from "@/components/instagram/tabs";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
 import { CalendarDays, ChevronLeft, ChevronRight, Check, Clapperboard, Clock, Film, RefreshCw, SkipForward, Sparkles, X } from "lucide-react";
@@ -69,23 +69,6 @@ const label = (d: string) => {
   const dt = new Date(d + "T12:00:00Z");
   return { wd: dt.toLocaleDateString("pt-BR", { weekday: "short", timeZone: "UTC" }).replace(".", ""), dd: dt.getUTCDate() };
 };
-
-export function InstagramTabs({ active }: { active: "posts" | "videos" }) {
-  return (
-    <div className="flex items-center gap-1 rounded-full bg-card p-1">
-      {(
-        [
-          ["posts", "/instagram", "Aprovar posts"],
-          ["videos", "/instagram/videos", "Próximos vídeos"],
-        ] as const
-      ).map(([k, href, l]) => (
-        <Link key={k} href={href} className={cn("flex h-8 items-center rounded-full px-3.5 text-[12.5px] font-semibold transition-colors", active === k ? "bg-primary text-white" : "text-foreground/70 hover:text-primary")}>
-          {l}
-        </Link>
-      ))}
-    </div>
-  );
-}
 
 function Progress({ stage }: { stage: Stage }) {
   const i = stageIdx(stage);
