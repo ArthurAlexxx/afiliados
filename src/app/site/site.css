@@ -610,3 +610,131 @@ html:has(.s) { scroll-behavior: smooth; scroll-padding-top: 76px; }
   .s-btn, .s-menu, .s-burger span, .s-faq__seta { transition: none; }
   .s-sk::after { animation: none; }
 }
+
+/* =====================================================================
+   MOVIMENTO (movimento.tsx): entrada do topo, revelação ao rolar, parallax
+   por --p (-1 abaixo da tela · 0 no meio · 1 acima) e barra de progresso.
+   ===================================================================== */
+html.s-js:has(.s) { scroll-behavior: auto; } /* quem anima a âncora é o Lenis */
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth [data-lenis-prevent] { overscroll-behavior: contain; }
+.lenis.lenis-stopped { overflow: clip; }
+
+:root { --s-ease: cubic-bezier(0.2, 0.75, 0.15, 1); }
+
+/* barra de progresso da página, em lima, colada no topo */
+.s-progresso {
+  position: fixed;
+  z-index: 60;
+  left: 0;
+  top: 0;
+  height: 3px;
+  width: 100%;
+  background: linear-gradient(90deg, var(--verde), var(--lima));
+  transform-origin: 0 50%;
+  transform: scaleX(var(--rolou, 0));
+  pointer-events: none;
+}
+.s-head { transition: box-shadow 0.3s ease, background-color 0.3s ease; }
+.s-head[data-rolou] { box-shadow: 0 10px 30px -22px rgba(18, 26, 22, 0.45); background: color-mix(in srgb, var(--fundo) 92%, transparent); }
+
+/* entrada do topo, em cascata (não depende do JS) */
+@keyframes s-entra { from { opacity: 0; transform: translateY(26px); } }
+@keyframes s-entra-cel { from { opacity: 0; transform: translateY(90px) rotate(5deg); } }
+@keyframes s-entra-bloco { from { opacity: 0; scale: 0.7; } }
+@keyframes s-entra-pilula { from { opacity: 0; transform: translateY(14px) scale(0.9); } }
+.s-hero__texto > * { animation: s-entra 0.9s var(--s-ease) both; }
+.s-hero__texto > :nth-child(2) { animation-delay: 0.12s; }
+.s-hero__texto > :nth-child(3) { animation-delay: 0.22s; }
+.s-hero__texto > :nth-child(4) { animation-delay: 0.34s; }
+.s-hero__cel .s-cel { animation: s-entra-cel 1.1s var(--s-ease) 0.15s both; }
+.s-hero__bloco { animation: s-entra-bloco 1.1s var(--s-ease) 0.05s both; }
+.s-flutua--a { animation: s-entra-pilula 0.7s var(--s-ease) 0.75s both; }
+.s-flutua--b { animation: s-entra-pilula 0.7s var(--s-ease) 0.9s both; }
+.s-brilho { display: inline-block; animation: s-gira 6s linear infinite; }
+@keyframes s-gira { to { rotate: 1turn; } }
+
+/* revelação ao rolar (só com o JS rodando; sem ele tudo já está visível) */
+html.s-js .s [data-rev] {
+  opacity: 0;
+  transform: translateY(32px);
+  transition:
+    opacity 0.8s var(--s-ease) calc(var(--i, 0) * 90ms),
+    transform 0.95s var(--s-ease) calc(var(--i, 0) * 90ms);
+}
+html.s-js .s .s-achado[data-rev] { transform: translateX(60px); }
+@media (min-width: 900px) { html.s-js .s .s-valores li[data-rev] { transform: translateX(40px); } }
+html.s-js .s .s-faixa__titulo[data-rev] { transform: translateY(24px) scale(0.96); }
+html.s-js .s .s-cardcel[data-rev] { transform: translateY(70px); }
+html.s-js .s [data-rev][data-visto] { opacity: 1; transform: none; }
+
+/* parallax ligado à rolagem (propriedades translate/scale/rotate: somam com o transform) */
+.s [data-par] { will-change: translate; }
+.s-hero__celmov { position: relative; z-index: 2; translate: 0 calc(var(--p, 0) * -70px); }
+.s-hero__bloco { translate: 0 calc(var(--p, 0) * 60px); rotate: calc(var(--p, 0) * 5deg); }
+.s-flutua--a { translate: 0 calc(var(--p, 0) * -140px); }
+.s-flutua--b { translate: 0 calc(var(--p, 0) * -40px); }
+.s-cel--mini { translate: 0 calc(var(--p, 0) * -36px); }
+.s-faixa__aneis {
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 720px;
+  height: 720px;
+  margin: -360px 0 0 -360px;
+  border-radius: 50%;
+  border: 1px dashed rgba(198, 242, 78, 0.16);
+  rotate: calc(var(--p, 0) * 40deg);
+  scale: calc(1 + var(--p, 0) * 0.18);
+  pointer-events: none;
+}
+.s-insta__celmov { position: relative; z-index: 1; translate: 0 max(0px, calc(var(--p, 0) * -200px)); }
+.s-insta__arco { scale: calc(0.82 + (min(var(--p, 0), 0) + 1) * 0.18); }
+
+/* ---------- carrossel: arrastar no PC + setas ---------- */
+.s-car { position: relative; }
+.s-car__setas { display: none; }
+.s-achados { overscroll-behavior-x: contain; }
+@media (hover: hover) and (pointer: fine) {
+  .s-achados { cursor: grab; user-select: none; -webkit-user-select: none; }
+  .s-achados[data-arrastando] { cursor: grabbing; }
+  .s-achados[data-arrastando] .s-achado { pointer-events: none; }
+  .s-achados img { -webkit-user-drag: none; }
+  .s-achado__img img { transition: transform 0.5s var(--s-ease); }
+  .s-achado:hover .s-achado__img img { transform: scale(1.04); }
+}
+@media (min-width: 900px) and (hover: hover) {
+  .s-car__setas {
+    display: flex;
+    gap: 0.5rem;
+    position: absolute;
+    right: max(2rem, calc((100% - 1120px) / 2 + 2rem));
+    top: -4.4rem;
+  }
+  .s-car__seta {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    border: 1px solid var(--borda);
+    background: var(--branco);
+    color: var(--tinta);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease, opacity 0.2s ease, transform 0.15s ease;
+  }
+  .s-car__seta svg { width: 20px; height: 20px; }
+  .s-car__seta:hover:not(:disabled) { background: var(--tinta); color: var(--lima); transform: translateY(-1px); }
+  .s-car__seta:disabled { opacity: 0.35; cursor: default; }
+}
+
+/* cartões que levantam no hover (PC) */
+@media (hover: hover) {
+  .s-grupo, .s-valores li, .s-cardcel { transition: box-shadow 0.3s ease, translate 0.3s var(--s-ease); }
+  .s-grupo:hover, .s-valores li:hover { translate: 0 -4px; box-shadow: 0 26px 40px -30px rgba(18, 26, 22, 0.45); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .s-hero__texto > *, .s-hero__cel .s-cel, .s-hero__bloco, .s-flutua, .s-brilho { animation: none; }
+  .s [data-par] { translate: none; rotate: none; scale: none; }
+}
