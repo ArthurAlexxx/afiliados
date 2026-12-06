@@ -46,7 +46,7 @@ export function GET() {
     .all() as { source: string; status: string; pct: number | null; ganhos: number | null }[];
   const srcMap = new Map<string, { name: string; captured: number; sent: number }>();
   for (const r of srcRows) {
-    const name = r.source.replace(/\s*#\d+$/, "");
+    const name = r.source.replace(/\s*#\d+$/, "").replace(/\s+ML$/i, "");
     const e = srcMap.get(name) || { name, captured: 0, sent: 0 };
     e.captured++;
     if (r.status === "sent") e.sent++;
@@ -65,7 +65,7 @@ export function GET() {
     .prepare(
       `SELECT id, title, category, source, por, de, pct, ganhos, pkey, link, image_url, status, error, slot_at, sent_at
        FROM grade WHERE status IN ('sent','failed','missed')
-       ORDER BY COALESCE(sent_at, slot_at) DESC LIMIT 7`,
+       ORDER BY COALESCE(sent_at, slot_at) DESC LIMIT 8`,
     )
     .all();
   const groups = d.prepare("SELECT role, COUNT(*) c FROM groups GROUP BY role").all() as { role: string; c: number }[];
