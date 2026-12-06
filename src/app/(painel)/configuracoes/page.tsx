@@ -176,7 +176,7 @@ function WhatsApp() {
           )}
         </div>
 
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col justify-between gap-4">
           {qr ? (
             <div className="rounded-[18px] bg-primary-soft p-4 text-[12.5px] leading-relaxed text-primary-strong">
               No celular: WhatsApp → <b>Dispositivos conectados</b> → <b>Conectar dispositivo</b>
@@ -202,7 +202,7 @@ function WhatsApp() {
             </GhostBtn>
           </div>
 
-          <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 text-[12px] text-muted-foreground">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 text-[12px] text-muted-foreground">
             <span className="flex min-w-0 items-center gap-1.5">
               <Webhook className="size-3.5 shrink-0" />
               {!st ? (
