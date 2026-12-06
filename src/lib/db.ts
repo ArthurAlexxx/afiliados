@@ -283,6 +283,22 @@ function migrate(db: DatabaseSync) {
       updated_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
     CREATE INDEX IF NOT EXISTS idx_igplan_data ON ig_plan(data_post);
+    -- DM automática: um registro por comentário já avaliado (nunca manda duas vezes)
+    CREATE TABLE IF NOT EXISTS ig_autodm (
+      comment_id  TEXT PRIMARY KEY,
+      media_id    TEXT NOT NULL,
+      permalink   TEXT,
+      user_id     TEXT,
+      username    TEXT,
+      text        TEXT NOT NULL DEFAULT '',
+      reason      TEXT,                        -- palavra | emoji | ia | ignorado
+      status      TEXT NOT NULL,               -- sent | skipped | failed | dup
+      error       TEXT,
+      public_reply TEXT,
+      commented_at TEXT,
+      created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE INDEX IF NOT EXISTS idx_igautodm_user ON ig_autodm(username, media_id);
 
     -- Galeria do ML de cada produto da grade (todas as fotos do anúncio), para escolher a capa
     CREATE TABLE IF NOT EXISTS grade_photos (

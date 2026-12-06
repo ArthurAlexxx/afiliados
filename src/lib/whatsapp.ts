@@ -8,7 +8,7 @@ import { db, MEDIA_DIR } from "./db.ts";
 import { Evolution } from "./evolution.ts";
 import { getSettings } from "./settings.ts";
 
-export type WaChat = { jid: string; name: string; pic: string | null; group: boolean; pinned: boolean; ts: number; unread: number; last: WaMsg | null; role: string | null };
+export type WaChat = { jid: string; name: string; pic: string | null; group: boolean; pinned: boolean; ts: number; unread: number; last: WaMsg | null; role: string | null; phone?: string | null };
 export type WaMsg = {
   id: string; fromMe: boolean; ts: number; sender: string | null; senderJid: string | null; type: string;
   text: string; media: boolean; thumb: string | null; quoted: string | null; status: string | null; w: number | null; h: number | null;
@@ -65,21 +65,35 @@ export function normMsg(r: Any): WaMsg | null {
   };
 }
 
+/** Nome de verdade: não vazio e não só o número/código do contato. */
+const realName = (v: unknown): v is string => typeof v === "string" && !!v.trim() && !/^[+\d\s-]+$/.test(v.trim());
+const lidPhone = new Map<string, string>();
+
 let chatCache: { at: number; rows: WaChat[] } | null = null;
 export async function listChats(): Promise<WaChat[]> {
   if (chatCache && Date.now() - chatCache.at < 10e3) return chatCache.rows;
   const groups = new Map((db().prepare("SELECT jid, name, role FROM groups").all() as { jid: string; name: string; role: string }[]).map((g) => [g.jid, g]));
-  const raw = await evo().findChats();
+  const [raw, contacts] = await Promise.all([evo().findChats(), evo().findContacts().catch(() => [] as Any[])]);
+  const byJid = new Map<string, Any>();
+  for (const k of contacts as Any[]) for (const id of [k.remoteJid, k.id, k.jid]) if (typeof id === "string" && id.includes("@")) byJid.set(id, k);
   const rows: WaChat[] = [];
   for (const c of raw as Any[]) {
     const jid = String(c.remoteJid || c.id || "");
-    if (!jid || jid === "status@broadcast" || jid.endsWith("@newsletter")) continue;
+    if (!jid || jid === "status@broadcast" || jid.endsWith("@newsletter") || /^0@/.test(jid)) continue;
     const g = groups.get(jid);
     const last = c.lastMessage ? normMsg(c.lastMessage) : null;
+    const k = byJid.get(jid) || {};
+    // @lid: código de privacidade do WhatsApp; o número real às vezes vem em remoteJidAlt/senderPn
+    const lk: Any = c.lastMessage?.key || {};
+    const alt = [lk.remoteJidAlt, lk.senderPn, c.remoteJidAlt, k.remoteJidAlt, k.phoneNumber, k.pn].find((x) => typeof x === "string" && /@s\.whatsapp\.net$|^\d{10,15}$/.test(x)) as string | undefined;
+    const phone = jid.endsWith("@s.whatsapp.net") ? jid.split("@")[0] : alt ? alt.split("@")[0] : null;
+    if (phone && jid.endsWith("@lid")) lidPhone.set(jid, phone);
+    const lastPush = c.lastMessage && !c.lastMessage.key?.fromMe ? c.lastMessage.pushName : null;
     rows.push({
       jid,
-      name: g?.name || c.name || c.pushName || c.subject || jid.split("@")[0],
-      pic: c.profilePicUrl || null,
+      name: g?.name || [c.name, c.pushName, k.pushName, k.name, lastPush, c.subject].find(realName) || (phone && phone !== "0" ? phone : jid.split("@")[0]),
+      pic: c.profilePicUrl || k.profilePicUrl || null,
+      phone,
       group: jid.endsWith("@g.us"),
       pinned: g?.role === "destination",
       ts: last?.ts || tsOf(c.updatedAt),
@@ -124,7 +138,9 @@ const picCache = new Map<string, { at: number; url: string | null }>();
 export async function picOf(jid: string): Promise<string | null> {
   const c = picCache.get(jid);
   if (c && Date.now() - c.at < 6 * 3600e3) return c.url;
-  const url = await evo().profilePictureUrl(jid).catch(() => null);
+  let url = await evo().profilePictureUrl(jid).catch(() => null);
+  const ph = lidPhone.get(jid);
+  if (!url && ph) url = await evo().profilePictureUrl(`${ph}@s.whatsapp.net`).catch(() => null);
   picCache.set(jid, { at: Date.now(), url });
   return url;
 }
