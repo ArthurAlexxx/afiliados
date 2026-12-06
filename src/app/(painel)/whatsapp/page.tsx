@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { toast } from "sonner";
-import { ArrowLeft, Check, CheckCheck, FileText, Lock, Mic, Pin, Search, SendHorizontal, Smile, Users } from "lucide-react";
+import { ArrowLeft, Check, CheckCheck, FileText, Lock, Mic, Pin, Search, SendHorizontal, Smile, UserRound, Users } from "lucide-react";
 import { api } from "@/lib/client";
 import { cn } from "@/lib/utils";
 import { Skel } from "@/components/ui/skeleton";
@@ -44,7 +44,7 @@ const preview = (m: Msg | null) => {
 
 function Avatar({ name, pic, group, size = 44 }: { name: string; pic: string | null; group?: boolean; size?: number }) {
   const [bad, setBad] = React.useState(false);
-  const initials = name.replace(/[^\p{L}\p{N} ]/gu, "").trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "?";
+  const initials = name.replace(/[^\p{L} ]/gu, "").trim().split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
   return (
     <span className="relative flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary-soft text-primary" style={{ width: size, height: size, fontSize: size * 0.34 }}>
       {pic && !bad ? (
@@ -52,6 +52,8 @@ function Avatar({ name, pic, group, size = 44 }: { name: string; pic: string | n
         <img src={pic} alt="" onError={() => setBad(true)} className="size-full object-cover" />
       ) : group ? (
         <Users style={{ width: size * 0.45, height: size * 0.45 }} />
+      ) : !initials ? (
+        <UserRound style={{ width: size * 0.5, height: size * 0.5 }} />
       ) : (
         <span className="font-bold">{initials}</span>
       )}
@@ -242,7 +244,7 @@ function Conversation({ chat, onBack }: { chat: Chat; onBack: () => void }) {
         <Avatar name={chat.name} pic={pic} group={chat.group} size={40} />
         <div className="min-w-0">
           <div className="truncate text-[16px] text-[#111b21]">{chat.name}</div>
-          <div className="truncate text-[13px] text-[#667781]">{chat.group ? "grupo" : chat.jid.split("@")[0].replace(/^55(\d{2})(\d{4,5})(\d{4})$/, "+55 $1 $2-$3")}</div>
+          <div className="truncate text-[13px] text-[#667781]">{chat.group ? "grupo" : chat.jid.endsWith("@lid") ? "contato do WhatsApp" : chat.jid.split("@")[0].replace(/^55(\d{2})(\d{4,5})(\d{4})$/, "+55 $1 $2-$3")}</div>
         </div>
       </header>
       <div
@@ -326,7 +328,15 @@ export default function WhatsAppPage() {
   const load = React.useCallback(async () => {
     try {
       const r = await api<{ chats: Chat[] }>("/api/whatsapp");
-      setChats(r.chats);
+      // conversa sem nome salvo: usa o nome do perfil de quem mandou (pushName) ou o número formatado
+      setChats(
+        r.chats.map((c) => {
+          if (!/^\d+$/.test(c.name)) return c;
+          const pushed = c.last && !c.last.fromMe && c.last.sender && !/^\d+$/.test(c.last.sender) ? c.last.sender : null;
+          const phone = c.jid.endsWith("@s.whatsapp.net") ? c.jid.split("@")[0].replace(/^55(\d{2})(\d{4,5})(\d{4})$/, "+55 $1 $2-$3") : null;
+          return { ...c, name: pushed || phone || "Contato sem nome" };
+        }),
+      );
       setErr(null);
     } catch (e) {
       setErr((e as Error).message);
