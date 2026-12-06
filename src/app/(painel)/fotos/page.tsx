@@ -45,7 +45,8 @@ const hhmm = (iso: string | null) =>
 const spToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
 
 /** Foto do ML em tamanho menor para as miniaturas (o ML serve -O grande e -V/-I menores). */
-const thumb = (u: string) => u.replace(/-O\.(webp|jpg|jpeg|png)$/i, "-V.$1");
+const thumb = (u: string) =>
+  /mlstatic\.com/.test(u) ? u.replace("D_NQ_NP_2X_", "D_NQ_NP_").replace(/-[OF]\.(webp|jpg|jpeg|png)$/i, "-V.$1") : u;
 
 type Filter = "todos" | "faltando" | "escolhidas" | "enviados";
 
@@ -131,6 +132,7 @@ function Photo({
   index: number;
 }) {
   const [bad, setBad] = React.useState(false);
+  const [full, setFull] = React.useState(false);
   return (
     <div className="group relative shrink-0">
       <button
@@ -149,7 +151,13 @@ function Photo({
           </span>
         ) : (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={thumb(url)} alt="" loading="lazy" onError={() => setBad(true)} className="size-full object-contain p-1.5" />
+          <img
+            src={full ? url : thumb(url)}
+            alt=""
+            loading="lazy"
+            onError={() => (full ? setBad(true) : setFull(true))}
+            className="size-full object-contain p-1.5"
+          />
         )}
         <span className="absolute top-1.5 left-1.5 rounded-full bg-white/90 px-1.5 text-[10px] font-semibold text-muted-foreground tabular-nums">{index + 1}</span>
         {selected && (
@@ -184,7 +192,7 @@ function ProductRow({ it, onPick, onClear, onZoom, i }: { it: Item; onPick: (url
         <div className="relative size-[104px] shrink-0 overflow-hidden rounded-[20px] bg-muted">
           {it.cover ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={thumb(it.cover)} alt="" className="size-full object-contain p-1.5" />
+            <img src={it.cover} alt="" className="size-full object-contain p-1.5" />
           ) : (
             <span className="flex size-full items-center justify-center text-muted-foreground">
               <ImageOff className="size-6" />
