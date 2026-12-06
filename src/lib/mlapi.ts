@@ -83,6 +83,12 @@ export function mlStatus() {
   return { configurado: mlAppConfigurado(), autorizado: !!t, usuario: t?.user ?? null, expira: t ? new Date(t.exp).toISOString() : null };
 }
 
+/** Chamada crua (diagnóstico): status e começo do corpo. */
+export async function mlCru(path: string) {
+  const r = await fetch(`${API}${path}`, { headers: { authorization: `Bearer ${await token()}`, accept: "application/json" }, signal: AbortSignal.timeout(15000) });
+  return { status: r.status, body: (await r.text()).slice(0, 3000) };
+}
+
 async function get<T>(path: string): Promise<T> {
   const r = await fetch(`${API}${path}`, { headers: { authorization: `Bearer ${await token()}`, accept: "application/json" }, signal: AbortSignal.timeout(15000) });
   if (!r.ok) throw new Error(`API do ML ${r.status} em ${path.split("?")[0]}: ${(await r.text()).slice(0, 150)}`);
