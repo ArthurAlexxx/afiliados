@@ -1,0 +1,92 @@
+import { ourGroups } from "@/lib/daily";
+import { db } from "@/lib/db";
+import { todayTz, type GradeRow } from "@/lib/grade";
+import { chooseCover, clearCover, covers, galleries, importGalleries } from "@/lib/gradephotos";
+
+export const dynamic = "force-dynamic";
+
+/** Fotos dos produtos da grade de um dia: cada post com a galeria do ML e a capa atual. */
+export async function GET(req: Request) {
+  const u = new URL(req.url);
+  const groups = ourGroups();
+  const jid = u.searchParams.get("jid") || groups.find((g) => g.role === "baby")?.jid || groups[0]?.jid || "";
+  const today = todayTz();
+  const days = (
+    db().prepare("SELECT day, COUNT(*) n FROM grade WHERE jid = ? AND status != 'removed' GROUP BY day ORDER BY day DESC LIMIT 14").all(jid) as {
+      day: string;
+      n: number;
+    }[]
+  ).map((d) => ({ day: d.day, n: d.n }));
+  const day = u.searchParams.get("day") || (days.find((d) => d.day === today) ? today : days[0]?.day || today);
+  const rows = db()
+    .prepare("SELECT * FROM grade WHERE jid = ? AND day = ? AND status != 'removed' ORDER BY COALESCE(slot_at, '9999'), pos")
+    .all(jid, day) as GradeRow[];
+  const keys = [...new Set(rows.map((r) => r.pkey))];
+  const gal = galleries(keys);
+  const cov = covers(keys);
+  const items = rows.map((r) => {
+    const g = gal.get(r.pkey) || [];
+    const photos = r.image_url && !g.includes(r.image_url) ? [r.image_url, ...g] : g;
+    const c = cov.get(r.pkey);
+    return {
+      id: r.id,
+      pkey: r.pkey,
+      title: r.title,
+      category: r.category,
+      store: r.store,
+      de: r.de,
+      por: r.por,
+      pct: r.pct,
+      link: r.link,
+      slot_at: r.slot_at,
+      sent_at: r.sent_at,
+      status: r.status,
+      cover: r.image_url,
+      chosen: c ? { by: c.by, at: c.chosen_at } : null,
+      photos,
+      gallery: g.length,
+    };
+  });
+  return Response.json({
+    day,
+    jid,
+    group: groups.find((g) => g.jid === jid)?.name || "",
+    groups,
+    days,
+    stats: {
+      total: items.length,
+      chosen: items.filter((i) => i.chosen).length,
+      withGallery: items.filter((i) => i.gallery > 1).length,
+      sent: items.filter((i) => i.status === "sent").length,
+    },
+    items,
+  });
+}
+
+/**
+ * Ações:
+ * - cover {pkey, url}: escolhe a capa (troca nos posts que ainda não saíram)
+ * - clear {pkey}: volta para a capa do anúncio
+ * - galleries {items: [{key, images: [...]}]}: importa as galerias da mineração do ML
+ */
+export async function POST(req: Request) {
+  const b = (await req.json().catch(() => ({}))) as { action?: string; pkey?: string; url?: string; items?: unknown[] };
+  try {
+    if (b.action === "cover") {
+      if (!b.pkey || !b.url) throw new Error("faltou o produto ou a foto");
+      return Response.json({ ok: true, changed: chooseCover(b.pkey, b.url) });
+    }
+    if (b.action === "clear") {
+      if (!b.pkey) throw new Error("faltou o produto");
+      clearCover(b.pkey);
+      return Response.json({ ok: true });
+    }
+    if (b.action === "galleries") {
+      if (!Array.isArray(b.items) || !b.items.length) throw new Error("lista vazia");
+      return Response.json({ ok: true, result: importGalleries(b.items) });
+    }
+    return Response.json({ ok: false, error: "ação desconhecida" }, { status: 400 });
+  } catch (e) {
+    return Response.json({ ok: false, error: (e as Error).message }, { status: 400 });
+  }
+}
