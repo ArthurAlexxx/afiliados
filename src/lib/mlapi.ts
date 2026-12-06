@@ -86,7 +86,9 @@ export function mlStatus() {
 /** Chamada crua (diagnóstico): status e começo do corpo. */
 export async function mlCru(path: string) {
   const r = await fetch(`${API}${path}`, { headers: { authorization: `Bearer ${await token()}`, accept: "application/json" }, signal: AbortSignal.timeout(15000) });
-  return { status: r.status, body: (await r.text()).slice(0, 3000) };
+  const t = await r.text();
+  const i = t.indexOf('"pictures"');
+  return { status: r.status, tamanho: t.length, body: t.slice(0, 3000), pictures: i >= 0 ? t.slice(i, i + 600) : null };
 }
 
 async function get<T>(path: string): Promise<T> {
