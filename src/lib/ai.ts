@@ -1,3 +1,4 @@
+import { trackClaude } from "./costs.ts";
 import type { Settings } from "./settings.ts";
 
 /**
@@ -38,6 +39,7 @@ ${text.slice(0, 3000)}
     });
     if (!res.ok) return null;
     const j = (await res.json()) as { content?: { type: string; text?: string }[] };
+    trackClaude("extracao", j);
     const out = j.content?.find((c) => c.type === "text")?.text || "";
     const m = out.match(/\{[\s\S]*\}/);
     if (!m) return null;

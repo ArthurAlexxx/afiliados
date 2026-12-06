@@ -1,3 +1,4 @@
+import { trackClaude } from "./costs.ts";
 import { db, log } from "./db.ts";
 import { graph, ig, igAccount, igConfig } from "./instagram.ts";
 import { getSettings, getState, setState } from "./settings.ts";
@@ -65,6 +66,7 @@ Responda APENAS um JSON: [{"n": 1, "dm": "sim"}, ...]`;
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const j = (await res.json()) as { content?: { type: string; text?: string }[] };
+    trackClaude("instagram-dm", j);
     const text = j.content?.find((c) => c.type === "text")?.text || "";
     const arr = JSON.parse(text.slice(text.indexOf("["), text.lastIndexOf("]") + 1)) as { n: number; dm: string }[];
     return new Set(arr.filter((x) => norm(String(x.dm)) === "SIM").map((x) => items[x.n - 1]?.id).filter(Boolean) as string[]);

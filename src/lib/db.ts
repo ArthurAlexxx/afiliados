@@ -359,6 +359,20 @@ function migrate(db: DatabaseSync) {
       PRIMARY KEY (nicho, pkey)
     );
 
+    -- uso de IA registrado a cada chamada (tela Custos estima o gasto por aqui)
+    CREATE TABLE IF NOT EXISTS ai_usage (
+      id            INTEGER PRIMARY KEY AUTOINCREMENT,
+      provider      TEXT NOT NULL,              -- anthropic
+      model         TEXT NOT NULL DEFAULT '',
+      feature       TEXT NOT NULL DEFAULT '',
+      input_tokens  INTEGER NOT NULL DEFAULT 0,
+      output_tokens INTEGER NOT NULL DEFAULT 0,
+      cache_read    INTEGER NOT NULL DEFAULT 0,
+      cache_write   INTEGER NOT NULL DEFAULT 0,
+      created_at    TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE INDEX IF NOT EXISTS idx_ai_usage_at ON ai_usage(created_at);
+
     CREATE TABLE IF NOT EXISTS logs (
       id         INTEGER PRIMARY KEY AUTOINCREMENT,
       level      TEXT NOT NULL,

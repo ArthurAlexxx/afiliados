@@ -1,3 +1,4 @@
+import { trackClaude } from "./costs.ts";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -369,6 +370,7 @@ Responda APENAS um JSON: [{"angle": "...", "caption": "...", "firstComment": "..
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const j = (await res.json()) as { content?: { type: string; text?: string }[] };
+    trackClaude("instagram-legenda", j);
     const text = j.content?.find((c) => c.type === "text")?.text || "";
     const arr = safeJson<CaptionVariant[]>(text.slice(text.indexOf("["), text.lastIndexOf("]") + 1), []);
     const ok = arr.filter((x) => x && typeof x.caption === "string" && x.caption.trim()).map((x) => ({

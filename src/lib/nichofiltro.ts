@@ -11,6 +11,7 @@
  *
  * Para um nicho novo basta acrescentar uma entrada em NICHO_FILTRO e o papel do grupo em PAPEL_NICHO.
  */
+import { trackClaude } from "./costs.ts";
 import { db, log } from "./db.ts";
 import { getSettings } from "./settings.ts";
 
@@ -101,6 +102,7 @@ Responda APENAS um JSON, uma entrada por produto, na mesma ordem:
       return null;
     }
     const j = (await res.json()) as { content?: { type: string; text?: string }[] };
+    trackClaude("agente-nicho", j);
     const txt = j.content?.find((c) => c.type === "text")?.text || "";
     const m = txt.match(/\[[\s\S]*\]/);
     if (!m) return null;
