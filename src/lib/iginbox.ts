@@ -1,4 +1,6 @@
-import { db } from "./db.ts";
+import fs from "node:fs";
+import path from "node:path";
+import { db, MEDIA_DIR } from "./db.ts";
 import { graph, ig, igAccount } from "./instagram.ts";
 
 /**
@@ -20,7 +22,18 @@ type Msg = {
   message?: string;
   created_time: string;
   from?: { id: string; username?: string };
-  attachments?: { data?: { image_data?: { url: string }; video_data?: { url: string }; file_url?: string; generic_template?: { url?: string; title?: string } }[] };
+  attachments?: {
+    data?: ({
+      image_data?: { url: string; preview_url?: string; animated_gif_url?: string };
+      video_data?: { url: string; preview_url?: string };
+      audio_data?: { url: string };
+      file_url?: string;
+      generic_template?: { url?: string; title?: string; media_url?: string };
+      payload?: { url?: string };
+      url?: string;
+      type?: string;
+    } & Record<string, unknown>)[];
+  };
   shares?: { data?: { link?: string; name?: string; template?: { payload?: { url?: string } } }[] };
   story?: { mention?: { link?: string }; reply_to?: { link?: string } };
   is_unsupported?: boolean;
@@ -45,7 +58,8 @@ async function withFields<T>(fn: () => Promise<T>): Promise<T> {
 
 function toMsg(m: Msg, me: string) {
   const att = m.attachments?.data?.[0];
-  const media = att?.image_data?.url || att?.video_data?.url || att?.file_url || null;
+  const media =
+    att?.image_data?.url || att?.image_data?.animated_gif_url || att?.video_data?.url || att?.audio_data?.url || att?.file_url || att?.payload?.url || att?.url || att?.generic_template?.media_url || null;
   const share = m.shares?.data?.[0];
   const shareLink = share?.link || share?.template?.payload?.url || att?.generic_template?.url || null;
   const storyLink = m.story?.reply_to?.link || m.story?.mention?.link || null;
@@ -53,13 +67,15 @@ function toMsg(m: Msg, me: string) {
     ? "video"
     : att?.image_data
       ? "image"
-      : media
+      : att?.audio_data
+        ? "audio"
+        : media
         ? "file"
         : shareLink
           ? "share"
           : storyLink
             ? "story"
-            : m.is_unsupported || (!m.message && (att || m.shares))
+            : m.is_unsupported || !m.message
               ? "unsupported"
               : "text";
   return {
@@ -70,7 +86,9 @@ function toMsg(m: Msg, me: string) {
     media_url: media || storyLink,
     /** post/reels compartilhado na conversa */
     link: shareLink,
-    /** text | image | video | file | share (post compartilhado) | story (resposta/menção de story) | unsupported (a Meta não entrega o conteúdo pela API) */
+    /** chaves que a Meta mandou no anexo (para entender mensagens que ainda caem em unsupported) */
+    raw: type === "unsupported" ? { is_unsupported: m.is_unsupported ?? null, attachment_keys: att ? Object.keys(att) : [], attachment: att ?? null } : undefined,
+    /** text | image | video | audio | file | share (post compartilhado) | story (resposta/menção de story) | unsupported (a Meta não entrega o conteúdo pela API) */
     type,
   };
 }
@@ -94,9 +112,9 @@ export async function listThreads() {
       user_id: other?.id ?? null,
       username: other?.username ?? null,
       name: other?.name ?? null,
-      pic: null, // a API de conversas não devolve a foto
+      pic: other?.id ? `/api/instagram/avatar?id=${other.id}` : null, // foto servida pelo painel (a URL da Meta vence)
       updated_at: c.updated_time,
-      last: last ? { text: last.message || (last.shares ? "[post compartilhado]" : last.story ? "[story]" : last.attachments ? "[mídia]" : last.is_unsupported ? "[mensagem não suportada]" : ""), ts: last.created_time, fromMe: last.from?.id === a.userId } : null,
+      last: last ? { text: last.message || (last.shares ? "[post compartilhado]" : last.story ? "[story]" : toMsg(last, a.userId).type === "image" ? "[foto]" : toMsg(last, a.userId).type === "video" ? "[vídeo]" : toMsg(last, a.userId).type === "audio" ? "[áudio]" : "[mensagem não suportada]"), ts: last.created_time, fromMe: last.from?.id === a.userId } : null,
       unread: null, // a API não informa lidas/não lidas
     };
   });
@@ -183,4 +201,27 @@ export async function privateReply(id: string, text: string) {
   });
   db().prepare("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(`igPrivateReply:${id}`, id);
   return r;
+}
+
+const AVATARS = path.join(MEDIA_DIR, "ig-avatars");
+
+/** Foto de perfil de quem conversa com a gente (GET /{IGSID}?fields=profile_pic), guardada 12 h no painel. */
+export async function avatarOf(igsid: string): Promise<{ buf: Buffer; type: string } | null> {
+  if (!/^\d{5,25}$/.test(igsid)) return null;
+  fs.mkdirSync(AVATARS, { recursive: true });
+  const f = path.join(AVATARS, igsid);
+  const fresh = (p: string, ms: number) => fs.existsSync(p) && Date.now() - fs.statSync(p).mtimeMs < ms;
+  if (fresh(f, 12 * 3600e3)) return { buf: fs.readFileSync(f), type: "image/jpeg" };
+  if (fresh(f + ".none", 3600e3)) return null;
+  const a = acc();
+  const u = (await ig(`${graph()}/${igsid}?${q({ fields: "profile_pic", access_token: a.token })}`).catch(() => null)) as { profile_pic?: string } | null;
+  const r = u?.profile_pic ? await fetch(u.profile_pic, { signal: AbortSignal.timeout(15000) }).catch(() => null) : null;
+  if (!r?.ok) {
+    fs.writeFileSync(f + ".none", "");
+    return fs.existsSync(f) ? { buf: fs.readFileSync(f), type: "image/jpeg" } : null;
+  }
+  const buf = Buffer.from(await r.arrayBuffer());
+  fs.writeFileSync(f, buf);
+  fs.rmSync(f + ".none", { force: true });
+  return { buf, type: r.headers.get("content-type") || "image/jpeg" };
 }
