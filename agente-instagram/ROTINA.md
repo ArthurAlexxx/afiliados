@@ -1,0 +1,42 @@
+# Rotina do agente de vídeos (o que cada execução agendada faz)
+
+Cada execução é uma sessão nova na nuvem (ambiente "afiliados"), com este repositório. Ela não lembra das anteriores:
+tudo o que importa está nesta pasta (manual, lições, banco, aprendizados) e na pauta do painel.
+
+## Antes de tudo
+1. Ler `manual-do-agente.md`, `licoes-videos-virais.md`, `banco-de-historias.md`, `formato-video-diario.md`,
+   `aprendizados.md`, `motor/README.md` e `contrato-api.md`.
+2. Conferir o acesso: `PAINEL=https://painel-production-70761ccd.up.railway.app` e `IG_AGENT_TOKEN` no ambiente.
+   Todas as chamadas levam `Authorization: Bearer $IG_AGENT_TOKEN`. Sem o token, parar e dizer isso no resumo final.
+3. Fuso: America/Sao_Paulo. "Hoje" e "amanhã" são no horário de Brasília.
+
+## Passo a passo (avançar cada item da pauta um degrau por execução)
+Ler a pauta dos próximos 7 dias: `GET $PAINEL/api/instagram/plan?from=HOJE&to=HOJE+7`.
+
+1. **previa_aprovada → voz → renderizado** (só se `ELEVENLABS_API_KEY` estiver no ambiente; senão deixar como está e avisar):
+   - `python3 agente-instagram/motor/voz.py REG.json SAIDA/voz` (voz da Bea numa take só + tempos por palavra);
+   - `python3 agente-instagram/motor/gerar.py REG.json SAIDA/voz/narracao.mp3 SAIDA/voz/tempos.json SAIDA/final --render`;
+   - subir: `POST /api/instagram/videos` multipart com `planId`, `reels` (reels-9x16.mp4), `feed` (feed-4x5.mp4) e `cover` (frame do gancho em t=1.5 s, jpg).
+     O post nasce como rascunho e o Arthur aprova a publicação no painel.
+2. **aprovado → previa** (roteiro aprovado pelo Arthur):
+   - montar o REGISTRO.json com as cenas no formato do motor (ver `motor/exemplos/segredo-da-julia.json`);
+   - `python3 agente-instagram/motor/gerar.py REG.json --previa SAIDA/previa` (leva ~8 min);
+   - conferir quadros (pés no chão, nada cortado, um destaque por vez, preços legíveis) extraindo frames com ffmpeg e olhando;
+   - subir: `POST /api/instagram/videos` multipart com `planId`, `preview=1`, `reels` (previa-9x16.mp4) e `cover`.
+3. **Prévia ou roteiro recusado** (status `aprovado` com `erro`, ou `ideia` com `regenerar=true`): ler o motivo, transformar em
+   lição geral em `licoes-videos-virais.md` e refazer o roteiro.
+4. **Dias sem pauta** (até 3 dias à frente): escolher a próxima história do banco (sem repetir história nem estrutura da semana),
+   puxar ofertas da grade (`GET /api/grade?day=AAAA-MM-DD`, linhas com `pct` ≥ 30, coerentes com a cena), escrever narração, cenas,
+   legenda e hashtags e gravar com `POST /api/instagram/plan {"action":"upsert","registro":{...,"status":"roteiro"}}`.
+   Horário padrão do post: 19:00 de Brasília.
+   Imagens de produto: se baixar a foto da oferta falhar (rede), usar o desenho `produto: {svg: lenco|body|fralda}` do motor.
+5. Nunca gerar voz de item que não esteja em `previa_aprovada`. Nunca publicar: a publicação é aprovada pelo Arthur no painel.
+
+## Rotinas semanais
+- **Domingo**: rotina 1 do manual (7 histórias novas no banco). Atualizar `banco-de-historias.md`.
+- **Segunda**: rotina 3 do manual (análise). Enquanto o painel não tiver métricas por Reels, registrar isso em `aprendizados.md` e pular.
+
+## Ao terminar
+- Se algum arquivo desta pasta mudou (lições, banco, aprendizados, pedidos), abrir um PR com as mudanças e fazer o merge na main
+  (o projeto permite merge direto). Nada fora de `agente-instagram/`.
+- Terminar com um resumo curto em português: o que avançou na pauta, o que espera o Arthur (aprovar roteiro, prévia ou post) e qualquer bloqueio.

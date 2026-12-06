@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1080, height={{H}}" />
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+<style>
+  /* Motor de vídeo Achadinhos 2R — {{TITULO}}. Gerado por gerar.py a partir do registro. */
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1080px; height: {{H}}px; overflow: hidden; background: #FDEEE6; }
+  #root { position: absolute; inset: 0; overflow: hidden; font-family: "Nunito", sans-serif; color: #4A2333; background: #FDEEE6; }
+  #stage { position: absolute; left: 0; top: {{OFF}}px; width: 1080px; height: 1920px; overflow: hidden; }
+  .scene { position: absolute; inset: 0; overflow: hidden; }
+  .bg { position: absolute; inset: 0; }
+  .o { position: absolute; display: block; border: 10px solid #4A2333; }
+  .lbl { position: absolute; left: 0; right: 0; text-align: center; font-size: 84px; font-weight: 900; letter-spacing: 0.08em; }
+  .floor { position: absolute; left: 0; right: 0; top: 1270px; bottom: 0; }
+  .floor.st { background: repeating-linear-gradient(90deg, #EADFD6 0 120px, #F4ECE5 120px 240px); }
+  .wl { position: absolute; left: 0; right: 0; top: 1262px; height: 16px; background: #4A2333; }
+  .sign { position: absolute; left: 0; right: 0; top: 300px; text-align: center; }
+  .sign span { display: inline-block; padding: 10px 50px 20px; border-radius: 30px; border: 9px solid #4A2333; color: #fff; font-size: 68px; font-weight: 900; letter-spacing: 0.04em; }
+  .shelves { position: absolute; left: 60px; top: 520px; width: 960px; height: 500px; background: #F2E3D6; border: 10px solid #4A2333; border-radius: 22px; }
+  .shelves i { position: absolute; left: 0; right: 0; height: 20px; background: #4A2333; }
+  .shelves b { position: absolute; width: 96px; border: 7px solid #4A2333; border-radius: 14px; }
+  .counter { position: absolute; left: 300px; top: 1010px; width: 480px; height: 260px; border: 10px solid #4A2333; border-bottom: none; border-radius: 22px 22px 0 0; z-index: 2; }
+  .counter:before { content: ""; position: absolute; left: -24px; right: -24px; top: -26px; height: 30px; border-radius: 14px; background: #4A2333; }
+  .prod { position: absolute; left: 430px; top: 770px; width: 220px; height: 220px; z-index: 3; }
+  .prod svg, .bub .im svg { width: 100%; height: 100%; }
+  .chr { position: absolute; overflow: visible; transform-origin: 50% 100%; }
+  .chr svg { width: 100%; height: 100%; overflow: visible; }
+  .shd { position: absolute; left: 18%; width: 64%; bottom: 2.5%; height: 4.5%; border-radius: 50%; background: rgba(74,35,51,0.18); }
+  .chr.bb .shd { bottom: 1%; height: 7%; }
+  .ttl { position: absolute; left: 0; right: 0; top: 300px; text-align: center; font-size: 96px; font-weight: 900; line-height: 1.06; letter-spacing: -0.03em; z-index: 40; }
+  .pill { display: inline-block; padding: 2px 34px 12px; border-radius: 34px; background: #158C48; color: #fff; }
+  .pt { position: absolute; top: 470px; width: 420px; text-align: center; z-index: 50; opacity: 0; }
+  .pt small { display: block; font-size: 44px; font-weight: 900; letter-spacing: 0.06em; }
+  .pt span { display: inline-block; padding: 4px 30px 12px; border-radius: 26px; color: #fff; font-size: 74px; font-weight: 900; white-space: nowrap; border: 8px solid #4A2333; }
+  .stamp { position: absolute; left: 0; right: 0; top: 320px; text-align: center; z-index: 60; opacity: 0; }
+  .stamp span { display: inline-block; padding: 8px 44px 16px; border: 12px solid #D9485F; border-radius: 28px; color: #D9485F; font-size: 96px; font-weight: 900; background: rgba(253,238,230,0.94); white-space: nowrap; }
+  .chip { position: absolute; left: 0; right: 0; top: 320px; text-align: center; z-index: 45; opacity: 0; }
+  .chip span { display: inline-block; padding: 14px 46px 22px; border-radius: 60px; background: #4A2333; color: #fff; font-size: 66px; font-weight: 900; }
+  .qm { position: absolute; left: 330px; top: 600px; width: 120px; height: 120px; border-radius: 50%; background: #fff; border: 8px solid #4A2333; text-align: center; font-size: 84px; font-weight: 900; line-height: 98px; z-index: 40; opacity: 0; }
+  .toast { position: absolute; left: 90px; top: 250px; width: 900px; height: 150px; border-radius: 34px; background: #fff; box-shadow: 0 14px 40px rgba(74,35,51,0.22); z-index: 55; opacity: 0; font-family: "Roboto", sans-serif; }
+  .toast img { position: absolute; left: 26px; top: 30px; width: 90px; height: 90px; border-radius: 50%; }
+  .toast b { position: absolute; left: 140px; top: 30px; font-size: 34px; font-weight: 500; color: #111B21; }
+  .toast p { position: absolute; left: 140px; top: 78px; font-size: 32px; color: #54656F; }
+  .toast i { position: absolute; right: 30px; top: 34px; font-style: normal; font-size: 26px; color: #00A884; }
+  /* WhatsApp fiel (Android): cabeçalho verde, fundo bege, balões com rabicho, hora, barra de digitação */
+  .shd_unused { position: absolute; left: 18%; width: 64%; bottom: 2.5%; height: 4.5%; border-radius: 50%; background: rgba(74,35,51,0.18); }
+  .tel { left: 180px; top: 250px; width: 720px; height: 1060px; border-radius: 80px; background: #1B1B1F; transform-origin: 50% 50%; box-shadow: 0 30px 60px rgba(74,35,51,0.25); }
+  .tel .scr { position: absolute; left: 18px; top: 18px; right: 18px; bottom: 18px; border-radius: 64px; overflow: hidden; background: #EFEAE2; font-family: "Roboto", sans-serif; color: #111B21; }
+  .wa { position: absolute; inset: 0; background-color: #EFEAE2; background-image: radial-gradient(rgba(74,35,51,0.06) 2px, transparent 2.5px); background-size: 34px 34px; }
+  .wa .sb { position: absolute; left: 0; right: 0; top: 0; height: 56px; background: #00735F; color: #fff; font-size: 24px; font-weight: 500; }
+  .wa .sb b { position: absolute; left: 70px; top: 16px; font-weight: 500; }
+  .wa .sb i { position: absolute; right: 64px; top: 20px; width: 40px; height: 18px; border: 3px solid #fff; border-radius: 4px; }
+  .wa .hd { position: absolute; left: 0; right: 0; top: 56px; height: 112px; background: #008069; color: #fff; }
+  .wa .hd .bk { position: absolute; left: 18px; top: 34px; width: 22px; height: 22px; border-left: 5px solid #fff; border-bottom: 5px solid #fff; transform: rotate(45deg); }
+  .wa .hd .av { position: absolute; left: 56px; top: 22px; width: 68px; height: 68px; border-radius: 50%; overflow: hidden; background: #fff; }
+  .wa .hd .av img { width: 100%; height: 100%; object-fit: cover; }
+  .wa .hd .nm { position: absolute; left: 140px; top: 22px; right: 150px; font-size: 31px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wa .hd .st { position: absolute; left: 140px; top: 62px; right: 150px; font-size: 22px; opacity: 0.85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wa .hd .ic { position: absolute; top: 40px; width: 30px; height: 30px; border: 4px solid #fff; border-radius: 8px; }
+  .wa .hd .dots { position: absolute; right: 22px; top: 38px; width: 8px; height: 8px; border-radius: 50%; background: #fff; box-shadow: 0 13px 0 #fff, 0 26px 0 #fff; }
+  .wa .day { position: absolute; left: 0; right: 0; top: 190px; text-align: center; }
+  .wa .day span { display: inline-block; padding: 6px 18px; border-radius: 10px; background: #fff; font-size: 21px; color: #54656F; box-shadow: 0 1px 1px rgba(0,0,0,0.12); }
+  .bub { position: absolute; top: 246px; width: 486px; padding: 8px 8px 34px; border-radius: 0 16px 16px 16px; background: #fff; box-shadow: 0 1px 1.5px rgba(0,0,0,0.15); font-size: 29px; line-height: 1.32; }
+  .bub.in { left: 28px; }
+  .bub.in:before { content: ""; position: absolute; left: -14px; top: 0; border-top: 18px solid #fff; border-left: 16px solid transparent; }
+  .bub.out { right: 28px; background: #D9FDD3; border-radius: 16px 0 16px 16px; }
+  .bub.out:before { content: ""; position: absolute; right: -14px; top: 0; border-top: 18px solid #D9FDD3; border-right: 16px solid transparent; }
+  .bub .who { padding: 2px 6px 6px; font-size: 26px; font-weight: 500; color: #C2185B; }
+  .bub .fw { padding: 2px 6px 6px; font-size: 24px; font-style: italic; color: #667781; }
+  .bub img { display: block; width: 100%; height: 300px; object-fit: contain; background: #fff; border-radius: 10px; }
+  .bub p { padding: 8px 8px 0; margin: 0; }
+  .bub s { color: #667781; }
+  .bub .ln { color: #027EB5; }
+  .bub .tm { position: absolute; right: 14px; bottom: 8px; font-size: 20px; color: #667781; }
+  .bub .tk { display: inline-block; margin-left: 6px; color: #8696A0; font-weight: 700; letter-spacing: -6px; }
+  .bub .mk { background: linear-gradient(transparent 55%, rgba(255,216,77,0.85) 55%); background-size: 0% 100%; background-repeat: no-repeat; }
+  .fwd { position: absolute; left: 530px; top: 640px; width: 64px; height: 64px; border-radius: 50%; background: rgba(255,255,255,0.9); box-shadow: 0 1px 2px rgba(0,0,0,0.2); }
+  .fwd svg { position: absolute; left: 14px; top: 14px; width: 36px; height: 36px; }
+  .ripple { position: absolute; left: 532px; top: 642px; width: 60px; height: 60px; border-radius: 50%; background: rgba(0,128,105,0.35); opacity: 0; }
+  .wa .bar { position: absolute; left: 14px; right: 14px; bottom: 22px; height: 88px; }
+  .wa .bar .fld { position: absolute; left: 0; right: 104px; top: 0; bottom: 0; border-radius: 44px; background: #fff; box-shadow: 0 1px 1px rgba(0,0,0,0.1); }
+  .wa .bar .fld span { position: absolute; left: 76px; top: 24px; font-size: 30px; color: #8696A0; }
+  .wa .bar .fld i { position: absolute; left: 22px; top: 22px; width: 40px; height: 40px; border-radius: 50%; border: 4px solid #8696A0; }
+  .wa .bar .fld em { position: absolute; right: 28px; top: 24px; width: 40px; height: 34px; border-radius: 8px; border: 4px solid #8696A0; }
+  .wa .bar .mic { position: absolute; right: 0; top: 0; width: 88px; height: 88px; border-radius: 50%; background: #00A884; }
+  .wa .bar .mic:after { content: ""; position: absolute; left: 34px; top: 20px; width: 20px; height: 34px; border-radius: 12px; background: #fff; }
+
+  .tel { position: absolute; }
+  .chat { position: absolute; left: 0; right: 0; top: 168px; bottom: 132px; overflow: hidden; }
+  .feedc { position: absolute; left: 0; right: 0; top: 0; }
+  .bub { opacity: 0; }
+  .bub .im { display: block; width: 100%; height: 210px; background: #fff; border-radius: 10px; }
+  .chat .day { top: 18px; }
+  .sv { position: absolute; inset: 0; color: #fff; text-align: center; }
+  .sv small { position: absolute; left: 0; right: 0; top: 560px; font-size: 56px; font-weight: 800; color: #F4A3A8; }
+  .sv b { position: absolute; left: 0; right: 0; top: 650px; font-size: 220px; font-weight: 900; letter-spacing: -0.05em; line-height: 1; }
+  .sv em { position: absolute; left: 0; right: 0; top: 900px; font-style: normal; font-size: 54px; font-weight: 800; color: #FFD84D; }
+  .coin { position: absolute; width: 110px; height: 110px; border-radius: 50%; background: #FFD84D; border: 8px solid #2B1F2E; text-align: center; font-size: 44px; font-weight: 900; line-height: 92px; color: #4A2333; }
+  .ctalogo { position: absolute; left: 370px; top: 320px; width: 340px; height: 340px; border-radius: 60px; box-shadow: 0 16px 40px rgba(74,35,51,0.2); object-fit: cover; }
+  .cmt { position: absolute; left: 120px; top: 720px; width: 840px; height: 150px; border-radius: 75px; background: #fff; border: 8px solid #4A2333; }
+  .cmt .av { position: absolute; left: 24px; top: 21px; width: 92px; height: 92px; border-radius: 50%; background: #F4A3A8; }
+  .cmt .tx { position: absolute; left: 140px; top: 32px; font-size: 64px; font-weight: 900; white-space: nowrap; }
+  .cmt .tx span { opacity: 0; }
+  .cmt .car { display: inline-block; width: 6px; height: 64px; background: #4A2333; vertical-align: middle; margin-left: 4px; }
+  .cmt .bt { position: absolute; right: 22px; top: 22px; height: 90px; padding: 0 44px; border-radius: 45px; background: #158C48; color: #fff; font-size: 44px; font-weight: 900; line-height: 82px; }
+  .cap { position: absolute; left: 60px; right: 60px; top: {{CAPTOP}}px; text-align: center; font-size: 66px; font-weight: 900; line-height: 1.1; color: #fff; -webkit-text-stroke: 14px #4A2333; paint-order: stroke fill; z-index: 90; letter-spacing: -0.01em; }
+  .cap .w { display: inline-block; opacity: 0; }
+  .cap .hl { color: #FFD84D; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="{{DUR}}" data-width="1080" data-height="{{H}}" data-fps="60">
+  <audio id="voz" src="assets/voz.wav" data-start="0" data-duration="{{DUR}}" data-track-index="20" data-volume="1"></audio>
+  <audio id="sfx" src="assets/sfx.wav" data-start="0" data-duration="{{DUR}}" data-track-index="21" data-volume="0.5"></audio>
+ <div id="stage">
+{{CENAS}}
+{{CAPS}}
+ </div>
+</div>
+<script>
+  window.__timelines = window.__timelines || {};
+  const tl = gsap.timeline({ paused: true });
+  const IN = "back.out(1.7)", OUT = "power3.in", MOVE = "power3.out", SOFT = "sine.inOut";
+  const DUR = {{DUR}}, H = {{H}};
+  const HEAD = { svgOrigin: "300 400" }, ARMR = { svgOrigin: "416 468" }, ARML = { svgOrigin: "184 468" };
+  const ALL = ["eyes-open","eyes-happy","eyes-closed","brow-ok","brow-sad","brow-up","m-smile","m-sad","m-o","m-big"];
+  const FACES = { neutra: ["eyes-open","brow-ok","m-smile"], feliz: ["eyes-happy","brow-ok","m-big"], sorrindo: ["eyes-happy","brow-ok","m-smile"],
+    surpresa: ["eyes-open","brow-sad","m-o"], triste: ["eyes-open","brow-sad","m-sad"], desconfiada: ["eyes-open","brow-sad","m-smile"] };
+  const faceList = (quem, ex) => {
+    let on = (FACES[ex] || FACES.neutra).slice();
+    if (quem === "pai" && ex === "surpresa") on = ["eyes-open","brow-up","m-o"];
+    if (quem === "bebe") on = [ex === "feliz" || ex === "sorrindo" ? "eyes-happy" : "eyes-open", ex === "feliz" || ex === "surpresa" ? "m-big" : "m-smile"];
+    return on;
+  };
+  const face = (sel, t, quem, ex) => { const on = faceList(quem, ex); ALL.forEach((c) => { if (document.querySelector(sel + " ." + c)) tl.set(sel + " ." + c, { opacity: on.includes(c) ? 1 : 0 }, t); }); };
+  const isBebe = (sel) => !!document.querySelector(sel + " .bebe-all");
+  const HO = (sel) => isBebe(sel) ? { svgOrigin: "200 250" } : HEAD;
+  const take = (sel, t, quem, ex, amt = 1) => {
+    tl.to(sel + " .head", { scaleY: 1 - 0.06 * amt, scaleX: 1 + 0.03 * amt, ...HO(sel), duration: 0.1, ease: "power2.out" }, t);
+    face(sel, t + 0.1, quem, ex);
+    tl.to(sel + " .head", { scaleY: 1 + 0.05 * amt, scaleX: 1 - 0.02 * amt, ...HO(sel), duration: 0.13, ease: "power2.out" }, t + 0.1);
+    tl.to(sel + " .head", { scaleY: 1, scaleX: 1, ...HO(sel), duration: 0.35, ease: "elastic.out(1,0.5)" }, t + 0.23);
+  };
+  const arm = (sel, side, t, rot, d = 0.4, ease = MOVE) => { if (document.querySelector(sel + " .arm-" + side)) tl.to(sel + " .arm-" + side, { rotation: rot, ...(side === "r" ? ARMR : ARML), duration: d, ease }, t); };
+  const wave = (sel, t) => { if (!document.querySelector(sel + " .arm-r")) return; arm(sel, "r", t, -140, 0.35, IN); tl.to(sel + " .arm-r", { rotation: -112, ...ARMR, duration: 0.22, yoyo: true, repeat: 3, ease: SOFT }, t + 0.35); arm(sel, "r", t + 1.3, 0, 0.4); };
+  const phone = (sel, t) => { tl.set(sel + " .phone", { opacity: 1, rotation: 125, svgOrigin: "456 664" }, t + 0.1); arm(sel, "r", t, -125, 0.4, IN); };
+  const sweat = (sel, t) => { tl.set(sel + " .sweat", { opacity: 1 }, t); tl.fromTo(sel + " .sweat", { y: 0 }, { y: 30, duration: 0.8, ease: "power1.in", immediateRender: false }, t); tl.set(sel + " .sweat", { opacity: 0 }, t + 0.85); };
+  const breathe = (sel, from, to) => { const p = 2.3, n = Math.max(1, Math.ceil((to - from) / p));
+    tl.fromTo(sel, { scaleY: 1, scaleX: 1 }, { scaleY: 1.014, scaleX: 0.994, svgOrigin: isBebe(sel.split(" ")[0]) ? "200 400" : "300 860", duration: p / 2, ease: SOFT, yoyo: true, repeat: n * 2 - 1, immediateRender: false }, from); };
+  const walk = (sel, t, d, fromX, toX, stepT = 0.16) => {
+    tl.fromTo(sel, { x: fromX }, { x: toX, duration: d, ease: "power1.out", immediateRender: false }, t);
+    const steps = Math.max(2, Math.round(d / stepT));
+    for (let i = 0; i < steps; i++) { const s = t + i * (d / steps), sd = d / steps;
+      tl.to(sel + " .corpo", { y: -12, rotation: i % 2 ? 2 : -2, svgOrigin: "300 860", duration: sd / 2, ease: "sine.out" }, s);
+      tl.to(sel + " .corpo", { y: 0, rotation: 0, svgOrigin: "300 860", duration: sd / 2, ease: "sine.in" }, s + sd / 2); }
+  };
+  const show = (sel, t, d = 0.45) => tl.fromTo(sel, { opacity: 0, scale: 0.6, y: 20 }, { opacity: 1, scale: 1, y: 0, duration: d, ease: IN, immediateRender: false }, t);
+  const hide = (sel, t, d = 0.22) => tl.to(sel, { opacity: 0, scale: 0.85, duration: d, ease: OUT }, t);
+  const stamp = (sel, t) => tl.fromTo(sel, { opacity: 0, scale: 2.4, rotation: -20 }, { opacity: 1, scale: 1, rotation: -6, duration: 0.22, ease: "power4.in", immediateRender: false }, t);
+  const shake = (t, amt = 12) => { [amt, -amt * 0.7, amt * 0.4, 0].forEach((v, i) => tl.to("#stage", { x: v, duration: 0.05, ease: "none" }, t + i * 0.05)); };
+  const bub = (id, t) => { tl.fromTo(id, { opacity: 0, scale: 0.8, y: 30 }, { opacity: 1, scale: 1, y: 0, transformOrigin: "0% 0%", duration: 0.35, ease: IN, immediateRender: false }, t);
+    tl.fromTo(id + " .mk", { backgroundSize: "0% 100%" }, { backgroundSize: "100% 100%", duration: 0.4, ease: MOVE, immediateRender: false }, t + 0.35); };
+  const counter = (sel, v, t, d) => { const o = { v: 0 }; tl.to(o, { v, duration: d, ease: "power2.out", onUpdate: () => { document.querySelector(sel).textContent = "R$ " + o.v.toFixed(2).replace(".", ","); } }, t); };
+
+  {{JS}}
+
+  CAPS.forEach(([id, a, b]) => {
+    const ws = gsap.utils.toArray("#" + id + " .w");
+    ws.forEach((w, i) => tl.fromTo(w, { opacity: 0, y: 24, scale: 0.9 }, { opacity: 1, y: 0, scale: 1, duration: 0.18, ease: MOVE, immediateRender: false }, a + i * Math.min(0.12, (b - a) * 0.6 / ws.length)));
+  });
+  tl.set({}, {}, DUR);
+  window.__timelines["main"] = tl;
+</script>
+</body>
+</html>
