@@ -7,12 +7,15 @@ import { Camera, Crown, Lock, Megaphone, RefreshCw, Save, Search, Stamp, Users, 
 import { api, useApi } from "@/lib/client";
 import { cn } from "@/lib/utils";
 import { Skel } from "@/components/ui/skeleton";
+import { PERFUME_ATIVO } from "@/lib/ativos";
 
 type Group = { jid: string; name: string; size: number | null; role: string; watermark: number; promo: number; follow: number; photo_priority: number; offers: number; photos: number; captured: number; sent: number };
 type Info = { ok: boolean; subject?: string; description?: string; announce?: boolean; restrict?: boolean; size?: number; admins?: number; error?: string };
 
 const EASE = [0.23, 1, 0.32, 1] as const;
 const OURS = ["baby", "general", "destination", "deals"];
+/** perfume desligado (Arthur, 06/dez): só dá para marcar fonte de bebê; promoções e cópia de posts eram só de perfume */
+const SOURCE_ROLES = PERFUME_ATIVO ? ["source", "babysource", "none"] : ["babysource", "none"];
 const ROLE: Record<string, string> = {
   baby: "Mamãe & Bebê",
   general: "Geral",
@@ -311,7 +314,7 @@ function Sources({ rows, reload }: { rows: Group[] | null; reload: () => void })
           </span>
           <div>
             <h2 className="text-[15px] font-bold">Grupos de origem</h2>
-            <p className="text-[12px] text-muted-foreground">{rows ? `${list.length} grupos de onde o robô lê as ofertas` : <Skel w={160} h={10} />}</p>
+            <p className="text-[12px] text-muted-foreground">{rows ? PERFUME_ATIVO ? `${list.length} grupos de onde o robô lê as ofertas` : `${list.filter((g) => g.role === "babysource").length} fontes de bebê · perfumes desligados (só Mamãe & Bebê)` : <Skel w={160} h={10} />}</p>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -325,15 +328,19 @@ function Sources({ rows, reload }: { rows: Group[] | null; reload: () => void })
         </div>
       </div>
       <div className="mt-4 overflow-x-auto">
-        <table className="w-full min-w-[860px] table-fixed text-left">
+        <table className={cn("w-full table-fixed text-left", PERFUME_ATIVO ? "min-w-[860px]" : "min-w-[640px]")}>
           <colgroup>
             <col />
             <col className="w-[170px]" />
             <col className="w-[90px]" />
             <col className="w-[100px]" />
             <col className="w-[90px]" />
-            <col className="w-[96px]" />
-            <col className="w-[96px]" />
+            {PERFUME_ATIVO ? (
+              <>
+                <col className="w-[96px]" />
+                <col className="w-[96px]" />
+              </>
+            ) : null}
           </colgroup>
           <thead>
             <tr className="text-[12px] text-muted-foreground">
@@ -341,9 +348,13 @@ function Sources({ rows, reload }: { rows: Group[] | null; reload: () => void })
               <th className="pb-2 font-medium">Papel</th>
               <th className="pb-2 font-medium">Pessoas</th>
               <th className="pb-2 font-medium">Ofertas lidas</th>
-              <th className="pb-2 font-medium">Enviadas</th>
-              <th className="pb-2 font-medium">Promoções</th>
-              <th className="pb-2 pr-3 font-medium">Copiar posts</th>
+              <th className={cn("pb-2 font-medium", !PERFUME_ATIVO && "pr-3")}>Enviadas</th>
+              {PERFUME_ATIVO ? (
+                <>
+                  <th className="pb-2 font-medium">Promoções</th>
+                  <th className="pb-2 pr-3 font-medium">Copiar posts</th>
+                </>
+              ) : null}
             </tr>
           </thead>
           <tbody>
@@ -354,9 +365,13 @@ function Sources({ rows, reload }: { rows: Group[] | null; reload: () => void })
                     <td><Skel w={120} h={32} /></td>
                     <td><Skel w={30} h={10} /></td>
                     <td><Skel w={40} h={10} /></td>
-                    <td><Skel w={30} h={10} /></td>
-                    <td><Skel w={44} h={24} /></td>
-                    <td className="pr-3"><Skel w={44} h={24} /></td>
+                    <td className={cn(!PERFUME_ATIVO && "pr-3")}><Skel w={30} h={10} /></td>
+                    {PERFUME_ATIVO ? (
+                      <>
+                        <td><Skel w={44} h={24} /></td>
+                        <td className="pr-3"><Skel w={44} h={24} /></td>
+                      </>
+                    ) : null}
                   </tr>
                 ))
               : list.map((g) => (
@@ -368,24 +383,28 @@ function Sources({ rows, reload }: { rows: Group[] | null; reload: () => void })
                       <select
                         value={g.role}
                         onChange={(e) => patch(g.jid, { role: e.target.value })}
-                        className="h-8 rounded-full border border-border bg-card px-3 text-[12px] outline-none focus:border-primary"
+                        className="h-8 w-full max-w-[160px] truncate rounded-full border border-border bg-card px-3 text-[12px] outline-none focus:border-primary"
                       >
-                        {["source", "babysource", "none"].map((r) => (
-                          <option key={r} value={r}>
-                            {ROLE[r]}
+                        {(SOURCE_ROLES.includes(g.role) ? SOURCE_ROLES : [g.role, ...SOURCE_ROLES]).map((r) => (
+                          <option key={r} value={r} disabled={!SOURCE_ROLES.includes(r)}>
+                            {SOURCE_ROLES.includes(r) ? ROLE[r] || r : "Perfume (desligado)"}
                           </option>
                         ))}
                       </select>
                     </td>
                     <td className="text-muted-foreground tabular-nums">{g.size ?? "—"}</td>
                     <td className="tabular-nums">{g.offers.toLocaleString("pt-BR")}</td>
-                    <td className="tabular-nums">{g.sent.toLocaleString("pt-BR")}</td>
-                    <td>
-                      <Toggle on={Boolean(g.promo)} onChange={(v) => patch(g.jid, { promo: v })} label="Promoções" />
-                    </td>
-                    <td className="pr-3">
-                      <Toggle on={Boolean(g.follow)} onChange={(v) => patch(g.jid, { follow: v })} label="Copiar posts" />
-                    </td>
+                    <td className={cn("tabular-nums", !PERFUME_ATIVO && "pr-3")}>{g.sent.toLocaleString("pt-BR")}</td>
+                    {PERFUME_ATIVO ? (
+                      <>
+                        <td>
+                          <Toggle on={Boolean(g.promo)} onChange={(v) => patch(g.jid, { promo: v })} label="Promoções" />
+                        </td>
+                        <td className="pr-3">
+                          <Toggle on={Boolean(g.follow)} onChange={(v) => patch(g.jid, { follow: v })} label="Copiar posts" />
+                        </td>
+                      </>
+                    ) : null}
                   </tr>
                 ))}
           </tbody>
