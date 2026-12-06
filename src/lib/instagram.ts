@@ -652,15 +652,27 @@ async function startPublish(p: IgPost) {
     log("info", `Instagram (modo teste): post #${p.id} "${v.title}" seria publicado agora`);
     return;
   }
+  // Envio "resumable": mandamos os bytes do vídeo direto para a Meta, em vez de ela baixar pelo nosso link
+  // (o download pelo video_url falhou com o erro 2207085 na primeira publicação real).
   const q = new URLSearchParams({
     media_type: "REELS",
-    video_url: publicMediaUrl(v.id, "reels"),
+    upload_type: "resumable",
     caption: p.caption,
     share_to_feed: "true",
     access_token: acc.token,
   });
   if (v.cover_path) q.set("cover_url", publicMediaUrl(v.id, "cover"));
-  const r = (await ig(`${graph()}/${acc.userId}/media`, { method: "POST", body: q })) as { id: string };
+  const r = (await ig(`${graph()}/${acc.userId}/media`, { method: "POST", body: q })) as { id: string; uri?: string };
+  const bytes = fs.readFileSync(v.reels_path);
+  const uploadUrl = r.uri || `https://rupload.facebook.com/ig-api-upload/${process.env.IG_GRAPH_VERSION || "v22.0"}/${r.id}`;
+  const up = await fetch(uploadUrl, {
+    method: "POST",
+    headers: { Authorization: `OAuth ${acc.token}`, offset: "0", file_size: String(bytes.length), "content-type": "application/octet-stream" },
+    body: bytes,
+    signal: AbortSignal.timeout(10 * 60_000),
+  });
+  const uj = (await up.json().catch(() => ({}))) as { success?: boolean; debug_info?: { message?: string }; error?: { message?: string } };
+  if (!up.ok || uj.success === false) throw new Error(`envio do vídeo para a Meta falhou: ${uj.debug_info?.message || uj.error?.message || `HTTP ${up.status}`}`);
   db().prepare("UPDATE ig_posts SET status = 'publishing', container_id = ?, checked_at = datetime('now'), error = NULL WHERE id = ?").run(r.id, p.id);
   log("info", `Instagram: post #${p.id} enviado, a Meta está processando o vídeo`);
 }
