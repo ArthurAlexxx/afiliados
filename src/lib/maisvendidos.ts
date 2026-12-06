@@ -199,7 +199,8 @@ export function parseGaleria(html: string): string[] {
 
 export async function buscarGaleria(item: { id: string; catalogo: string | null }): Promise<{ status: string; fotos: string[]; http: number; url: string }> {
   const url = item.catalogo ? `${BASE}/p/${item.catalogo}?pdp_filters=item_id%3A${item.id}` : `https://produto.mercadolivre.com.br/${item.id.replace(/^MLB/, "MLB-")}`;
-  const r = await fetch(url, { headers: headers("", { accept: "text/html" }), signal: AbortSignal.timeout(20000) });
+  // com o cookie da sessão: sem ele, o IP da Railway cai direto na verificação de conta do ML
+  const r = await fetch(url, { headers: headers(getSettings().meliCookie, { accept: "text/html" }), signal: AbortSignal.timeout(20000) });
   const html = await r.text();
   if (isCaptcha(r.status, html) || /\/gz\/account-verification|captcha/i.test(r.url)) return { status: "captcha", fotos: [], http: r.status, url: r.url };
   if (!r.ok) return { status: "erro", fotos: [], http: r.status, url: r.url };
