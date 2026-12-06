@@ -1,13 +1,14 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { isValidSession, SESSION_COOKIE } from "@/lib/auth";
-import { nichoDoHost } from "@/lib/nichos";
+import { ehSite, nichoDoHost } from "@/lib/nichos";
 
 // Rotas públicas: login e o webhook (protegido pelo WEBHOOK_TOKEN).
 const PUBLIC = ["/manifest.webmanifest", "/sw.js", "/icons/", "/lp/", "/login", "/api/auth/login", "/api/webhook", "/api/health", "/api/mv-ponte", "/api/fragram", "/api/instagram/media/", "/brand/"];
 
 // Landing page do anúncio: /grupo e o que mora embaixo dela (/grupo/entrar, /grupo/foto/123).
 // Comparação exata, não startsWith("/grupo"): isso abriria também /grupos, que é do painel.
-const isLanding = (p: string) => p === "/grupo" || p.startsWith("/grupo/") || p === "/mamae-bebe" || p.startsWith("/mamae-bebe/");
+const isLanding = (p: string) =>
+  p === "/grupo" || p.startsWith("/grupo/") || p === "/mamae-bebe" || p.startsWith("/mamae-bebe/") || p === "/site" || p === "/privacidade";
 
 // No subdomínio de um nicho (ex.: mamaebebe.achadinhos2r.com.br) só existe a landing dele:
 // "/" é a página, "/entrar" é o botão. Fotos, fontes e logos passam; o resto volta pra "/".
@@ -15,7 +16,21 @@ const LP_ARQUIVOS = ["/grupo/foto/", "/lp/", "/brand/", "/icons/", "/favicon.ico
 
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
-  const nicho = nichoDoHost(req.headers.get("host"));
+  const host = req.headers.get("host");
+  // Raiz do domínio da marca (achadinhos2r.com.br): só o site institucional e a privacidade.
+  if (ehSite(host)) {
+    if (pathname === "/") {
+      const url = req.nextUrl.clone();
+      url.pathname = "/site";
+      return NextResponse.rewrite(url);
+    }
+    if (pathname === "/privacidade" || LP_ARQUIVOS.some((p) => pathname.startsWith(p))) return NextResponse.next();
+    const url = req.nextUrl.clone();
+    url.pathname = "/";
+    url.search = "";
+    return NextResponse.redirect(url);
+  }
+  const nicho = nichoDoHost(host);
   if (nicho) {
     const base = `/${nicho.slug}`;
     if (pathname === "/" || pathname === "/entrar") {

@@ -5,6 +5,7 @@
  *
  * - Fonte: tudo que a mineração viu nas últimas horas (Mais vendidos de Bebês + Ganhos extras), sem repetir.
  * - Só com De/Por e sem fórmula infantil.
+ * - Agente do nicho (nichofiltro.ts): o Claude confere se cada produto é mesmo do nicho do grupo antes de entrar.
  * - Top vendidos (posição ≤ TOP na lista de Bebês) entram todo dia, mesmo que tenham saído ontem.
  * - O resto não repete por repeatDays (regra da grade), ordenado por comissão e desconto e intercalando subcategorias.
  * - Links meli.la gerados em lote pelo Gerador de links da conta (cookie do painel).
@@ -16,9 +17,10 @@ import { groupWindow, importGrade, todayTz, type GradeInput } from "./grade.ts";
 import { getSettings, getState, setState } from "./settings.ts";
 import { db } from "./db.ts";
 import { UA } from "./links.ts";
+import { FORMULA_INFANTIL, limparFilaForaDoNicho, nichoDoGrupo, verificarNicho } from "./nichofiltro.ts";
 
 export const MVG = { porHora: 20, top: 50 };
-const FORMULA = /f[óo]rmula|leite em p[óo]|aptamil|\bnan\b|milnutri|neston|nestogeno|enfamil/i;
+const FORMULA = FORMULA_INFANTIL;
 
 export const mvgPorHora = () => Number(getState("mvgPorHora") || MVG.porHora);
 export const mvgLigado = () => getState("mvgOff") !== "1";
@@ -55,22 +57,18 @@ export async function linksEmLote(urls: string[]): Promise<Map<string, string>> 
           cookie: s.meliCookie,
           ...(sess?.csrf || s.meliCsrf ? { "x-csrf-token": sess?.csrf || s.meliCsrf } : {}),
         },
-        body: JSON.stringify({ urls: lote, tag: s.meliTag || undefined }),
+        body: JSON.stringify({ urls: lote, tag: s.meliTag || process.env.MELI_TAG || "alexarthur20231126113536" }),
         signal: AbortSignal.timeout(20000),
       });
       const j = (await r.json().catch(() => null)) as unknown;
-      // procura objetos com a URL de origem e um link curto, em qualquer formato de resposta
-      const walk = (x: unknown) => {
-        if (Array.isArray(x)) return x.forEach(walk);
-        if (!x || typeof x !== "object") return;
-        const o = x as Record<string, unknown>;
-        const vals = Object.values(o).filter((v) => typeof v === "string") as string[];
-        const short = vals.find((v) => /https?:\/\/(meli\.la|mercadolivre\.com(\.br)?\/sec)\//.test(v));
-        const orig = lote.find((u) => vals.some((v) => v === u || v.replace(/\/$/, "") === u || decodeURIComponent(v) === decodeURIComponent(u)));
-        if (short && orig) out.set(orig, short);
-        Object.values(o).forEach((v) => typeof v === "object" && walk(v));
-      };
-      walk(j);
+      // resposta: { urls: [{ origin_url, short_url, text, ... }] }. Usa short_url (o "text" traz outros meli.la, ex.: o perfil social)
+      const norm = (v: string) => { try { return decodeURIComponent(v).replace(/\/$/, ""); } catch { return v.replace(/\/$/, ""); } };
+      const lista = ((j as { urls?: unknown[] } | null)?.urls || []) as { origin_url?: string; short_url?: string }[];
+      for (const x of lista) {
+        if (!x?.short_url || !/^https?:\/\/meli\.la\/[A-Za-z0-9_-]+$/.test(x.short_url) || !x.origin_url) continue;
+        const orig = lote.find((u) => u === x.origin_url || norm(u) === norm(x.origin_url!));
+        if (orig) out.set(orig, x.short_url);
+      }
     } catch {
       /* cai no um por um */
     }
@@ -87,16 +85,35 @@ export async function linksEmLote(urls: string[]): Promise<Map<string, string>> 
   return out;
 }
 
-export type MontagemGrade = { day: string; jid: string; candidatos: number; escolhidos: number; top: number; semLink: number; resultado?: unknown; amostra?: unknown };
+export type MontagemGrade = {
+  day: string;
+  jid: string;
+  candidatos: number;
+  escolhidos: number;
+  top: number;
+  semLink: number;
+  foraDoNicho: number;
+  amostraFora?: { titulo: string | null; motivo: string }[];
+  resultado?: unknown;
+  amostra?: unknown;
+};
 
 /** Monta a grade do dia do grupo a partir da mineração. simular=true não grava nem gera links. */
-export async function montarGradeMaisVendidos(jid: string, opts: { day?: string; simular?: boolean; porHora?: number } = {}): Promise<MontagemGrade> {
+export async function montarGradeMaisVendidos(jid: string, opts: { day?: string; simular?: boolean; porHora?: number; refazer?: boolean } = {}): Promise<MontagemGrade> {
   const day = opts.day || todayTz();
+  // refazer: tira da fila o que esta rotina pôs hoje e ainda não saiu
+  if (opts.refazer && !opts.simular)
+    db().prepare("DELETE FROM grade WHERE day = ? AND jid = ? AND status IN ('queued','extra') AND (source LIKE 'Mais vendidos%' OR source = 'Ganhos extras')").run(day, jid);
   const w = await groupWindow(jid, day);
   const horas = Math.max(1, (w.end.getTime() - Math.max(w.start.getTime(), Date.now())) / 3600e3);
   const meta = Math.round(horas * (opts.porHora || mvgPorHora()));
 
-  const todos = mvTodos().filter((i) => i.de && i.por && i.de > i.por && !FORMULA.test(i.titulo || ""));
+  const comPreco = mvTodos().filter((i) => i.de && i.por && i.de > i.por && !FORMULA.test(i.titulo || ""));
+  // agente do nicho: só entra o que é mesmo do nicho do grupo
+  const nicho = nichoDoGrupo(jid);
+  const vered = nicho ? await verificarNicho(nicho, comPreco.map((i) => ({ key: i.id, titulo: i.titulo || "", categoria: sub(i.fontes) }))) : null;
+  const todos = vered ? comPreco.filter((i) => vered.get(i.id)?.ok !== false) : comPreco;
+  const fora = vered ? comPreco.filter((i) => vered.get(i.id)?.ok === false) : [];
   // enviados nas últimas 20h (top pode repetir de um dia para o outro, mas não no mesmo dia)
   const hoje = new Set((db().prepare("SELECT pkey FROM grade WHERE jid = ? AND status IN ('sent','queued') AND (sent_at >= datetime('now','-20 hours') OR day = ?)").all(jid, day) as { pkey: string }[]).map((r) => r.pkey));
   const ehTop = (i: (typeof todos)[number]) => i.fontes.includes("MLB1384") && i.pos <= MVG.top;
@@ -122,7 +139,16 @@ export async function montarGradeMaisVendidos(jid: string, opts: { day?: string;
   while (t < top.length) lista.push(top[t++]);
   const escolhidos = lista.slice(0, Math.round(meta * 1.4)); // folga: a grade tira os repetidos de dias anteriores
 
-  const base: MontagemGrade = { day, jid, candidatos: todos.length, escolhidos: Math.min(meta, escolhidos.length), top: top.length, semLink: 0 };
+  const base: MontagemGrade = {
+    day,
+    jid,
+    candidatos: todos.length,
+    escolhidos: Math.min(meta, escolhidos.length),
+    top: top.length,
+    semLink: 0,
+    foraDoNicho: fora.length,
+    amostraFora: fora.slice(0, 20).map((i) => ({ titulo: i.titulo, motivo: vered?.get(i.id)?.motivo || "" })),
+  };
   if (opts.simular)
     return { ...base, amostra: escolhidos.slice(0, 15).map((i) => ({ pos: i.pos, titulo: i.titulo, por: i.por, de: i.de, ganhos: i.ganhos, sub: sub(i.fontes), top: ehTop(i) })) };
 
@@ -148,26 +174,38 @@ export async function montarGradeMaisVendidos(jid: string, opts: { day?: string;
     });
     if (itens.length >= Math.round(meta * 1.2)) break;
   }
-  const resultado = await importGrade(jid, itens, { day, replace: false, repeatOk: new Set(top.map((i) => i.id)) });
+  // a grade agenda tudo o que recebe: corta na meta, já sem os que ela tiraria por repetição
+  const recentes = new Set((db().prepare("SELECT pkey FROM grade WHERE jid = ? AND status = 'sent' AND sent_at >= datetime('now', ?)").all(jid, `-${3 * 24} hours`) as { pkey: string }[]).map((r) => r.pkey));
+  const topIds = new Set(top.map((i) => i.id));
+  const finais = itens.filter((i) => topIds.has(i.key!) || !recentes.has(i.key!)).slice(0, meta);
+  const resultado = await importGrade(jid, finais, { day, replace: false, repeatOk: topIds });
   setState(`mvgFeita:${jid}:${day}`, new Date().toISOString());
-  log("info", `Grade dos Mais vendidos de ${day}: ${resultado.added} posts (${top.length} top vendidos, ${base.semLink} sem link)`);
+  log("info", `Grade dos Mais vendidos de ${day}: ${resultado.added} posts (${top.length} top vendidos, ${base.semLink} sem link, ${fora.length} fora do nicho)`);
   return { ...base, resultado };
 }
 
 /** Rotina: depois da coleta da manhã (6h em diante), monta a grade do dia de cada grupo de bebê, uma vez. */
 export async function gradeDiariaTick() {
   if (!mvgLigado()) return;
+  const day = todayTz();
+  const grupos = db().prepare("SELECT jid FROM groups WHERE role = 'baby'").all() as { jid: string }[];
+  // fila montada antes do agente do nicho existir: passa o agente nela uma vez no dia (a qualquer hora)
+  for (const g of grupos) {
+    if (getState(`mvgFeita:${g.jid}:${day}`) && !getState(`nichoLimpo2:${g.jid}:${day}`)) {
+      setState(`nichoLimpo2:${g.jid}:${day}`, new Date().toISOString());
+      await limparFilaForaDoNicho(g.jid, day, { aplicar: true }).catch((e) => log("error", `Agente do nicho na fila: ${(e as Error).message}`));
+    }
+  }
   const h = Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hour12: false, timeZone: getSettings().timezone || "America/Sao_Paulo" }).format(new Date()));
   if (h < 6 || h > 20) return;
-  const day = todayTz();
   // a coleta de hoje precisa ter rodado (lista de Bebês depois das 5h locais)
   const ok = db().prepare("SELECT 1 FROM mv_runs WHERE cat = 'MLB1384' AND kind = 'lista' AND status = 'ok' AND at >= datetime('now','-3 hours') LIMIT 1").get();
   if (!ok) return;
-  const grupos = db().prepare("SELECT jid FROM groups WHERE role = 'baby'").all() as { jid: string }[];
   for (const g of grupos) {
     if (getState(`mvgFeita:${g.jid}:${day}`)) continue;
     try {
       await montarGradeMaisVendidos(g.jid, { day });
+      setState(`nichoLimpo2:${g.jid}:${day}`, new Date().toISOString()); // já montada com o agente
     } catch (e) {
       log("error", `Grade dos Mais vendidos: ${(e as Error).message}`);
       setState(`mvgFeita:${g.jid}:${day}`, "erro");
