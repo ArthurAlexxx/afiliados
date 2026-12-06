@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { ArrowUpRight, CalendarDays, RefreshCw, Send, Ban, Radio, Clock, Bot, CheckCircle2, AlertTriangle } from "lucide-react";
 import { useApi } from "@/lib/client";
 import { Skel } from "@/components/ui/skeleton";
+import { mlFromText } from "@/lib/ml";
 import { cn } from "@/lib/utils";
 import { useIgHealth } from "@/components/instagram/health";
 
@@ -465,7 +466,16 @@ function RecentPosts({ rows }: { rows: Post[] | undefined }) {
                         <div className="flex items-center gap-3">
                           <Thumb p={p} />
                           <div className="min-w-0">
-                            <div className="max-w-[340px] truncate font-semibold">{productName(p, dt)}</div>
+                            {(() => {
+                              const href = mlFromText(p.data_json, p.formatted_text);
+                              return href ? (
+                                <a href={href} target="_blank" rel="noreferrer" className="block max-w-[340px] truncate font-semibold hover:text-primary hover:underline" title="Abrir no Mercado Livre">
+                                  {productName(p, dt)}
+                                </a>
+                              ) : (
+                                <div className="max-w-[340px] truncate font-semibold">{productName(p, dt)}</div>
+                              );
+                            })()}
                             <div className="max-w-[340px] truncate text-[11.5px] text-muted-foreground">{dt.loja_nome ? `Loja ${dt.loja_nome}` : "Mercado Livre"}</div>
                           </div>
                         </div>

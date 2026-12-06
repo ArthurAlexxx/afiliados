@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { toast } from "sonner";
 import { Clock, ImageOff, Power, RotateCcw, Send, Shuffle, Trash2, CheckCircle2, AlertTriangle, Sun, Moon } from "lucide-react";
 import { api, useApi } from "@/lib/client";
+import { mlUrl } from "@/lib/ml";
 import { cn } from "@/lib/utils";
 import { Skel } from "@/components/ui/skeleton";
 
@@ -239,11 +240,13 @@ function QueueRow({ r, now, busy, onSend, onRemove, onRestore }: { r: Row; now: 
         <div className="text-[16px] font-extrabold tabular-nums">{time}</div>
         <div className="text-[11px] text-muted-foreground">{r.status === "queued" ? inMinutes(r.slot_at, now) : r.status === "sent" ? "saiu" : "—"}</div>
       </div>
-      <Thumb url={r.image_url} />
+      <a href={mlUrl(r.pkey, r.link) || undefined} target="_blank" rel="noreferrer" title="Abrir no Mercado Livre" className="shrink-0">
+        <Thumb url={r.image_url} />
+      </a>
       <div className="min-w-0 flex-1">
-        <div className="truncate text-[13.5px] font-semibold" title={r.title}>
+        <a href={mlUrl(r.pkey, r.link) || undefined} target="_blank" rel="noreferrer" className="block truncate text-[13.5px] font-semibold hover:text-primary hover:underline" title={`${r.title} · abrir no Mercado Livre`}>
           {r.title}
-        </div>
+        </a>
         <div className="mt-0.5 flex items-center gap-2 text-[12px]">
           <span className="font-semibold tabular-nums">{brl(r.por)}</span>
           {r.de ? <span className="text-muted-foreground line-through tabular-nums">{brl(r.de)}</span> : null}
