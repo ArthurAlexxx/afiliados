@@ -360,3 +360,38 @@ export async function storyCard(i: StoryInput): Promise<Buffer> {
       return convite(i);
   }
 }
+
+/* ---------------- arte pronta com fotos por cima ---------------- */
+
+export type OverlaySpot = { image: string; cx: number; cy: number; r: number };
+
+/** Põe a foto de cada produto num quadrado de cantos redondos por cima de uma arte pronta (ex.: no lugar do selo de %). */
+export async function overlayCard(base: Buffer, spots: OverlaySpot[]): Promise<Buffer> {
+  const layers: Layer[] = [];
+  for (const s of spots) {
+    const d = Math.round(s.r * 2);
+    const ring = 2;
+    const inner = d - ring * 2;
+    const rad = Math.round(d * 0.2);
+    const disc = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${d}" height="${d}"><rect width="${d}" height="${d}" rx="${rad}" fill="#EDEDED"/></svg>`);
+    const buf = await loadImage(s.image);
+    let photo: Buffer | null = null;
+    if (buf) {
+      try {
+        const pad = Math.round(inner * 0.05);
+        const ph = await sharp(buf).rotate().trim({ threshold: 12 }).resize(inner - pad * 2, inner - pad * 2, { fit: "contain", background: "#ffffff" }).flatten({ background: "#ffffff" }).toBuffer();
+        const m = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${inner}" height="${inner}"><rect width="${inner}" height="${inner}" rx="${rad - ring}" fill="#fff"/></svg>`);
+        photo = await sharp({ create: { width: inner, height: inner, channels: 3, background: "#ffffff" } })
+          .composite([{ input: ph, gravity: "center" }, { input: m, blend: "dest-in" }])
+          .png()
+          .toBuffer();
+      } catch {
+        photo = null;
+      }
+    }
+    if (!photo) throw new Error(`não consegui baixar a foto ${s.image}`);
+    const round = await sharp(disc).composite([{ input: photo, left: ring, top: ring }]).png().toBuffer();
+    layers.push({ input: round, left: Math.round(s.cx - d / 2), top: Math.round(s.cy - d / 2) });
+  }
+  return sharp(base).composite(layers).jpeg({ quality: 92, mozjpeg: true }).toBuffer();
+}
