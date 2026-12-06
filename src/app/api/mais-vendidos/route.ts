@@ -1,29 +1,52 @@
 import { log } from "@/lib/db";
-import { hubMaisVendidos } from "@/lib/maisvendidos";
+import { buscarGaleria, coletarCategoria, hubMaisVendidos, mvItens, mvStatus, setMvLigado } from "@/lib/maisvendidos";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
 /**
- * Teste da mineração pela Railway: GET /api/mais-vendidos?cat=MLB1384&paginas=3
- * Puxa os Mais vendidos do hub de afiliados com o cookie do painel e devolve o resumo.
- * ?amostra=1 inclui o primeiro card cru (para ver os campos que o ML manda).
+ * Mineração 24h dos Mais vendidos (roda sozinha na Railway; ver startMaisVendidos).
+ * GET                       → status: ligado, pausa (CAPTCHA), contagens, últimas rodadas
+ * GET ?itens=MLB1384        → produtos atuais da categoria, com De/Por, Ganhos extras e galeria
+ * GET ?cat=MLB1384&paginas=3 → teste do hub sem gravar (&amostra=1 traz o 1º card cru)
+ * GET ?galeria=MLB...&catalogo=MLB... → teste da galeria de um produto, sem gravar
+ * POST {acao:"coletar", cat} | {acao:"ligar"} | {acao:"desligar"}
  */
 export async function GET(req: Request) {
   const u = new URL(req.url);
-  const cat = u.searchParams.get("cat") || "MLB1384";
-  const paginas = Math.min(40, Math.max(1, Number(u.searchParams.get("paginas") || 3)));
-  const r = await hubMaisVendidos(cat, { maxPaginas: paginas });
-  const resumo = {
-    status: r.status,
-    conta: r.conta,
-    chamadas: r.chamadas,
-    segundos: Math.round(r.ms / 100) / 10,
-    produtos: r.itens.length,
-    comDePor: r.itens.filter((i) => i.de).length,
-    comGanhosExtras: r.itens.filter((i) => i.ganhos).length,
-    erro: r.erro,
-  };
-  log(r.ok ? "info" : "error", `Mais vendidos ${cat} pela Railway: ${JSON.stringify(resumo)}`);
-  return Response.json({ ...resumo, itens: r.itens.slice(0, 20), amostra: u.searchParams.get("amostra") ? r.amostra : undefined });
+  const itens = u.searchParams.get("itens");
+  if (itens) return Response.json({ itens: mvItens(itens.toUpperCase()) });
+  const gal = u.searchParams.get("galeria");
+  if (gal) return Response.json(await buscarGaleria({ id: gal.toUpperCase(), catalogo: u.searchParams.get("catalogo") || null }));
+  const cat = u.searchParams.get("cat");
+  if (cat) {
+    const paginas = Math.min(40, Math.max(1, Number(u.searchParams.get("paginas") || 3)));
+    const r = await hubMaisVendidos(cat, { maxPaginas: paginas });
+    const resumo = {
+      status: r.status,
+      conta: r.conta,
+      chamadas: r.chamadas,
+      segundos: Math.round(r.ms / 100) / 10,
+      produtos: r.itens.length,
+      comDePor: r.itens.filter((i) => i.de).length,
+      comGanhosExtras: r.itens.filter((i) => i.ganhos).length,
+      erro: r.erro,
+    };
+    log(r.ok ? "info" : "error", `Teste Mais vendidos ${cat} pela Railway: ${JSON.stringify(resumo)}`);
+    return Response.json({ ...resumo, itens: r.itens.slice(0, 20), amostra: u.searchParams.get("amostra") ? r.amostra : undefined });
+  }
+  return Response.json(mvStatus());
+}
+
+export async function POST(req: Request) {
+  const b = (await req.json().catch(() => ({}))) as { acao?: string; cat?: string };
+  if (b.acao === "ligar" || b.acao === "desligar") {
+    setMvLigado(b.acao === "ligar");
+    return Response.json(mvStatus());
+  }
+  if (b.acao === "coletar") {
+    const r = await coletarCategoria((b.cat || "MLB1384").toUpperCase());
+    return Response.json({ status: r.status, produtos: r.itens.length, chamadas: r.chamadas, erro: r.erro });
+  }
+  return Response.json({ error: "ação inválida" }, { status: 400 });
 }
