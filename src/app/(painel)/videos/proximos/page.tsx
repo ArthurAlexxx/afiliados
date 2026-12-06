@@ -34,6 +34,7 @@ type Raw = {
   fila_posicao?: number | null;
   aprovado_em?: string | null;
   gerando_desde?: string | null;
+  etapa?: "previa" | "final" | null;
 };
 type Fila = { automatica: boolean; max_gerando: number };
 type Item = Raw & { date: string; time: string; stage: Stage };
@@ -45,6 +46,8 @@ const STAGES: { key: Stage; label: string }[] = [
   { key: "roteiro", label: "Roteiro" },
   { key: "aprovado", label: "Na fila" },
   { key: "gerando", label: "Gerando vídeo" },
+  { key: "previa", label: "Prévia para aprovar" },
+  { key: "previa_aprovada", label: "Na fila da voz" },
   { key: "renderizado", label: "Vídeo pronto" },
   { key: "agendado", label: "Agendado" },
   { key: "publicado", label: "Publicado" },
@@ -76,9 +79,11 @@ const stageText = (it: Item) => {
   if (it.stage === "erro") return "Erro";
   if (it.stage === "pulado") return "Pulado";
   if (it.stage === "aprovado" && it.fila_posicao) return `Na fila · ${it.fila_posicao}º`;
+  if (it.stage === "previa_aprovada" && it.fila_posicao) return `Na fila da voz · ${it.fila_posicao}º`;
   if (it.stage === "gerando") {
     const m = minsSince(it.gerando_desde);
-    return m == null ? "Gerando vídeo" : `Gerando há ${m} min`;
+    const o = it.etapa === "final" ? "Gerando voz e vídeo final" : "Gerando prévia";
+    return m == null ? o : `${o} há ${m} min`;
   }
   return STAGES[stageIdx(it.stage)]?.label ?? it.stage;
 };
@@ -167,6 +172,11 @@ function Detail({ it, onClose, onAct }: { it: Item; onClose: () => void; onAct: 
 
       {it.reels_url ? (
         <video src={it.reels_url} poster={it.thumb_url || undefined} controls playsInline preload="none" className="mx-auto mt-4 aspect-[9/16] w-[170px] rounded-[18px] bg-foreground object-cover" />
+      ) : it.previa_url ? (
+        <div className="mt-4 flex flex-col items-center gap-1.5">
+          <video src={it.previa_url} poster={it.thumb_url || undefined} controls playsInline preload="none" className="aspect-[9/16] w-[170px] rounded-[18px] bg-foreground object-cover" />
+          <span className="text-[11.5px] text-muted-foreground">Prévia em motion, ainda sem voz</span>
+        </div>
       ) : null}
 
       {it.ofertas?.length ? (
@@ -247,6 +257,23 @@ function Detail({ it, onClose, onAct }: { it: Item; onClose: () => void; onAct: 
           <button onClick={() => run("regenerate")} disabled={!!busy} className="inline-flex h-10 items-center gap-1.5 rounded-full border border-border px-4 text-[12.5px] font-semibold hover:border-primary hover:text-primary disabled:opacity-60">
             <RefreshCw className={cn("size-3.5", busy === "regenerate" && "animate-spin")} /> Refazer roteiro
           </button>
+          {it.stage === "previa" ? (
+            <>
+              <button
+                onClick={() => {
+                  const motivo = window.prompt("O que precisa mudar na prévia?");
+                  if (motivo !== null) void run("reject_preview", { motivo });
+                }}
+                disabled={!!busy}
+                className="inline-flex h-10 items-center gap-1.5 rounded-full border border-border px-4 text-[12.5px] font-semibold hover:border-primary hover:text-primary disabled:opacity-60"
+              >
+                <RefreshCw className={cn("size-3.5", busy === "reject_preview" && "animate-spin")} /> Refazer prévia
+              </button>
+              <button onClick={() => run("approve_preview")} disabled={!!busy} className="inline-flex h-10 items-center gap-1.5 rounded-full bg-primary px-4 text-[12.5px] font-semibold text-white hover:bg-primary-strong disabled:opacity-60">
+                <Check className="size-3.5" /> Aprovar vídeo
+              </button>
+            </>
+          ) : null}
           {it.stage === "roteiro" ? (
             <button onClick={() => run("approve")} disabled={!!busy} className="inline-flex h-10 items-center gap-1.5 rounded-full bg-primary px-4 text-[12.5px] font-semibold text-white hover:bg-primary-strong disabled:opacity-60">
               <Check className="size-3.5" /> Aprovar roteiro
@@ -261,7 +288,7 @@ function Detail({ it, onClose, onAct }: { it: Item; onClose: () => void; onAct: 
 /** Fila de geração: o que está gerando agora e o que espera vaga (no máximo max_gerando ao mesmo tempo). */
 function QueueStrip({ items, fila, onOpen }: { items: Item[] | null; fila: Fila | null; onOpen: (id: string) => void }) {
   const gen = (items || []).filter((i) => i.stage === "gerando");
-  const wait = (items || []).filter((i) => i.stage === "aprovado").sort((a, b) => (a.fila_posicao || 99) - (b.fila_posicao || 99));
+  const wait = (items || []).filter((i) => i.stage === "aprovado" || i.stage === "previa_aprovada").sort((a, b) => (a.fila_posicao || 99) - (b.fila_posicao || 99));
   return (
     <section className="mb-4 rounded-[26px] bg-card p-4">
       <div className="flex flex-wrap items-center justify-between gap-3 px-1">
@@ -340,7 +367,7 @@ export default function VideosPage() {
     if (!cur) return;
     try {
       await api("/api/instagram/plan", { method: "POST", json: { action, id: cur.id, ...extra } });
-      toast.success(action === "regenerate" ? "O agente vai refazer o roteiro" : action === "approve" ? "Roteiro aprovado: o vídeo entrou na fila e começa a ser gerado" : "Feito");
+      toast.success(action === "regenerate" ? "O agente vai refazer o roteiro" : action === "approve" ? "Roteiro aprovado: a prévia sem áudio entrou na fila" : action === "approve_preview" ? "Vídeo aprovado: a voz e o vídeo final entraram na fila" : action === "reject_preview" ? "A prévia vai ser refeita" : "Feito");
       load();
     } catch (e) {
       toast.error((e as Error).message);

@@ -423,6 +423,8 @@ function migrate(db: DatabaseSync) {
     "ALTER TABLE ig_plan ADD COLUMN aprovado_em TEXT",
     "ALTER TABLE ig_plan ADD COLUMN gerando_desde TEXT",
     "ALTER TABLE ig_plan ADD COLUMN tentativas INTEGER NOT NULL DEFAULT 0",
+    // etapa que está gerando: previa (motion sem áudio) ou final (voz da Bea + vídeo final, só depois da prévia aprovada)
+    "ALTER TABLE ig_plan ADD COLUMN etapa TEXT",
   ]) {
     try {
       db.exec(sql);
