@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { ehSite } from "@/lib/nichos";
 import { MenuSite } from "../site/menu";
+import { MovimentoSite } from "../site/movimento";
 import { INSTAGRAM, LogoSite, RodapeSite } from "../site/partes";
 import "../site/site.css";
 
@@ -20,6 +21,7 @@ export default async function Privacidade() {
   const inicio = ehSite((await headers()).get("host")) ? "/" : "/site";
   return (
     <div className="s">
+      <MovimentoSite />
       <header className="s-head">
         <div className="s-wrap s-head__in">
           <a href={inicio} className="s-head__marca" aria-label="Achadinhos 2R, início">

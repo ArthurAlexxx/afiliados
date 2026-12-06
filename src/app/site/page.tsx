@@ -3,6 +3,8 @@ import { headers } from "next/headers";
 import { dadosBebe, type Oferta } from "@/lib/landing";
 import { linkDoNicho } from "@/lib/nichos";
 import { MenuSite } from "./menu";
+import { MovimentoSite } from "./movimento";
+import { Carrossel } from "./carrossel";
 import { INSTAGRAM, IconeInsta, IconeWhats, LogoSite, RodapeSite } from "./partes";
 import "./site.css";
 
@@ -66,7 +68,7 @@ const LOGO_BEBE = "/brand/achadinhos-2r-mamae-bebe-640.jpg";
 /** Moldura de celular. `mini` é a dos cartões da faixa escura. */
 function Celular({ children, mini = false, className = "" }: { children: React.ReactNode; mini?: boolean; className?: string }) {
   return (
-    <div className={`s-cel${mini ? " s-cel--mini" : ""} ${className}`} aria-hidden="true">
+    <div className={`s-cel${mini ? " s-cel--mini" : ""} ${className}`} aria-hidden="true" data-par={mini ? "" : undefined}>
       <span className="s-cel__ilha" />
       <div className="s-cel__tela">{children}</div>
     </div>
@@ -118,6 +120,7 @@ export default async function SitePage() {
 
   return (
     <div className="s">
+      <MovimentoSite />
       <header className="s-head">
         <div className="s-wrap s-head__in">
           <a href="#topo" className="s-head__marca" aria-label="Achadinhos 2R, início">
@@ -167,20 +170,22 @@ export default async function SitePage() {
             </div>
 
             <div className="s-hero__cel">
-              <span className="s-hero__bloco" aria-hidden="true" />
+              <span className="s-hero__bloco" aria-hidden="true" data-par="" />
+              <div className="s-hero__celmov" data-par="">
               <Celular>
                 <TopoGrupo />
                 <div className="s-app__chat">
                   <Post o={o1} />
                 </div>
               </Celular>
+              </div>
               {membros && membros >= 50 ? (
-                <p className="s-flutua s-flutua--a">
+                <p className="s-flutua s-flutua--a" data-par="">
                   <b>{membros.toLocaleString("pt-BR")}</b> pessoas no grupo
                 </p>
               ) : null}
               {postsHoje ? (
-                <p className="s-flutua s-flutua--b">
+                <p className="s-flutua s-flutua--b" data-par="">
                   <span className="s-flutua__dot" aria-hidden="true" />
                   <b>{postsHoje}</b> {postsHoje === 1 ? "oferta hoje" : "ofertas hoje"}
                 </p>
@@ -192,6 +197,7 @@ export default async function SitePage() {
         {/* ---------- FAIXA ESCURA + TRÊS CARTÕES ---------- */}
         <section className="s-faixa" id="como" aria-labelledby="s-faixa">
           <div className="s-faixa__fundo">
+            <span className="s-faixa__aneis" aria-hidden="true" data-par="" />
             <div className="s-wrap">
               <h2 id="s-faixa" className="s-faixa__titulo">
                 A gente deixou economizar <span className="s-lima">fácil!</span>
@@ -327,7 +333,7 @@ export default async function SitePage() {
               </h2>
               <p className="s-sec__frase">Posts reais, com o preço do momento em que saíram. Arrasta pro lado 👉</p>
             </div>
-            <ul className="s-achados">
+            <Carrossel className="s-achados">
               {ofertas.map((o) => (
                 <li className="s-achado" key={o.chave ?? o.id}>
                   <div className="s-achado__img">
@@ -342,7 +348,7 @@ export default async function SitePage() {
                   </p>
                 </li>
               ))}
-            </ul>
+            </Carrossel>
             <div className="s-wrap">
               <p className="s-nota">Preço e estoque mudam rápido. No grupo, a oferta chega na hora.</p>
             </div>
@@ -418,7 +424,8 @@ export default async function SitePage() {
               Os achados do dia também no <span className="s-verde">Instagram</span>
             </h2>
             <div className="s-insta__palco">
-              <span className="s-insta__arco" aria-hidden="true" />
+              <span className="s-insta__arco" aria-hidden="true" data-par="" />
+              <div className="s-insta__celmov" data-par="">
               <Celular className="s-insta__cel">
                 <div className="s-ig">
                   <div className="s-ig__topo">
@@ -448,6 +455,7 @@ export default async function SitePage() {
                   </div>
                 </div>
               </Celular>
+              </div>
             </div>
             <div className="s-centro">
               <a className="s-btn s-btn--prim" href={INSTAGRAM} target="_blank" rel="noopener">
