@@ -7,6 +7,7 @@ import { CheckCircle2, KeyRound, Link2, Loader2, LogOut, QrCode, RefreshCw, Save
 import { api, useApi } from "@/lib/client";
 import { cn } from "@/lib/utils";
 import { Skel } from "@/components/ui/skeleton";
+import { InstagramHealthCard } from "@/components/instagram/health";
 
 type EvoStatus = {
   configured: boolean;
@@ -428,7 +429,7 @@ export default function ConfiguracoesPage() {
         <h1 className="text-[34px] font-semibold tracking-tight">
           Configu<span className="text-muted-foreground">rações</span>
         </h1>
-        <p className="mt-1 text-[13px] text-muted-foreground">Conexão do WhatsApp, horários da grade e integrações.</p>
+        <p className="mt-1 text-[13px] text-muted-foreground">Conexão do WhatsApp e do Instagram, horários da grade e integrações.</p>
       </div>
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
         <div className="xl:col-span-7">
@@ -436,6 +437,9 @@ export default function ConfiguracoesPage() {
         </div>
         <div className="xl:col-span-5">
           <GradeRules />
+        </div>
+        <div className="xl:col-span-12">
+          <InstagramHealthCard />
         </div>
         <Integrations />
       </div>

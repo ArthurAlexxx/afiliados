@@ -6,6 +6,7 @@ import { ArrowUpRight, CalendarDays, RefreshCw, Send, Ban, Radio, Clock, Bot, Ch
 import { useApi } from "@/lib/client";
 import { Skel } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { useIgHealth } from "@/components/instagram/health";
 
 type Stats = {
   counts: Record<string, number>;
@@ -516,11 +517,13 @@ function Queue({ st }: { st: Stats | null }) {
 }
 
 function Health({ st }: { st: Stats | null }) {
+  const { h: ig } = useIgHealth();
   const items = [
     { ok: !!st?.config.evolution, label: "WhatsApp (Evolution)" },
     { ok: !!st?.config.meli, label: "Link de afiliado ML" },
     { ok: (st?.groups.destination || 0) > 0, label: `${st?.groups.destination || 0} grupo(s) de destino` },
     { ok: true, label: st?.config.agent === "claude" ? "Agente com Claude" : "Agente por regras" },
+    { ok: !!ig?.ok, label: ig?.ok ? `Instagram @${ig.account?.username || "conectado"}` : ig ? "Instagram com problema" : "Instagram" },
   ];
   return (
     <div className="rounded-[22px] bg-muted p-4">
@@ -531,7 +534,7 @@ function Health({ st }: { st: Stats | null }) {
             {!st ? (
               <>
                 <Skel w={16} h={16} />
-                <Skel w={[130, 120, 140, 110][items.indexOf(it)]} h={10} />
+                <Skel w={[130, 120, 140, 110, 125][items.indexOf(it)]} h={10} />
               </>
             ) : it.ok ? <CheckCircle2 className="size-4 text-primary" /> : <AlertTriangle className="size-4 text-warning" />}
             {st ? <span className={it.ok ? "" : "font-semibold text-warning"}>{it.label}</span> : null}
