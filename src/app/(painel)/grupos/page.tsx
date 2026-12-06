@@ -147,17 +147,16 @@ function OurGroup({ g, onSaved }: { g: Group; onSaved: () => void }) {
           />
           <div className="text-center">
             <div className="text-[12px] font-semibold text-primary">{ROLE[g.role] || g.role}</div>
-            <div className="mt-0.5 text-[12px] text-muted-foreground">{info ? `${info.size ?? g.size ?? 0} pessoas · ${info.admins ?? 0} admin` : <Skel w={110} h={10} />}</div>
           </div>
           {newPic ? <span className="rounded-full bg-accent px-2.5 py-1 text-[11px] font-bold text-accent-foreground">Foto nova, falta salvar</span> : null}
           <div className="mt-auto grid w-full grid-cols-2 gap-2 text-center">
             <div className="rounded-[16px] bg-card px-2 py-2">
-              <div className="text-[16px] font-extrabold tabular-nums">{g.sent.toLocaleString("pt-BR")}</div>
-              <div className="text-[10.5px] text-muted-foreground">posts enviados</div>
+              <div className="text-[16px] font-extrabold tabular-nums">{info ? info.size ?? g.size ?? 0 : <Skel w={24} h={14} />}</div>
+              <div className="text-[10.5px] text-muted-foreground">pessoas</div>
             </div>
             <div className="rounded-[16px] bg-card px-2 py-2">
-              <div className="text-[16px] font-extrabold tabular-nums">{g.captured.toLocaleString("pt-BR")}</div>
-              <div className="text-[10.5px] text-muted-foreground">capturados</div>
+              <div className="text-[16px] font-extrabold tabular-nums">{info ? info.admins ?? 0 : <Skel w={24} h={14} />}</div>
+              <div className="text-[10.5px] text-muted-foreground">admins</div>
             </div>
           </div>
         </div>
@@ -255,7 +254,6 @@ function OurSkeleton() {
         <div className="flex flex-col items-center gap-3 rounded-[22px] bg-muted/70 p-4">
           <Skel w={144} h={144} />
           <Skel w={90} h={10} />
-          <Skel w={110} h={10} />
           <div className="mt-auto grid w-full grid-cols-2 gap-2">
             <Skel w="100%" h={50} round="lg" className="!block" />
             <Skel w="100%" h={50} round="lg" className="!block" />
