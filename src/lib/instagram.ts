@@ -1,0 +1,661 @@
+import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import { db, log, MEDIA_DIR } from "./db.ts";
+import { getSettings, getState, setState } from "./settings.ts";
+
+/**
+ * Instagram automático: biblioteca de vídeos, legenda pela IA, agendamento e publicação de Reels
+ * pela API oficial (Instagram API com login do Instagram, graph.instagram.com).
+ *
+ * Sem conta conectada (ou com "modo teste" ligado) o robô faz tudo menos falar com o Instagram:
+ * o post é marcado como publicado com simulated = 1.
+ */
+
+const GRAPH = "https://graph.instagram.com";
+export const IG_DIR = path.join(/*turbopackIgnore: true*/ MEDIA_DIR, "instagram");
+
+/* ---------------- configuração e conta ---------------- */
+
+export type IgConfig = {
+  /** approve: cada post espera o ok no painel · auto: publica sozinho no horário */
+  mode: "approve" | "auto";
+  /** horários fixos do dia (fuso do painel) que o robô preenche com o próximo vídeo */
+  slots: string[];
+  /** preencher os horários sozinho com os vídeos que ainda não foram postados */
+  fillSlots: boolean;
+  /** modo teste: não chama o Instagram, só simula */
+  dryRun: boolean;
+  /** palavra que dispara a DM (fase 3) */
+  keyword: string;
+  /** link mandado no direct para quem comentar a palavra (fase 3) */
+  groupLink: string;
+};
+
+const DEFAULT_CONFIG: IgConfig = { mode: "approve", slots: ["12:00", "20:00"], fillSlots: false, dryRun: true, keyword: "GRUPO", groupLink: "" };
+
+export function igConfig(): IgConfig {
+  try {
+    return { ...DEFAULT_CONFIG, ...JSON.parse(getState("igConfig") || "{}") };
+  } catch {
+    return { ...DEFAULT_CONFIG };
+  }
+}
+
+export function saveIgConfig(p: Partial<IgConfig>) {
+  const cur = igConfig();
+  const next: IgConfig = { ...cur, ...p };
+  next.slots = (next.slots || []).filter((s) => /^\d{2}:\d{2}$/.test(s)).sort();
+  if (next.mode !== "auto") next.mode = "approve";
+  setState("igConfig", JSON.stringify(next));
+  return next;
+}
+
+type IgAccount = { userId: string; username: string; token: string; expiresAt: string; connectedAt: string };
+
+export function igAccount(): IgAccount | null {
+  try {
+    const a = JSON.parse(getState("igAccount") || "null") as IgAccount | null;
+    return a?.token ? a : null;
+  } catch {
+    return null;
+  }
+}
+
+/** O que a tela pode ver da conta (sem o token). */
+export function igAccountPublic() {
+  const a = igAccount();
+  return a ? { connected: true, userId: a.userId, username: a.username, expiresAt: a.expiresAt, connectedAt: a.connectedAt } : { connected: false };
+}
+
+const appId = () => process.env.IG_APP_ID || "";
+const appSecret = () => process.env.IG_APP_SECRET || "";
+const redirectUri = () => `${getSettings().publicUrl.replace(/\/$/, "")}/api/instagram/oauth`;
+
+/** Link para o Arthur autorizar a conta (Business Login for Instagram). */
+export function oauthUrl(state: string) {
+  if (!appId()) throw new Error("IG_APP_ID não configurado");
+  const scope = [
+    "instagram_business_basic",
+    "instagram_business_content_publish",
+    "instagram_business_manage_comments",
+    "instagram_business_manage_messages",
+  ].join(",");
+  const q = new URLSearchParams({ client_id: appId(), redirect_uri: redirectUri(), response_type: "code", scope, state });
+  return `https://www.instagram.com/oauth/authorize?${q}`;
+}
+
+/** Troca o código do login por um token de 60 dias e guarda a conta. */
+export async function finishOauth(code: string) {
+  const form = new URLSearchParams({ client_id: appId(), client_secret: appSecret(), grant_type: "authorization_code", redirect_uri: redirectUri(), code });
+  const short = (await ig("https://api.instagram.com/oauth/access_token", { method: "POST", body: form })) as { access_token: string; user_id: number | string };
+  const long = (await ig(`${GRAPH}/access_token?${new URLSearchParams({ grant_type: "ig_exchange_token", client_secret: appSecret(), access_token: short.access_token })}`)) as {
+    access_token: string;
+    expires_in: number;
+  };
+  const me = (await ig(`${GRAPH}/me?${new URLSearchParams({ fields: "user_id,username", access_token: long.access_token })}`)) as { user_id: string; username: string };
+  const acc: IgAccount = {
+    userId: String(me.user_id || short.user_id),
+    username: me.username,
+    token: long.access_token,
+    expiresAt: new Date(Date.now() + long.expires_in * 1000).toISOString(),
+    connectedAt: new Date().toISOString(),
+  };
+  setState("igAccount", JSON.stringify(acc));
+  log("info", `Instagram conectado: @${acc.username}`);
+  return acc;
+}
+
+export function disconnect() {
+  setState("igAccount", "null");
+  log("info", "Instagram desconectado");
+}
+
+/** O token dura 60 dias; renova quando faltam menos de 10. */
+async function refreshToken() {
+  const a = igAccount();
+  if (!a) return;
+  if (new Date(a.expiresAt).getTime() - Date.now() > 10 * 86400_000) return;
+  const last = Number(getState("igRefreshTry") || 0);
+  if (Date.now() - last < 6 * 3600_000) return;
+  setState("igRefreshTry", String(Date.now()));
+  try {
+    const r = (await ig(`${GRAPH}/refresh_access_token?${new URLSearchParams({ grant_type: "ig_refresh_token", access_token: a.token })}`)) as { access_token: string; expires_in: number };
+    setState("igAccount", JSON.stringify({ ...a, token: r.access_token, expiresAt: new Date(Date.now() + r.expires_in * 1000).toISOString() }));
+    log("info", "Instagram: token renovado por mais 60 dias");
+  } catch (e) {
+    log("error", `Instagram: não consegui renovar o token (${(e as Error).message})`);
+  }
+}
+
+async function ig(url: string, init?: RequestInit): Promise<Record<string, unknown>> {
+  const res = await fetch(url, { ...init, signal: AbortSignal.timeout(30000) });
+  const j = (await res.json().catch(() => ({}))) as Record<string, unknown> & { error?: { message?: string } };
+  if (!res.ok || j.error) throw new Error(j.error?.message || `HTTP ${res.status}`);
+  return j;
+}
+
+/* ---------------- arquivos ---------------- */
+
+function secret() {
+  return (process.env.SESSION_SECRET || "") + (process.env.ADMIN_PASSWORD || "") + "ig-media";
+}
+
+export type MediaKind = "reels" | "feed" | "cover";
+
+export function signMedia(id: number, kind: MediaKind, exp: number) {
+  return crypto.createHmac("sha256", secret()).update(`${id}:${kind}:${exp}`).digest("hex").slice(0, 32);
+}
+
+export function checkMediaSig(id: number, kind: MediaKind, exp: number, sig: string) {
+  if (!exp || exp < Date.now() / 1000) return false;
+  const good = signMedia(id, kind, exp);
+  return sig.length === good.length && crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(good));
+}
+
+/** Link público temporário (6 h) para a Meta baixar o vídeo. */
+export function publicMediaUrl(id: number, kind: MediaKind) {
+  const base = getSettings().publicUrl.replace(/\/$/, "");
+  if (!base) throw new Error("PUBLIC_URL não configurado: a Meta precisa de um link público para o vídeo");
+  const exp = Math.floor(Date.now() / 1000) + 6 * 3600;
+  return `${base}/api/instagram/media/${id}?kind=${kind}&exp=${exp}&sig=${signMedia(id, kind, exp)}`;
+}
+
+/* ---------------- biblioteca ---------------- */
+
+export type Offer = { title: string; de?: number | null; por: number };
+
+export type IgVideo = {
+  id: number;
+  title: string;
+  story_no: number | null;
+  script: string;
+  caption_hint: string;
+  offers_json: string;
+  reels_path: string | null;
+  feed_path: string | null;
+  cover_path: string | null;
+  created_at: string;
+};
+
+export function listVideos() {
+  const rows = db()
+    .prepare(
+      `SELECT v.*, (SELECT COUNT(*) FROM ig_posts p WHERE p.video_id = v.id AND p.status = 'published') AS published,
+              (SELECT COUNT(*) FROM ig_posts p WHERE p.video_id = v.id AND p.status NOT IN ('published','canceled','failed')) AS pending
+       FROM ig_videos v ORDER BY v.id DESC`,
+    )
+    .all() as (IgVideo & { published: number; pending: number })[];
+  return rows.map(({ reels_path, feed_path, cover_path, offers_json, ...v }) => ({
+    ...v,
+    offers: safeJson<Offer[]>(offers_json, []),
+    hasReels: Boolean(reels_path),
+    hasFeed: Boolean(feed_path),
+    hasCover: Boolean(cover_path),
+  }));
+}
+
+export function getVideo(id: number) {
+  return db().prepare("SELECT * FROM ig_videos WHERE id = ?").get(id) as IgVideo | undefined;
+}
+
+async function saveFile(file: File | null, name: string) {
+  if (!file || !file.size) return null;
+  fs.mkdirSync(IG_DIR, { recursive: true });
+  const ext = (file.name.split(".").pop() || "bin").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const p = path.join(IG_DIR, `${name}-${Date.now()}.${ext}`);
+  fs.writeFileSync(p, Buffer.from(await file.arrayBuffer()));
+  return p;
+}
+
+/** Cria (ou atualiza, com id) um vídeo a partir do formulário da tela. */
+export async function saveVideo(fd: FormData) {
+  const id = Number(fd.get("id") || 0);
+  const cur = id ? getVideo(id) : undefined;
+  if (id && !cur) throw new Error("vídeo não encontrado");
+  const title = String(fd.get("title") ?? cur?.title ?? "").trim();
+  if (!title) throw new Error("título obrigatório");
+  const offersRaw = fd.get("offers");
+  const offers = offersRaw ? safeJson<Offer[]>(String(offersRaw), []) : safeJson<Offer[]>(cur?.offers_json || "[]", []);
+  const story = fd.get("storyNo");
+  const reels = await saveFile(fd.get("reels") as File | null, "reels");
+  if (!reels && !cur?.reels_path) throw new Error("o vídeo Reels (9:16) é obrigatório");
+  const feed = await saveFile(fd.get("feed") as File | null, "feed");
+  const cover = await saveFile(fd.get("cover") as File | null, "cover");
+  const v = {
+    title,
+    story_no: story !== null && story !== "" ? Number(story) : (cur?.story_no ?? null),
+    script: String(fd.get("script") ?? cur?.script ?? ""),
+    caption_hint: String(fd.get("captionHint") ?? cur?.caption_hint ?? ""),
+    offers_json: JSON.stringify(offers.filter((o) => o && o.title && Number(o.por) > 0)),
+    reels_path: reels || cur?.reels_path || null,
+    feed_path: feed || cur?.feed_path || null,
+    cover_path: cover || cur?.cover_path || null,
+  };
+  if (cur) {
+    for (const [k, old] of [[reels, cur.reels_path], [feed, cur.feed_path], [cover, cur.cover_path]] as const) if (k && old) fs.rmSync(old, { force: true });
+    db()
+      .prepare("UPDATE ig_videos SET title=?, story_no=?, script=?, caption_hint=?, offers_json=?, reels_path=?, feed_path=?, cover_path=? WHERE id=?")
+      .run(v.title, v.story_no, v.script, v.caption_hint, v.offers_json, v.reels_path, v.feed_path, v.cover_path, id);
+    return id;
+  }
+  const r = db()
+    .prepare("INSERT INTO ig_videos (title, story_no, script, caption_hint, offers_json, reels_path, feed_path, cover_path) VALUES (?,?,?,?,?,?,?,?)")
+    .run(v.title, v.story_no, v.script, v.caption_hint, v.offers_json, v.reels_path, v.feed_path, v.cover_path);
+  log("info", `Instagram: vídeo "${title}" entrou na biblioteca`);
+  return Number(r.lastInsertRowid);
+}
+
+export function deleteVideo(id: number) {
+  const v = getVideo(id);
+  if (!v) return;
+  const busy = db().prepare("SELECT COUNT(*) AS n FROM ig_posts WHERE video_id = ? AND status IN ('publishing')").get(id) as { n: number };
+  if (busy.n) throw new Error("o vídeo está sendo publicado agora");
+  for (const p of [v.reels_path, v.feed_path, v.cover_path]) if (p) fs.rmSync(p, { force: true });
+  db().prepare("UPDATE ig_posts SET status = 'canceled' WHERE video_id = ? AND status IN ('draft','scheduled','held','failed')").run(id);
+  db().prepare("DELETE FROM ig_videos WHERE id = ?").run(id);
+}
+
+/* ---------------- legenda pela IA ---------------- */
+
+export type CaptionVariant = { caption: string; firstComment: string; angle: string };
+
+/** A sugestão de legenda que vem no roteiro.md (seção "Legenda do post"). */
+function hintFromScript(script: string) {
+  const m = /^#+\s*legenda[^\n]*\n([\s\S]*?)(?=\n#+\s|(?![\s\S]))/im.exec(script);
+  return m ? m[1].trim() : "";
+}
+
+function fallbackCaption(v: IgVideo, kw: string): CaptionVariant {
+  const caption =
+    v.caption_hint.trim() ||
+    hintFromScript(v.script) ||
+    `${v.title} 👀\n\nComenta ${kw} que eu te mando o link do Achadinhos 2R · Mamãe & Bebê 💗 E marca aquela amiga que precisa ver isso!\n\n#maternidade #mãedeprimeiraviagem #enxovaldebebe #achadinhos #promoção`;
+  return { caption, firstComment: `Comenta ${kw} aqui embaixo que eu te mando o link no direct 💌`, angle: "sugestão do roteiro" };
+}
+
+/** Pede ao Claude três versões de legenda + comentário fixado. Sem chave, usa a sugestão do roteiro. */
+export async function writeCaptions(v: IgVideo): Promise<CaptionVariant[]> {
+  const s = getSettings();
+  const kw = igConfig().keyword || "GRUPO";
+  const base = fallbackCaption(v, kw);
+  if (!s.anthropicApiKey) return [base];
+  const offers = safeJson<Offer[]>(v.offers_json, []);
+  const prompt = `Você escreve as legendas do Instagram do "Achadinhos 2R · Mamãe & Bebê", um grupo de WhatsApp de ofertas para mães (fraldas, lenços, roupinhas, enxoval). Os vídeos são Reels animados que contam uma história curta e terminam pedindo para comentar ${kw}.
+
+Vídeo: ${v.title}
+Roteiro / narração:
+"""
+${v.script.slice(0, 4000)}
+"""
+${offers.length ? `Ofertas citadas no vídeo:\n${offers.map((o) => `- ${o.title}: ${o.de ? `de R$ ${fmt(o.de)} ` : ""}por R$ ${fmt(o.por)}`).join("\n")}` : ""}
+${v.caption_hint || hintFromScript(v.script) ? `Sugestão de legenda do roteiro: ${v.caption_hint || hintFromScript(v.script)}` : ""}
+
+Escreva 3 versões de legenda, cada uma com um ângulo diferente (ex.: curiosidade, identificação de mãe, economia em reais).
+Regras de cada legenda:
+- Primeira linha é o gancho, curta (até 60 caracteres), que faz a pessoa abrir o "mais".
+- Depois 1 a 3 frases curtas, tom de mãe falando com mãe, português do Brasil, emojis com moderação (no máximo 4).
+- Chamada clara: "Comenta ${kw} que eu te mando o link" e um pedido para marcar alguém (quem marcar depende da história).
+- Não invente preços: só use os preços listados acima, se usar.
+- Termine com 4 ou 5 hashtags do nicho (maternidade, enxoval, achadinhos, promoção), todas em minúsculas.
+- Máximo de 900 caracteres.
+Também escreva para cada versão um comentário curto para fixar no post (reforçando o ${kw}).
+
+Responda APENAS um JSON: [{"angle": "...", "caption": "...", "firstComment": "..."}, ...]`;
+  try {
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "x-api-key": s.anthropicApiKey, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+      body: JSON.stringify({ model: process.env.IG_AI_MODEL || "claude-sonnet-5-5", max_tokens: 2000, messages: [{ role: "user", content: prompt }] }),
+      signal: AbortSignal.timeout(60000),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const j = (await res.json()) as { content?: { type: string; text?: string }[] };
+    const text = j.content?.find((c) => c.type === "text")?.text || "";
+    const arr = safeJson<CaptionVariant[]>(text.slice(text.indexOf("["), text.lastIndexOf("]") + 1), []);
+    const ok = arr.filter((x) => x && typeof x.caption === "string" && x.caption.trim()).map((x) => ({
+      angle: String(x.angle || ""),
+      caption: x.caption.trim().slice(0, 2200),
+      firstComment: String(x.firstComment || base.firstComment).trim().slice(0, 300),
+    }));
+    if (!ok.length) throw new Error("resposta sem legendas");
+    return ok;
+  } catch (e) {
+    log("warn", `Instagram: IA não escreveu a legenda (${(e as Error).message}); usei a sugestão do roteiro`);
+    return [base];
+  }
+}
+
+/* ---------------- conferência de preços ---------------- */
+
+const norm = (t: string) =>
+  t
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .split(/[^a-z0-9]+/)
+    .filter((w) => w.length > 1);
+
+function similarity(a: string, b: string) {
+  const A = new Set(norm(a));
+  const B = new Set(norm(b));
+  if (!A.size || !B.size) return 0;
+  let n = 0;
+  for (const w of A) if (B.has(w)) n++;
+  return n / Math.min(A.size, B.size);
+}
+
+export type PriceCheck = { ok: boolean; notes: string[] };
+
+/**
+ * Compara as ofertas faladas no vídeo com a grade mais recente (últimos 3 dias).
+ * Segura o post se alguma oferta ficou mais cara (mais de 3%); só avisa se não achou a oferta.
+ */
+export function checkPrices(v: IgVideo): PriceCheck {
+  const offers = safeJson<Offer[]>(v.offers_json, []);
+  if (!offers.length) return { ok: true, notes: [] };
+  const rows = db()
+    .prepare("SELECT title, por, day FROM grade WHERE por IS NOT NULL AND day >= date('now','-3 day') AND status != 'removed' ORDER BY day DESC")
+    .all() as { title: string; por: number; day: string }[];
+  const notes: string[] = [];
+  let ok = true;
+  for (const o of offers) {
+    let best: { title: string; por: number; day: string } | null = null;
+    let bestSim = 0;
+    for (const r of rows) {
+      const sim = similarity(o.title, r.title);
+      if (sim > bestSim) [best, bestSim] = [r, sim];
+    }
+    if (!best || bestSim < 0.6) {
+      notes.push(`"${o.title}" não está na grade dos últimos dias (não deu para conferir)`);
+      continue;
+    }
+    if (best.por > o.por * 1.03) {
+      ok = false;
+      notes.push(`"${o.title}" subiu: vídeo diz R$ ${fmt(o.por)}, grade de ${best.day} está R$ ${fmt(best.por)}`);
+    }
+  }
+  return { ok, notes };
+}
+
+/* ---------------- posts ---------------- */
+
+export type IgPost = {
+  id: number;
+  video_id: number;
+  caption: string;
+  first_comment: string;
+  variants_json: string;
+  scheduled_at: string | null;
+  status: string;
+  reject_reason: string | null;
+  container_id: string | null;
+  media_id: string | null;
+  permalink: string | null;
+  simulated: number;
+  error: string | null;
+  attempts: number;
+  checked_at: string | null;
+  published_at: string | null;
+  created_at: string;
+};
+
+/**
+ * Posts para a tela. status: draft (esperando aprovação) | scheduled (aprovado, sai no horário) | publishing |
+ * published | held (segurado: preço mudou) | rejected | failed. Cancelados não aparecem.
+ */
+export function listPosts(opts: { from?: string; to?: string; status?: string[] } = {}) {
+  const st = opts.status?.filter(Boolean) ?? [];
+  const rows = db()
+    .prepare(
+      `SELECT p.*, v.title AS video_title, v.cover_path IS NOT NULL AS has_cover, v.feed_path IS NOT NULL AS has_feed
+       FROM ig_posts p JOIN ig_videos v ON v.id = p.video_id
+       WHERE p.status != 'canceled' AND (p.scheduled_at IS NULL OR (p.scheduled_at >= ? AND p.scheduled_at < ?))
+         ${st.length ? `AND p.status IN (${st.map(() => "?").join(",")})` : ""}
+       ORDER BY COALESCE(p.scheduled_at, p.created_at) ASC`,
+    )
+    .all(opts.from || "0000", opts.to || "9999", ...st) as (IgPost & { video_title: string; has_cover: number; has_feed: number })[];
+  return rows.map(({ variants_json, has_cover, has_feed, ...p }) => ({
+    ...p,
+    video_url: `/api/instagram/media/${p.video_id}?kind=reels`,
+    feed_url: has_feed ? `/api/instagram/media/${p.video_id}?kind=feed` : null,
+    thumb_url: has_cover ? `/api/instagram/media/${p.video_id}?kind=cover` : null,
+    hashtags: p.caption.match(/#[\p{L}\p{N}_]+/gu) ?? [],
+    variants: safeJson<CaptionVariant[]>(variants_json, []),
+  }));
+}
+
+const getPost = (id: number) => db().prepare("SELECT * FROM ig_posts WHERE id = ?").get(id) as IgPost | undefined;
+
+/** Novo post para um vídeo: a IA escreve a legenda; status draft (modo aprovação) ou scheduled (automático). */
+export async function createPost(videoId: number, scheduledAt?: string | null, opts: { approved?: boolean } = {}) {
+  const v = getVideo(videoId);
+  if (!v) throw new Error("vídeo não encontrado");
+  const variants = await writeCaptions(v);
+  const status = opts.approved || igConfig().mode === "auto" ? "scheduled" : "draft";
+  const r = db()
+    .prepare("INSERT INTO ig_posts (video_id, caption, first_comment, variants_json, scheduled_at, status) VALUES (?,?,?,?,?,?)")
+    .run(videoId, variants[0].caption, variants[0].firstComment, JSON.stringify(variants), scheduledAt || null, status);
+  return Number(r.lastInsertRowid);
+}
+
+/** Ações da tela sobre um post. */
+export async function updatePost(
+  id: number,
+  b: {
+    action?: "approve" | "unapprove" | "reject" | "regenerate" | "publishNow" | "cancel" | "retry";
+    caption?: string;
+    firstComment?: string;
+    scheduledAt?: string | null;
+    variant?: number;
+    reason?: string;
+  },
+) {
+  const p = getPost(id);
+  if (!p) throw new Error("post não encontrado");
+  if (["publishing", "published"].includes(p.status) && b.action !== "cancel") throw new Error("post já publicado ou publicando");
+  const up = (sql: string, ...args: (string | number | null)[]) => db().prepare(`UPDATE ig_posts SET ${sql} WHERE id = ?`).run(...args, id);
+  if (b.caption !== undefined) up("caption = ?", b.caption.slice(0, 2200));
+  if (b.firstComment !== undefined) up("first_comment = ?", b.firstComment.slice(0, 300));
+  if (b.scheduledAt !== undefined) up("scheduled_at = ?", b.scheduledAt ? new Date(b.scheduledAt).toISOString() : null);
+  if (b.variant !== undefined) {
+    const vs = safeJson<CaptionVariant[]>(p.variants_json, []);
+    const v = vs[b.variant];
+    if (v) up("caption = ?, first_comment = ?", v.caption, v.firstComment);
+  }
+  switch (b.action) {
+    case "approve":
+      if (!getPost(id)?.scheduled_at) throw new Error("escolha o horário antes de aprovar");
+      up("status = 'scheduled', error = NULL, reject_reason = NULL");
+      break;
+    case "reject":
+      up("status = 'rejected', reject_reason = ?", (b.reason || "").slice(0, 500) || null);
+      break;
+    case "unapprove":
+      up("status = 'draft'");
+      break;
+    case "regenerate": {
+      const v = getVideo(p.video_id);
+      if (!v) throw new Error("vídeo não encontrado");
+      const vs = await writeCaptions(v);
+      up("variants_json = ?, caption = ?, first_comment = ?", JSON.stringify(vs), vs[0].caption, vs[0].firstComment);
+      break;
+    }
+    case "publishNow":
+      up("status = 'scheduled', scheduled_at = ?, error = NULL", new Date().toISOString());
+      break;
+    case "retry":
+      up("status = 'scheduled', error = NULL, container_id = NULL, attempts = 0, scheduled_at = COALESCE(scheduled_at, ?)", new Date().toISOString());
+      break;
+    case "cancel":
+      if (p.status === "publishing") throw new Error("está publicando agora, espere terminar");
+      if (p.status !== "published") up("status = 'canceled'");
+      break;
+  }
+  return getPost(id);
+}
+
+/* ---------------- robô ---------------- */
+
+let busy = false;
+
+/** Chamado pelo worker a cada 15 s. */
+export async function igTick() {
+  if (busy) return;
+  busy = true;
+  try {
+    await refreshToken();
+    await fillSlots();
+    await advance();
+  } finally {
+    busy = false;
+  }
+}
+
+/** Preenche os horários fixos de hoje e amanhã com o próximo vídeo ainda não postado. */
+async function fillSlots() {
+  const cfg = igConfig();
+  if (!cfg.fillSlots || !cfg.slots.length) return;
+  const { todayTz, localToDate } = await import("./grade.ts");
+  const today = todayTz();
+  const tomorrow = new Date(Date.parse(`${today}T12:00:00Z`) + 86400_000).toISOString().slice(0, 10);
+  for (const day of [today, tomorrow]) {
+    for (const hhmm of cfg.slots) {
+      const at = localToDate(day, hhmm);
+      if (at.getTime() < Date.now() + 5 * 60_000) continue;
+      const iso = at.toISOString();
+      const taken = db()
+        .prepare("SELECT 1 FROM ig_posts WHERE status NOT IN ('canceled','failed','rejected') AND scheduled_at BETWEEN ? AND ?")
+        .get(new Date(at.getTime() - 30 * 60_000).toISOString(), new Date(at.getTime() + 30 * 60_000).toISOString());
+      if (taken) continue;
+      const next = db()
+        .prepare(
+          `SELECT id FROM ig_videos v WHERE reels_path IS NOT NULL
+             AND NOT EXISTS (SELECT 1 FROM ig_posts p WHERE p.video_id = v.id AND p.status != 'canceled')
+           ORDER BY id ASC LIMIT 1`,
+        )
+        .get() as { id: number } | undefined;
+      if (!next) return; // acabou o estoque de vídeos
+      const id = await createPost(next.id, iso);
+      log("info", `Instagram: post #${id} criado para ${day} ${hhmm}${cfg.mode === "approve" ? " (esperando aprovação)" : ""}`);
+      if (cfg.mode === "approve") notify("Post do Instagram esperando aprovação", `Horário ${hhmm} de ${day.split("-").reverse().join("/")}`);
+    }
+  }
+}
+
+function notify(title: string, body: string) {
+  import("./push.ts").then((m) => m.sendPush({ title, body, url: "/instagram", tag: "instagram" })).catch(() => {});
+}
+
+async function advance() {
+  const now = new Date().toISOString();
+  // 1) posts que já estão publicando: conferir o processamento do vídeo
+  const pub = db().prepare("SELECT * FROM ig_posts WHERE status = 'publishing' ORDER BY id").all() as IgPost[];
+  for (const p of pub) await continuePublish(p).catch((e) => fail(p, e));
+  // 2) agendados que chegaram na hora (um por vez)
+  const due = db().prepare("SELECT * FROM ig_posts WHERE status = 'scheduled' AND scheduled_at IS NOT NULL AND scheduled_at <= ? ORDER BY scheduled_at LIMIT 1").get(now) as IgPost | undefined;
+  if (due) await startPublish(due).catch((e) => fail(due, e));
+}
+
+function fail(p: IgPost, e: unknown) {
+  const msg = (e as Error).message || String(e);
+  const attempts = p.attempts + 1;
+  if (attempts < 3) {
+    // tenta de novo em 5 min, do zero
+    db()
+      .prepare("UPDATE ig_posts SET status = 'scheduled', attempts = ?, container_id = NULL, error = ?, scheduled_at = ? WHERE id = ?")
+      .run(attempts, msg, new Date(Date.now() + 5 * 60_000).toISOString(), p.id);
+    log("warn", `Instagram: post #${p.id} falhou (${msg}), tento de novo em 5 min`);
+  } else {
+    db().prepare("UPDATE ig_posts SET status = 'failed', attempts = ?, error = ? WHERE id = ?").run(attempts, msg, p.id);
+    log("error", `Instagram: post #${p.id} falhou 3 vezes (${msg})`);
+    notify("Post do Instagram falhou", msg.slice(0, 120));
+  }
+}
+
+async function startPublish(p: IgPost) {
+  const v = getVideo(p.video_id);
+  if (!v?.reels_path || !fs.existsSync(v.reels_path)) throw new Error("arquivo do vídeo sumiu");
+  const check = checkPrices(v);
+  if (!check.ok) {
+    db().prepare("UPDATE ig_posts SET status = 'held', error = ? WHERE id = ?").run(check.notes.join(" · "), p.id);
+    log("warn", `Instagram: post #${p.id} segurado, preço mudou (${check.notes.join(" · ")})`);
+    notify("Post do Instagram segurado", "Um preço do vídeo mudou na grade");
+    return;
+  }
+  const acc = igAccount();
+  if (igConfig().dryRun || !acc) {
+    db()
+      .prepare("UPDATE ig_posts SET status = 'published', simulated = 1, published_at = datetime('now'), error = ? WHERE id = ?")
+      .run(check.notes.length ? check.notes.join(" · ") : null, p.id);
+    log("info", `Instagram (modo teste): post #${p.id} "${v.title}" seria publicado agora`);
+    return;
+  }
+  const q = new URLSearchParams({
+    media_type: "REELS",
+    video_url: publicMediaUrl(v.id, "reels"),
+    caption: p.caption,
+    share_to_feed: "true",
+    access_token: acc.token,
+  });
+  if (v.cover_path) q.set("cover_url", publicMediaUrl(v.id, "cover"));
+  const r = (await ig(`${GRAPH}/${acc.userId}/media`, { method: "POST", body: q })) as { id: string };
+  db().prepare("UPDATE ig_posts SET status = 'publishing', container_id = ?, checked_at = datetime('now'), error = NULL WHERE id = ?").run(r.id, p.id);
+  log("info", `Instagram: post #${p.id} enviado, a Meta está processando o vídeo`);
+}
+
+async function continuePublish(p: IgPost) {
+  const acc = igAccount();
+  if (!acc) throw new Error("conta do Instagram desconectada");
+  if (!p.container_id) throw new Error("sem contêiner");
+  // a Meta recomenda checar no máximo 1x por minuto
+  if (p.checked_at && Date.now() - Date.parse(p.checked_at + "Z") < 55_000) return;
+  db().prepare("UPDATE ig_posts SET checked_at = datetime('now') WHERE id = ?").run(p.id);
+  const st = (await ig(`${GRAPH}/${p.container_id}?${new URLSearchParams({ fields: "status_code,status", access_token: acc.token })}`)) as { status_code: string; status?: string };
+  if (st.status_code === "IN_PROGRESS") {
+    if (Date.now() - Date.parse(p.scheduled_at || p.created_at) > 30 * 60_000) throw new Error("a Meta não terminou de processar em 30 min");
+    return;
+  }
+  if (st.status_code !== "FINISHED") throw new Error(`processamento: ${st.status_code} ${st.status || ""}`.trim());
+  const pub = (await ig(`${GRAPH}/${acc.userId}/media_publish`, { method: "POST", body: new URLSearchParams({ creation_id: p.container_id, access_token: acc.token }) })) as { id: string };
+  let permalink: string | null = null;
+  try {
+    permalink = ((await ig(`${GRAPH}/${pub.id}?${new URLSearchParams({ fields: "permalink", access_token: acc.token })}`)) as { permalink?: string }).permalink || null;
+  } catch {
+    /* sem link, tudo bem */
+  }
+  db().prepare("UPDATE ig_posts SET status = 'published', media_id = ?, permalink = ?, published_at = datetime('now') WHERE id = ?").run(pub.id, permalink, p.id);
+  log("info", `Instagram: post #${p.id} publicado ${permalink || pub.id}`);
+  if (p.first_comment.trim()) {
+    await ig(`${GRAPH}/${pub.id}/comments`, { method: "POST", body: new URLSearchParams({ message: p.first_comment, access_token: acc.token }) }).catch((e) =>
+      log("warn", `Instagram: não consegui comentar no post #${p.id} (${(e as Error).message})`),
+    );
+  }
+}
+
+/** Quantos posts pela API nas últimas 24 h (o limite da Meta é 100). */
+export async function publishingLimit() {
+  const acc = igAccount();
+  if (!acc || igConfig().dryRun) return null;
+  try {
+    const r = (await ig(`${GRAPH}/${acc.userId}/content_publishing_limit?${new URLSearchParams({ fields: "quota_usage,config", access_token: acc.token })}`)) as {
+      data?: { quota_usage: number; config?: { quota_total: number } }[];
+    };
+    const d = r.data?.[0];
+    return d ? { used: d.quota_usage, total: d.config?.quota_total ?? 100 } : null;
+  } catch {
+    return null;
+  }
+}
+
+/* ---------------- utilidades ---------------- */
+
+function safeJson<T>(s: string, fb: T): T {
+  try {
+    return JSON.parse(s) as T;
+  } catch {
+    return fb;
+  }
+}
+
+const fmt = (n: number) => n.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
