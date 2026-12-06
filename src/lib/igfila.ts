@@ -24,6 +24,12 @@ const NA_FILA = "('aprovado','previa_aprovada')";
 
 const routine = () => ({ url: process.env.IG_VIDEO_ROUTINE_URL || "", token: process.env.IG_VIDEO_ROUTINE_TOKEN || "" });
 export const filaAutomatica = () => Boolean(routine().url && routine().token);
+/** Último erro ao disparar o gerador (vazio quando o último disparo deu certo), para a tela avisar. */
+export const filaErro = () => {
+  const erro = getState("igFilaErro") || "";
+  const ate = Number(getState("igFilaPausa") || 0);
+  return erro ? { erro, tenta_de_novo: ate > Date.now() ? new Date(ate).toISOString() : null } : null;
+};
 
 function gerandoAgora(): number {
   return (db().prepare("SELECT COUNT(*) n FROM ig_plan WHERE status = 'gerando'").get() as { n: number }).n;
@@ -87,10 +93,12 @@ async function disparar(r: FilaRow): Promise<boolean> {
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`);
     const j = (await res.json()) as { claude_code_session_url?: string };
+    setState("igFilaErro", "");
     log("info", `Vídeos: ${etapa === "final" ? "vídeo final" : "prévia"} de "${titulo}" começou${j.claude_code_session_url ? ` (${j.claude_code_session_url})` : ""}`);
     return true;
   } catch (e) {
     setState("igFilaPausa", String(Date.now() + 10 * 60_000));
+    setState("igFilaErro", (e as Error).message.slice(0, 300));
     log("error", `Vídeos: não consegui disparar a geração de "${titulo}" (${(e as Error).message}); tento de novo em 10 min`);
     return false;
   }

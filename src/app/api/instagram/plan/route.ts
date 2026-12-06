@@ -1,5 +1,5 @@
 import { listPlan, planAction, upsertPlan, getPlan } from "@/lib/igplan";
-import { claim, filaAutomatica, MAX_GERANDO } from "@/lib/igfila";
+import { claim, filaAutomatica, filaErro, MAX_GERANDO } from "@/lib/igfila";
 
 export const dynamic = "force-dynamic";
 
@@ -8,7 +8,7 @@ export async function GET(req: Request) {
   const u = new URL(req.url);
   return Response.json({
     items: listPlan(u.searchParams.get("from") || undefined, u.searchParams.get("to") || undefined),
-    fila: { automatica: filaAutomatica(), max_gerando: MAX_GERANDO },
+    fila: { automatica: filaAutomatica(), max_gerando: MAX_GERANDO, problema: filaErro() },
   });
 }
 

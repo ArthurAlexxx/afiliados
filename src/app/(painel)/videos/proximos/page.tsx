@@ -4,7 +4,7 @@ import * as React from "react";
 import { VideoTabs } from "@/components/videos/tabs";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
-import { CalendarDays, ChevronLeft, ChevronRight, Check, Clapperboard, Clock, RefreshCw, SkipForward, Sparkles, X } from "lucide-react";
+import { CalendarDays, CircleAlert, ChevronLeft, ChevronRight, Check, Clapperboard, Clock, RefreshCw, SkipForward, Sparkles, X } from "lucide-react";
 import { api } from "@/lib/client";
 import { cn } from "@/lib/utils";
 import { Skel } from "@/components/ui/skeleton";
@@ -36,7 +36,7 @@ type Raw = {
   gerando_desde?: string | null;
   etapa?: "previa" | "final" | null;
 };
-type Fila = { automatica: boolean; max_gerando: number };
+type Fila = { automatica: boolean; max_gerando: number; problema?: { erro: string; tenta_de_novo: string | null } | null };
 type Item = Raw & { date: string; time: string; stage: Stage };
 
 const EASE = [0.23, 1, 0.32, 1] as const;
@@ -440,6 +440,15 @@ export default function VideosPage() {
 
       <Summary items={items} fila={fila} onPick={pick} />
 
+      {fila?.problema ? (
+        <div className="flex items-start gap-2.5 rounded-[18px] bg-red-50 px-4 py-2.5 text-[12.5px] text-danger">
+          <CircleAlert className="mt-px size-4 shrink-0" />
+          <span>
+            <b>A geração não conseguiu começar.</b> {/paused/i.test(fila.problema.erro) ? "O Claude respondeu que o projeto está pausado." : fila.problema.erro}
+            {fila.problema.tenta_de_novo ? ` Tento de novo às ${new Date(fila.problema.tenta_de_novo).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: TZ })}.` : " Tento de novo no próximo ciclo."}
+          </span>
+        </div>
+      ) : null}
       {missing ? (
         <div className="flex items-center gap-2.5 rounded-[18px] bg-accent/40 px-4 py-3 text-[12.5px]">
           <Sparkles className="size-4 shrink-0 text-accent-foreground" />O agente que monta os roteiros todo dia ainda está sendo ligado. Assim que ele estiver no ar, a semana aparece aqui.
