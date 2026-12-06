@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
  */
 export async function GET(req: Request) {
   const u = new URL(req.url);
-  const back = (msg: string) => Response.redirect(`${getSettings().publicUrl.replace(/\/$/, "")}/instagram?${new URLSearchParams({ conexao: msg })}`, 302);
+  const back = (msg: string) => Response.redirect(`${getSettings().publicUrl.replace(/\/$/, "")}/videos?${new URLSearchParams({ conexao: msg })}`, 302);
   const code = u.searchParams.get("code");
   if (u.searchParams.get("error")) return back(`erro: ${u.searchParams.get("error_description") || u.searchParams.get("error")}`);
   if (!code) {

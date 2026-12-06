@@ -612,7 +612,7 @@ async function fillSlots() {
 }
 
 function notify(title: string, body: string) {
-  import("./push.ts").then((m) => m.sendPush({ title, body, url: "/instagram", tag: "instagram" })).catch(() => {});
+  import("./push.ts").then((m) => m.sendPush({ title, body, url: "/videos", tag: "instagram" })).catch(() => {});
 }
 
 async function advance() {
