@@ -318,6 +318,35 @@ function migrate(db: DatabaseSync) {
       chosen_at  TEXT NOT NULL DEFAULT (datetime('now'))
     );
 
+    -- Mineração 24h dos Mais vendidos do ML (hub de afiliados), atualizada pela Railway
+    CREATE TABLE IF NOT EXISTS mv_items (
+      cat        TEXT NOT NULL,
+      id         TEXT NOT NULL,          -- anúncio MLB...
+      catalogo   TEXT,                   -- produto de catálogo MLB...
+      titulo     TEXT,
+      de         REAL,
+      por        REAL,
+      off        TEXT,
+      ganhos     REAL,                   -- % do selo Ganhos extras
+      foto       TEXT,
+      pos        INTEGER,
+      first_seen TEXT NOT NULL DEFAULT (datetime('now')),
+      last_seen  TEXT NOT NULL DEFAULT (datetime('now')),
+      gal_tries  INTEGER NOT NULL DEFAULT 0,
+      PRIMARY KEY (cat, id)
+    );
+    CREATE TABLE IF NOT EXISTS mv_runs (
+      id        INTEGER PRIMARY KEY AUTOINCREMENT,
+      at        TEXT NOT NULL DEFAULT (datetime('now')),
+      cat       TEXT NOT NULL,
+      kind      TEXT NOT NULL DEFAULT 'lista',  -- lista | galeria
+      status    TEXT NOT NULL,                  -- ok | captcha | sem_login | erro
+      chamadas  INTEGER NOT NULL DEFAULT 0,
+      produtos  INTEGER NOT NULL DEFAULT 0,
+      ms        INTEGER NOT NULL DEFAULT 0,
+      erro      TEXT
+    );
+
     CREATE TABLE IF NOT EXISTS logs (
       id         INTEGER PRIMARY KEY AUTOINCREMENT,
       level      TEXT NOT NULL,
