@@ -3,7 +3,7 @@
 import * as React from "react";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
-import { CheckCircle2, KeyRound, Link2, Loader2, LogOut, QrCode, RefreshCw, Save, Smartphone, Webhook, Clock, AlertTriangle } from "lucide-react";
+import { CheckCircle2, Loader2, LogOut, QrCode, RefreshCw, Save, Smartphone, Webhook, Clock } from "lucide-react";
 import { api, useApi } from "@/lib/client";
 import { cn } from "@/lib/utils";
 import { Skel } from "@/components/ui/skeleton";
@@ -20,17 +20,6 @@ type EvoStatus = {
 };
 type Connect = { ok: boolean; base64?: string; code?: string; pairingCode?: string; state?: string; error?: string };
 type GradeCfg = { minGapSec: number; marginMin: number; repeatDays: number; lateMaxMin: number; peakHours: string[] };
-type Settings = {
-  evolutionUrl: string;
-  evolutionInstance: string;
-  evolutionApiKey: string;
-  meliStrategy: "generator" | "params";
-  meliTag: string;
-  meliCookie: string;
-  anthropicApiKey: string;
-  aiModel: string;
-  timezone: string;
-};
 
 const EASE = [0.23, 1, 0.32, 1] as const;
 
@@ -162,8 +151,8 @@ function WhatsApp() {
     <Card className="flex h-full flex-col">
       <Head icon={Smartphone} title="WhatsApp" sub={st ? `Instância ${st.instance || "—"} na Evolution API` : <Skel w={150} h={10} />} right={stateChip} />
 
-      <div className="mt-5 grid flex-1 gap-5 md:grid-cols-[220px_1fr]">
-        <div className="flex aspect-square w-full max-w-[220px] items-center justify-center overflow-hidden rounded-[22px] border border-dashed border-border bg-muted">
+      <div className="mt-5 grid flex-1 gap-5 md:grid-cols-[minmax(220px,0.8fr)_1fr]">
+        <div className="flex aspect-square w-full max-w-[260px] items-center justify-center overflow-hidden rounded-[22px] border border-dashed border-border bg-muted md:aspect-auto md:h-full md:min-h-[220px] md:max-w-none">
           {!st ? (
             <Skel w="100%" h="100%" round="xl" className="!block" />
           ) : qr?.base64 ? (
@@ -187,7 +176,7 @@ function WhatsApp() {
           )}
         </div>
 
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col justify-between gap-4">
           {qr ? (
             <div className="rounded-[18px] bg-primary-soft p-4 text-[12.5px] leading-relaxed text-primary-strong">
               No celular: WhatsApp → <b>Dispositivos conectados</b> → <b>Conectar dispositivo</b>
@@ -213,7 +202,7 @@ function WhatsApp() {
             </GhostBtn>
           </div>
 
-          <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 text-[12px] text-muted-foreground">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 text-[12px] text-muted-foreground">
             <span className="flex min-w-0 items-center gap-1.5">
               <Webhook className="size-3.5 shrink-0" />
               {!st ? (
@@ -314,113 +303,6 @@ function GradeRules() {
 
 /* ---------------- integrações ---------------- */
 
-function SecretInput({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder: string }) {
-  return <input type="password" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className={INPUT} autoComplete="off" />;
-}
-
-function Integrations() {
-  const { data: s, setData } = useApi<Settings>("/api/settings");
-  const { data: evo } = useApi<EvoStatus>("/api/evolution");
-  const [patch, setPatch] = React.useState<Partial<Settings>>({});
-  const [busy, setBusy] = React.useState(false);
-  const v = <K extends keyof Settings>(k: K) => (patch[k] ?? s?.[k] ?? "") as Settings[K];
-  const set = <K extends keyof Settings>(k: K, val: Settings[K]) => setPatch((p) => ({ ...p, [k]: val }));
-  const dirty = Object.keys(patch).length > 0;
-  async function save() {
-    setBusy(true);
-    try {
-      const out = await api<Settings>("/api/settings", { method: "PUT", json: patch });
-      setData(out);
-      setPatch({});
-      toast.success("Integrações salvas");
-    } catch (e) {
-      toast.error((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  }
-  const sk = <Skel w="100%" h={40} className="!block" />;
-  const managed = !!evo?.managed;
-  const secretHint = (cur?: string) => (cur ? `Salva (termina em ${cur.slice(-4)}). Deixe vazio para manter.` : "Ainda não configurada.");
-
-  return (
-    <Card delay={0.12} className="col-span-full">
-      <Head
-        icon={KeyRound}
-        title="Integrações"
-        sub="Chaves e contas que o robô usa"
-        right={
-          <PrimaryBtn onClick={save} busy={busy} disabled={!dirty}>
-            <Save className="size-4" /> Salvar
-          </PrimaryBtn>
-        }
-      />
-      <div className="mt-5 grid gap-4 md:grid-cols-3">
-        <div className="flex flex-col gap-4 rounded-[22px] bg-muted/70 p-4">
-          <div className="flex items-center gap-2 text-[13px] font-bold">
-            <Smartphone className="size-4 text-primary" /> Evolution API
-          </div>
-          <Field label="Endereço" hint={managed ? "Definido nas variáveis da Railway" : undefined}>
-            {s ? <input value={v("evolutionUrl")} onChange={(e) => set("evolutionUrl", e.target.value)} disabled={managed} className={INPUT} /> : sk}
-          </Field>
-          <Field label="Instância">{s ? <input value={v("evolutionInstance")} onChange={(e) => set("evolutionInstance", e.target.value)} disabled={managed} className={INPUT} /> : sk}</Field>
-          <Field label="API key" hint={s ? (managed ? "Definida nas variáveis da Railway" : secretHint(s.evolutionApiKey)) : undefined}>
-            {s ? (managed ? <input value={s.evolutionApiKey} disabled className={INPUT} /> : <SecretInput value={patch.evolutionApiKey || ""} onChange={(x) => set("evolutionApiKey", x)} placeholder="Nova chave" />) : sk}
-          </Field>
-        </div>
-
-        <div className="flex flex-col gap-4 rounded-[22px] bg-muted/70 p-4">
-          <div className="flex items-center gap-2 text-[13px] font-bold">
-            <Link2 className="size-4 text-primary" /> Afiliado Mercado Livre
-          </div>
-          <Field label="Como gerar o link">
-            {s ? (
-              <div className="flex rounded-full bg-card p-1">
-                {(
-                  [
-                    ["generator", "Gerador oficial"],
-                    ["params", "Etiqueta + encurtador"],
-                  ] as const
-                ).map(([k, l]) => (
-                  <button
-                    key={k}
-                    type="button"
-                    onClick={() => set("meliStrategy", k)}
-                    className={cn("h-8 flex-1 rounded-full text-[12px] font-semibold transition-colors", v("meliStrategy") === k ? "bg-primary text-white" : "text-gray-600")}
-                  >
-                    {l}
-                  </button>
-                ))}
-              </div>
-            ) : (
-              sk
-            )}
-          </Field>
-          <Field label="Etiqueta (matt_word)">{s ? <input value={v("meliTag")} onChange={(e) => set("meliTag", e.target.value)} className={INPUT} /> : sk}</Field>
-          <Field label="Cookie da sessão do portal" hint={s ? secretHint(s.meliCookie) : undefined}>
-            {s ? <SecretInput value={patch.meliCookie || ""} onChange={(x) => set("meliCookie", x)} placeholder="Cole o cookie novo" /> : sk}
-          </Field>
-        </div>
-
-        <div className="flex flex-col gap-4 rounded-[22px] bg-muted/70 p-4">
-          <div className="flex items-center gap-2 text-[13px] font-bold">
-            <KeyRound className="size-4 text-primary" /> Agente (Claude)
-          </div>
-          <Field label="Chave da API" hint={s ? secretHint(s.anthropicApiKey) : undefined}>
-            {s ? <SecretInput value={patch.anthropicApiKey || ""} onChange={(x) => set("anthropicApiKey", x)} placeholder="sk-ant-..." /> : sk}
-          </Field>
-          <Field label="Modelo">{s ? <input value={v("aiModel")} onChange={(e) => set("aiModel", e.target.value)} className={INPUT} /> : sk}</Field>
-          <Field label="Fuso horário">{s ? <input value={v("timezone")} onChange={(e) => set("timezone", e.target.value)} className={INPUT} /> : sk}</Field>
-        </div>
-      </div>
-      {evo?.error ? (
-        <p className="mt-4 flex items-center gap-1.5 text-[12px] text-warning">
-          <AlertTriangle className="size-3.5" /> Evolution respondeu com erro: {evo.error}
-        </p>
-      ) : null}
-    </Card>
-  );
-}
 
 export default function ConfiguracoesPage() {
   return (
@@ -440,7 +322,6 @@ export default function ConfiguracoesPage() {
         <div className="xl:col-span-12">
           <InstagramHealthCard />
         </div>
-        <Integrations />
       </div>
     </div>
   );
