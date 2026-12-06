@@ -8,13 +8,13 @@ import { cn } from "@/lib/utils";
 import { Skel } from "@/components/ui/skeleton";
 
 type Msg = { id: string; fromMe: boolean; ts: number; sender: string | null; senderJid: string | null; type: string; text: string; media: boolean; thumb: string | null; quoted: string | null; status: string | null; w: number | null; h: number | null };
-type Chat = { jid: string; name: string; pic: string | null; group: boolean; pinned: boolean; ts: number; unread: number; last: Msg | null; role: string | null };
+type Chat = { jid: string; name: string; pic: string | null; group: boolean; pinned: boolean; ts: number; unread: number; last: Msg | null; role: string | null; phone?: string | null };
 
 const TZ = "America/Sao_Paulo";
 const FILTERS = [
   { key: "todas", label: "Tudo" },
   { key: "naolidas", label: "Não lidas" },
-  { key: "privadas", label: "Privadas" },
+  { key: "privadas", label: "Contatos" },
   { key: "grupos", label: "Grupos" },
 ] as const;
 const isPrivate = (jid: string) => /@(s\.whatsapp\.net|lid)$/.test(jid);
@@ -244,7 +244,7 @@ function Conversation({ chat, onBack }: { chat: Chat; onBack: () => void }) {
         <Avatar name={chat.name} pic={pic} group={chat.group} size={40} />
         <div className="min-w-0">
           <div className="truncate text-[16px] text-[#111b21]">{chat.name}</div>
-          <div className="truncate text-[13px] text-[#667781]">{chat.group ? "grupo" : chat.jid.endsWith("@lid") ? "contato do WhatsApp" : chat.jid.split("@")[0].replace(/^55(\d{2})(\d{4,5})(\d{4})$/, "+55 $1 $2-$3")}</div>
+          <div className="truncate text-[13px] text-[#667781]">{chat.group ? "grupo" : chat.phone ? chat.phone.replace(/^55(\d{2})(\d{4,5})(\d{4})$/, "+55 $1 $2-$3") : chat.jid.endsWith("@lid") ? "número escondido pelo WhatsApp" : chat.jid.split("@")[0].replace(/^55(\d{2})(\d{4,5})(\d{4})$/, "+55 $1 $2-$3")}</div>
         </div>
       </header>
       <div
@@ -339,7 +339,7 @@ export default function WhatsAppPage() {
         r.chats.map((c) => {
           if (!/^\d+$/.test(c.name)) return c;
           const pushed = c.last && !c.last.fromMe && c.last.sender && !/^\d+$/.test(c.last.sender) ? c.last.sender : null;
-          const phone = c.jid.endsWith("@s.whatsapp.net") ? c.jid.split("@")[0].replace(/^55(\d{2})(\d{4,5})(\d{4})$/, "+55 $1 $2-$3") : null;
+          const phone = (c.phone || (c.jid.endsWith("@s.whatsapp.net") ? c.jid.split("@")[0] : "")).replace(/^55(\d{2})(\d{4,5})(\d{4})$/, "+55 $1 $2-$3") || null;
           return { ...c, name: pushed || phone || "Contato sem nome" };
         }),
       );

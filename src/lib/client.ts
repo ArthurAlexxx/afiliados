@@ -2,16 +2,38 @@
 import * as React from "react";
 import { toast } from "sonner";
 
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** Falhas passageiras: o servidor da Railway reiniciando numa publicação nova. */
+const TRANSIENT = new Set([500, 502, 503, 504]);
+
 export async function api<T = unknown>(url: string, init?: RequestInit & { json?: unknown }): Promise<T> {
-  const res = await fetch(url, {
-    ...init,
-    headers: { "content-type": "application/json", ...(init?.headers || {}) },
-    body: init?.json !== undefined ? JSON.stringify(init.json) : init?.body,
-  });
-  const j = await res.json().catch(() => ({}));
-  if (res.status === 401 && typeof window !== "undefined") window.location.href = "/login";
-  if (!res.ok || (j && j.ok === false)) throw new Error(j?.error || `Erro ${res.status}`);
-  return j as T;
+  // só leituras são repetidas sozinhas; envio (POST/PUT…) nunca, para não mandar duas vezes
+  const safe = !init?.method || init.method.toUpperCase() === "GET";
+  const tries = safe ? 4 : 1;
+  for (let i = 0; ; i++) {
+    let res: Response;
+    try {
+      res = await fetch(url, {
+        ...init,
+        headers: { "content-type": "application/json", ...(init?.headers || {}) },
+        body: init?.json !== undefined ? JSON.stringify(init.json) : init?.body,
+      });
+    } catch {
+      if (i + 1 < tries) {
+        await sleep(1500 * (i + 1));
+        continue;
+      }
+      throw new Error("Sem conexão com o servidor. Tentando de novo em instantes.");
+    }
+    if (TRANSIENT.has(res.status) && i + 1 < tries) {
+      await sleep(1500 * (i + 1));
+      continue;
+    }
+    const j = await res.json().catch(() => ({}));
+    if (res.status === 401 && typeof window !== "undefined") window.location.href = "/login";
+    if (!res.ok || (j && j.ok === false)) throw new Error(j?.error || (TRANSIENT.has(res.status) ? "O servidor está reiniciando. Tente de novo em alguns segundos." : `Erro ${res.status}`));
+    return j as T;
+  }
 }
 
 export function useApi<T>(url: string | null, refreshMs?: number) {
@@ -22,7 +44,8 @@ export function useApi<T>(url: string | null, refreshMs?: number) {
     try {
       setData(await api<T>(url));
     } catch (e) {
-      toast.error((e as Error).message);
+      // um aviso só, mesmo com a tela atualizando sozinha
+      toast.error((e as Error).message, { id: "api-erro" });
     } finally {
       setLoading(false);
     }
