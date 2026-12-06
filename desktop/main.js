@@ -19,7 +19,7 @@ function createWindow() {
     minWidth: 1100,
     minHeight: 700,
     backgroundColor: "#eef1ef",
-    title: "Achadinhos 2R",
+    title: "2R Promos",
     icon: path.join(__dirname, "icon.png"),
     autoHideMenuBar: true,
     show: false,

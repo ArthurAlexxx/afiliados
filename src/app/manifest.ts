@@ -3,8 +3,8 @@ import type { MetadataRoute } from "next";
 /** App no celular (PWA): abre direto em Posts, em tela cheia. */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Achadinhos 2R · Painel",
-    short_name: "Achadinhos 2R",
+    name: "2R Promos · Painel",
+    short_name: "2R Promos",
     description: "Aprovar posts, escolher fotos e acompanhar a fila do grupo",
     start_url: "/fila",
     scope: "/",
