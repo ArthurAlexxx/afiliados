@@ -35,6 +35,7 @@ const SIDE: Item[][] = [
     { href: "/", label: "Dashboard", icon: LayoutGrid, ready: true },
     { href: "/fila", label: "Fila de posts", icon: ListOrdered, ready: true },
     { href: "/grade", label: "Grade do dia", icon: CalendarRange, ready: true },
+    { href: "/mensagens", label: "Mensagens do dia", icon: MessagesSquare, ready: true },
     { href: "/fotos", label: "Fotos dos produtos", icon: Images, ready: true },
   ],
   [
@@ -42,7 +43,6 @@ const SIDE: Item[][] = [
     { href: "/precos", label: "Preços", icon: BadgeDollarSign },
     { href: "/cupons", label: "Cupons", icon: Ticket },
     { href: "/whatsapp", label: "WhatsApp", icon: MessageCircle },
-    { href: "/mensagens", label: "Mensagens do dia", icon: MessagesSquare },
   ],
 ];
 
