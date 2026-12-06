@@ -11,9 +11,9 @@ const isLanding = (p: string) => p === "/grupo" || p.startsWith("/grupo/");
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
   if (isLanding(pathname) || PUBLIC.some((p) => pathname.startsWith(p))) return NextResponse.next();
-  // agente diário do Instagram (sessão na nuvem): só a pauta e o envio de vídeos, com o token próprio
+  // agente diário do Instagram (sessão na nuvem): a pauta, o envio de vídeos e a leitura da grade (só GET), com o token próprio
   const agent = process.env.IG_AGENT_TOKEN;
-  if (agent && agent.length >= 24 && (pathname === "/api/instagram/plan" || pathname === "/api/instagram/videos") && req.headers.get("authorization") === `Bearer ${agent}`)
+  if (agent && agent.length >= 24 && (pathname === "/api/instagram/plan" || pathname === "/api/instagram/videos" || (pathname === "/api/grade" && req.method === "GET")) && req.headers.get("authorization") === `Bearer ${agent}`)
     return NextResponse.next();
   // scripts nossos (mineração, importações): token próprio no cabeçalho, só quando configurado
   const api = process.env.PANEL_API_TOKEN;
