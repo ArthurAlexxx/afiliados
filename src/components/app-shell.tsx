@@ -12,6 +12,7 @@ import { WaitingWatch } from "./waiting-watch";
 import {
   LayoutGrid,
   ListOrdered,
+  Camera,
   UsersRound,
   CalendarRange,
   MessagesSquare,
@@ -39,6 +40,7 @@ const SIDE: Item[][] = [
     { href: "/mensagens", label: "Mensagens do dia", icon: MessagesSquare, ready: true },
     { href: "/cupons", label: "Cupons", icon: Ticket, ready: true },
     { href: "/grupos", label: "Grupos", icon: UsersRound, ready: true },
+    { href: "/instagram", label: "Instagram", icon: Camera, ready: true },
     { href: "/fotos", label: "Fotos dos produtos", icon: Images, ready: true },
   ],
   [
