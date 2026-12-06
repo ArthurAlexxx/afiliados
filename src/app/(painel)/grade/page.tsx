@@ -244,7 +244,7 @@ function ImportCard({
         title="Importar lista"
         sub="JSON da mineração (Mais vendidos + Radar)"
       />
-      <div className="flex flex-1 flex-col justify-center">
+      <div className="flex flex-1 flex-col">
         <button
           onClick={() => input.current?.click()}
           onDragOver={(e) => e.preventDefault()}
@@ -253,7 +253,7 @@ function ImportCard({
             pick(e.dataTransfer.files[0]);
           }}
           disabled={!g}
-          className="mt-4 flex items-center gap-3 rounded-[18px] border border-dashed border-border bg-muted/70 px-3 py-2.5 text-left transition-colors hover:border-primary hover:bg-primary-soft/50 disabled:opacity-60"
+          className="mt-4 flex min-h-[64px] flex-1 items-center justify-center gap-3 rounded-[18px] border border-dashed border-border bg-muted/70 px-3 py-2.5 text-left transition-colors hover:border-primary hover:bg-primary-soft/50 disabled:opacity-60"
         >
           <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-card text-primary">
             <Upload className="size-4" />
