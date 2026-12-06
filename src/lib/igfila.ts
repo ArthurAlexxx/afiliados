@@ -1,0 +1,129 @@
+import { db, log } from "./db.ts";
+import { getState, setState } from "./settings.ts";
+
+/**
+ * Fila de geração dos vídeos (Arthur, 06/12): aprovou o roteiro, o vídeo começa a ser gerado na hora,
+ * no máximo 2 ao mesmo tempo; os outros aprovados esperam na fila, na ordem em que foram aprovados.
+ *
+ * Quem gera é uma sessão do Claude Code na nuvem (rotina "Gerador de vídeo do Instagram"), disparada pela API
+ * de rotinas (IG_VIDEO_ROUTINE_URL + IG_VIDEO_ROUTINE_TOKEN no Railway). Cada disparo leva o id de um item.
+ * Sem essas variáveis, a fila só anda quando o agente agendado pega itens com a ação "claim".
+ *
+ * aprovado (na fila) → gerando → renderizado (o vídeo subiu) | erro (o agente desistiu ou 2 tentativas sem terminar)
+ */
+
+export const MAX_GERANDO = 2;
+const TIMEOUT_MIN = 100; // voz + render + conferência levam ~20 a 40 min; sessão parada volta para a fila
+const MAX_TENTATIVAS = 2;
+
+type FilaRow = { id: string; status: string; data_post: string | null; data_json: string; aprovado_em: string | null; gerando_desde: string | null; tentativas: number };
+
+const routine = () => ({ url: process.env.IG_VIDEO_ROUTINE_URL || "", token: process.env.IG_VIDEO_ROUTINE_TOKEN || "" });
+export const filaAutomatica = () => Boolean(routine().url && routine().token);
+
+function gerandoAgora(): number {
+  return (db().prepare("SELECT COUNT(*) n FROM ig_plan WHERE status = 'gerando'").get() as { n: number }).n;
+}
+
+function proximos(n: number): FilaRow[] {
+  return db()
+    .prepare("SELECT id, status, data_post, data_json, aprovado_em, gerando_desde, tentativas FROM ig_plan WHERE status = 'aprovado' ORDER BY COALESCE(aprovado_em, updated_at), data_post LIMIT ?")
+    .all(n) as FilaRow[];
+}
+
+function marcarGerando(id: string) {
+  db().prepare("UPDATE ig_plan SET status = 'gerando', gerando_desde = datetime('now'), tentativas = tentativas + 1, erro = NULL, updated_at = datetime('now') WHERE id = ? AND status = 'aprovado'").run(id);
+}
+
+/** Posição de cada item na fila (1 = o próximo a gerar), para a tela. */
+export function posicoesFila(): Record<string, number> {
+  return Object.fromEntries(proximos(100).map((r, i) => [r.id, i + 1]));
+}
+
+/** Itens gerando há tempo demais voltam para a fila (ou viram erro depois de 2 tentativas). */
+function vencidos() {
+  const rows = db()
+    .prepare(`SELECT id, tentativas FROM ig_plan WHERE status = 'gerando' AND gerando_desde < datetime('now', '-${TIMEOUT_MIN} minutes')`)
+    .all() as { id: string; tentativas: number }[];
+  for (const r of rows) {
+    if (r.tentativas >= MAX_TENTATIVAS) {
+      db().prepare("UPDATE ig_plan SET status = 'erro', erro = ?, updated_at = datetime('now') WHERE id = ?").run(`a geração do vídeo não terminou em ${MAX_TENTATIVAS} tentativas`, r.id);
+      log("error", `Vídeos: ${r.id} não terminou em ${MAX_TENTATIVAS} tentativas`);
+    } else {
+      db().prepare("UPDATE ig_plan SET status = 'aprovado', updated_at = datetime('now') WHERE id = ?").run(r.id);
+      log("warn", `Vídeos: ${r.id} passou de ${TIMEOUT_MIN} min gerando; voltou para a fila`);
+    }
+  }
+}
+
+async function disparar(r: FilaRow): Promise<boolean> {
+  const { url, token } = routine();
+  let titulo = r.id;
+  try {
+    titulo = String((JSON.parse(r.data_json) as { titulo?: string }).titulo || r.id);
+  } catch {
+    /* usa o id */
+  }
+  const text = `Gerar o vídeo do item da pauta id=${r.id} ("${titulo}", post em ${r.data_post}). Siga agente-instagram/GERAR-VIDEO.md só para este item.`;
+  try {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { authorization: `Bearer ${token}`, "anthropic-version": "2026-10-21", "content-type": "application/json" },
+      body: JSON.stringify({ text }),
+      signal: AbortSignal.timeout(30_000),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`);
+    const j = (await res.json()) as { claude_code_session_url?: string };
+    log("info", `Vídeos: geração de "${titulo}" começou${j.claude_code_session_url ? ` (${j.claude_code_session_url})` : ""}`);
+    return true;
+  } catch (e) {
+    setState("igFilaPausa", String(Date.now() + 10 * 60_000));
+    log("error", `Vídeos: não consegui disparar a geração de "${titulo}" (${(e as Error).message}); tento de novo em 10 min`);
+    return false;
+  }
+}
+
+let rodando = false;
+/** Anda a fila: chamada ao aprovar, quando um vídeo sobe ou falha, e pelo igTick. */
+export async function filaTick() {
+  if (rodando) return;
+  rodando = true;
+  try {
+    vencidos();
+    if (!filaAutomatica() || Number(getState("igFilaPausa") || 0) > Date.now()) return;
+    const livres = MAX_GERANDO - gerandoAgora();
+    if (livres <= 0) return;
+    for (const r of proximos(livres)) {
+      marcarGerando(r.id);
+      if (!(await disparar(r))) {
+        // não começou: volta para a frente da fila sem gastar tentativa
+        db().prepare("UPDATE ig_plan SET status = 'aprovado', tentativas = MAX(0, tentativas - 1), gerando_desde = NULL WHERE id = ?").run(r.id);
+        break;
+      }
+    }
+  } finally {
+    rodando = false;
+  }
+}
+
+/**
+ * O agente pede trabalho. Com id: confirma que aquele item é dele (status gerando; se ainda está na fila e há vaga, pega).
+ * Sem id: pega o próximo da fila se houver vaga. Devolve o id ou null.
+ */
+export function claim(id?: string): { id: string | null; motivo?: string } {
+  vencidos();
+  if (id) {
+    const r = db().prepare("SELECT status FROM ig_plan WHERE id = ?").get(id) as { status: string } | undefined;
+    if (!r) return { id: null, motivo: "registro não encontrado" };
+    if (r.status === "gerando") return { id };
+    if (r.status !== "aprovado") return { id: null, motivo: `o item está em ${r.status}` };
+    if (gerandoAgora() >= MAX_GERANDO) return { id: null, motivo: "já há 2 vídeos gerando" };
+    marcarGerando(id);
+    return { id };
+  }
+  if (gerandoAgora() >= MAX_GERANDO) return { id: null, motivo: "já há 2 vídeos gerando" };
+  const next = proximos(1)[0];
+  if (!next) return { id: null, motivo: "fila vazia" };
+  marcarGerando(next.id);
+  return { id: next.id };
+}
