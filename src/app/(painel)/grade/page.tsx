@@ -244,7 +244,11 @@ function Mix({ g }: { g: Grade | null }) {
   const rows = (g?.rows || []).filter((r) => r.status !== "removed");
   const by = (k: "category" | "source") => {
     const m = new Map<string, number>();
-    for (const r of rows) m.set(r[k] || "Outros", (m.get(r[k] || "Outros") || 0) + 1);
+    for (const r of rows) {
+      // "Mais vendidos #12" conta junto com "Mais vendidos" (a posição fica só na lista)
+      const key = (r[k] || "Outros").replace(/\s*#\d+$/, "");
+      m.set(key, (m.get(key) || 0) + 1);
+    }
     return [...m.entries()].sort((a, b) => b[1] - a[1]);
   };
   const cats = by("category").slice(0, 7);
