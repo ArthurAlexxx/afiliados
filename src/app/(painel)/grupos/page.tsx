@@ -3,11 +3,10 @@
 import * as React from "react";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
-import { Camera, Crown, Lock, Megaphone, RefreshCw, Save, Search, Stamp, Users, UsersRound } from "lucide-react";
+import { Camera, Crown, Lock, Megaphone, Save, Stamp, UsersRound } from "lucide-react";
 import { api, useApi } from "@/lib/client";
 import { cn } from "@/lib/utils";
 import { Skel } from "@/components/ui/skeleton";
-import { PERFUME_ATIVO } from "@/lib/ativos";
 
 type Group = { jid: string; name: string; size: number | null; role: string; watermark: number; promo: number; follow: number; photo_priority: number; offers: number; photos: number; captured: number; sent: number };
 type Info = { ok: boolean; subject?: string; description?: string; announce?: boolean; restrict?: boolean; size?: number; admins?: number; error?: string };
@@ -15,7 +14,6 @@ type Info = { ok: boolean; subject?: string; description?: string; announce?: bo
 const EASE = [0.23, 1, 0.32, 1] as const;
 const OURS = ["baby", "general", "destination", "deals"];
 /** perfume desligado (Arthur, 06/dez): só dá para marcar fonte de bebê; promoções e cópia de posts eram só de perfume */
-const SOURCE_ROLES = PERFUME_ATIVO ? ["source", "babysource", "none"] : ["babysource", "none"];
 const ROLE: Record<string, string> = {
   baby: "Mamãe & Bebê",
   general: "Geral",
@@ -281,140 +279,6 @@ function OurSkeleton() {
 
 /* ---------------- grupos de origem ---------------- */
 
-function Sources({ rows, reload }: { rows: Group[] | null; reload: () => void }) {
-  const [q, setQ] = React.useState("");
-  const [syncing, setSyncing] = React.useState(false);
-  const list = (rows || []).filter((g) => !OURS.includes(g.role) && (!q || g.name.toLowerCase().includes(q.toLowerCase())));
-  async function patch(jid: string, body: Record<string, unknown>) {
-    try {
-      await api("/api/groups", { method: "PATCH", json: { jid, ...body } });
-      reload();
-    } catch (e) {
-      toast.error((e as Error).message);
-    }
-  }
-  async function sync() {
-    setSyncing(true);
-    try {
-      const r = await api<{ count: number }>("/api/groups", { method: "POST" });
-      toast.success(`${r.count} grupos lidos do WhatsApp`);
-      reload();
-    } catch (e) {
-      toast.error((e as Error).message);
-    } finally {
-      setSyncing(false);
-    }
-  }
-  return (
-    <motion.section initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1, duration: 0.35, ease: EASE }} className="mt-4 rounded-[26px] bg-card p-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <span className="flex size-10 items-center justify-center rounded-full border border-border text-foreground/70">
-            <Users className="size-[17px]" strokeWidth={1.9} />
-          </span>
-          <div>
-            <h2 className="text-[15px] font-bold">Grupos de origem</h2>
-            <p className="text-[12px] text-muted-foreground">{rows ? PERFUME_ATIVO ? `${list.length} grupos de onde o robô lê as ofertas` : `${list.filter((g) => g.role === "babysource").length} fontes de bebê · perfumes desligados (só Mamãe & Bebê)` : <Skel w={160} h={10} />}</p>
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <label className="flex h-10 w-56 items-center gap-2 rounded-full border border-border bg-muted px-4">
-            <Search className="size-4 text-muted-foreground" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar grupo" className="w-full bg-transparent text-[12.5px] outline-none" />
-          </label>
-          <button onClick={sync} disabled={syncing} className="inline-flex h-10 items-center gap-2 rounded-full border border-border px-4 text-[13px] font-semibold hover:border-primary hover:text-primary disabled:opacity-60">
-            <RefreshCw className={cn("size-4", syncing && "animate-spin")} /> Ler grupos do WhatsApp
-          </button>
-        </div>
-      </div>
-      <div className="mt-4 overflow-x-auto">
-        <table className={cn("w-full table-fixed text-left", PERFUME_ATIVO ? "min-w-[860px]" : "min-w-[640px]")}>
-          <colgroup>
-            <col />
-            <col className="w-[170px]" />
-            <col className="w-[90px]" />
-            <col className="w-[100px]" />
-            <col className="w-[90px]" />
-            {PERFUME_ATIVO ? (
-              <>
-                <col className="w-[96px]" />
-                <col className="w-[96px]" />
-              </>
-            ) : null}
-          </colgroup>
-          <thead>
-            <tr className="text-[12px] text-muted-foreground">
-              <th className="pb-2 pl-3 font-medium">Grupo</th>
-              <th className="pb-2 font-medium">Papel</th>
-              <th className="pb-2 font-medium">Pessoas</th>
-              <th className="pb-2 font-medium">Ofertas lidas</th>
-              <th className={cn("pb-2 font-medium", !PERFUME_ATIVO && "pr-3")}>Enviadas</th>
-              {PERFUME_ATIVO ? (
-                <>
-                  <th className="pb-2 font-medium">Promoções</th>
-                  <th className="pb-2 pr-3 font-medium">Copiar posts</th>
-                </>
-              ) : null}
-            </tr>
-          </thead>
-          <tbody>
-            {!rows
-              ? [0, 1, 2, 3, 4, 5].map((i) => (
-                  <tr key={i} className="odd:bg-muted/70 [&>td:first-child]:rounded-l-2xl [&>td:last-child]:rounded-r-2xl">
-                    <td className="py-3 pl-3"><Skel w={[240, 180, 280, 200, 220, 160][i]} h={11} /></td>
-                    <td><Skel w={120} h={32} /></td>
-                    <td><Skel w={30} h={10} /></td>
-                    <td><Skel w={40} h={10} /></td>
-                    <td className={cn(!PERFUME_ATIVO && "pr-3")}><Skel w={30} h={10} /></td>
-                    {PERFUME_ATIVO ? (
-                      <>
-                        <td><Skel w={44} h={24} /></td>
-                        <td className="pr-3"><Skel w={44} h={24} /></td>
-                      </>
-                    ) : null}
-                  </tr>
-                ))
-              : list.map((g) => (
-                  <tr key={g.jid} className="text-[13px] odd:bg-muted/70 [&>td:first-child]:rounded-l-2xl [&>td:last-child]:rounded-r-2xl">
-                    <td className="truncate py-2.5 pl-3 pr-3 font-semibold" title={g.name}>
-                      {g.name || g.jid}
-                    </td>
-                    <td>
-                      <select
-                        value={g.role}
-                        onChange={(e) => patch(g.jid, { role: e.target.value })}
-                        className="h-8 w-full max-w-[160px] truncate rounded-full border border-border bg-card px-3 text-[12px] outline-none focus:border-primary"
-                      >
-                        {(SOURCE_ROLES.includes(g.role) ? SOURCE_ROLES : [g.role, ...SOURCE_ROLES]).map((r) => (
-                          <option key={r} value={r} disabled={!SOURCE_ROLES.includes(r)}>
-                            {SOURCE_ROLES.includes(r) ? ROLE[r] || r : "Perfume (desligado)"}
-                          </option>
-                        ))}
-                      </select>
-                    </td>
-                    <td className="text-muted-foreground tabular-nums">{g.size ?? "—"}</td>
-                    <td className="tabular-nums">{g.offers.toLocaleString("pt-BR")}</td>
-                    <td className={cn("tabular-nums", !PERFUME_ATIVO && "pr-3")}>{g.sent.toLocaleString("pt-BR")}</td>
-                    {PERFUME_ATIVO ? (
-                      <>
-                        <td>
-                          <Toggle on={Boolean(g.promo)} onChange={(v) => patch(g.jid, { promo: v })} label="Promoções" />
-                        </td>
-                        <td className="pr-3">
-                          <Toggle on={Boolean(g.follow)} onChange={(v) => patch(g.jid, { follow: v })} label="Copiar posts" />
-                        </td>
-                      </>
-                    ) : null}
-                  </tr>
-                ))}
-          </tbody>
-        </table>
-        {rows && !list.length ? <p className="py-8 text-center text-[13px] text-muted-foreground">Nenhum grupo.</p> : null}
-      </div>
-    </motion.section>
-  );
-}
-
 export default function GruposPage() {
   const { data, reload } = useApi<{ rows: Group[] }>("/api/groups");
   const ours = (data?.rows || []).filter((g) => OURS.includes(g.role));
@@ -442,7 +306,6 @@ export default function GruposPage() {
             ))}
       </div>
       {cur ? <OurGroup key={cur.jid} g={cur} onSaved={reload} /> : data ? <p className="rounded-[26px] bg-card p-10 text-center text-[13px] text-muted-foreground">Nenhum grupo nosso marcado.</p> : <OurSkeleton />}
-      <Sources rows={data?.rows || null} reload={reload} />
     </div>
   );
 }
