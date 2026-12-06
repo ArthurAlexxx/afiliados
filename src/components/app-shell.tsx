@@ -1,166 +1,131 @@
 "use client";
 
 /**
- * Shell do painel no estilo do template Mosaic (cruip/tailwind-dashboard-template):
- * barra lateral branca com cantos arredondados, item ativo com faixa violeta, cabeçalho
- * fixo com sino de posts esperando foto, tema claro/escuro e conta.
+ * Shell do painel (app do PC): cabeçalho branco com logo, abas em pílula no centro e
+ * botões redondos; barra lateral flutuante de ícones em grupos. Branco e verde (70/20/10).
+ * Por enquanto só o Dashboard existe: os outros itens aparecem como "em breve".
  */
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { WaitingWatch } from "./waiting-watch";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
-  LayoutDashboard,
+  LayoutGrid,
   ListOrdered,
-  Users,
-  QrCode,
-  FileText,
-  Settings,
-  ScrollText,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Menu,
-  Moon,
-  Sun,
-  X,
-  Sparkles,
-  Gauge,
-  Bell,
-  ChevronDown,
+  Camera,
+  UsersRound,
+  CalendarRange,
+  MessagesSquare,
+  Radio,
   BadgeDollarSign,
+  Ticket,
   Images,
   MessageCircle,
-  TrendingUp,
-  Radio,
-  BookA,
-  MessagesSquare,
-  Ticket,
-  CalendarClock,
+  Settings,
+  LogOut,
+  Bell,
+  Search,
+  ChevronDown,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { CountBadge, UnreadProvider, useUnread } from "@/components/inbox/unread";
 
-const NAV = [
-  {
-    label: "Operação",
-    items: [
-      { href: "/", label: "Visão geral", icon: LayoutDashboard },
-      { href: "/aovivo", label: "Ao vivo", icon: Radio },
-      { href: "/curadoria", label: "Curadoria", icon: Sparkles },
-      { href: "/precos", label: "Preços", icon: BadgeDollarSign },
-      { href: "/cupons", label: "Cupons", icon: Ticket },
-      { href: "/nomes", label: "Nomes dos perfumes", icon: BookA },
-      { href: "/mercado", label: "Estudo de Mercado", icon: TrendingUp },
-      { href: "/whatsapp", label: "WhatsApp", icon: MessageCircle },
-      { href: "/fila", label: "Posts", icon: ListOrdered },
-      { href: "/grade", label: "Grade do dia", icon: CalendarClock },
-      { href: "/fotos", label: "Fotos dos perfumes", icon: Images },
-      { href: "/scraping", label: "Scraping e API", icon: Gauge },
-      { href: "/grupos", label: "Grupos", icon: Users },
-      { href: "/conexao", label: "Conectar WhatsApp", icon: QrCode },
-    ],
-  },
-  {
-    label: "Configuração",
-    items: [
-      { href: "/template", label: "Template e teste", icon: FileText },
-      { href: "/mensagens", label: "Mensagens do dia", icon: MessagesSquare },
-      { href: "/configuracoes", label: "Integrações e regras", icon: Settings },
-      { href: "/logs", label: "Logs", icon: ScrollText },
-    ],
-  },
+type Item = { href: string; label: string; icon: React.ElementType; ready?: boolean; badge?: "msgs" };
+
+
+const SIDE: Item[][] = [
+  [
+    { href: "/", label: "Dashboard", icon: LayoutGrid, ready: true },
+    { href: "/fila", label: "Fila de posts", icon: ListOrdered, ready: true },
+    { href: "/grade", label: "Grade do dia", icon: CalendarRange, ready: true },
+    { href: "/mensagens", label: "Mensagens do dia", icon: MessagesSquare, ready: true },
+    { href: "/cupons", label: "Cupons", icon: Ticket, ready: true },
+    { href: "/grupos", label: "Grupos", icon: UsersRound, ready: true },
+    { href: "/atendimento", label: "Mensagens no privado", icon: MessageCircle, ready: true, badge: "msgs" },
+    { href: "/instagram", label: "Instagram", icon: Camera, ready: true },
+    { href: "/fotos", label: "Fotos dos produtos", icon: Images, ready: true },
+  ],
+  [
+    { href: "/aovivo", label: "Ao vivo", icon: Radio },
+    { href: "/precos", label: "Preços", icon: BadgeDollarSign },
+  ],
 ];
 
-const EASE: [number, number, number, number] = [0.23, 1, 0.32, 1];
+function isActive(pathname: string, href: string) {
+  return href === "/" ? pathname === "/" : pathname.startsWith(href);
+}
 
-/** Logo 2R PROMOS (Arthur, 22/nov). */
-function Logo({ collapsed }: { collapsed: boolean }) {
+function Soon({ label }: { label: string }) {
   return (
-    <Link href="/" className="flex min-w-0 items-center gap-3">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/icons/icon-192.png" alt="2R PROMOS" className="size-8 shrink-0 rounded-lg shadow-xs" />
-      {!collapsed && (
-        <span className="min-w-0 leading-none">
-          <span className="block truncate text-[15px] font-bold text-foreground">2R PROMOS</span>
-          <span className="mt-1 block truncate text-xs text-muted-foreground">Promoções no WhatsApp</span>
-        </span>
-      )}
+    <span className="pointer-events-none absolute top-1/2 left-full z-50 ml-3 hidden -translate-y-1/2 rounded-full bg-foreground px-2.5 py-1 text-[11px] font-medium whitespace-nowrap text-white group-hover:block">
+      {label}
+    </span>
+  );
+}
+
+function SideButton({ item, pathname }: { item: Item; pathname: string }) {
+  const { total } = useUnread();
+  const active = isActive(pathname, item.href);
+  const Icon = item.icon;
+  const cls = cn(
+    "group relative flex size-10 items-center justify-center rounded-full transition-colors",
+    active ? "bg-primary text-white shadow-[0_6px_16px_-6px_rgb(23_128_74/0.7)]" : "text-gray-500 hover:bg-muted hover:text-foreground",
+    !item.ready && !active && "cursor-default opacity-60 hover:bg-transparent hover:text-gray-500",
+  );
+  const tip = <Soon label={item.ready ? item.label : `${item.label} · em breve`} />;
+  if (!item.ready) {
+    return (
+      <span className={cls} aria-disabled="true" aria-label={`${item.label} (em breve)`}>
+        <Icon className="size-[18px]" strokeWidth={1.9} />
+        {tip}
+      </span>
+    );
+  }
+  return (
+    <Link href={item.href} className={cls} aria-label={item.badge && total ? `${item.label} (${total} novas)` : item.label} aria-current={active ? "page" : undefined}>
+      <Icon className="size-[18px]" strokeWidth={1.9} />
+      {item.badge ? <CountBadge n={total} /> : null}
+      {tip}
     </Link>
   );
 }
 
-function NavItems({ collapsed, onNavigate, waiting }: { collapsed: boolean; onNavigate?: () => void; waiting: number }) {
+function Sidebar() {
   const pathname = usePathname();
-  const reduce = useReducedMotion();
+  async function logout() {
+    await fetch("/api/auth/logout", { method: "POST" }).catch(() => undefined);
+    window.location.href = "/login";
+  }
   return (
-    <div className="scroll-thin min-h-0 flex-1 space-y-8 overflow-x-hidden overflow-y-auto">
-      {NAV.map((section) => (
-        <div key={section.label}>
-          <h3 className="pl-3 text-xs font-semibold text-gray-400 uppercase dark:text-gray-500">
-            {collapsed ? <span className="block w-6 text-center" aria-hidden="true">•••</span> : section.label}
-          </h3>
-          <ul className="mt-3">
-            {section.items.map((item) => {
-              const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
-              const Icon = item.icon;
-              const badge = item.href === "/fila" && waiting > 0 ? waiting : null;
-              return (
-                <li key={item.href} className="relative mb-0.5 last:mb-0">
-                  {active &&
-                    (reduce ? (
-                      <span className="pointer-events-none absolute inset-0 rounded-lg bg-linear-to-r from-violet-500/[0.12] to-violet-500/[0.04] dark:from-violet-500/[0.24]" />
-                    ) : (
-                      <motion.span
-                        layoutId="active-pill"
-                        transition={{ type: "spring", stiffness: 520, damping: 42 }}
-                        className="pointer-events-none absolute inset-0 rounded-lg bg-linear-to-r from-violet-500/[0.12] to-violet-500/[0.04] dark:from-violet-500/[0.24]"
-                      />
-                    ))}
-                  <Link
-                    href={item.href}
-                    onClick={onNavigate}
-                    title={collapsed ? item.label : undefined}
-                    aria-current={active ? "page" : undefined}
-                    className={cn(
-                      "relative flex items-center rounded-lg py-2 pr-3 pl-4 text-sm font-medium whitespace-nowrap outline-none transition duration-150",
-                      "focus-visible:ring-2 focus-visible:ring-[var(--ring)]",
-                      active ? "text-gray-800 dark:text-gray-100" : "text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white",
-                    )}
-                  >
-                    <Icon className={cn("size-4 shrink-0", active ? "text-violet-500" : "text-gray-400 dark:text-gray-500")} strokeWidth={2} />
-                    {!collapsed && <span className="ml-4 min-w-0 flex-1 truncate">{item.label}</span>}
-                    {!collapsed && badge ? (
-                      <span className="ml-2 rounded-sm bg-violet-400 px-2 text-xs font-medium text-white tabular-nums">{badge}</span>
-                    ) : null}
-                    {collapsed && badge ? <span className="absolute top-1.5 right-1.5 size-2 rounded-full bg-violet-500" /> : null}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
+    <aside className="relative z-30 hidden w-[60px] shrink-0 flex-col items-center gap-4 pb-6 lg:flex" aria-label="Navegação">
+      {SIDE.map((group, i) => (
+        <div key={i} className="flex flex-col items-center gap-1.5 rounded-full bg-card p-2.5 shadow-[0_1px_2px_rgb(16_24_20/0.04)]">
+          {group.map((it) => (
+            <SideButton key={it.href + it.label} item={it} pathname={pathname} />
+          ))}
         </div>
       ))}
-    </div>
+      <div className="mt-auto flex flex-col items-center gap-1.5 rounded-full bg-card p-2.5 shadow-[0_1px_2px_rgb(16_24_20/0.04)]">
+        <SideButton item={{ href: "/configuracoes", label: "Configurações", icon: Settings, ready: true }} pathname={pathname} />
+        <button onClick={logout} className="group relative flex size-10 items-center justify-center rounded-full text-gray-500 hover:bg-muted hover:text-foreground" aria-label="Sair">
+          <LogOut className="size-[18px]" strokeWidth={1.9} />
+          <Soon label="Sair" />
+        </button>
+      </div>
+    </aside>
   );
 }
 
-function useTheme() {
-  const [dark, setDark] = React.useState(false);
-  React.useEffect(() => {
-    setDark(document.documentElement.classList.contains("dark"));
-  }, []);
-  const toggle = () => {
-    const next = !dark;
-    setDark(next);
-    document.documentElement.classList.toggle("dark", next);
-    try {
-      localStorage.setItem("theme", next ? "dark" : "light");
-    } catch {}
-  };
-  return { dark, toggle };
+function Logo() {
+  return (
+    <Link href="/" className="flex items-center gap-2.5">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/brand/2r-tag.png" alt="" className="h-7 w-auto" />
+      <span className="text-[19px] font-extrabold tracking-tight text-primary">Achadinhos 2R</span>
+    </Link>
+  );
 }
 
-/** Lista dos posts esperando foto, ouvida do aviso em tempo real (WaitingWatch). */
 function useWaiting() {
   const [rows, setRows] = React.useState<{ id: number; name: string }[]>([]);
   React.useEffect(() => {
@@ -171,229 +136,143 @@ function useWaiting() {
   return rows;
 }
 
-const ROUND_BTN =
-  "flex size-8 items-center justify-center rounded-full text-gray-500/80 hover:bg-gray-200 dark:text-gray-400/80 dark:hover:bg-gray-800";
+const ROUND = "flex size-10 items-center justify-center rounded-full border border-border bg-card text-foreground/80 transition-colors hover:bg-muted";
 
-function Header({ onMenu, waiting }: { onMenu: () => void; waiting: { id: number; name: string }[] }) {
-  const { dark, toggle } = useTheme();
-  const [open, setOpen] = React.useState<null | "bell" | "user">(null);
+function Header() {
+  const waiting = useWaiting();
+  const { chats } = useUnread();
+  const bellN = waiting.length + chats.length;
+  const [open, setOpen] = React.useState(false);
   const box = React.useRef<HTMLDivElement>(null);
   React.useEffect(() => {
-    const close = (e: MouseEvent) => box.current && !box.current.contains(e.target as Node) && setOpen(null);
+    const close = (e: MouseEvent) => box.current && !box.current.contains(e.target as Node) && setOpen(false);
     document.addEventListener("click", close);
     return () => document.removeEventListener("click", close);
   }, []);
-  async function logout() {
-    await fetch("/api/auth/logout", { method: "POST" }).catch(() => undefined);
-    window.location.href = "/login";
-  }
   return (
-    <header className="sticky top-0 z-30 before:absolute before:inset-0 before:-z-10 before:backdrop-blur-md max-lg:shadow-xs max-lg:before:bg-white/90 lg:before:bg-gray-100/90 dark:max-lg:before:bg-gray-800/90 dark:lg:before:bg-gray-900/90">
-      <div className="px-4 sm:px-6 lg:px-8">
-        <div className="flex h-16 items-center justify-between border-gray-200 lg:border-b dark:border-gray-700/60">
-          <button onClick={onMenu} className="text-gray-500 hover:text-gray-600 lg:hidden dark:hover:text-gray-400" aria-label="Abrir menu">
-            <Menu className="size-6" />
+    <header className="drag-region mx-3 mt-3 flex h-[68px] shrink-0 items-center justify-between gap-4 rounded-[28px] bg-card px-4 sm:mx-4 sm:px-5">
+      <div className="no-drag">
+        <Logo />
+      </div>
+
+
+      <div ref={box} className="no-drag flex items-center gap-2">
+        <button className={cn(ROUND, "hidden sm:flex")} aria-label="Buscar" title="Busca: em breve">
+          <Search className="size-[18px]" strokeWidth={1.9} />
+        </button>
+        <div className="relative">
+          <button
+            onClick={() => {
+              setOpen(!open);
+              if (typeof Notification !== "undefined" && Notification.permission === "default") Notification.requestPermission().catch(() => {});
+            }}
+            className={cn(ROUND, "relative")}
+            aria-label="Notificações"
+          >
+            <Bell className="size-[18px]" strokeWidth={1.9} />
+            <CountBadge n={bellN} className="!-top-0.5 !-right-0.5" />
           </button>
-          <div className="hidden lg:block" />
-          <div ref={box} className="flex items-center gap-3">
-            <div className="relative">
-              <button onClick={() => setOpen(open === "bell" ? null : "bell")} className={cn(ROUND_BTN, "relative", open === "bell" && "bg-gray-200 dark:bg-gray-800")} aria-label="Posts esperando foto">
-                <Bell className="size-4" />
-                {waiting.length ? (
-                  <span className="absolute top-0 right-0 flex size-4 items-center justify-center rounded-full border-2 border-gray-100 bg-red-500 text-[9px] font-bold text-white dark:border-gray-900">
-                    {waiting.length}
-                  </span>
-                ) : null}
-              </button>
-              {open === "bell" && (
-                <div className="absolute top-full right-0 z-10 mt-1 w-80 overflow-hidden rounded-lg border border-gray-200 bg-white py-1.5 shadow-lg dark:border-gray-700/60 dark:bg-gray-800">
-                  <div className="px-4 pt-1.5 pb-2 text-xs font-semibold text-gray-400 uppercase dark:text-gray-500">Esperando foto</div>
-                  {waiting.length ? (
-                    waiting.slice(0, 8).map((w) => (
-                      <Link
-                        key={w.id}
-                        href="/fila"
-                        onClick={() => setOpen(null)}
-                        className="block border-b border-gray-200 px-4 py-2 text-sm last:border-0 hover:bg-gray-50 dark:border-gray-700/60 dark:hover:bg-gray-700/20"
-                      >
-                        <span className="font-medium text-gray-800 dark:text-gray-100">📸 {w.name}</span>
-                        <span className="block text-xs text-gray-500">Escolha a foto para o post sair</span>
+          {open && (
+            <div className="absolute top-full right-0 z-40 mt-2 w-80 max-w-[calc(100vw-24px)] rounded-2xl border bg-card p-2 shadow-lg">
+              <div className="px-2 pt-1 pb-2 text-[11px] font-semibold text-muted-foreground uppercase">Mensagens no privado</div>
+              {chats.length ? (
+                <ul className="mb-2">
+                  {chats.slice(0, 8).map((c) => (
+                    <li key={c.key}>
+                      <Link href={`/atendimento?aba=${c.app}`} onClick={() => setOpen(false)} className="flex items-center gap-2.5 rounded-xl px-2 py-2 hover:bg-muted">
+                        <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-full text-white", c.app === "whatsapp" ? "bg-[#25d366]" : "bg-gradient-to-tr from-[#feda75] via-[#d62976] to-[#4f5bd5]")}>
+                          {c.app === "whatsapp" ? <MessageCircle className="size-4" /> : <Camera className="size-4" />}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-[13px] font-semibold">{c.name}</span>
+                          <span className="block truncate text-[12px] text-muted-foreground">{c.text || "Nova mensagem"}</span>
+                        </span>
+                        {c.count > 1 ? <span className="rounded-full bg-[#25d366] px-1.5 text-[10.5px] font-bold text-white">{c.count}</span> : null}
                       </Link>
-                    ))
-                  ) : (
-                    <div className="px-4 py-3 text-sm text-gray-500">Nenhum post esperando foto.</div>
-                  )}
-                </div>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="px-2 pb-3 text-[13px] text-muted-foreground">Nenhuma mensagem esperando.</p>
+              )}
+              <div className="border-t border-border px-2 pt-2.5 pb-2 text-[11px] font-semibold text-muted-foreground uppercase">Esperando foto</div>
+              {waiting.length ? (
+                <ul>
+                  {waiting.map((w) => (
+                    <li key={w.id} className="truncate rounded-xl px-2 py-2 text-[13px] hover:bg-muted">
+                      {w.name}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="px-2 pb-2 text-[13px] text-muted-foreground">Nenhum post esperando foto.</p>
               )}
             </div>
-            <button onClick={toggle} className={ROUND_BTN} aria-label="Alternar tema" title="Claro / escuro">
-              {dark ? <Sun className="size-4" /> : <Moon className="size-4" />}
-            </button>
-            <hr className="h-6 w-px border-none bg-gray-200 dark:bg-gray-700/60" />
-            <div className="relative">
-              <button onClick={() => setOpen(open === "user" ? null : "user")} className="group flex items-center gap-2" aria-label="Conta">
-                <span className="flex size-8 items-center justify-center rounded-full bg-violet-500/20 text-sm font-semibold text-violet-600 dark:text-violet-300">A</span>
-                <span className="hidden truncate text-sm font-medium text-gray-600 group-hover:text-gray-800 md:block dark:text-gray-100 dark:group-hover:text-white">Arthur</span>
-                <ChevronDown className="hidden size-3 text-gray-400 md:block" />
-              </button>
-              {open === "user" && (
-                <div className="absolute top-full right-0 z-10 mt-1 min-w-44 overflow-hidden rounded-lg border border-gray-200 bg-white py-1.5 shadow-lg dark:border-gray-700/60 dark:bg-gray-800">
-                  <div className="mb-1 border-b border-gray-200 px-3 pt-0.5 pb-2 dark:border-gray-700/60">
-                    <div className="font-medium text-gray-800 dark:text-gray-100">Arthur</div>
-                    <div className="text-xs text-gray-500 italic">Administrador</div>
-                  </div>
-                  <Link href="/configuracoes" onClick={() => setOpen(null)} className="flex px-3 py-1 text-sm font-medium text-violet-500 hover:text-violet-600">
-                    Configurações
-                  </Link>
-                  <button onClick={logout} className="flex px-3 py-1 text-sm font-medium text-violet-500 hover:text-violet-600">
-                    Sair
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
+          )}
+        </div>
+        <div className="ml-1 flex items-center gap-1.5">
+          <span className="flex size-10 items-center justify-center rounded-full bg-primary-soft text-[15px] font-bold text-primary">A</span>
+          <ChevronDown className="size-4 text-muted-foreground" />
         </div>
       </div>
     </header>
   );
 }
 
-/** Barra de baixo no celular (app instalado): o que o Arthur usa no dia a dia, a um toque. */
-function BottomBar({ waiting, onMenu }: { waiting: number; onMenu: () => void }) {
+/** Celular e janela estreita: a barra lateral vira uma barra flutuante embaixo. */
+function BottomBar() {
   const pathname = usePathname();
-  const items = [
-    { href: "/fila", label: "Posts", icon: ListOrdered, badge: waiting },
-    { href: "/fotos", label: "Fotos", icon: Images },
-    { href: "/whatsapp", label: "WhatsApp", icon: MessageCircle },
-    { href: "/", label: "Início", icon: LayoutDashboard },
-  ];
+  const { total } = useUnread();
+  const items: Item[] = [...SIDE.flat().filter((i) => i.ready), { href: "/configuracoes", label: "Configurações", icon: Settings, ready: true }];
   return (
-    <nav
-      aria-label="Atalhos"
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-gray-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden dark:border-gray-700/60 dark:bg-gray-800/95"
-    >
-      <div className="grid grid-cols-5">
+    <nav className="fixed inset-x-0 bottom-3 z-40 flex justify-center lg:hidden" aria-label="Navegação">
+      <div className="flex max-w-[calc(100vw-24px)] items-center gap-1 overflow-x-auto rounded-full bg-card p-2 [scrollbar-width:none] shadow-[0_8px_24px_-8px_rgb(16_24_20/0.25)]">
         {items.map((it) => {
-          const active = it.href === "/" ? pathname === "/" : pathname.startsWith(it.href);
+          const active = isActive(pathname, it.href);
           const Icon = it.icon;
           return (
-            <Link key={it.href} href={it.href} className={cn("relative flex flex-col items-center gap-0.5 py-2.5 text-[11px] font-medium", active ? "text-violet-500" : "text-gray-500 dark:text-gray-400")}>
-              <Icon className="size-[22px]" />
-              {it.label}
-              {it.badge ? (
-                <span className="absolute top-1.5 left-1/2 ml-2 min-w-[18px] rounded-full bg-rose-500 px-1 text-center text-[10px] leading-[18px] font-bold text-white tabular-nums">{it.badge}</span>
-              ) : null}
+            <Link
+              key={it.href}
+              href={it.href}
+              aria-label={it.label}
+              className={cn("relative flex h-10 shrink-0 items-center gap-2 rounded-full px-3 text-[12.5px] font-semibold transition-colors", active ? "bg-primary text-white" : "text-gray-500 hover:bg-muted")}
+            >
+              <Icon className="size-[18px]" strokeWidth={1.9} />
+              {it.badge ? <CountBadge n={total} className="!top-0 !right-0" /> : null}
+              {active ? <span className="hidden sm:inline">{it.label.split(" ")[0]}</span> : null}
             </Link>
           );
         })}
-        <button onClick={onMenu} className="flex flex-col items-center gap-0.5 py-2.5 text-[11px] font-medium text-gray-500 dark:text-gray-400">
-          <Menu className="size-[22px]" />
-          Mais
-        </button>
       </div>
     </nav>
   );
 }
 
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const [collapsed, setCollapsed] = React.useState(false);
-  const [mobileOpen, setMobileOpen] = React.useState(false);
-  const reduce = useReducedMotion();
-  const waiting = useWaiting();
-
-  React.useEffect(() => {
-    try {
-      setCollapsed(localStorage.getItem("sidebar-collapsed") === "1");
-    } catch {}
-  }, []);
-  const setCol = (v: boolean) => {
-    setCollapsed(v);
-    try {
-      localStorage.setItem("sidebar-collapsed", v ? "1" : "0");
-    } catch {}
-  };
-
   return (
-    <div className="flex h-dvh overflow-hidden bg-background">
+    <UnreadProvider>
+    <div className="flex h-dvh flex-col overflow-hidden bg-background">
       <WaitingWatch />
-      {/* Barra lateral (computador) */}
-      <nav
-        aria-label="Navegação principal"
-        style={{ width: collapsed ? 80 : 256, transition: reduce ? "none" : "width 200ms ease-in-out" }}
-        className="relative hidden h-full shrink-0 flex-col rounded-r-2xl bg-card p-4 shadow-xs lg:flex"
-      >
-        <div className={cn("mb-10 flex shrink-0 items-center", collapsed ? "justify-center" : "pr-3 sm:px-2")}>
-          <Logo collapsed={collapsed} />
-        </div>
-        <NavItems collapsed={collapsed} waiting={waiting.length} />
-        <div className="mt-auto flex justify-end pt-3">
-          <button
-            onClick={() => setCol(!collapsed)}
-            aria-label={collapsed ? "Expandir menu" : "Recolher menu"}
-            className="px-3 py-2 text-gray-400 hover:text-gray-500 dark:text-gray-500 dark:hover:text-gray-400"
-          >
-            {collapsed ? <PanelLeftOpen className="size-5" /> : <PanelLeftClose className="size-5" />}
-          </button>
-        </div>
-      </nav>
-
-      {/* Gaveta (celular) */}
-      <AnimatePresence>
-        {mobileOpen && (
-          <>
-            <motion.div
-              className="fixed inset-0 z-40 bg-gray-900/30 lg:hidden"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setMobileOpen(false)}
-            />
-            <motion.nav
-              className="fixed inset-y-0 left-0 z-50 flex w-64 flex-col rounded-r-2xl bg-card p-4 shadow-xs lg:hidden"
-              initial={{ x: -272 }}
-              animate={{ x: 0 }}
-              exit={{ x: -272 }}
-              transition={{ duration: reduce ? 0 : 0.22, ease: EASE }}
-            >
-              <div className="mb-10 flex items-center justify-between pr-3 sm:px-2">
-                <Logo collapsed={false} />
-                <button onClick={() => setMobileOpen(false)} className="text-gray-500 hover:text-gray-400" aria-label="Fechar menu">
-                  <X className="size-5" />
-                </button>
-              </div>
-              <NavItems collapsed={false} waiting={waiting.length} onNavigate={() => setMobileOpen(false)} />
-            </motion.nav>
-          </>
-        )}
-      </AnimatePresence>
-
-      <div className="scroll-thin relative flex min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto">
-        <Header onMenu={() => setMobileOpen(true)} waiting={waiting} />
-        <main className="grow">
-          <div className="mx-auto w-full max-w-[96rem] px-4 pt-6 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-6 lg:px-8 lg:py-8">{children}</div>
-        </main>
+      <Header />
+      <div className="flex min-h-0 flex-1 gap-4 px-3 pt-5 sm:px-4">
+        <Sidebar />
+        <main className="scroll-thin min-w-0 flex-1 overflow-y-auto pb-24 lg:pb-6">{children}</main>
       </div>
-      <BottomBar waiting={waiting.length} onMenu={() => setMobileOpen(true)} />
+      <BottomBar />
     </div>
+    </UnreadProvider>
   );
 }
 
-export function PageHeader({
-  title,
-  description,
-  actions,
-}: {
-  title: string;
-  description?: string;
-  actions?: React.ReactNode;
-}) {
+/** Cabeçalho das páginas antigas que ainda não ganharam o visual novo. */
+export function PageHeader({ title, description, actions }: { title: string; description?: string; actions?: React.ReactNode }) {
   return (
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-8">
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
       <div className="min-w-0">
-        <h1 className="text-2xl font-bold text-gray-800 md:text-3xl dark:text-gray-100">{title}</h1>
-        {description ? <p className="mt-1 hidden max-w-2xl text-sm text-muted-foreground sm:block">{description}</p> : null}
+        <h1 className="text-[34px] font-semibold tracking-tight">{title}</h1>
+        {description ? <p className="mt-1 max-w-2xl text-[13px] text-muted-foreground">{description}</p> : null}
       </div>
-      {actions ? <div className="flex flex-wrap items-center justify-start gap-2 sm:justify-end">{actions}</div> : null}
+      {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
     </div>
   );
 }

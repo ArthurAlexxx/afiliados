@@ -45,7 +45,7 @@ export default function LoginPage() {
               transition={{ duration: 0.35, ease: [0.23, 1, 0.32, 1] }}
               className="mx-auto w-full max-w-sm px-4 py-8"
             >
-              <h1 className="mb-6 text-3xl font-bold text-gray-800 dark:text-gray-100">Bem-vindo de volta! ✨</h1>
+              <h1 className="mb-6 text-3xl font-bold text-gray-800 dark:text-gray-100">Bem-vindo de volta</h1>
               <label className="flex flex-col gap-1">
                 <span className="text-sm font-medium text-gray-600 dark:text-gray-300">Senha do painel</span>
                 <Input type="password" autoFocus value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" />
@@ -53,7 +53,7 @@ export default function LoginPage() {
               {error && <p className="mt-2 text-sm text-danger">{error}</p>}
               <div className="mt-6 flex items-center justify-between">
                 <span className="text-sm text-gray-500">Promoções de perfume no WhatsApp</span>
-                <Button variant="accent" loading={loading}>
+                <Button loading={loading}>
                   Entrar {!loading && <ArrowRight className="size-4" />}
                 </Button>
               </div>
@@ -62,7 +62,7 @@ export default function LoginPage() {
         </div>
         {/* lado decorativo */}
         <div className="absolute top-0 right-0 bottom-0 hidden md:block md:w-1/2" aria-hidden="true">
-          <div className="h-full w-full bg-[radial-gradient(circle_at_30%_20%,#b7acff_0,transparent_45%),radial-gradient(circle_at_80%_70%,#67bfff_0,transparent_40%),linear-gradient(135deg,#755ff8,#4634b1)]" />
+          <div className="h-full w-full bg-[radial-gradient(circle_at_30%_20%,#c6f24e_0,transparent_40%),radial-gradient(circle_at_80%_75%,#3fae6e_0,transparent_45%),linear-gradient(135deg,#17804a,#0b4a2a)]" />
         </div>
       </div>
     </main>

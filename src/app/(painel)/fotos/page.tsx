@@ -1,514 +1,468 @@
 "use client";
 
-/**
- * Fotos dos perfumes: galeria com todos os perfumes. Clicou num card, abre o perfume com a foto
- * grande (como sai no post, 1:1) e um carrossel embaixo com todas as opções (Fragrantica e grupos).
- */
 import * as React from "react";
-import { Ban, Check, ChevronLeft, ChevronRight, Crop as CropIcon, EyeOff, ExternalLink, ImageOff, Loader2, Search, Star, X } from "lucide-react";
+import { motion } from "framer-motion";
 import { toast } from "sonner";
-import { PageHeader } from "@/components/app-shell";
-import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { CropSquare, type Crop } from "@/components/crop-square";
-import { api } from "@/lib/client";
+import { Check, ExternalLink, Images, ImageOff, RotateCcw, Search, Sparkles, Clock, CheckCircle2, X } from "lucide-react";
+import { api, useApi } from "@/lib/client";
 import { cn } from "@/lib/utils";
-import { DropPhoto } from "./drop";
+import { Skel } from "@/components/ui/skeleton";
 
-type Opt = { id: number; url?: string; thumb?: string | null; crop?: string | null; width?: number; height?: number };
-type Row = {
+type Item = {
   id: number;
-  name: string;
-  main: number | null;
-  blocked: number;
-  fragUrl: string | null;
-  current: number | null;
-  currentCrop: string | null;
-  waiting: string | null;
-  /** post de hoje que saiu com as laterais borradas, ainda sem foto arrumada */
-  fixPost?: number | null;
-  fixAt?: string | null;
-  frag: { state: string; text: string; call?: string | null };
-  ml: { url: string; title: string; group_name: string } | null;
-  bank: Opt[];
-  fragram: Opt[];
+  pkey: string;
+  title: string;
+  category: string | null;
+  store: string | null;
+  de: number | null;
+  por: number | null;
+  pct: number | null;
+  link: string | null;
+  slot_at: string | null;
+  sent_at: string | null;
+  status: string;
+  cover: string | null;
+  chosen: { by: string; at: string } | null;
+  photos: string[];
+  gallery: number;
 };
-type Resp = { rows: Row[]; total: number; more: boolean; counts: { all: number; wait: number; none: number; fragram: number; fix?: number } };
-type Kind = "bank" | "fragram";
-type Item = { k: Kind; o: Opt };
 
-const sq = (it: Item, w: number) =>
-  it.k === "bank" ? `/api/fotos/square?img=${it.o.id}&w=${w}&c=${encodeURIComponent(it.o.crop || "")}` : `/api/fotos/square?frag=${it.o.id}&w=${w}`;
-const orig = (it: Item) => (it.k === "bank" ? `/api/fotos/${it.o.id}?w=1200` : it.o.url!);
-const parse = (c?: string | null): Crop | null => {
-  try {
-    return c ? (JSON.parse(c) as Crop) : null;
-  } catch {
-    return null;
+type Data = {
+  day: string;
+  jid: string;
+  group: string;
+  groups: { jid: string; name: string; role: string }[];
+  days: { day: string; n: number }[];
+  stats: { total: number; chosen: number; withGallery: number; sent: number };
+  items: Item[];
+};
+
+const EASE = [0.23, 1, 0.32, 1] as const;
+const MONTHS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+const WEEK = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+const brl = (n: number | null) => (n == null ? "" : n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }));
+const hhmm = (iso: string | null) =>
+  iso ? new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }) : "--:--";
+const spToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
+
+/** Foto do ML em tamanho menor para as miniaturas (o ML serve -O grande e -V/-I menores). */
+const thumb = (u: string) =>
+  /mlstatic\.com/.test(u) ? u.replace("D_NQ_NP_2X_", "D_NQ_NP_").replace(/-[OF]\.(webp|jpg|jpeg|png)$/i, "-V.$1") : u;
+
+/** Mesma foto do ML em tamanhos diferentes (-O.webp, 2X_-F.jpg...) tem o mesmo id. */
+const picId = (u: string | null) => (u ? u.match(/D_NQ_[A-Z_]*?(\d+-ML[A-Z]\d+_\d+)/)?.[1] || u : "");
+
+/** Galeria sem repetidas; a capa atual fica no lugar dela (ou na frente, se não estiver na galeria). */
+function dedupe(it: Item): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const u of it.photos) {
+    const id = picId(u);
+    if (seen.has(id)) continue;
+    seen.add(id);
+    out.push(u);
   }
-};
-const itemsOf = (r: Row): Item[] => {
-  const bank = r.bank.map((o) => ({ k: "bank" as const, o }));
-  const cur = bank.findIndex((b) => b.o.id === r.current);
-  // a escolhida primeiro, depois Fragrantica, depois as dos grupos
-  const first = cur >= 0 ? bank.splice(cur, 1) : [];
-  return [...first, ...r.fragram.map((o) => ({ k: "fragram" as const, o })), ...bank];
-};
+  return out;
+}
 
-/* ---------------- card da galeria ---------------- */
+type Filter = "todos" | "faltando" | "escolhidas" | "galeria" | "enviados";
 
-const hhmm = (utc: string) => new Date(utc.replace(" ", "T") + "Z").toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" });
-
-function PerfumeCard({ r, onOpen }: { r: Row; onOpen: () => void }) {
-  const items = itemsOf(r);
-  const cover = r.current ? `/api/fotos/square?img=${r.current}&w=360&c=${encodeURIComponent(r.currentCrop || "")}` : items[0] ? sq(items[0], 360) : null;
+function DayPill({ d, active, onClick }: { d: { day: string; n: number }; active: boolean; onClick: () => void }) {
+  const date = new Date(d.day + "T12:00:00Z");
+  const today = d.day === spToday();
   return (
     <button
-      onClick={onOpen}
+      onClick={onClick}
       className={cn(
-        "group overflow-hidden rounded-xl border border-[var(--border-soft)] bg-card text-left shadow-xs transition hover:-translate-y-0.5 hover:shadow-md",
-        r.blocked && "opacity-50",
+        "flex min-w-[76px] flex-col items-center rounded-[20px] px-3 py-2.5 transition-colors",
+        active ? "bg-primary text-white" : "bg-card text-foreground hover:bg-primary-soft",
       )}
     >
-      <div className="relative aspect-square bg-muted">
-        {cover ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={cover} alt="" loading="lazy" className={cn("size-full object-cover", !r.current && "opacity-80 saturate-50")} />
-        ) : (
-          <div className="flex size-full items-center justify-center text-muted-foreground">
-            <ImageOff className="size-8 opacity-40" />
-          </div>
-        )}
-        <span
-          className={cn(
-            "absolute top-2 left-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold",
-            r.current ? "bg-violet-600 text-white" : "bg-black/60 text-white",
-          )}
-        >
-          {r.current ? <Star className="size-3" /> : null}
-          {r.current ? "Escolhida" : "Sem foto escolhida"}
-        </span>
-        {r.fixPost ? (
-          <span className="absolute bottom-2 left-2 rounded-full bg-rose-600 px-2 py-0.5 text-[11px] font-semibold text-white">
-            Saiu borrada{r.fixAt ? ` às ${hhmm(r.fixAt)}` : ""}
-          </span>
-        ) : null}
-        {r.waiting ? <span className="absolute top-2 right-2 rounded-full bg-amber-400 px-2 py-0.5 text-[11px] font-semibold text-gray-900">Post esperando</span> : null}
-        {r.blocked ? <span className="absolute right-2 bottom-2 rounded-full bg-rose-600 px-2 py-0.5 text-[11px] font-semibold text-white">Não postar</span> : null}
-      </div>
-      <div className="p-3">
-        <div className="line-clamp-2 min-h-[2.6em] text-[13.5px] leading-snug font-semibold">{r.name}</div>
-        <div className="mt-1.5 flex items-center gap-2 text-[11.5px] text-muted-foreground">
-          <span>{items.length} foto(s)</span>
-          {r.fragram.length ? <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 text-emerald-700 dark:text-emerald-300">Fragrantica {r.fragram.length}</span> : null}
-          {r.bank.length ? <span className="rounded bg-muted px-1.5 py-0.5">grupos {r.bank.length}</span> : null}
-        </div>
-      </div>
+      <span className={cn("text-[11px] uppercase", active ? "text-white/75" : "text-muted-foreground")}>{today ? "hoje" : WEEK[date.getUTCDay()]}</span>
+      <span className="text-[18px] leading-tight font-extrabold">{date.getUTCDate()}</span>
+      <span className={cn("text-[11px]", active ? "text-white/75" : "text-muted-foreground")}>
+        {MONTHS[date.getUTCMonth()]} · {d.n}
+      </span>
     </button>
   );
 }
 
-/* ---------------- modal do perfume ---------------- */
-
-function PerfumeModal({ id, onClose, onChanged }: { id: number; onClose: () => void; onChanged: (r: Row | null) => void }) {
-  const [r, setR] = React.useState<Row | null>(null);
-  const [i, setI] = React.useState(0);
-  const [busy, setBusy] = React.useState<string | null>(null);
-  const [crop, setCrop] = React.useState<{ it: Item; initial: Crop | null; adjust?: boolean; dropped?: boolean } | null>(null);
-  const strip = React.useRef<HTMLDivElement>(null);
-
-  const load = React.useCallback(async () => {
-    const d = await api<Resp>(`/api/fotos/board?id=${id}`);
-    const row = d.rows[0] || null;
-    setR(row);
-    onChanged(row);
-    return row;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id]);
-  React.useEffect(() => {
-    void load().then(() => setI(0));
-  }, [load]);
-
-  const items = r ? itemsOf(r) : [];
-  const it = items[Math.min(i, Math.max(0, items.length - 1))];
-  const isCur = !!it && it.k === "bank" && it.o.id === r?.current;
-
-  React.useEffect(() => {
-    const k = (e: KeyboardEvent) => {
-      if (crop) return;
-      if (e.key === "Escape") onClose();
-      if (e.key === "ArrowRight") setI((x) => Math.min(items.length - 1, x + 1));
-      if (e.key === "ArrowLeft") setI((x) => Math.max(0, x - 1));
-    };
-    window.addEventListener("keydown", k);
-    return () => window.removeEventListener("keydown", k);
-  });
-  React.useEffect(() => {
-    strip.current?.querySelector<HTMLElement>(`[data-i="${i}"]`)?.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
-  }, [i]);
-
-  async function use(item: Item, c?: Crop) {
-    if (!r) return;
-    setBusy("use");
-    try {
-      if (item.k === "bank") await api("/api/fotos", { method: "PATCH", json: { productId: r.id, mainImageId: item.o.id, crop: c } });
-      else await api("/api/fotos/upload", { method: "POST", json: { productId: r.id, url: item.o.url, crop: c } });
-      toast.success(r.waiting ? "Foto escolhida: o post está saindo" : "Foto principal trocada");
-      await load();
-      setI(0);
-    } catch (e) {
-      toast.error((e as Error).message);
-    } finally {
-      setBusy(null);
-    }
-  }
-  async function hide(item: Item) {
-    if (!r) return;
-    await api("/api/fotos", { method: "PATCH", json: { id: item.o.id, disabled: true } }).catch((e) => toast.error((e as Error).message));
-    toast.success("Foto escondida");
-    await load();
-  }
-  async function toggleBlock() {
-    if (!r) return;
-    await api("/api/fotos", { method: "PATCH", json: { productId: r.id, blocked: !r.blocked } });
-    toast.success(r.blocked ? "Liberado para postar" : "Não vai ser postado (Posts › Rejeitados)");
-    await load();
-  }
-
+function Stat({ label, value, sub, tone = "plain", loading }: { label: string; value: React.ReactNode; sub?: string; tone?: "plain" | "green"; loading?: boolean }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3 sm:p-6" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="flex max-h-full w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-card shadow-2xl">
-        {/* topo */}
-        <div className="flex flex-wrap items-center gap-2 border-b border-[var(--border-soft)] px-4 py-3">
-          <div className="min-w-0 flex-1">
-            <div className="truncate text-[16px] font-bold">{r?.name || "Carregando…"}</div>
-            {r ? (
-              <div className="truncate text-[12px] text-muted-foreground">
-                Fragrantica: {r.frag.text}
-                {r.ml?.title ? ` · anúncio: ${r.ml.title}` : ""}
-              </div>
-            ) : null}
-          </div>
-          {r?.ml ? (
-            <a href={r.ml.url} target="_blank" rel="noreferrer" className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-yellow-300 px-3 text-[12px] font-semibold text-gray-900 hover:bg-yellow-400">
-              Mercado Livre <ExternalLink className="size-3.5" />
-            </a>
-          ) : null}
-          {r?.fragUrl ? (
-            <a href={r.fragUrl} target="_blank" rel="noreferrer" className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--border-soft)] px-3 text-[12px] font-medium hover:bg-muted">
-              Fragrantica <ExternalLink className="size-3.5" />
-            </a>
-          ) : null}
-          {r ? (
-            <Button size="sm" variant="outline" className="h-8 text-[12px]" onClick={toggleBlock}>
-              <Ban className="size-3.5" /> {r.blocked ? "Liberar" : "Não postar"}
-            </Button>
-          ) : null}
-          <button onClick={onClose} className="rounded-md p-1.5 text-muted-foreground hover:bg-muted" aria-label="Fechar">
-            <X className="size-5" />
-          </button>
+    <div className={cn("rounded-[26px] p-5", tone === "green" ? "bg-primary text-white" : "bg-card")}>
+      <div className={cn("text-[12px]", tone === "green" ? "text-white/75" : "text-muted-foreground")}>{label}</div>
+      <div className="mt-1.5 text-[30px] leading-none font-extrabold tracking-tight tabular-nums">{loading ? <Skel onGreen={tone === "green"} w={56} h={28} /> : value}</div>
+      {sub ? (
+        <div className={cn("mt-2 text-[11.5px]", tone === "green" ? "text-white/75" : "text-muted-foreground")}>
+          {loading ? <Skel onGreen={tone === "green"} w={120} h={10} /> : sub}
         </div>
-
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          {!r ? (
-            <div className="flex h-80 items-center justify-center text-muted-foreground">
-              <Loader2 className="size-6 animate-spin" />
-            </div>
-          ) : (
-            <div className="grid gap-5 p-4 md:grid-cols-[minmax(0,1fr)_280px]">
-              {/* foto grande */}
-              <div>
-                <div className="relative mx-auto aspect-square w-full max-w-[520px] overflow-hidden rounded-xl border bg-muted">
-                  {it ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img key={sq(it, 720)} src={sq(it, 720)} alt="" className="size-full object-cover" />
-                  ) : (
-                    <div className="flex size-full flex-col items-center justify-center gap-2 text-muted-foreground">
-                      <ImageOff className="size-10 opacity-40" />
-                      <span className="text-[13px]">Nenhuma foto ainda</span>
-                    </div>
-                  )}
-                  {it ? (
-                    <>
-                      <span className="absolute top-3 left-3 rounded-full bg-black/65 px-2.5 py-1 text-[11.5px] font-medium text-white">
-                        {isCur ? "★ Vai no post" : it.k === "fragram" ? "Fragrantica" : "Foto dos grupos"} · prévia 1:1
-                      </span>
-                      <button
-                        onClick={() => setI((x) => Math.max(0, x - 1))}
-                        disabled={i === 0}
-                        className="absolute top-1/2 left-2 -translate-y-1/2 rounded-full bg-black/50 p-1.5 text-white disabled:opacity-0"
-                        aria-label="Anterior"
-                      >
-                        <ChevronLeft className="size-5" />
-                      </button>
-                      <button
-                        onClick={() => setI((x) => Math.min(items.length - 1, x + 1))}
-                        disabled={i >= items.length - 1}
-                        className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full bg-black/50 p-1.5 text-white disabled:opacity-0"
-                        aria-label="Próxima"
-                      >
-                        <ChevronRight className="size-5" />
-                      </button>
-                      <span className="absolute right-3 bottom-3 rounded-full bg-black/65 px-2 py-0.5 text-[11px] text-white tabular-nums">
-                        {i + 1}/{items.length}
-                      </span>
-                    </>
-                  ) : null}
-                </div>
-                {it ? (
-                  <div className="mx-auto mt-3 flex max-w-[520px] flex-wrap gap-2">
-                    {isCur ? (
-                      <Button
-                        size="sm"
-                        variant="accent"
-                        onClick={() => setCrop({ it, initial: parse(r.currentCrop), adjust: true })}
-                      >
-                        <CropIcon className="size-4" /> Ajustar enquadramento
-                      </Button>
-                    ) : (
-                      <Button size="sm" variant="accent" loading={busy === "use"} onClick={() => setCrop({ it, initial: parse(it.o.crop) })}>
-                        <Check className="size-4" /> Usar esta foto
-                      </Button>
-                    )}
-                    {it.k === "bank" && !isCur ? (
-                      <Button size="sm" variant="ghost" onClick={() => hide(it)}>
-                        <EyeOff className="size-4" /> Esconder
-                      </Button>
-                    ) : null}
-                    {it.k === "fragram" && it.o.url ? (
-                      <a href={it.o.url} target="_blank" rel="noreferrer" className="inline-flex h-8 items-center px-2 text-[12px] text-muted-foreground hover:underline">
-                        Abrir original ↗
-                      </a>
-                    ) : null}
-                  </div>
-                ) : null}
-              </div>
-
-              {/* lateral: outras formas de achar a foto */}
-              <div className="space-y-3">
-                <DropPhoto
-                  productId={r.id}
-                  onAdded={() => void load()}
-                  onUploaded={(imgId) => setCrop({ it: { k: "bank", o: { id: imgId } }, initial: null, dropped: true })}
-                  compact
-                  label="Arraste uma foto da internet"
-                />
-                <div className="rounded-lg border border-[var(--border-soft)] p-3">
-                  <div className="text-[12.5px] font-semibold">{r.fragUrl ? "Perfume errado no Fragrantica?" : "Sabe a página no Fragrantica?"}</div>
-                  <div className="mb-2 text-[11.5px] text-muted-foreground">Cole o link e eu trago as fotos de lá.</div>
-                  <form
-                    className="flex gap-1.5"
-                    onSubmit={async (e) => {
-                      e.preventDefault();
-                      const inp = e.currentTarget.elements.namedItem("u") as HTMLInputElement;
-                      setBusy("link");
-                      try {
-                        const x = await api<{ msg: string }>("/api/fotos/fraglink", { method: "POST", json: { productId: r.id, url: inp.value } });
-                        toast.success(x.msg);
-                        inp.value = "";
-                        await load();
-                      } catch (err) {
-                        toast.error((err as Error).message);
-                      } finally {
-                        setBusy(null);
-                      }
-                    }}
-                  >
-                    <Input name="u" placeholder="https://www.fragrantica.com.br/…" className="h-8 min-w-0 flex-1 text-[12px]" />
-                    <Button type="submit" size="sm" className="h-8 text-[12px]" loading={busy === "link"}>
-                      Trazer
-                    </Button>
-                  </form>
-                </div>
-                <div className="rounded-lg bg-muted/50 p-3 text-[11.5px] leading-relaxed text-muted-foreground">
-                  Setas do teclado passam as fotos. A foto escolhida vale para todos os próximos posts desse perfume, com o enquadramento que você salvar.
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* carrossel */}
-          {r && items.length ? (
-            <div ref={strip} className="scroll-thin flex gap-2 overflow-x-auto border-t border-[var(--border-soft)] bg-muted/30 px-4 py-3">
-              {items.map((x, n) => {
-                const cur = x.k === "bank" && x.o.id === r.current;
-                return (
-                  <button
-                    key={`${x.k}:${x.o.id}`}
-                    data-i={n}
-                    onClick={() => setI(n)}
-                    className={cn(
-                      "relative size-20 shrink-0 overflow-hidden rounded-lg border-2 bg-card transition",
-                      n === i ? "border-violet-500" : "border-transparent opacity-80 hover:opacity-100",
-                    )}
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={sq(x, 160)} alt="" loading="lazy" className="size-full object-cover" />
-                    {cur ? (
-                      <span className="absolute top-1 left-1 rounded-full bg-violet-600 p-0.5 text-white">
-                        <Star className="size-3" />
-                      </span>
-                    ) : null}
-                    <span className="absolute inset-x-0 bottom-0 bg-black/55 py-px text-center text-[9.5px] text-white">{x.k === "fragram" ? "Fragrantica" : "grupos"}</span>
-                  </button>
-                );
-              })}
-            </div>
-          ) : null}
-        </div>
-      </div>
-
-      {crop ? (
-        <CropSquare
-          src={orig(crop.it)}
-          title={r?.name}
-          initial={crop.initial}
-          confirmLabel={crop.adjust ? "Salvar enquadramento" : r?.waiting ? "Usar e postar" : "Usar esta foto"}
-          onCancel={() => {
-            const x = crop;
-            setCrop(null);
-            if (x.dropped) void use(x.it);
-          }}
-          onConfirm={async (c) => {
-            const x = crop;
-            setCrop(null);
-            await use(x.it, c);
-          }}
-        />
       ) : null}
     </div>
   );
 }
 
-/* ---------------- página ---------------- */
-
-const FILTERS = [
-  { k: "all", l: "Todos" },
-  { k: "none", l: "Sem foto escolhida" },
-  { k: "fragram", l: "Com fotos do Fragrantica" },
-  { k: "wait", l: "Post esperando" },
-  { k: "fix", l: "Fotos para arrumar" },
-] as const;
-
-export default function FotosPage() {
-  const [q, setQ] = React.useState("");
-  const [deb, setDeb] = React.useState("");
-  const [f, setF] = React.useState<(typeof FILTERS)[number]["k"]>("all");
-  const [data, setData] = React.useState<Resp | null>(null);
-  const [loadingMore, setLoadingMore] = React.useState(false);
-  const [open, setOpen] = React.useState<number | null>(null);
-  const sentinel = React.useRef<HTMLDivElement>(null);
-
-  React.useEffect(() => {
-    const t = setTimeout(() => setDeb(q), 300);
-    return () => clearTimeout(t);
-  }, [q]);
-  const url = (offset: number) => `/api/fotos/board?f=${f}&q=${encodeURIComponent(deb)}&offset=${offset}`;
-  React.useEffect(() => {
-    let alive = true;
-    setData(null);
-    api<Resp>(url(0))
-      .then((r) => alive && setData(r))
-      .catch((e) => toast.error((e as Error).message));
-    return () => {
-      alive = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [f, deb]);
-
-  const loadMore = React.useCallback(async () => {
-    if (!data?.more || loadingMore) return;
-    setLoadingMore(true);
-    try {
-      const r = await api<Resp>(url(data.rows.length));
-      setData((d) => (d ? { ...r, rows: [...d.rows, ...r.rows.filter((x) => !d.rows.some((y) => y.id === x.id))] } : r));
-    } finally {
-      setLoadingMore(false);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data, loadingMore]);
-  React.useEffect(() => {
-    const el = sentinel.current;
-    if (!el) return;
-    const io = new IntersectionObserver((e) => e[0].isIntersecting && loadMore(), { rootMargin: "800px" });
-    io.observe(el);
-    return () => io.disconnect();
-  }, [loadMore]);
-
-  const c = data?.counts;
+function Progress({ done, total, loading }: { done: number; total: number; loading?: boolean }) {
+  const pct = total ? Math.round((done / total) * 100) : 0;
   return (
-    <>
-      <PageHeader title="Fotos dos perfumes" description="Todos os perfumes com as fotos de cada um. Clique num perfume para escolher a foto que vai nos posts dele." />
-      <Card className="sticky top-16 z-10 mb-4 flex flex-wrap items-center gap-2 p-2">
-        <div className="relative min-w-[220px] flex-1">
-          <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input placeholder="Buscar perfume..." value={q} onChange={(e) => setQ(e.target.value)} className="h-9 pl-9" />
-        </div>
-        <div className="flex flex-wrap gap-1">
-          {FILTERS.map((x) => {
-            const n = c ? (x.k === "all" ? c.all : x.k === "none" ? c.none : x.k === "fragram" ? c.fragram : x.k === "fix" ? (c.fix ?? 0) : c.wait) : null;
-            return (
-              <button
-                key={x.k}
-                onClick={() => setF(x.k)}
-                className={cn(
-                  "h-9 rounded-lg px-3 text-[12.5px] font-medium whitespace-nowrap",
-                  f === x.k ? "bg-violet-500 text-white" : "text-muted-foreground hover:bg-muted hover:text-foreground",
-                )}
-              >
-                {x.l}
-                {n != null ? <span className={cn("ml-1.5 text-[11px] tabular-nums", f === x.k ? "text-white/80" : "")}>{n}</span> : null}
-              </button>
-            );
-          })}
-        </div>
-      </Card>
+    <div className="rounded-[26px] bg-card p-5">
+      <div className="flex items-center justify-between text-[12px] text-muted-foreground">
+        <span>Capas escolhidas</span>
+        {loading ? <Skel w={38} h={20} /> : <span className="rounded-full bg-accent px-2.5 py-0.5 text-[11px] font-bold text-accent-foreground">{pct}%</span>}
+      </div>
+      <div className="mt-1.5 text-[30px] leading-none font-extrabold tracking-tight tabular-nums">
+        {loading ? (
+          <Skel w={84} h={28} />
+        ) : (
+          <>
+            {done}
+            <span className="text-[18px] text-muted-foreground">/{total}</span>
+          </>
+        )}
+      </div>
+      <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-muted">
+        <motion.div className="bar-hatch-strong h-full rounded-full" initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 0.6, ease: EASE }} />
+      </div>
+    </div>
+  );
+}
 
-      {!data ? (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
-          {Array.from({ length: 12 }).map((_, n) => (
-            <div key={n} className="aspect-[4/5] animate-pulse rounded-xl bg-muted" />
-          ))}
+function StatusTag({ it }: { it: Item }) {
+  if (it.status === "sent")
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-2.5 py-1 text-[11px] font-semibold text-primary">
+        <CheckCircle2 className="size-3.5" /> Enviado {hhmm(it.sent_at)}
+      </span>
+    );
+  if (it.status === "extra") return <span className="rounded-full bg-muted px-2.5 py-1 text-[11px] font-semibold text-muted-foreground">Fora do horário</span>;
+  if (it.status === "failed" || it.status === "missed")
+    return <span className="rounded-full bg-red-50 px-2.5 py-1 text-[11px] font-semibold text-danger">{it.status === "failed" ? "Falhou" : "Perdeu o horário"}</span>;
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-[11px] font-semibold text-foreground/80">
+      <Clock className="size-3.5" /> Sai às {hhmm(it.slot_at)}
+    </span>
+  );
+}
+
+function Photo({
+  url,
+  selected,
+  locked,
+  onPick,
+  onZoom,
+  index,
+}: {
+  url: string;
+  selected: boolean;
+  locked: boolean;
+  onPick: () => void;
+  onZoom: () => void;
+  index: number;
+}) {
+  const [bad, setBad] = React.useState(false);
+  const [full, setFull] = React.useState(false);
+  return (
+    <div className="group relative shrink-0">
+      <button
+        onClick={onPick}
+        disabled={locked}
+        title={locked ? "Esse post já saiu" : selected ? "Capa atual" : "Usar como capa"}
+        className={cn(
+          "relative block size-[118px] overflow-hidden rounded-[18px] bg-white ring-1 ring-border transition-all",
+          selected ? "ring-[3px] ring-primary" : !locked && "hover:ring-2 hover:ring-primary/50",
+          locked && !selected && "opacity-50",
+        )}
+      >
+        {bad ? (
+          <span className="flex size-full items-center justify-center text-muted-foreground">
+            <ImageOff className="size-5" />
+          </span>
+        ) : (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={full ? url : thumb(url)}
+            alt=""
+            loading="lazy"
+            onError={() => (full ? setBad(true) : setFull(true))}
+            className="size-full object-contain p-1.5"
+          />
+        )}
+        <span className="absolute top-1.5 left-1.5 rounded-full bg-white/90 px-1.5 text-[10px] font-semibold text-muted-foreground tabular-nums">{index + 1}</span>
+        {selected && (
+          <span className="absolute right-1.5 bottom-1.5 flex size-6 items-center justify-center rounded-full bg-primary text-white">
+            <Check className="size-3.5" strokeWidth={3} />
+          </span>
+        )}
+      </button>
+      <button
+        onClick={onZoom}
+        className="absolute top-1.5 right-1.5 hidden size-6 items-center justify-center rounded-full bg-white/95 text-foreground/70 shadow-sm group-hover:flex"
+        aria-label="Ver grande"
+        title="Ver grande"
+      >
+        <Search className="size-3.5" />
+      </button>
+    </div>
+  );
+}
+
+function ProductRow({ it, onPick, onClear, onZoom, i }: { it: Item; onPick: (url: string) => void; onClear: () => void; onZoom: (url: string) => void; i: number }) {
+  const locked = it.status === "sent";
+  const photos = dedupe(it);
+  return (
+    <motion.li
+      layout="position"
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: Math.min(i, 8) * 0.03, duration: 0.3, ease: EASE }}
+      className="flex flex-col gap-4 rounded-[26px] bg-card p-4 lg:flex-row lg:items-center"
+    >
+      <div className="flex min-w-0 items-center gap-4 lg:w-[360px] lg:shrink-0">
+        <div className="relative size-[104px] shrink-0 overflow-hidden rounded-[20px] bg-muted">
+          {it.cover ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={it.cover} alt="" className="size-full object-contain p-1.5" />
+          ) : (
+            <span className="flex size-full items-center justify-center text-muted-foreground">
+              <ImageOff className="size-6" />
+            </span>
+          )}
+          <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/45 to-transparent px-2 pt-4 pb-1.5 text-center text-[10px] font-semibold text-white">
+            capa
+          </span>
         </div>
-      ) : null}
-      {data && f === "fix" ? (
-        <div className="mb-3 text-[12.5px] text-muted-foreground">
-          Posts de hoje que saíram com as laterais borradas, fora do quadrado 1:1. Abra o perfume e escolha outra foto ou ajuste o enquadramento. Quando a foto passa a sair no quadrado, o perfume sai desta lista.
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <StatusTag it={it} />
+            {it.chosen ? (
+              <span className="rounded-full bg-accent px-2.5 py-1 text-[11px] font-bold text-accent-foreground">{it.chosen.by === "agente" ? "agente" : "escolhida"}</span>
+            ) : null}
+          </div>
+          <div className="mt-1.5 line-clamp-2 text-[14px] leading-snug font-bold" title={it.title}>
+            {it.title}
+          </div>
+          <div className="mt-1 flex items-center gap-2 text-[12.5px]">
+            <span className="font-bold tabular-nums">{brl(it.por)}</span>
+            {it.de ? <span className="text-muted-foreground line-through tabular-nums">{brl(it.de)}</span> : null}
+            {it.pct ? <span className="rounded-full bg-primary-soft px-2 py-0.5 text-[10.5px] font-bold text-primary">-{it.pct}%</span> : null}
+          </div>
+          <div className="mt-1 flex items-center gap-3 text-[11.5px] text-muted-foreground">
+            <span className="truncate">{[it.category, it.store].filter(Boolean).join(" · ") || "Mercado Livre"}</span>
+            {it.link ? (
+              <a href={it.link} target="_blank" rel="noreferrer" className="inline-flex shrink-0 items-center gap-1 hover:text-primary">
+                anúncio <ExternalLink className="size-3" />
+              </a>
+            ) : null}
+            {it.chosen && !locked ? (
+              <button onClick={onClear} className="inline-flex shrink-0 items-center gap-1 hover:text-primary" title="Voltar para a capa do anúncio">
+                <RotateCcw className="size-3" /> desfazer
+              </button>
+            ) : null}
+          </div>
         </div>
-      ) : null}
-      {!data ? null : !data.rows.length ? (
-        <Card className="px-5 py-12 text-center text-[13px] text-muted-foreground">{f === "fix" ? "Nenhuma foto para arrumar hoje." : "Nenhum perfume nesse filtro."}</Card>
-      ) : (
-        <>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
-            {data.rows.map((r) => (
-              <PerfumeCard key={r.id} r={r} onOpen={() => setOpen(r.id)} />
+      </div>
+
+      <div className="min-w-0 flex-1">
+        {photos.length ? (
+          <div className="scroll-thin -m-1 flex gap-2.5 overflow-x-auto p-1 pb-2">
+            {photos.map((u, idx) => (
+              <Photo key={u} url={u} index={idx} selected={picId(u) === picId(it.cover)} locked={locked} onPick={() => onPick(u)} onZoom={() => onZoom(u)} />
             ))}
           </div>
-          <div ref={sentinel} className="py-6 text-center text-[12px] text-muted-foreground">
-            {data.more ? (loadingMore ? "Carregando mais…" : "") : `${data.total} perfume(s)`}
+        ) : (
+          <div className="flex h-[118px] items-center justify-center rounded-[18px] border border-dashed text-[12.5px] text-muted-foreground">
+            Sem galeria ainda: a mineração do ML traz as fotos deste anúncio.
           </div>
-        </>
+        )}
+        {photos.length === 1 ? (
+          <p className="mt-1.5 text-[11.5px] text-muted-foreground">Só a capa do anúncio por enquanto; a galeria completa chega com a mineração.</p>
+        ) : null}
+      </div>
+    </motion.li>
+  );
+}
+
+function RowSkeleton({ i }: { i: number }) {
+  return (
+    <li className="flex flex-col gap-4 rounded-[26px] bg-card p-4 lg:flex-row lg:items-center">
+      <div className="flex min-w-0 items-center gap-4 lg:w-[360px] lg:shrink-0">
+        <Skel w={104} h={104} round="xl" className="shrink-0" />
+        <div className="flex min-w-0 flex-col gap-2.5">
+          <Skel w={110} h={24} />
+          <Skel w={[200, 170, 220, 185, 160][i]} h={12} />
+          <Skel w={[150, 120, 170, 140, 110][i]} h={12} />
+          <div className="flex gap-2">
+            <Skel w={64} h={11} />
+            <Skel w={52} h={11} />
+            <Skel w={36} h={16} />
+          </div>
+          <Skel w={130} h={9} />
+        </div>
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="flex gap-2.5 overflow-hidden p-1 pb-2">
+          {Array.from({ length: [6, 4, 7, 5, 3][i] }).map((_, k) => (
+            <Skel key={k} w={118} h={118} round="lg" className="shrink-0" />
+          ))}
+        </div>
+      </div>
+    </li>
+  );
+}
+
+function Lightbox({ url, onClose }: { url: string; onClose: () => void }) {
+  React.useEffect(() => {
+    const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, [onClose]);
+  return (
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-8 backdrop-blur-sm" onClick={onClose}>
+      <div className="relative rounded-[28px] bg-white p-4" onClick={(e) => e.stopPropagation()}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={url} alt="" className="max-h-[80vh] max-w-[80vw] rounded-[20px] object-contain" />
+        <button onClick={onClose} className="absolute -top-3 -right-3 flex size-9 items-center justify-center rounded-full bg-white shadow" aria-label="Fechar">
+          <X className="size-4" />
+        </button>
+      </div>
+    </motion.div>
+  );
+}
+
+export default function FotosPage() {
+  const [day, setDay] = React.useState<string | null>(null);
+  const url = `/api/fotos-dia${day ? `?day=${day}` : ""}`;
+  const { data, setData, reload } = useApi<Data>(url);
+  const [filter, setFilter] = React.useState<Filter>("todos");
+  const [q, setQ] = React.useState("");
+  const [zoom, setZoom] = React.useState<string | null>(null);
+
+  async function pick(it: Item, photo: string) {
+    if (picId(photo) === picId(it.cover) || it.status === "sent") return;
+    const prev = data;
+    setData((d) =>
+      d
+        ? {
+            ...d,
+            stats: { ...d.stats, chosen: d.stats.chosen + (it.chosen ? 0 : 1) },
+            items: d.items.map((x) => (x.pkey === it.pkey && x.status !== "sent" ? { ...x, cover: photo, chosen: { by: "arthur", at: "" } } : x)),
+          }
+        : d,
+    );
+    try {
+      await api("/api/fotos-dia", { method: "POST", json: { action: "cover", pkey: it.pkey, url: photo } });
+    } catch (e) {
+      setData(prev);
+      toast.error((e as Error).message);
+    }
+  }
+
+  async function clear(it: Item) {
+    try {
+      await api("/api/fotos-dia", { method: "POST", json: { action: "clear", pkey: it.pkey } });
+      reload();
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
+  }
+
+  const items = (data?.items || []).filter((it) => {
+    if (q && !it.title.toLowerCase().includes(q.toLowerCase())) return false;
+    if (filter === "faltando") return !it.chosen && it.status !== "sent";
+    if (filter === "escolhidas") return !!it.chosen;
+    if (filter === "enviados") return it.status === "sent";
+    if (filter === "galeria") return dedupe(it).length > 1;
+    return true;
+  });
+  const s = data?.stats;
+  const missing = (data?.items || []).filter((it) => !it.chosen && it.status !== "sent").length;
+
+  return (
+    <div className="pr-1">
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-[34px] font-semibold tracking-tight">
+            Fotos dos <span className="text-muted-foreground">produtos</span>
+          </h1>
+          <p className="mt-1 text-[13px] text-muted-foreground">
+            Escolha a capa de cada post do dia{data?.group ? ` · ${data.group}` : ""}. Clique na foto para usar como capa.
+          </p>
+        </div>
+        <span className="flex items-center gap-2 rounded-full bg-card px-4 py-2.5 text-[13px] font-medium text-muted-foreground" title="Em breve: o agente escolhe sozinho">
+          <Sparkles className="size-4 text-primary" /> Agente de fotos · em breve
+        </span>
+      </div>
+
+      <div className="scroll-thin -mx-1 mb-5 flex gap-2 overflow-x-auto px-1 pb-1">
+        {!data &&
+          [0, 1, 2].map((i) => (
+            <span key={i} className="flex min-w-[76px] flex-col items-center gap-[7px] rounded-[20px] bg-card px-3 py-[13px]">
+              <Skel w={30} h={9} />
+              <Skel w={22} h={16} />
+              <Skel w={44} h={9} />
+            </span>
+          ))}
+        {(data?.days || []).map((d) => (
+          <DayPill key={d.day} d={d} active={d.day === data?.day} onClick={() => setDay(d.day)} />
+        ))}
+        {data && !data.days.length ? <span className="text-[13px] text-muted-foreground">Nenhuma grade montada ainda.</span> : null}
+      </div>
+
+      <div className="mb-5 grid grid-cols-2 gap-4 xl:grid-cols-4">
+        <Stat loading={!data} label="Posts do dia" value={s?.total} sub={`${s?.sent ?? 0} já enviados`} tone="green" />
+        <Progress loading={!data} done={s?.chosen ?? 0} total={s?.total ?? 0} />
+        <Stat loading={!data} label="Faltando escolher" value={missing} sub="posts que ainda não saíram" />
+        <Stat loading={!data} label="Com galeria completa" value={s?.withGallery} sub="mais de uma foto do anúncio" />
+      </div>
+
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex rounded-full bg-card p-1">
+          {(
+            [
+              ["todos", "Todos"],
+              ["faltando", "Faltando"],
+              ["escolhidas", "Escolhidas"],
+              ["galeria", "Com galeria"],
+              ["enviados", "Enviados"],
+            ] as const
+          ).map(([k, l]) => (
+            <button
+              key={k}
+              onClick={() => setFilter(k)}
+              className={cn("rounded-full px-4 py-2 text-[13px] font-medium transition-colors", filter === k ? "bg-primary text-white" : "text-gray-600 hover:text-foreground")}
+            >
+              {l}
+            </button>
+          ))}
+        </div>
+        <label className="flex w-full max-w-xs items-center gap-2 rounded-full bg-card px-4 py-2.5">
+          <Search className="size-4 text-muted-foreground" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar produto" className="w-full bg-transparent text-[13px] outline-none placeholder:text-muted-foreground" />
+        </label>
+      </div>
+
+      {!data ? (
+        <ul className="flex flex-col gap-3">
+          {[0, 1, 2, 3, 4].map((i) => (
+            <RowSkeleton key={i} i={i} />
+          ))}
+        </ul>
+      ) : items.length ? (
+        <ul className="flex flex-col gap-3">
+          {items.map((it, i) => (
+            <ProductRow key={it.id} it={it} i={i} onPick={(u) => pick(it, u)} onClear={() => clear(it)} onZoom={setZoom} />
+          ))}
+        </ul>
+      ) : (
+        <div className="flex flex-col items-center rounded-[26px] bg-card px-4 py-14 text-center">
+          <span className="flex size-12 items-center justify-center rounded-full bg-primary-soft text-primary">
+            <Images className="size-5" />
+          </span>
+          <div className="mt-3 text-[15px] font-bold">Nada por aqui</div>
+          <p className="mt-1 text-[13px] text-muted-foreground">{filter === "faltando" ? "Todas as capas desse dia já foram escolhidas." : "Nenhum produto nesse filtro."}</p>
+        </div>
       )}
 
-      {open ? (
-        <PerfumeModal
-          id={open}
-          onClose={() => setOpen(null)}
-          onChanged={(row) =>
-            row &&
-            setData((d) =>
-              !d
-                ? d
-                : f === "fix" && !row.fixPost
-                  ? // arrumada: sai da aba
-                    { ...d, rows: d.rows.filter((x) => x.id !== row.id), counts: { ...d.counts, fix: Math.max(0, (d.counts.fix || 1) - 1) } }
-                  : { ...d, rows: d.rows.map((x) => (x.id === row.id ? row : x)) },
-            )
-          }
-        />
-      ) : null}
-    </>
+      {zoom && <Lightbox url={zoom} onClose={() => setZoom(null)} />}
+    </div>
   );
 }

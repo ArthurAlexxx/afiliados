@@ -1,263 +1,448 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
+import { motion } from "framer-motion";
 import { toast } from "sonner";
-import { Save, Plug, Webhook, Copy, ShoppingBag, Link2, ShieldCheck, Sparkles, Info, Megaphone } from "lucide-react";
-import { PageHeader } from "@/components/app-shell";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Field, Input, Select, Textarea } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
-import { Badge } from "@/components/ui/badge";
+import { CheckCircle2, KeyRound, Link2, Loader2, LogOut, QrCode, RefreshCw, Save, Smartphone, Webhook, Clock, AlertTriangle } from "lucide-react";
 import { api, useApi } from "@/lib/client";
+import { cn } from "@/lib/utils";
+import { Skel } from "@/components/ui/skeleton";
+import { InstagramHealthCard } from "@/components/instagram/health";
 
-type S = Record<string, string | number | boolean>;
+type EvoStatus = {
+  configured: boolean;
+  managed: boolean;
+  instance?: string;
+  state?: string;
+  error?: string;
+  webhookUrl?: string;
+  webhook?: { url?: string; enabled?: boolean } | null;
+};
+type Connect = { ok: boolean; base64?: string; code?: string; pairingCode?: string; state?: string; error?: string };
+type GradeCfg = { minGapSec: number; marginMin: number; repeatDays: number; lateMaxMin: number; peakHours: string[] };
+type Settings = {
+  evolutionUrl: string;
+  evolutionInstance: string;
+  evolutionApiKey: string;
+  meliStrategy: "generator" | "params";
+  meliTag: string;
+  meliCookie: string;
+  anthropicApiKey: string;
+  aiModel: string;
+  timezone: string;
+};
 
-type EvoStatus = { configured: boolean; state?: string; error?: string; webhookUrl: string; webhook?: { url?: string; enabled?: boolean } };
+const EASE = [0.23, 1, 0.32, 1] as const;
 
-function Section({ icon: Icon, title, description, children, action }: { icon: React.ElementType; title: string; description: string; children: React.ReactNode; action?: React.ReactNode }) {
+function Card({ className, children, delay = 0 }: { className?: string; children: React.ReactNode; delay?: number }) {
   return (
-    <Card>
-      <CardHeader
-        title={
-          <span className="flex items-center gap-2">
-            <span className="flex size-7 items-center justify-center rounded-[9px] bg-muted">
-              <Icon className="size-3.5 text-muted-foreground" />
-            </span>
-            {title}
-          </span>
-        }
-        description={description}
-        action={action}
-      />
-      <CardContent className="grid gap-4 sm:grid-cols-2">{children}</CardContent>
-    </Card>
+    <motion.section initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay, duration: 0.35, ease: EASE }} className={cn("rounded-[26px] bg-card p-5", className)}>
+      {children}
+    </motion.section>
   );
 }
 
-export default function ConfigPage() {
-  const { data, setData } = useApi<S>("/api/settings");
-  const { data: evo, reload: reloadEvo } = useApi<EvoStatus>("/api/evolution");
-  const [dirty, setDirty] = React.useState(false);
-  const [saving, setSaving] = React.useState(false);
-  const [busy, setBusy] = React.useState<string | null>(null);
+function Head({ icon: Icon, title, sub, right }: { icon: React.ElementType; title: string; sub: React.ReactNode; right?: React.ReactNode }) {
+  return (
+    <div className="flex items-start justify-between gap-3">
+      <div className="flex items-center gap-3">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-full border border-border text-foreground/70">
+          <Icon className="size-[17px]" strokeWidth={1.9} />
+        </span>
+        <div>
+          <h2 className="text-[15px] font-bold">{title}</h2>
+          <p className="text-[12px] text-muted-foreground">{sub}</p>
+        </div>
+      </div>
+      {right}
+    </div>
+  );
+}
 
-  const set = (k: string) => (v: string | number | boolean) => {
-    setData((d) => (d ? { ...d, [k]: v } : d));
-    setDirty(true);
-  };
-  const str = (k: string) => String(data?.[k] ?? "");
-  const bool = (k: string) => Boolean(data?.[k]);
+function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
+  return (
+    <label className="flex flex-col gap-1.5">
+      <span className="text-[12px] font-semibold text-foreground/80">{label}</span>
+      {children}
+      {hint ? <span className="text-[11px] text-muted-foreground">{hint}</span> : null}
+    </label>
+  );
+}
 
-  const save = async () => {
-    if (!data) return;
-    setSaving(true);
-    try {
-      const out = await api<S>("/api/settings", {
-        method: "PUT",
-        json: { ...data, dedupHours: Number(data.dedupHours), minIntervalSeconds: Number(data.minIntervalSeconds) },
-      });
-      setData(out);
-      setDirty(false);
-      toast.success("Configurações salvas");
-      reloadEvo();
-    } catch (e) {
-      toast.error((e as Error).message);
-    } finally {
-      setSaving(false);
+const INPUT =
+  "h-10 w-full rounded-full border border-border bg-muted px-4 text-[13px] outline-none transition-colors placeholder:text-muted-foreground focus:border-primary focus:bg-card disabled:cursor-not-allowed disabled:opacity-60";
+
+function PrimaryBtn({ children, onClick, disabled, busy, className }: { children: React.ReactNode; onClick?: () => void; disabled?: boolean; busy?: boolean; className?: string }) {
+  return (
+    <button
+      onClick={onClick}
+      disabled={disabled || busy}
+      className={cn("inline-flex h-10 items-center justify-center gap-2 rounded-full bg-primary px-4 text-[13px] font-semibold text-white transition-colors hover:bg-primary-strong disabled:opacity-60", className)}
+    >
+      {busy ? <Loader2 className="size-4 animate-spin" /> : null}
+      {children}
+    </button>
+  );
+}
+
+function GhostBtn({ children, onClick, disabled, className }: { children: React.ReactNode; onClick?: () => void; disabled?: boolean; className?: string }) {
+  return (
+    <button
+      onClick={onClick}
+      disabled={disabled}
+      className={cn("inline-flex h-10 items-center justify-center gap-2 rounded-full border border-border bg-card px-4 text-[13px] font-semibold text-foreground/80 transition-colors hover:bg-muted disabled:opacity-60", className)}
+    >
+      {children}
+    </button>
+  );
+}
+
+/* ---------------- WhatsApp ---------------- */
+
+function WhatsApp() {
+  const { data: st, reload } = useApi<EvoStatus>("/api/evolution", 10000);
+  const [qr, setQr] = React.useState<Connect | null>(null);
+  const [number, setNumber] = React.useState("");
+  const [busy, setBusy] = React.useState<null | "qr" | "code" | "logout">(null);
+  const [confirm, setConfirm] = React.useState(false);
+  const open = st?.state === "open";
+
+  // QR na tela: confere a conexão a cada 3 s e some quando conectar
+  React.useEffect(() => {
+    if (!qr) return;
+    const t = setInterval(reload, 3000);
+    return () => clearInterval(t);
+  }, [qr, reload]);
+  React.useEffect(() => {
+    if (open && qr) {
+      setQr(null);
+      toast.success("WhatsApp conectado");
     }
-  };
+  }, [open, qr]);
 
-  const evoAction = async (action: string) => {
-    setBusy(action);
+  async function connect(mode: "qr" | "code") {
+    setBusy(mode);
     try {
-      if (dirty) await save();
-      const r = await api<{ url?: string }>("/api/evolution", { method: "POST", json: { action } });
-      toast.success(action === "setWebhook" ? `Webhook configurado: ${r.url}` : "OK");
-      reloadEvo();
+      const r = await api<Connect>("/api/evolution", { method: "POST", json: { action: "connect", number: mode === "code" ? number.replace(/\D/g, "") : undefined } });
+      if (r.state === "open") toast.success("Já está conectado");
+      else setQr(r);
     } catch (e) {
       toast.error((e as Error).message);
     } finally {
       setBusy(null);
     }
-  };
+  }
+  async function logout() {
+    setBusy("logout");
+    try {
+      await api("/api/evolution", { method: "POST", json: { action: "logout" } });
+      toast.success("WhatsApp desconectado");
+      setConfirm(false);
+      reload();
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  }
 
-  if (!data) return <div className="h-96 animate-pulse rounded-xl bg-muted" />;
-
-  const connected = evo?.state === "open";
+  const stateChip = !st ? (
+    <Skel w={96} h={26} />
+  ) : open ? (
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-accent px-3 py-1 text-[12px] font-bold text-accent-foreground">
+      <span className="size-2 rounded-full bg-primary" /> Conectado
+    </span>
+  ) : (
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-red-50 px-3 py-1 text-[12px] font-bold text-danger">
+      <span className="size-2 rounded-full bg-danger" /> {st.configured ? "Desconectado" : "Sem Evolution"}
+    </span>
+  );
 
   return (
-    <>
-      <PageHeader
-        title="Integrações e regras"
-        description="Seu link de afiliado e as regras de envio."
-        actions={
-          <Button size="sm" onClick={save} loading={saving} disabled={!dirty}>
-            {!saving && <Save className="size-3.5" />} Salvar alterações
-          </Button>
-        }
-      />
+    <Card className="flex h-full flex-col">
+      <Head icon={Smartphone} title="WhatsApp" sub={st ? `Instância ${st.instance || "—"} na Evolution API` : <Skel w={150} h={10} />} right={stateChip} />
 
-      <div className="flex flex-col gap-4 pb-20">
-        <Card className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center">
-          <span className="flex size-9 items-center justify-center rounded-lg bg-muted">
-            <Plug className="size-4 text-muted-foreground" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2 text-[14px] font-semibold">
-              WhatsApp (Evolution API)
-              <Badge tone={connected ? "success" : evo?.configured ? "warning" : "danger"} dot>
-                {connected ? "Conectado" : evo?.configured ? "Aguardando QR code" : "Não configurado"}
-              </Badge>
+      <div className="mt-5 grid flex-1 gap-5 md:grid-cols-[220px_1fr]">
+        <div className="flex aspect-square w-full max-w-[220px] items-center justify-center overflow-hidden rounded-[22px] border border-dashed border-border bg-muted">
+          {!st ? (
+            <Skel w="100%" h="100%" round="xl" className="!block" />
+          ) : qr?.base64 ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={qr.base64} alt="QR code do WhatsApp" className="size-full bg-white object-contain p-3" />
+          ) : qr?.pairingCode ? (
+            <div className="px-4 text-center">
+              <div className="text-[11px] text-muted-foreground uppercase">Código de pareamento</div>
+              <div className="mt-2 font-mono text-[26px] font-extrabold tracking-[0.15em] text-primary">{qr.pairingCode}</div>
             </div>
-            <p className="mt-0.5 text-[12.5px] text-muted-foreground">
-              Configurado automaticamente: instância, credenciais e webhook já ficam prontos.
-            </p>
-          </div>
-          <Link href="/conexao">
-            <Button size="sm" variant="outline">{connected ? "Ver conexão" : "Conectar WhatsApp"}</Button>
-          </Link>
-        </Card>
-
-        <Section icon={ShoppingBag} title="Mercado Livre Afiliados" description="Como transformar os links das promoções no SEU link de afiliado.">
-          <Field
-            label="Estratégia"
-            className="sm:col-span-2"
-            hint={
-              str("meliStrategy") === "generator"
-                ? "Usa o Gerador de Links do portal de afiliados com o cookie da sua sessão. Gera o link curto oficial (meli.la / mercadolivre.com/sec)."
-                : "Monta o link do produto com seus parâmetros de afiliado (matt_word / matt_tool) e encurta com o encurtador escolhido."
-            }
-          >
-            <Select
-              value={str("meliStrategy")}
-              onChange={set("meliStrategy")}
-              options={[
-                { value: "generator", label: "Gerador oficial (link curto meli.la) · recomendado" },
-                { value: "params", label: "Parâmetros de afiliado + encurtador" },
-              ]}
-            />
-          </Field>
-          <Field label="Sua etiqueta (tag) de afiliado" hint="A etiqueta que aparece no portal de afiliados.">
-            <Input value={str("meliTag")} onChange={(e) => set("meliTag")(e.target.value)} placeholder="minhaloja" />
-          </Field>
-          {str("meliStrategy") === "generator" ? (
-            <>
-              <Field label="Token CSRF (opcional)" hint="Header x-csrf-token da requisição createLink, se o ML exigir.">
-                <Input type="password" value={str("meliCsrf")} onChange={(e) => set("meliCsrf")(e.target.value)} />
-              </Field>
-              <Field
-                label="Cookie da sessão do Mercado Livre"
-                className="sm:col-span-2"
-                hint="Logado no portal de afiliados, abra o DevTools (F12) → Rede → gere um link → copie o cabeçalho Cookie da requisição createLink. Renove se começar a falhar."
-              >
-                <Textarea value={str("meliCookie")} onChange={(e) => set("meliCookie")(e.target.value)} className="min-h-20 font-mono text-[12px]" placeholder="_d2id=...; ssid=...; orguseridp=..." />
-              </Field>
-            </>
+          ) : open ? (
+            <div className="flex flex-col items-center gap-2 text-primary">
+              <CheckCircle2 className="size-10" strokeWidth={1.6} />
+              <span className="text-[12.5px] font-semibold">Tudo certo</span>
+            </div>
           ) : (
-            <>
-              <Field label="matt_tool" hint="ID numérico da sua conta de afiliado (aparece nos seus links gerados).">
-                <Input value={str("meliMattTool")} onChange={(e) => set("meliMattTool")(e.target.value)} placeholder="12345678" />
-              </Field>
-              <Field label="Parâmetros extras (opcional)" className="sm:col-span-2" hint="Ex: forceInApp=true&ref=...">
-                <Input value={str("meliExtraParams")} onChange={(e) => set("meliExtraParams")(e.target.value)} />
-              </Field>
-            </>
+            <div className="flex flex-col items-center gap-2 px-4 text-center text-muted-foreground">
+              <QrCode className="size-10" strokeWidth={1.4} />
+              <span className="text-[12px]">Gere o QR code para conectar</span>
+            </div>
           )}
-        </Section>
+        </div>
 
-        <Section icon={Megaphone} title="Página do anúncio" description="A landing page pública em /grupo, para onde o anúncio do Meta manda as pessoas.">
-          <Field label="Link de convite do grupo" className="sm:col-span-2" hint="O botão da página passa por /grupo/entrar e cai aqui. Grupo lotou? Troque só este link.">
-            <Input placeholder="https://chat.whatsapp.com/..." value={str("groupInviteUrl")} onChange={(e) => set("groupInviteUrl")(e.target.value)} />
-          </Field>
-          <Field label="Pixel do Meta (opcional)" hint="Só o número. Marca a visita (PageView) e o clique no botão (Lead).">
-            <Input inputMode="numeric" placeholder="123456789012345" value={str("metaPixelId")} onChange={(e) => set("metaPixelId")(e.target.value.replace(/\D/g, ""))} />
-          </Field>
-          <Field label="Ver a página">
-            <a href="/grupo" target="_blank" rel="noreferrer" className="inline-flex h-9 items-center text-[13px] font-medium text-accent hover:underline">Abrir /grupo ↗</a>
-          </Field>
-        </Section>
-
-        <Section icon={Link2} title="Encurtador" description="Usado na estratégia de parâmetros. O gerador oficial já devolve o link curto.">
-          <Field label="Serviço">
-            <Select
-              value={str("shortener")}
-              onChange={set("shortener")}
-              options={[
-                { value: "none", label: "Nenhum" },
-                { value: "tinyurl", label: "TinyURL (sem chave)" },
-                { value: "isgd", label: "is.gd (sem chave)" },
-                { value: "bitly", label: "Bitly (precisa de token)" },
-              ]}
-            />
-          </Field>
-          {str("shortener") === "bitly" && (
-            <Field label="Token do Bitly">
-              <Input type="password" value={str("bitlyToken")} onChange={(e) => set("bitlyToken")(e.target.value)} />
-            </Field>
+        <div className="flex flex-col gap-4">
+          {qr ? (
+            <div className="rounded-[18px] bg-primary-soft p-4 text-[12.5px] leading-relaxed text-primary-strong">
+              No celular: WhatsApp → <b>Dispositivos conectados</b> → <b>Conectar dispositivo</b>
+              {qr.pairingCode ? " → Conectar com número de telefone, e digite o código." : " e aponte para o QR."} A tela atualiza sozinha quando conectar.
+            </div>
+          ) : (
+            <p className="text-[12.5px] leading-relaxed text-muted-foreground">
+              O robô posta pelo WhatsApp conectado aqui. Se cair, gere um QR code novo e leia no celular do número dos grupos.
+            </p>
           )}
-        </Section>
-
-        <Section icon={ShieldCheck} title="Regras de envio" description="Limites que o agente sempre respeita. Post sem o nosso link nunca sai.">
-          <Field label="Intervalo mínimo entre posts (segundos)" hint="Evita flood e bloqueio do número. Recomendado: 60 a 180.">
-            <Input type="number" min={0} value={str("minIntervalSeconds")} onChange={(e) => set("minIntervalSeconds")(e.target.value)} />
-          </Field>
-          <Field label="Postar a partir de">
-            <Input type="time" value={str("activeFrom")} onChange={(e) => set("activeFrom")(e.target.value)} />
-          </Field>
-          <Field label="Postar até">
-            <Input type="time" value={str("activeTo")} onChange={(e) => set("activeTo")(e.target.value)} />
-          </Field>
-          <Field label="Não repetir o mesmo produto por (horas)" hint="0 desliga a checagem de duplicados.">
-            <Input type="number" min={0} value={str("dedupHours")} onChange={(e) => set("dedupHours")(e.target.value)} />
-          </Field>
-          <Field label="Links que não são do Mercado Livre">
-            <Select
-              value={str("otherLinks")}
-              onChange={set("otherLinks")}
-              options={[
-                { value: "remove", label: "Remover (recomendado)" },
-                { value: "keep", label: "Manter no texto" },
-              ]}
-            />
-          </Field>
-          <div className="flex flex-col gap-4 rounded-xl border p-4 sm:col-span-2">
-            <Switch checked={bool("requireMeliLink")} onChange={set("requireMeliLink")} label="Só postar promoções do Mercado Livre" description="Mensagens sem link do ML são ignoradas." />
-            <Switch checked={bool("sendImage")} onChange={set("sendImage")} label="Enviar com imagem" description="Posta com a melhor foto do perfume (quadrada, sem marca d\'água) e as nossas etiquetas." />
-            <Switch checked={bool("fetchProductImage")} onChange={set("fetchProductImage")} label="Buscar foto do produto" description="Quando a mensagem original vier sem imagem, usa a foto do anúncio." />
-            <Switch checked={bool("ignoreFromMe")} onChange={set("ignoreFromMe")} label="Ignorar mensagens enviadas pelo próprio número" />
+          <div className="flex flex-wrap gap-2">
+            <PrimaryBtn onClick={() => connect("qr")} busy={busy === "qr"} disabled={!st?.configured || open}>
+              <QrCode className="size-4" /> {qr?.base64 ? "Gerar outro QR" : "Conectar com QR code"}
+            </PrimaryBtn>
+            <GhostBtn onClick={reload} disabled={!st}>
+              <RefreshCw className="size-4" /> Atualizar
+            </GhostBtn>
           </div>
-          <Field label="Palavras bloqueadas" className="sm:col-span-2" hint="Uma por linha. Promoções com essas palavras são ignoradas (ex: shopee, amazon, +18).">
-            <Textarea value={str("blocklist")} onChange={(e) => set("blocklist")(e.target.value)} className="min-h-20" />
-          </Field>
-        </Section>
-
-        <Section icon={Sparkles} title="Agente" description="Ele decide sozinho o que sai no grupo: olha o hype nos outros grupos, o histórico de preço e o que já postamos.">
-          <Field label="Chave do Claude (Anthropic)" hint="Com a chave, o Claude dá a palavra final em cada post. Sem ela, o agente decide só pelas regras.">
-            <Input type="password" value={str("anthropicApiKey")} onChange={(e) => set("anthropicApiKey")(e.target.value)} placeholder="sk-ant-..." />
-          </Field>
-          <Field label="Modelo">
-            <Input value={str("aiModel")} onChange={(e) => set("aiModel")(e.target.value)} />
-          </Field>
-          <div className="sm:col-span-2">
-            <Switch checked={bool("aiEnabled")} onChange={set("aiEnabled")} label="Usar o Claude também para ler mensagens bagunçadas" description="Melhora título, preço e cupom quando o grupo escreve fora do padrão." />
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <input value={number} onChange={(e) => setNumber(e.target.value)} placeholder="Ou com código: 55 11 99999-9999" className={INPUT} disabled={!st?.configured || open} />
+            <GhostBtn onClick={() => connect("code")} disabled={!st?.configured || open || number.replace(/\D/g, "").length < 12} className="shrink-0">
+              Gerar código
+            </GhostBtn>
           </div>
-        </Section>
 
-        <div className="flex items-start gap-2 rounded-xl bg-muted px-4 py-3 text-[12.5px] text-muted-foreground">
-          <Info className="mt-0.5 size-4 shrink-0" />
-          Valores definidos aqui têm prioridade sobre as variáveis de ambiente (.env). Campos secretos aparecem mascarados; deixe como está para manter o valor atual.
+          <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 text-[12px] text-muted-foreground">
+            <span className="flex min-w-0 items-center gap-1.5">
+              <Webhook className="size-3.5 shrink-0" />
+              {!st ? (
+                <Skel w={200} h={10} />
+              ) : st.webhook?.url ? (
+                <span className="truncate">Recebendo mensagens (webhook ativo)</span>
+              ) : (
+                <span className="text-warning">Webhook não configurado</span>
+              )}
+            </span>
+            {open &&
+              (confirm ? (
+                <span className="flex items-center gap-2">
+                  <span className="text-danger">Desconectar mesmo?</span>
+                  <button onClick={logout} className="rounded-full bg-danger px-3 py-1.5 text-[12px] font-semibold text-white">
+                    {busy === "logout" ? "Saindo…" : "Sim"}
+                  </button>
+                  <button onClick={() => setConfirm(false)} className="rounded-full border border-border px-3 py-1.5 text-[12px] font-semibold">
+                    Não
+                  </button>
+                </span>
+              ) : (
+                <button onClick={() => setConfirm(true)} className="inline-flex items-center gap-1.5 font-semibold hover:text-danger">
+                  <LogOut className="size-3.5" /> Desconectar
+                </button>
+              ))}
+          </div>
         </div>
       </div>
+    </Card>
+  );
+}
 
-      {dirty && (
-        <div className="fixed right-6 bottom-6 z-30">
-          <Button onClick={save} loading={saving} className="shadow-lg">
-            {!saving && <Save className="size-4" />} Salvar alterações
-          </Button>
+/* ---------------- horários da grade ---------------- */
+
+function GradeRules() {
+  const { data } = useApi<{ config: GradeCfg }>("/api/grade");
+  const [f, setF] = React.useState<GradeCfg | null>(null);
+  const [peaks, setPeaks] = React.useState("");
+  const [busy, setBusy] = React.useState(false);
+  React.useEffect(() => {
+    if (data?.config && !f) {
+      setF(data.config);
+      setPeaks(data.config.peakHours.join(", "));
+    }
+  }, [data, f]);
+  async function save() {
+    if (!f) return;
+    setBusy(true);
+    try {
+      const peakHours = peaks
+        .split(/[,\s]+/)
+        .map((h) => h.trim())
+        .filter(Boolean)
+        .map((h) => (/^\d{1,2}$/.test(h) ? `${h.padStart(2, "0")}:00` : h.padStart(5, "0")));
+      const r = await api<{ config: GradeCfg }>("/api/grade", { method: "POST", json: { action: "config", config: { ...f, peakHours } } });
+      setF(r.config);
+      setPeaks(r.config.peakHours.join(", "));
+      toast.success("Horários salvos");
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  const num = (k: keyof Omit<GradeCfg, "peakHours">) => ({
+    value: f ? String(f[k]) : "",
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) => f && setF({ ...f, [k]: Number(e.target.value) || 0 }),
+    type: "number" as const,
+    min: 0,
+    className: INPUT,
+    disabled: !f,
+  });
+  return (
+    <Card delay={0.06} className="flex h-full flex-col">
+      <Head icon={Clock} title="Horários da grade" sub="Como o robô espalha os posts no dia" />
+      <div className="mt-5 grid flex-1 grid-cols-2 gap-4">
+        <div className="col-span-2">
+          <Field label="Horários de pico" hint="Mais posts perto desses horários. Ex.: 12:00, 17:00">
+            {f ? <input value={peaks} onChange={(e) => setPeaks(e.target.value)} className={INPUT} /> : <Skel w="100%" h={40} className="!block" />}
+          </Field>
         </div>
-      )}
-    </>
+        <Field label="Respiro entre posts (s)">{f ? <input {...num("minGapSec")} /> : <Skel w="100%" h={40} className="!block" />}</Field>
+        <Field label="Dias sem repetir produto">{f ? <input {...num("repeatDays")} /> : <Skel w="100%" h={40} className="!block" />}</Field>
+        <Field label="Distância do bom dia/boa noite (min)">{f ? <input {...num("marginMin")} /> : <Skel w="100%" h={40} className="!block" />}</Field>
+        <Field label="Atraso máximo (min)" hint="Passou disso, o post é pulado">
+          {f ? <input {...num("lateMaxMin")} /> : <Skel w="100%" h={40} className="!block" />}
+        </Field>
+      </div>
+      <div className="mt-5 flex justify-end">
+        <PrimaryBtn onClick={save} busy={busy} disabled={!f}>
+          <Save className="size-4" /> Salvar horários
+        </PrimaryBtn>
+      </div>
+    </Card>
+  );
+}
+
+/* ---------------- integrações ---------------- */
+
+function SecretInput({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder: string }) {
+  return <input type="password" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className={INPUT} autoComplete="off" />;
+}
+
+function Integrations() {
+  const { data: s, setData } = useApi<Settings>("/api/settings");
+  const { data: evo } = useApi<EvoStatus>("/api/evolution");
+  const [patch, setPatch] = React.useState<Partial<Settings>>({});
+  const [busy, setBusy] = React.useState(false);
+  const v = <K extends keyof Settings>(k: K) => (patch[k] ?? s?.[k] ?? "") as Settings[K];
+  const set = <K extends keyof Settings>(k: K, val: Settings[K]) => setPatch((p) => ({ ...p, [k]: val }));
+  const dirty = Object.keys(patch).length > 0;
+  async function save() {
+    setBusy(true);
+    try {
+      const out = await api<Settings>("/api/settings", { method: "PUT", json: patch });
+      setData(out);
+      setPatch({});
+      toast.success("Integrações salvas");
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  const sk = <Skel w="100%" h={40} className="!block" />;
+  const managed = !!evo?.managed;
+  const secretHint = (cur?: string) => (cur ? `Salva (termina em ${cur.slice(-4)}). Deixe vazio para manter.` : "Ainda não configurada.");
+
+  return (
+    <Card delay={0.12} className="col-span-full">
+      <Head
+        icon={KeyRound}
+        title="Integrações"
+        sub="Chaves e contas que o robô usa"
+        right={
+          <PrimaryBtn onClick={save} busy={busy} disabled={!dirty}>
+            <Save className="size-4" /> Salvar
+          </PrimaryBtn>
+        }
+      />
+      <div className="mt-5 grid gap-4 md:grid-cols-3">
+        <div className="flex flex-col gap-4 rounded-[22px] bg-muted/70 p-4">
+          <div className="flex items-center gap-2 text-[13px] font-bold">
+            <Smartphone className="size-4 text-primary" /> Evolution API
+          </div>
+          <Field label="Endereço" hint={managed ? "Definido nas variáveis da Railway" : undefined}>
+            {s ? <input value={v("evolutionUrl")} onChange={(e) => set("evolutionUrl", e.target.value)} disabled={managed} className={INPUT} /> : sk}
+          </Field>
+          <Field label="Instância">{s ? <input value={v("evolutionInstance")} onChange={(e) => set("evolutionInstance", e.target.value)} disabled={managed} className={INPUT} /> : sk}</Field>
+          <Field label="API key" hint={s ? (managed ? "Definida nas variáveis da Railway" : secretHint(s.evolutionApiKey)) : undefined}>
+            {s ? (managed ? <input value={s.evolutionApiKey} disabled className={INPUT} /> : <SecretInput value={patch.evolutionApiKey || ""} onChange={(x) => set("evolutionApiKey", x)} placeholder="Nova chave" />) : sk}
+          </Field>
+        </div>
+
+        <div className="flex flex-col gap-4 rounded-[22px] bg-muted/70 p-4">
+          <div className="flex items-center gap-2 text-[13px] font-bold">
+            <Link2 className="size-4 text-primary" /> Afiliado Mercado Livre
+          </div>
+          <Field label="Como gerar o link">
+            {s ? (
+              <div className="flex rounded-full bg-card p-1">
+                {(
+                  [
+                    ["generator", "Gerador oficial"],
+                    ["params", "Etiqueta + encurtador"],
+                  ] as const
+                ).map(([k, l]) => (
+                  <button
+                    key={k}
+                    type="button"
+                    onClick={() => set("meliStrategy", k)}
+                    className={cn("h-8 flex-1 rounded-full text-[12px] font-semibold transition-colors", v("meliStrategy") === k ? "bg-primary text-white" : "text-gray-600")}
+                  >
+                    {l}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              sk
+            )}
+          </Field>
+          <Field label="Etiqueta (matt_word)">{s ? <input value={v("meliTag")} onChange={(e) => set("meliTag", e.target.value)} className={INPUT} /> : sk}</Field>
+          <Field label="Cookie da sessão do portal" hint={s ? secretHint(s.meliCookie) : undefined}>
+            {s ? <SecretInput value={patch.meliCookie || ""} onChange={(x) => set("meliCookie", x)} placeholder="Cole o cookie novo" /> : sk}
+          </Field>
+        </div>
+
+        <div className="flex flex-col gap-4 rounded-[22px] bg-muted/70 p-4">
+          <div className="flex items-center gap-2 text-[13px] font-bold">
+            <KeyRound className="size-4 text-primary" /> Agente (Claude)
+          </div>
+          <Field label="Chave da API" hint={s ? secretHint(s.anthropicApiKey) : undefined}>
+            {s ? <SecretInput value={patch.anthropicApiKey || ""} onChange={(x) => set("anthropicApiKey", x)} placeholder="sk-ant-..." /> : sk}
+          </Field>
+          <Field label="Modelo">{s ? <input value={v("aiModel")} onChange={(e) => set("aiModel", e.target.value)} className={INPUT} /> : sk}</Field>
+          <Field label="Fuso horário">{s ? <input value={v("timezone")} onChange={(e) => set("timezone", e.target.value)} className={INPUT} /> : sk}</Field>
+        </div>
+      </div>
+      {evo?.error ? (
+        <p className="mt-4 flex items-center gap-1.5 text-[12px] text-warning">
+          <AlertTriangle className="size-3.5" /> Evolution respondeu com erro: {evo.error}
+        </p>
+      ) : null}
+    </Card>
+  );
+}
+
+export default function ConfiguracoesPage() {
+  return (
+    <div className="pr-1">
+      <div className="mb-6">
+        <h1 className="text-[34px] font-semibold tracking-tight">
+          Configu<span className="text-muted-foreground">rações</span>
+        </h1>
+        <p className="mt-1 text-[13px] text-muted-foreground">Conexão do WhatsApp e do Instagram, horários da grade e integrações.</p>
+      </div>
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+        <div className="xl:col-span-7">
+          <WhatsApp />
+        </div>
+        <div className="xl:col-span-5">
+          <GradeRules />
+        </div>
+        <div className="xl:col-span-12">
+          <InstagramHealthCard />
+        </div>
+        <Integrations />
+      </div>
+    </div>
   );
 }
