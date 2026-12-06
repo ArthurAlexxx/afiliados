@@ -307,7 +307,6 @@ export default function VideosPage() {
           <h1 className="text-[34px] font-semibold tracking-tight">
             Próximos <span className="text-muted-foreground">vídeos</span>
           </h1>
-          <p className="mt-1 text-[13px] text-muted-foreground">O agente monta o roteiro e as cenas todo dia. Aqui fica a semana de vídeos do Instagram.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <InstagramTabs active="videos" />

@@ -407,7 +407,6 @@ export default function GruposPage() {
         <h1 className="text-[34px] font-semibold tracking-tight">
           Grupos <span className="text-muted-foreground">do WhatsApp</span>
         </h1>
-        <p className="mt-1 text-[13px] text-muted-foreground">Foto, nome, descrição e regras dos nossos grupos, e os grupos de onde vêm as ofertas.</p>
       </div>
       <div className="scroll-thin -m-1 mb-3 flex max-w-full gap-2 overflow-x-auto p-1">
         {!data

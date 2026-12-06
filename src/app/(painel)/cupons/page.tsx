@@ -404,7 +404,6 @@ export default function CuponsPage() {
         <h1 className="text-[34px] font-semibold tracking-tight">
           Cupons <span className="text-muted-foreground">do ML</span>
         </h1>
-        <p className="mt-1 text-[13px] text-muted-foreground">Cupons liberados de bebê para anunciar no grupo e os códigos que aparecem por aí.</p>
       </div>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
         <Hero d={data} onToggle={toggle} />

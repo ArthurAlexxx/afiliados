@@ -478,7 +478,6 @@ export default function GradePage() {
           <h1 className="text-[34px] font-semibold tracking-tight">
             Grade do <span className="text-muted-foreground">dia</span>
           </h1>
-          <p className="mt-1 text-[13px] text-muted-foreground">Monte a lista de produtos e veja como os posts se espalham no dia.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {ours.length > 1 ? (

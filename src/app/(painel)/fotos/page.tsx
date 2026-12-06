@@ -383,9 +383,6 @@ export default function FotosPage() {
           <h1 className="text-[34px] font-semibold tracking-tight">
             Fotos dos <span className="text-muted-foreground">produtos</span>
           </h1>
-          <p className="mt-1 text-[13px] text-muted-foreground">
-            Escolha a capa de cada post do dia{data?.group ? ` · ${data.group}` : ""}. Clique na foto para usar como capa.
-          </p>
         </div>
         <span className="flex items-center gap-2 rounded-full bg-card px-4 py-2.5 text-[13px] font-medium text-muted-foreground" title="Em breve: o agente escolhe sozinho">
           <Sparkles className="size-4 text-primary" /> Agente de fotos · em breve

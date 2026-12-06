@@ -296,7 +296,6 @@ export default function MensagensPage() {
           <h1 className="text-[34px] font-semibold tracking-tight">
             Mensagens <span className="text-muted-foreground">do dia</span>
           </h1>
-          <p className="mt-1 text-[13px] text-muted-foreground">Bom dia, chamadas para o privado e boa noite de cada grupo.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button onClick={defaults} disabled={!data} className="inline-flex h-10 items-center gap-2 rounded-full bg-card px-4 text-[13px] font-semibold hover:text-primary disabled:opacity-60">
