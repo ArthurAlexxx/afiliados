@@ -92,7 +92,8 @@ Responda APENAS um JSON, uma entrada por produto, na mesma ordem:
     const res = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
       headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-      body: JSON.stringify({ model, max_tokens: 60 + lote.length * 40, temperature: 0, messages: [{ role: "user", content: prompt }] }),
+      // sem temperature (os modelos novos recusam) e com esforço baixo: o pensamento também gasta max_tokens
+      body: JSON.stringify({ model, max_tokens: 8000, output_config: { effort: "low" }, messages: [{ role: "user", content: prompt }] }),
       signal: AbortSignal.timeout(60000),
     });
     if (!res.ok) {
