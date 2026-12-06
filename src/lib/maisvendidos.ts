@@ -166,7 +166,8 @@ const SUB_BEBE = ["MLB420361", "MLB420334", "MLB1392", "MLB420332", "MLB5358", "
  * fatiada), então não entram. O que traz produto novo é o filtro Ganhos extras, que o hub corta em ~200
  * por busca; por subcategoria, cada fatia volta com os seus ~200.
  */
-export const FONTES_BEBE = ["MLB1384", "MLB1384+EXTRA", ...SUB_BEBE.map((c) => `${c}+EXTRA`)];
+// as subcategorias não trazem produto novo, mas dizem de qual subcategoria cada produto é (para intercalar na grade)
+export const FONTES_BEBE = ["MLB1384", "MLB1384+EXTRA", ...SUB_BEBE, ...SUB_BEBE.map((c) => `${c}+EXTRA`)];
 export const NOME_FONTE: Record<string, string> = {
   MLB1384: "Bebês", MLB420361: "Quarto do Bebê", MLB420334: "Banho do Bebê", MLB1392: "Brinquedos para Bebês",
   MLB420332: "Andadores e Mini Veículos", MLB5358: "Segurança para Bebê", MLB5360: "Alimentação e Amamentação",
@@ -356,6 +357,7 @@ async function tick() {
       }
     }
     if (galeriasUltimaHora() < (mlStatus().autorizado ? MV.galeriaPorHoraApi : MV.galeriaPorHora)) await proximaGaleria();
+    await import("./mvgrade.ts").then((m) => m.gradeDiariaTick());
   } catch (e) {
     log("warn", `Mineração Mais vendidos: ${(e as Error).message}`);
   } finally {
@@ -397,8 +399,9 @@ export function mvTodos() {
     const x = by.get(r.id);
     if (x) {
       x.fontes.push(r.cat);
+      if (r.cat === "MLB1384") x.pos = r.pos; // posição que vale é a da lista geral de Bebês
       if (r.first_seen < x.first_seen) x.first_seen = r.first_seen;
-    } else by.set(r.id, { ...r, fontes: [r.cat] });
+    } else by.set(r.id, { ...r, pos: r.cat === "MLB1384" ? r.pos : 9999, fontes: [r.cat] });
   }
   return [...by.values()];
 }
