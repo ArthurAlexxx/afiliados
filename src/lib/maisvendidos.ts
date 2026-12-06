@@ -377,6 +377,8 @@ export function coletarTodasAgora(): boolean {
   rodando = true;
   (async () => {
     try {
+      // pedido à mão: limpa a pausa antiga (ex.: CAPTCHA das páginas de produto, que o hub não sofre)
+      setState("mvPausaAte", "");
       for (const cat of mvCategorias()) {
         await coletarCategoria(cat);
         if (mvPausa()) break;
