@@ -4,7 +4,7 @@ import * as React from "react";
 import { VideoTabs } from "@/components/videos/tabs";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
-import { CalendarDays, ChevronLeft, ChevronRight, Check, Clapperboard, Clock, Film, RefreshCw, SkipForward, Sparkles, X } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, Check, Clapperboard, Clock, RefreshCw, SkipForward, Sparkles, X } from "lucide-react";
 import { api } from "@/lib/client";
 import { cn } from "@/lib/utils";
 import { Skel } from "@/components/ui/skeleton";
@@ -31,7 +31,11 @@ type Raw = {
   reels_url?: string | null;
   previa_url?: string | null;
   feed_url?: string | null;
+  fila_posicao?: number | null;
+  aprovado_em?: string | null;
+  gerando_desde?: string | null;
 };
+type Fila = { automatica: boolean; max_gerando: number };
 type Item = Raw & { date: string; time: string; stage: Stage };
 
 const EASE = [0.23, 1, 0.32, 1] as const;
@@ -65,6 +69,18 @@ const toItem = (r: Raw): Item => {
   const parts = new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(d);
   const g = (t: string) => parts.find((x) => x.type === t)?.value;
   return { ...r, stage: r.status, date: `${g("year")}-${g("month")}-${g("day")}`, time: `${g("hour")}:${g("minute")}` };
+};
+/** "Na fila · 2º" / "Gerando há 4 min" / rótulo da etapa. */
+const minsSince = (s?: string | null) => (s ? Math.max(0, Math.round((Date.now() - new Date(/[TZ]/.test(s) ? s : s.replace(" ", "T") + "Z").getTime()) / 60000)) : null);
+const stageText = (it: Item) => {
+  if (it.stage === "erro") return "Erro";
+  if (it.stage === "pulado") return "Pulado";
+  if (it.stage === "aprovado" && it.fila_posicao) return `Na fila · ${it.fila_posicao}º`;
+  if (it.stage === "gerando") {
+    const m = minsSince(it.gerando_desde);
+    return m == null ? "Gerando vídeo" : `Gerando há ${m} min`;
+  }
+  return STAGES[stageIdx(it.stage)]?.label ?? it.stage;
 };
 const brl = (n: number | null | undefined) => (n == null ? "" : n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }));
 const spDay = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(d);
@@ -106,7 +122,7 @@ function VideoCard({ it, onOpen, selected }: { it: Item; onOpen: () => void; sel
       </div>
       <div className="line-clamp-3 text-[12.5px] font-semibold leading-snug">{it.titulo}</div>
       {it.estrutura ? <div className="line-clamp-1 text-[11px] text-muted-foreground">{it.estrutura}</div> : null}
-      <span className={cn("self-start whitespace-nowrap rounded-full px-2 py-0.5 text-[10.5px] font-bold", STAGE_TONE[it.stage])}>{it.stage === "erro" ? "Erro" : it.stage === "pulado" ? "Pulado" : STAGES[stageIdx(it.stage)]?.label ?? it.stage}</span>
+      <span className={cn("self-start whitespace-nowrap rounded-full px-2 py-0.5 text-[10.5px] font-bold", STAGE_TONE[it.stage])}>{stageText(it)}</span>
       <Progress stage={it.stage} />
     </button>
   );
@@ -114,7 +130,6 @@ function VideoCard({ it, onOpen, selected }: { it: Item; onOpen: () => void; sel
 
 function Detail({ it, onClose, onAct }: { it: Item; onClose: () => void; onAct: (action: string, extra?: Record<string, unknown>) => Promise<void> }) {
   const [busy, setBusy] = React.useState<string | null>(null);
-  const [motivo, setMotivo] = React.useState("");
   const run = async (a: string, extra?: Record<string, unknown>) => {
     setBusy(a);
     await onAct(a, extra);
@@ -143,31 +158,13 @@ function Detail({ it, onClose, onAct }: { it: Item; onClose: () => void; onAct: 
       </div>
       <div className="mt-3">
         <div className="mb-1.5 flex justify-between text-[11.5px] font-semibold">
-          <span className={it.stage === "erro" ? "text-danger" : "text-primary"}>{it.stage === "erro" ? "Erro" : it.stage === "pulado" ? "Pulado" : STAGES[stageIdx(it.stage)]?.label ?? it.stage}</span>
+          <span className={it.stage === "erro" ? "text-danger" : "text-primary"}>{stageText(it)}</span>
           {stageIdx(it.stage) >= 0 ? <span className="text-muted-foreground">etapa {stageIdx(it.stage) + 1} de {STAGES.length}</span> : null}
         </div>
         <Progress stage={it.stage} />
       </div>
       {it.erro ? <p className="mt-3 rounded-[14px] bg-red-50 px-3 py-2 text-[12px] text-danger">{it.erro}</p> : null}
 
-      {it.stage === "previa" && it.previa_url ? (
-        <div className="mt-4 rounded-[20px] bg-accent/60 p-3">
-          <div className="text-[12.5px] font-bold text-accent-foreground">Prévia em motion, ainda sem voz</div>
-          <p className="text-[11.5px] text-accent-foreground/80">Aprove para gerar a narração no ElevenLabs.</p>
-          <video src={it.previa_url} poster={it.thumb_url || undefined} controls muted playsInline preload="metadata" className="mx-auto mt-3 aspect-[9/16] w-[190px] rounded-[18px] bg-foreground object-cover" />
-          <input value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="O que mudar? (opcional, para refazer)" className="mt-3 h-10 w-full rounded-full border border-border bg-card px-4 text-[12.5px] outline-none focus:border-primary" />
-          <div className="mt-2 flex justify-end gap-2">
-            <button onClick={() => run("reject_preview", motivo.trim() ? { motivo: motivo.trim() } : {})} disabled={!!busy} className="inline-flex h-10 items-center gap-1.5 rounded-full border border-border bg-card px-4 text-[12.5px] font-semibold hover:border-primary hover:text-primary disabled:opacity-60">
-              <RefreshCw className={cn("size-3.5", busy === "reject_preview" && "animate-spin")} /> Refazer
-            </button>
-            <button onClick={() => run("approve_preview")} disabled={!!busy} className="inline-flex h-10 items-center gap-1.5 rounded-full bg-primary px-4 text-[12.5px] font-semibold text-white hover:bg-primary-strong disabled:opacity-60">
-              <Check className="size-3.5" /> Aprovar prévia
-            </button>
-          </div>
-        </div>
-      ) : !it.reels_url && it.previa_url ? (
-        <video src={it.previa_url} poster={it.thumb_url || undefined} controls muted playsInline preload="none" className="mx-auto mt-4 aspect-[9/16] w-[170px] rounded-[18px] bg-foreground object-cover" />
-      ) : null}
       {it.reels_url ? (
         <video src={it.reels_url} poster={it.thumb_url || undefined} controls playsInline preload="none" className="mx-auto mt-4 aspect-[9/16] w-[170px] rounded-[18px] bg-foreground object-cover" />
       ) : null}
@@ -261,18 +258,69 @@ function Detail({ it, onClose, onAct }: { it: Item; onClose: () => void; onAct: 
   );
 }
 
+/** Fila de geração: o que está gerando agora e o que espera vaga (no máximo max_gerando ao mesmo tempo). */
+function QueueStrip({ items, fila, onOpen }: { items: Item[] | null; fila: Fila | null; onOpen: (id: string) => void }) {
+  const gen = (items || []).filter((i) => i.stage === "gerando");
+  const wait = (items || []).filter((i) => i.stage === "aprovado").sort((a, b) => (a.fila_posicao || 99) - (b.fila_posicao || 99));
+  return (
+    <section className="mb-4 rounded-[26px] bg-card p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-1">
+        <div className="flex items-center gap-3">
+          <span className="flex size-10 items-center justify-center rounded-full border border-border text-foreground/70">
+            <Sparkles className="size-[17px]" strokeWidth={1.9} />
+          </span>
+          <div>
+            <h2 className="text-[15px] font-bold">Fila de geração</h2>
+            <p className="text-[12px] text-muted-foreground">
+              {items ? `${gen.length} gerando${fila ? ` de ${fila.max_gerando}` : ""} · ${wait.length} esperando vaga` : <Skel w={140} h={10} />}
+            </p>
+          </div>
+        </div>
+        {fila ? (
+          <span className={cn("rounded-full px-2.5 py-1 text-[11px] font-bold", fila.automatica ? "bg-accent text-accent-foreground" : "bg-muted text-muted-foreground")}>
+            {fila.automatica ? "Geração automática ligada" : "Geração automática desligada"}
+          </span>
+        ) : null}
+      </div>
+      <div className="scroll-thin mt-3 flex gap-2 overflow-x-auto pb-1">
+        {!items ? (
+          [0, 1, 2].map((i) => <Skel key={i} w={220} h={56} round="lg" />)
+        ) : gen.length + wait.length ? (
+          [...gen, ...wait].map((it) => (
+            <button key={it.id} onClick={() => onOpen(it.id)} className="flex w-[240px] shrink-0 items-center gap-3 rounded-[18px] bg-muted/70 p-2.5 text-left hover:bg-muted">
+              <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-full text-[12px] font-bold", it.stage === "gerando" ? "bg-primary text-white" : "bg-card text-foreground/70")}>
+                {it.stage === "gerando" ? <RefreshCw className="size-4 animate-spin" /> : `${it.fila_posicao || "·"}º`}
+              </span>
+              <div className="min-w-0">
+                <div className="truncate text-[12.5px] font-semibold">{it.titulo}</div>
+                <div className="truncate text-[11.5px] text-muted-foreground">
+                  {stageText(it)} · {label(it.date).wd} {label(it.date).dd}, {it.time}
+                </div>
+              </div>
+            </button>
+          ))
+        ) : (
+          <p className="px-1 py-2 text-[12.5px] text-muted-foreground">Nada na fila. Aprove um roteiro para o vídeo começar a ser gerado.</p>
+        )}
+      </div>
+    </section>
+  );
+}
+
 export default function VideosPage() {
   const [start, setStart] = React.useState<string | null>(null);
   const [items, setItems] = React.useState<Item[] | null>(null);
   const [missing, setMissing] = React.useState(false);
   const [open, setOpen] = React.useState<Item["id"] | null>(null);
+  const [fila, setFila] = React.useState<Fila | null>(null);
   React.useEffect(() => setStart(spDay(new Date())), []);
   const days = start ? Array.from({ length: 7 }, (_, i) => addDays(start, i)) : [];
   const load = React.useCallback(async () => {
     if (!start) return;
     try {
-      const r = await api<{ items: Raw[] }>(`/api/instagram/plan?from=${start}&to=${addDays(start, 6)}`);
+      const r = await api<{ items: Raw[]; fila?: Fila }>(`/api/instagram/plan?from=${start}&to=${addDays(start, 6)}`);
       setItems((r.items || []).map(toItem));
+      setFila(r.fila || null);
       setMissing(false);
     } catch {
       setItems([]);
@@ -292,7 +340,7 @@ export default function VideosPage() {
     if (!cur) return;
     try {
       await api("/api/instagram/plan", { method: "POST", json: { action, id: cur.id, ...extra } });
-      toast.success(action === "regenerate" ? "O agente vai refazer o roteiro" : action === "approve" ? "Roteiro aprovado: o vídeo entrou na fila de geração" : action === "approve_preview" ? "Prévia aprovada, agora vem a voz" : action === "reject_preview" ? "O motion vai ser refeito" : "Feito");
+      toast.success(action === "regenerate" ? "O agente vai refazer o roteiro" : action === "approve" ? "Roteiro aprovado: o vídeo entrou na fila e começa a ser gerado" : "Feito");
       load();
     } catch (e) {
       toast.error((e as Error).message);
@@ -324,7 +372,7 @@ export default function VideosPage() {
         </div>
       </div>
 
-      <div className="mb-4 grid grid-cols-3 gap-2 sm:grid-cols-5 xl:grid-cols-9">
+      <div className="mb-4 grid grid-cols-3 gap-2 sm:grid-cols-4 xl:grid-cols-7">
         {STAGES.map((s, i) => (
           <div key={s.key} className={cn("rounded-[20px] px-3.5 py-3", s.key === "publicado" ? "bg-primary text-white" : "bg-card")}>
             <div className={cn("text-[11.5px]", s.key === "publicado" ? "text-white/75" : "text-muted-foreground")}>{s.label}</div>
@@ -332,6 +380,8 @@ export default function VideosPage() {
           </div>
         ))}
       </div>
+
+      <QueueStrip items={items} fila={fila} onOpen={setOpen} />
 
       <div className={cn("grid gap-4", cur ? "xl:grid-cols-[1fr_380px]" : "")}>
         <section className="rounded-[26px] bg-card p-4">
