@@ -21,6 +21,10 @@ export async function GET() {
     else out.error = msg;
   }
   try {
+    const p = await evo.profile();
+    out.profile = { name: p.name, pic: p.pic };
+  } catch {}
+  try {
     const wh = await evo.findWebhook();
     out.webhook = wh;
   } catch {}
