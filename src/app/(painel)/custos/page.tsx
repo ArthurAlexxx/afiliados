@@ -3,7 +3,7 @@
 import * as React from "react";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
-import { Wallet, RefreshCw, Megaphone, AudioLines, Bot, KeyRound, CalendarDays, AlertTriangle, BarChart3 } from "lucide-react";
+import { Wallet, RefreshCw, Megaphone, AudioLines, Bot, CalendarDays, AlertTriangle, BarChart3 } from "lucide-react";
 import { api, useApi } from "@/lib/client";
 import { Skel } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -345,32 +345,6 @@ function ClaudeBreakdown({ d }: { d: CostsReport | null }) {
   );
 }
 
-/* ---------- conexões (chaves ficam no servidor) ---------- */
-
-function Connections({ d }: { d: CostsReport | null }) {
-  const rows: { label: string; ok?: boolean; hint: string }[] = [
-    { label: "Meta Ads", ok: d ? d.meta.status === "api" : undefined, hint: "META_ADS_TOKEN e META_AD_ACCOUNT_ID" },
-    { label: "ElevenLabs", ok: d ? d.eleven.status === "api" : undefined, hint: "ELEVENLABS_API_KEY" },
-    { label: "Claude", ok: d ? d.claude.status === "api" || d.claude.status === "estimativa" : undefined, hint: d?.keys.anthropicAdmin ? "ANTHROPIC_ADMIN_KEY (custo exato)" : "estimativa pelo uso registrado" },
-  ];
-  return (
-    <Card delay={0.28}>
-      <Head icon={KeyRound} title="Conexões" sub="As chaves ficam no servidor (variáveis da Railway), não no painel." />
-      <div className="mt-4 grid gap-2 sm:grid-cols-3">
-        {rows.map((r) => (
-          <div key={r.label} className="flex min-w-0 items-center gap-3 rounded-[18px] border border-border px-3.5 py-3">
-            {r.ok === undefined ? <Skel w={10} h={10} /> : <span className={cn("size-2.5 shrink-0 rounded-full", r.ok ? "bg-primary" : "bg-warning")} />}
-            <div className="min-w-0">
-              <div className="text-[13px] font-semibold">{r.label}</div>
-              <div className="truncate text-[11.5px] text-muted-foreground">{r.hint}</div>
-            </div>
-          </div>
-        ))}
-      </div>
-    </Card>
-  );
-}
-
 /* ---------- tela ---------- */
 
 export default function Custos() {
@@ -432,10 +406,6 @@ export default function Custos() {
         </div>
         <div className="md:col-span-2 xl:col-span-5">
           <ClaudeBreakdown d={d} />
-        </div>
-
-        <div className="md:col-span-2 xl:col-span-12">
-          <Connections d={d} />
         </div>
       </div>
     </div>
