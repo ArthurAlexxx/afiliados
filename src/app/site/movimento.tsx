@@ -20,6 +20,7 @@ import Lenis from "lenis";
  */
 const REVELA = [
   ".s-faixa__titulo",
+  ".s-numeros li",
   ".s-cardcel",
   ".s-sec__titulo",
   ".s-sec__frase",
@@ -58,42 +59,98 @@ export function MovimentoSite() {
     );
     alvos.forEach((a) => io.observe(a));
 
+    // ---------- contagem dos números (sobe de 0 até o valor quando aparece) ----------
+    const fmt = (n: number) => Math.round(n).toLocaleString("pt-BR");
+    const contadores = [...raiz.querySelectorAll<HTMLElement>("[data-conta]")];
+    contadores.forEach((c) => (c.textContent = "0"));
+    const ioConta = new IntersectionObserver(
+      (es) => {
+        for (const e of es) {
+          if (!e.isIntersecting) continue;
+          ioConta.unobserve(e.target);
+          const el = e.target as HTMLElement;
+          const fim = Number(el.dataset.conta) || 0;
+          const t0 = performance.now();
+          const dur = 1600;
+          const passo = (t: number) => {
+            const k = Math.min(1, (t - t0) / dur);
+            el.textContent = fmt(fim * (1 - Math.pow(1 - k, 4)));
+            if (k < 1) requestAnimationFrame(passo);
+          };
+          requestAnimationFrame(passo);
+        }
+      },
+      { threshold: 0.6 },
+    );
+    contadores.forEach((c) => ioConta.observe(c));
+
     // ---------- rolagem suave ----------
     const lenis = new Lenis({
-      lerp: 0.085,
+      lerp: 0.12,
       wheelMultiplier: 0.95,
       smoothWheel: true,
       anchors: true, // o Lenis já respeita o scroll-padding-top de 76px do html
     });
 
     // ---------- movimento ligado à rolagem ----------
-    const par = [...raiz.querySelectorAll<HTMLElement>("[data-par]")];
+    // Sem ler layout a cada quadro (isso travava a rolagem): a posição de cada bloco é medida
+    // uma vez (e de novo ao redimensionar) e o quadro só faz conta com o scrollY. Só escreve
+    // --p quando muda, e a barra de progresso recebe a variável nela mesma (na raiz, ela
+    // recalculava o estilo da página inteira a cada quadro).
+    const par = [...raiz.querySelectorAll<HTMLElement>("[data-par]")].map((el) => ({ el, meio: 0, ult: NaN }));
     const cabeca = raiz.querySelector<HTMLElement>(".s-head");
-    const atualiza = () => {
-      const vh = innerHeight;
-      for (const el of par) {
-        const r = (el.parentElement ?? el).getBoundingClientRect();
-        if (r.bottom < -vh * 0.5 || r.top > vh * 1.5) continue;
-        const p = Math.max(-1, Math.min(1, (vh / 2 - (r.top + r.height / 2)) / vh));
-        el.style.setProperty("--p", p.toFixed(4));
+    const barra = raiz.querySelector<HTMLElement>(".s-progresso");
+    let vh = innerHeight;
+    let max = 1;
+    const mede = () => {
+      vh = innerHeight;
+      max = Math.max(1, document.documentElement.scrollHeight - vh);
+      const y = scrollY;
+      for (const it of par) {
+        const r = (it.el.parentElement ?? it.el).getBoundingClientRect();
+        it.meio = r.top + y + r.height / 2;
       }
-      const max = document.documentElement.scrollHeight - vh;
-      raiz.style.setProperty("--rolou", max > 0 ? (scrollY / max).toFixed(4) : "0");
-      if (cabeca) cabeca.toggleAttribute("data-rolou", scrollY > 8);
+    };
+    mede();
+    const ro = new ResizeObserver(() => mede());
+    ro.observe(document.body);
+    addEventListener("load", mede);
+
+    let ultY = -1;
+    let rolou = false;
+    const atualiza = (y: number) => {
+      if (y === ultY) return;
+      ultY = y;
+      for (const it of par) {
+        const p = Math.round(Math.max(-1, Math.min(1, (y + vh / 2 - it.meio) / vh)) * 1000) / 1000;
+        if (p !== it.ult) {
+          it.ult = p;
+          it.el.style.setProperty("--p", String(p));
+        }
+      }
+      barra?.style.setProperty("--rolou", (y / max).toFixed(4));
+      const r = y > 8;
+      if (r !== rolou && cabeca) {
+        rolou = r;
+        cabeca.toggleAttribute("data-rolou", r);
+      }
     };
 
     let id = 0;
     const quadro = (t: number) => {
       lenis.raf(t);
-      atualiza();
+      atualiza(lenis.animatedScroll);
       id = requestAnimationFrame(quadro);
     };
     id = requestAnimationFrame(quadro);
 
     return () => {
       cancelAnimationFrame(id);
+      ro.disconnect();
+      removeEventListener("load", mede);
       lenis.destroy();
       io.disconnect();
+      ioConta.disconnect();
       document.documentElement.classList.remove("s-js");
     };
   }, []);

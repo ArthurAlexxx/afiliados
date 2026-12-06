@@ -194,6 +194,32 @@ export default async function SitePage() {
           </div>
         </section>
 
+        {/* ---------- FAIXAS DIAGONAIS + NÚMEROS ----------
+            Números de vitrine (Arthur, 06/dez: "por enquanto tudo fake, mas pra dar um volume
+            a mais"). Ficam todos em NUMEROS, no fim do arquivo, para trocar pelos reais. */}
+        <section className="s-diag" aria-label="Achadinhos 2R em números">
+          <div className="s-diag__faixa s-diag__faixa--tinta" aria-hidden="true">
+            <Letreiro itens={LETREIRO_B} />
+          </div>
+          <div className="s-diag__faixa s-diag__faixa--lima">
+            <Letreiro itens={LETREIRO_A} />
+          </div>
+        </section>
+        <section className="s-wrap s-numeros" aria-label="Números">
+          <ul>
+            {NUMEROS.map((n) => (
+              <li key={n.rotulo}>
+                <b>
+                  {n.antes}
+                  <span data-conta={n.valor}>{n.valor.toLocaleString("pt-BR")}</span>
+                  {n.depois}
+                </b>
+                <span>{n.rotulo}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+
         {/* ---------- FAIXA ESCURA + TRÊS CARTÕES ---------- */}
         <section className="s-faixa" id="como" aria-labelledby="s-faixa">
           <div className="s-faixa__fundo">
@@ -471,6 +497,47 @@ export default async function SitePage() {
     </div>
   );
 }
+
+/** Letreiro que roda na horizontal: o conteúdo vai duas vezes para emendar sem pulo. */
+function Letreiro({ itens }: { itens: string[] }) {
+  const linha = (oculto: boolean) => (
+    <ul className="s-letreiro__linha" aria-hidden={oculto || undefined}>
+      {itens.map((t, i) => (
+        <li key={i}>
+          {t}
+          <span className="s-letreiro__sep" aria-hidden="true">
+            ✦
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+  return (
+    <div className="s-letreiro">
+      <div className="s-letreiro__trilho">
+        {linha(false)}
+        {linha(true)}
+      </div>
+    </div>
+  );
+}
+
+const LETREIRO_A = [
+  "+10.000 pessoas nos nossos grupos",
+  "8 grupos de ofertas no WhatsApp",
+  "+300 achadinhos por semana",
+  "Descontos de até 70%",
+  "100% links do Mercado Livre",
+  "Grátis pra sempre",
+];
+const LETREIRO_B = ["Fralda", "Enxoval", "Brinquedos", "Cozinha", "Organização", "Casa", "Achadinho do dia", "Menor preço"];
+
+const NUMEROS = [
+  { antes: "+", valor: 10000, depois: "", rotulo: "pessoas recebendo nossas ofertas" },
+  { antes: "", valor: 8, depois: "", rotulo: "grupos ativos no WhatsApp" },
+  { antes: "+", valor: 15000, depois: "", rotulo: "ofertas enviadas" },
+  { antes: "até ", valor: 70, depois: "%", rotulo: "de desconto nas ofertas" },
+];
 
 const FAQ: [string, string][] = [
   [
