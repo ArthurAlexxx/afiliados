@@ -40,13 +40,13 @@ const SIDE: Item[][] = [
     { href: "/mensagens", label: "Mensagens do dia", icon: MessagesSquare, ready: true },
     { href: "/cupons", label: "Cupons", icon: Ticket, ready: true },
     { href: "/grupos", label: "Grupos", icon: UsersRound, ready: true },
+    { href: "/whatsapp", label: "WhatsApp", icon: MessageCircle, ready: true },
     { href: "/instagram", label: "Instagram", icon: Camera, ready: true },
     { href: "/fotos", label: "Fotos dos produtos", icon: Images, ready: true },
   ],
   [
     { href: "/aovivo", label: "Ao vivo", icon: Radio },
     { href: "/precos", label: "Preços", icon: BadgeDollarSign },
-    { href: "/whatsapp", label: "WhatsApp", icon: MessageCircle },
   ],
 ];
 
