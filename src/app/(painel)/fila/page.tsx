@@ -386,7 +386,13 @@ export default function FilaPage() {
               )
             }
           />
-          <Stat delay={0.14} loading={!g} label="Janela de envio" value={g?.window ? `${g.window.morning}–${g.window.night}` : "--"} sub="do bom dia ao boa noite" />
+          <Stat
+            delay={0.14}
+            loading={!g}
+            label="Janela de envio"
+            value={g?.window ? <span className="whitespace-nowrap text-[clamp(20px,5vw,30px)]">{`${g.window.morning}–${g.window.night}`}</span> : "--"}
+            sub="do bom dia ao boa noite"
+          />
         </div>
         <DayBar g={g} now={now} />
       </div>

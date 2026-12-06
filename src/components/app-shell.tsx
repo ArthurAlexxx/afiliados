@@ -183,6 +183,33 @@ function Header() {
   );
 }
 
+/** Celular e janela estreita: a barra lateral vira uma barra flutuante embaixo. */
+function BottomBar() {
+  const pathname = usePathname();
+  const items = SIDE.flat().filter((i) => i.ready);
+  return (
+    <nav className="fixed inset-x-0 bottom-3 z-40 flex justify-center lg:hidden" aria-label="Navegação">
+      <div className="flex items-center gap-1.5 rounded-full bg-card p-2 shadow-[0_8px_24px_-8px_rgb(16_24_20/0.25)]">
+        {items.map((it) => {
+          const active = isActive(pathname, it.href);
+          const Icon = it.icon;
+          return (
+            <Link
+              key={it.href}
+              href={it.href}
+              aria-label={it.label}
+              className={cn("flex h-10 items-center gap-2 rounded-full px-3.5 text-[12.5px] font-semibold transition-colors", active ? "bg-primary text-white" : "text-gray-500 hover:bg-muted")}
+            >
+              <Icon className="size-[18px]" strokeWidth={1.9} />
+              {active ? <span>{it.label.split(" ")[0]}</span> : null}
+            </Link>
+          );
+        })}
+      </div>
+    </nav>
+  );
+}
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-background">
@@ -190,8 +217,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <Header />
       <div className="flex min-h-0 flex-1 gap-4 px-3 pt-5 sm:px-4">
         <Sidebar />
-        <main className="scroll-thin min-w-0 flex-1 overflow-y-auto pb-6">{children}</main>
+        <main className="scroll-thin min-w-0 flex-1 overflow-y-auto pb-24 lg:pb-6">{children}</main>
       </div>
+      <BottomBar />
     </div>
   );
 }
