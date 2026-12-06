@@ -77,6 +77,15 @@ export type Settings = {
   openaiApiKey: string;
   imageModel: string;
   imageFixDaily: number;
+
+  // Tela Custos: chaves só de leitura de gasto/uso
+  /** token do Meta com ads_read. Vazio = tenta o token do Instagram (usuário do sistema). */
+  metaAdsToken: string;
+  /** conta de anúncios (act_123...). Vazio = a primeira conta que o token enxerga. */
+  metaAdAccountId: string;
+  elevenlabsApiKey: string;
+  /** Admin API key da Anthropic (sk-ant-admin...): custo exato. Vazio = estimativa pelo uso registrado. */
+  anthropicAdminKey: string;
 };
 
 export const SECRET_KEYS: (keyof Settings)[] = [
@@ -86,6 +95,9 @@ export const SECRET_KEYS: (keyof Settings)[] = [
   "bitlyToken",
   "anthropicApiKey",
   "openaiApiKey",
+  "metaAdsToken",
+  "elevenlabsApiKey",
+  "anthropicAdminKey",
 ];
 
 const env = process.env;
@@ -150,6 +162,11 @@ export function defaults(): Settings {
     openaiApiKey: env.OPENAI_API_KEY || "",
     imageModel: env.IMAGE_MODEL || "",
     imageFixDaily: Number(env.IMAGE_FIX_DAILY || 15),
+
+    metaAdsToken: env.META_ADS_TOKEN || "",
+    metaAdAccountId: env.META_AD_ACCOUNT_ID || "",
+    elevenlabsApiKey: env.ELEVENLABS_API_KEY || "",
+    anthropicAdminKey: env.ANTHROPIC_ADMIN_KEY || "",
   };
 }
 
