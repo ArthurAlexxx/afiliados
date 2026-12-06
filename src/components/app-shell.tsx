@@ -22,10 +22,7 @@ import {
   Images,
   MessageCircle,
   Settings,
-  LogOut,
   Bell,
-  Search,
-  ChevronDown,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CountBadge, UnreadProvider, useUnread } from "@/components/inbox/unread";
@@ -92,10 +89,6 @@ function SideButton({ item, pathname }: { item: Item; pathname: string }) {
 
 function Sidebar() {
   const pathname = usePathname();
-  async function logout() {
-    await fetch("/api/auth/logout", { method: "POST" }).catch(() => undefined);
-    window.location.href = "/login";
-  }
   return (
     <aside className="relative z-30 hidden w-[60px] shrink-0 flex-col items-center gap-4 pb-6 lg:flex" aria-label="Navegação">
       {SIDE.map((group, i) => (
@@ -107,10 +100,6 @@ function Sidebar() {
       ))}
       <div className="mt-auto flex flex-col items-center gap-1.5 rounded-full bg-card p-2.5 shadow-[0_1px_2px_rgb(16_24_20/0.04)]">
         <SideButton item={{ href: "/configuracoes", label: "Configurações", icon: Settings, ready: true }} pathname={pathname} />
-        <button onClick={logout} className="group relative flex size-10 items-center justify-center rounded-full text-gray-500 hover:bg-muted hover:text-foreground" aria-label="Sair">
-          <LogOut className="size-[18px]" strokeWidth={1.9} />
-          <Soon label="Sair" />
-        </button>
       </div>
     </aside>
   );
@@ -157,9 +146,6 @@ function Header() {
 
 
       <div ref={box} className="no-drag flex items-center gap-2">
-        <button className={cn(ROUND, "hidden sm:flex")} aria-label="Buscar" title="Busca: em breve">
-          <Search className="size-[18px]" strokeWidth={1.9} />
-        </button>
         <div className="relative">
           <button
             onClick={() => {
@@ -209,10 +195,6 @@ function Header() {
               )}
             </div>
           )}
-        </div>
-        <div className="ml-1 flex items-center gap-1.5">
-          <span className="flex size-10 items-center justify-center rounded-full bg-primary-soft text-[15px] font-bold text-primary">A</span>
-          <ChevronDown className="size-4 text-muted-foreground" />
         </div>
       </div>
     </header>
