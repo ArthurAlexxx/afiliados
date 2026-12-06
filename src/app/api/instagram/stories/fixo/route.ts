@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { fixosStatus, queueCard, queueFixos } from "@/lib/stories";
+import { fixosStatus, overlayFixo, queueCard, queueFixos, queueOverlay, type OverlayReq } from "@/lib/stories";
 import { storyCard, type StoryInput } from "@/lib/storycard";
 
 export const dynamic = "force-dynamic";
@@ -11,7 +11,16 @@ export async function GET() {
 
 /** Põe as artes na fila para sair agora, uma por vez: { files: ["grupos", "duvidas"] }. */
 export async function POST(req: Request) {
-  const b = (await req.json().catch(() => ({}))) as { files?: string[]; card?: StoryInput; label?: string; preview?: boolean };
+  const b = (await req.json().catch(() => ({}))) as { files?: string[]; card?: StoryInput; overlay?: OverlayReq; label?: string; preview?: boolean };
+  // arte pronta com fotos por cima: { overlay: { file, spots: [{ image, cx, cy, r }] }, label, preview? }
+  if (b.overlay?.file) {
+    try {
+      if (b.preview) return new Response(new Uint8Array(await overlayFixo(b.overlay)), { headers: { "content-type": "image/jpeg" } });
+      return NextResponse.json({ ok: true, result: queueOverlay(b.overlay, String(b.label || b.overlay.file)) });
+    } catch (e) {
+      return NextResponse.json({ error: (e as Error).message }, { status: 400 });
+    }
+  }
   // story montado com um dos modelos: { card: { model: "top3", offers: [...] }, label, preview? }
   if (b.card && ["oferta", "relampago", "top3", "convite"].includes(b.card.model)) {
     if (b.preview) return new Response(new Uint8Array(await storyCard(b.card)), { headers: { "content-type": "image/jpeg" } });

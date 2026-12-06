@@ -14,7 +14,7 @@ import path from "node:path";
 import { db, log } from "./db.ts";
 import { getState, setState } from "./settings.ts";
 import { localToDate, todayTz } from "./grade.ts";
-import { storyCard, type StoryInput, type StoryModel, type StoryOffer } from "./storycard.ts";
+import { overlayCard, storyCard, type OverlaySpot, type StoryInput, type StoryModel, type StoryOffer } from "./storycard.ts";
 
 export type DayOffer = StoryOffer & { key: string; link?: string | null; image?: string | null };
 
@@ -296,7 +296,9 @@ async function startPublish(r: Row) {
   const { igAccount, igConfig, graph, ig, publicMediaUrl } = await import("./instagram.ts");
   const buf =
     r.model === "fixo"
-      ? JSON.parse(r.offers_json)[0]?.card
+      ? JSON.parse(r.offers_json)[0]?.overlay
+        ? await overlayFixo(JSON.parse(r.offers_json)[0].overlay)
+        : JSON.parse(r.offers_json)[0]?.card
         ? await storyCard(JSON.parse(r.offers_json)[0].card as StoryInput)
         : fs.readFileSync(fixoPath(JSON.parse(r.offers_json)[0]?.file))
       : await storyCard(storyInput(rowItem(r), r.day));
@@ -370,6 +372,28 @@ export function queueCard(card: StoryInput, label: string) {
   ensure();
   const day = todayTz();
   const key = JSON.stringify([{ label, card }]);
+  const dup = db().prepare("SELECT 1 FROM ig_stories WHERE model = 'fixo' AND offers_json = ? AND status IN ('queued','publishing','published')").get(key);
+  if (dup) return { queued: false };
+  const n = 100 + ((db().prepare("SELECT COUNT(*) AS c FROM ig_stories WHERE day = ? AND n >= 100").get(day) as { c: number }).c || 0);
+  const now = new Date();
+  const hhmm = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(now);
+  db().prepare("INSERT INTO ig_stories (day, n, time, at, model, offers_json, status) VALUES (?, ?, ?, ?, 'fixo', ?, 'queued')").run(day, n, hhmm, now.toISOString(), key);
+  log("info", `Story fixo na fila: ${label}`);
+  return { queued: true };
+}
+
+export type OverlayReq = { file: string; spots: OverlaySpot[] };
+
+/** Arte fixa de public/brand/stories com as fotos dos produtos por cima. */
+export async function overlayFixo(o: OverlayReq) {
+  return overlayCard(fs.readFileSync(fixoPath(o.file)), (o.spots || []).slice(0, 6));
+}
+
+export function queueOverlay(o: OverlayReq, label: string) {
+  fixoPath(o.file);
+  ensure();
+  const day = todayTz();
+  const key = JSON.stringify([{ label, overlay: o }]);
   const dup = db().prepare("SELECT 1 FROM ig_stories WHERE model = 'fixo' AND offers_json = ? AND status IN ('queued','publishing','published')").get(key);
   if (dup) return { queued: false };
   const n = 100 + ((db().prepare("SELECT COUNT(*) AS c FROM ig_stories WHERE day = ? AND n >= 100").get(day) as { c: number }).c || 0);
