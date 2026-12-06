@@ -21,6 +21,7 @@ import {
   MessageCircle,
   Settings,
   Bell,
+  Wallet,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CountBadge, UnreadProvider, useUnread } from "@/components/inbox/unread";
@@ -31,6 +32,7 @@ type Item = { href: string; label: string; icon: React.ElementType; ready?: bool
 const SIDE: Item[][] = [
   [
     { href: "/", label: "Dashboard", icon: LayoutGrid, ready: true },
+    { href: "/custos", label: "Custos", icon: Wallet, ready: true },
     { href: "/fila", label: "Fila de posts", icon: ListOrdered, ready: true },
     { href: "/grade", label: "Grade do dia", icon: CalendarRange, ready: true },
     { href: "/mensagens", label: "Mensagens do dia", icon: MessagesSquare, ready: true },
