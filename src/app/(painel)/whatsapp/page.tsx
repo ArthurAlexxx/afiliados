@@ -44,7 +44,7 @@ const preview = (m: Msg | null) => {
 
 function Avatar({ name, pic, group, size = 44 }: { name: string; pic: string | null; group?: boolean; size?: number }) {
   const [bad, setBad] = React.useState(false);
-  const initials = name.replace(/[^\p{L} ]/gu, "").trim().split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
+  const initials = name === "Contato sem nome" ? "" : name.replace(/[^\p{L} ]/gu, "").trim().split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
   return (
     <span className="relative flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary-soft text-primary" style={{ width: size, height: size, fontSize: size * 0.34 }}>
       {pic && !bad ? (
@@ -98,10 +98,10 @@ function Media({ m }: { m: Msg }) {
     return (
       <a href={src} target="_blank" rel="noreferrer" className={cn("mb-1 block overflow-hidden rounded-[10px]", m.type === "sticker" ? "w-36 bg-transparent" : "bg-black/5")}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={src} alt="" loading="lazy" className={cn("max-h-[320px] w-full", m.type === "sticker" ? "object-contain" : "object-cover")} style={m.w && m.h && m.type !== "sticker" ? { aspectRatio: `${m.w}/${m.h}` } : undefined} />
+        <img src={src} alt="" loading="lazy" className={cn("max-h-[320px] w-full", m.type === "sticker" ? "object-contain" : "min-h-[120px] min-w-[220px] object-cover")} style={m.w && m.h && m.type !== "sticker" ? { aspectRatio: `${m.w}/${m.h}` } : undefined} />
       </a>
     );
-  if (m.type === "video") return <video src={src} controls preload="none" poster={m.thumb || undefined} className="mb-1 max-h-[320px] w-full rounded-[10px] bg-black" />;
+  if (m.type === "video") return <video src={src} controls preload="metadata" poster={m.thumb || undefined} className="mb-1 aspect-video max-h-[320px] w-[260px] max-w-full rounded-[10px] bg-black object-contain" />;
   if (m.type === "audio")
     return (
       <div className="flex items-center gap-2 py-1">
