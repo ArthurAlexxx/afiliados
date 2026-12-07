@@ -18,6 +18,8 @@ Copiar a ideia e a estrutura, nunca a arte, os personagens, a fala palavra por p
 Animação 3D/2D de humor e curiosidade, sem pessoas reais (mesmo formato que fazemos):
 daumjeitoofc, seraqueesportes, fiodamateria, esene, omundaoensina, humordocasal, futebolcurioso, nuncafacaisso3d, betoseliga, engenhocurioso3d
 
+(06/12: esene, humordocasal, futebolcurioso e betoseliga voltaram sem nenhum Reels no Apify: nome errado ou perfil privado. Conferir os nomes.)
+
 Nicho (mães, bebê, achadinhos): ainda vazio. Quando achar perfis do nicho com Reels acima de 100 mil views, acrescentar aqui.
 
 ## Como desmontar um Reels
