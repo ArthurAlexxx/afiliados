@@ -22,14 +22,15 @@ if (process.platform === "win32" && fs.existsSync("D:\\")) {
 
 const { app, BrowserWindow, shell, Menu, session, net, Notification, screen, ipcMain } = require("electron");
 if (process.platform === "win32" && fs.existsSync(PASTA_D)) {
-  app.setPath("userData", path.join(PASTA_D, "dados"));
+  app.setPath("userData", path.join(PASTA_D, app.isPackaged ? "dados" : "dados-dev"));
   app.setPath("crashDumps", path.join(PASTA_D, "crash"));
 }
 
 const PAINEL_URL = (process.env.PAINEL_URL || "https://painel-production-70761ccd.up.railway.app").replace(/\/$/, "");
 const UM_MINUTO = 60 * 1000;
 
-if (!app.requestSingleInstanceLock()) {
+// Uma cópia por vez só na versão instalada: o teste de desenvolvimento roda junto com o app aberto.
+if (app.isPackaged && !app.requestSingleInstanceLock()) {
   app.quit();
 }
 
