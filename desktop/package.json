@@ -24,6 +24,7 @@
     },
     "files": [
       "main.js",
+      "cupons.js",
       "preload.js",
       "offline.html",
       "icon.png"

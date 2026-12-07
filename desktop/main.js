@@ -110,6 +110,15 @@ function alternarMaximizar() {
   win.setBounds(maximizada ? screen.getDisplayMatching(win.getBounds()).workArea : antes || boundsSolta());
   win.webContents.send("janela-maximizada", maximizada);
 }
+// Robô de cupons do ML (cupons.js): a página do painel chama pelo preload
+const cupons = require("./cupons");
+ipcMain.handle("cupons", async (_e, acao) => {
+  if (acao === "entrar") await cupons.mostrar();
+  if (acao === "rodar") cupons.rodar("manual").catch(() => {});
+  return cupons.estado();
+});
+app.on("before-quit", () => cupons.sair());
+
 ipcMain.on("janela", (_e, acao) => {
   if (!win) return;
   if (acao === "minimizar") win.minimize();
@@ -196,6 +205,7 @@ app.whenReady().then(() => {
   checarVersaoPainel();
   setInterval(checarVersaoPainel, UM_MINUTO);
   iniciarAutoUpdater();
+  cupons.iniciar(PAINEL_URL, app.getVersion());
 });
 
 // Garante que o login (cookie de 1 ano) fique salvo no disco ao fechar.

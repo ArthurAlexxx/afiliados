@@ -3,7 +3,7 @@
 import * as React from "react";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
-import { Baby, Copy, ExternalLink, EyeOff, MousePointerClick, RefreshCw, Send, Ticket, Trash2, Wallet } from "lucide-react";
+import { Baby, Bot, Copy, ExternalLink, EyeOff, LogIn, MousePointerClick, Play, RefreshCw, Send, ShoppingBag, Ticket, Trash2, Wallet } from "lucide-react";
 import { api, useApi } from "@/lib/client";
 import { cn } from "@/lib/utils";
 import { Skel } from "@/components/ui/skeleton";
@@ -11,6 +11,15 @@ import { Skel } from "@/components/ui/skeleton";
 type BabyCoupon = { campaignId: string; title: string; discountType: "PERCENT" | "FIXED"; value: number; minAmount: number | null; cap: string | null; expires: string | null; container: string; listUrl: string };
 type Liberados = { rows: BabyCoupon[]; at: string | null; bookmarklet: string; preview: string | null; groups: { jid: string; name: string; announced: string[]; lastDay: string | null }[]; off: boolean };
 type Coupon = { code: string; status: "novo" | "ativo" | "expirado"; campaign_id: string | null; title: string | null; min_amount: string | null; cap: string | null; expires_at: string | null; channels: string; seen: number; first_seen: string; last_seen: string; synced_at: string | null };
+
+type Robo = {
+  status: { at: string; estado: string; detalhe?: string; versao?: string } | null;
+  nosPosts: boolean;
+  contagem: { conferidos24h: number; comCupom24h: number; cuponsPagina24h: number; pendentes: number };
+  produtos: { pkey: string; url: string; pct: number | null; valor: number | null; codigo: string | null; minimo: number | null; texto: string | null; checked_at: string; titulo: string | null }[];
+};
+type App2r = { cupons?: (acao: "entrar" | "rodar" | "estado") => Promise<{ estado: string; detalhe: string; rodando: boolean }> };
+const app2r = () => (typeof window !== "undefined" ? ((window as unknown as { app2r?: App2r }).app2r ?? null) : null);
 
 const EASE = [0.23, 1, 0.32, 1] as const;
 const COUPONS_PAGE = "https://www.mercadolivre.com.br/cupons/filter?all=true&tb_vertical=true";
@@ -107,47 +116,6 @@ function Hero({ d, onToggle }: { d: Liberados | null; onToggle: (off: boolean) =
           </div>
         </div>
       </div>
-    </Card>
-  );
-}
-
-function Bookmark({ d }: { d: Liberados | null }) {
-  return (
-    <Card delay={0.05} className="flex flex-col">
-      <Head icon={MousePointerClick} title="Atualizar os cupons" sub="O ML bloqueia o servidor, então a leitura é pelo seu navegador" />
-      <ol className="mt-4 flex flex-1 flex-col gap-3 text-[13px]">
-        <li className="flex gap-3">
-          <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary-soft text-[11.5px] font-bold text-primary">1</span>
-          <div className="min-w-0">
-            Arraste este botão para a barra de favoritos (só uma vez):
-            <div className="mt-2">
-              {d ? (
-                <span
-                  dangerouslySetInnerHTML={{
-                    __html: `<a href="${d.bookmarklet.replace(/"/g, "&quot;")}" onclick="event.preventDefault()" title="Arraste para a barra de favoritos" style="display:inline-flex;align-items:center;gap:6px;border-radius:999px;background:#c6f24e;color:#142010;padding:8px 14px;font-size:13px;font-weight:700;cursor:grab">🎟️ Mandar cupons pro painel</a>`,
-                  }}
-                />
-              ) : (
-                <Skel w={190} h={34} />
-              )}
-            </div>
-          </div>
-        </li>
-        <li className="flex gap-3">
-          <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary-soft text-[11.5px] font-bold text-primary">2</span>
-          <div>
-            Abra a{" "}
-            <a href={COUPONS_PAGE} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-primary hover:underline">
-              página de cupons do ML <ExternalLink className="size-3" />
-            </a>{" "}
-            logado na sua conta.
-          </div>
-        </li>
-        <li className="flex gap-3">
-          <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary-soft text-[11.5px] font-bold text-primary">3</span>
-          <div>Clique no favorito. Os cupons de bebê chegam aqui na hora.</div>
-        </li>
-      </ol>
     </Card>
   );
 }
@@ -260,6 +228,161 @@ function BabyList({ d }: { d: Liberados | null }) {
   );
 }
 
+
+/* ---------------- robô de cupons (app do PC) ---------------- */
+
+const ESTADO: Record<string, { txt: string; cls: string }> = {
+  ok: { txt: "Funcionando", cls: "bg-primary-soft text-primary" },
+  rodando: { txt: "Lendo o ML agora", cls: "bg-accent text-accent-foreground" },
+  sem_login: { txt: "Precisa entrar no ML", cls: "bg-danger/10 text-danger" },
+  captcha: { txt: "ML pediu verificação", cls: "bg-danger/10 text-danger" },
+  erro: { txt: "Erro na última rodada", cls: "bg-danger/10 text-danger" },
+};
+
+function RoboCard({ r, onTogglePosts, reload, d }: { r: Robo | null; onTogglePosts: (v: boolean) => void; reload: () => void; d: Liberados | null }) {
+  const [temApp, setTemApp] = React.useState<boolean | null>(null);
+  const [fav, setFav] = React.useState(false);
+  React.useEffect(() => setTemApp(!!app2r()?.cupons), []);
+  const st = r?.status;
+  const e = st ? ESTADO[st.estado] || { txt: st.estado, cls: "bg-muted text-muted-foreground" } : null;
+  async function chamar(acao: "entrar" | "rodar") {
+    const a = app2r();
+    if (!a?.cupons) return;
+    await a.cupons(acao);
+    toast.success(acao === "entrar" ? "Janela do ML aberta. Entre com a conta Radar Ofertas e feche quando terminar." : "Rodada de cupons começou");
+    setTimeout(reload, 4000);
+  }
+  return (
+    <Card delay={0.05} className="flex flex-col">
+      <Head icon={Bot} title="Robô de cupons" sub="O app do PC lê os cupons no ML a cada hora, das 7h às 23h" />
+      <div className="mt-4 flex flex-wrap items-center gap-2 text-[12.5px]">
+        {r ? (
+          <>
+            <span className={cn("inline-flex rounded-full px-2.5 py-1 text-[11.5px] font-semibold", e ? e.cls : "bg-muted text-muted-foreground")}>{e ? e.txt : "Ainda não rodou"}</span>
+            {st ? <span className="text-muted-foreground">{when(st.at)}</span> : null}
+          </>
+        ) : (
+          <Skel w={160} h={24} />
+        )}
+      </div>
+      <p className="mt-2 min-h-[18px] text-[12.5px] text-muted-foreground">{r ? st?.detalhe || "Abra o app do PC e entre na conta de afiliado para começar." : <Skel w={220} h={10} />}</p>
+      <div className="mt-3 grid grid-cols-3 gap-2">
+        {[
+          ["Cupons no ML", r?.contagem.cuponsPagina24h],
+          ["Produtos vistos", r?.contagem.conferidos24h],
+          ["Com cupom", r?.contagem.comCupom24h],
+        ].map(([k, v]) => (
+          <div key={k as string} className="rounded-[18px] bg-muted/70 px-3 py-2.5">
+            <div className="truncate text-[11px] text-muted-foreground">{k}</div>
+            <div className="mt-0.5 text-[16px] font-bold tabular-nums">{r ? (v as number) : <Skel w={30} h={14} />}</div>
+          </div>
+        ))}
+      </div>
+      <button
+        role="switch"
+        aria-checked={!!r?.nosPosts}
+        disabled={!r}
+        onClick={() => r && onTogglePosts(!r.nosPosts)}
+        className="mt-3 flex items-center justify-between gap-3 rounded-[18px] border border-border px-3.5 py-2.5 text-left text-[13px]"
+      >
+        <span>
+          <span className="block font-semibold">Cupom nos posts da grade</span>
+          <span className="block text-[11.5px] text-muted-foreground">Entra uma linha com o cupom quando o produto tem</span>
+        </span>
+        <span className={cn("relative h-6 w-11 shrink-0 rounded-full transition-colors", r?.nosPosts ? "bg-primary" : "bg-muted-foreground/30")}>
+          <span className={cn("absolute top-0.5 size-5 rounded-full bg-white shadow transition-[left]", r?.nosPosts ? "left-[22px]" : "left-0.5")} />
+        </span>
+      </button>
+      <div className="mt-auto flex flex-wrap items-center gap-2 pt-4">
+        {temApp === null ? (
+          <Skel w={180} h={40} />
+        ) : temApp ? (
+          <>
+            <button onClick={() => chamar("rodar")} className="inline-flex h-10 items-center gap-2 rounded-full bg-primary px-4 text-[13px] font-semibold text-white hover:bg-primary-strong">
+              <Play className="size-4" /> Rodar agora
+            </button>
+            <button onClick={() => chamar("entrar")} className="inline-flex h-10 items-center gap-2 rounded-full border border-border px-4 text-[13px] font-semibold hover:border-primary hover:text-primary">
+              <LogIn className="size-4" /> Abrir o ML do robô
+            </button>
+          </>
+        ) : (
+          <span className="text-[12.5px] text-muted-foreground">Os botões aparecem no app do PC (Achadinhos 2R).</span>
+        )}
+        <button onClick={() => setFav(!fav)} className="ml-auto inline-flex items-center gap-1.5 text-[12px] font-semibold text-muted-foreground hover:text-primary">
+          <MousePointerClick className="size-3.5" /> Favorito
+        </button>
+      </div>
+      {fav ? (
+        <div className="mt-3 rounded-[18px] bg-muted/70 p-3 text-[12px] text-muted-foreground">
+          Sem o app: arraste{" "}
+          {d ? (
+            <span
+              dangerouslySetInnerHTML={{
+                __html: `<a href="${d.bookmarklet.replace(/"/g, "&quot;")}" onclick="event.preventDefault()" title="Arraste para a barra de favoritos" style="display:inline-flex;align-items:center;gap:6px;border-radius:999px;background:#c6f24e;color:#142010;padding:4px 10px;font-size:12px;font-weight:700;cursor:grab">🎟️ Mandar cupons pro painel</a>`,
+              }}
+            />
+          ) : null}{" "}
+          para os favoritos e clique nele na{" "}
+          <a href={COUPONS_PAGE} target="_blank" rel="noreferrer" className="font-semibold text-primary hover:underline">
+            página de cupons do ML
+          </a>
+          . Só atualiza os cupons de bebê.
+        </div>
+      ) : null}
+    </Card>
+  );
+}
+
+function ProdutosCupom({ r }: { r: Robo | null }) {
+  const com = (r?.produtos || []).filter((p) => p.pct || p.valor || p.codigo);
+  const brlN = (n: number) => n.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
+  return (
+    <Card delay={0.12} className="mt-4">
+      <Head
+        icon={ShoppingBag}
+        title="Cupons nos produtos da grade"
+        sub={r ? `${com.length} de ${r.produtos.length} produtos conferidos com cupom · ${r.contagem.pendentes} na fila para conferir` : <Skel w={240} h={10} />}
+      />
+      <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        {!r
+          ? [0, 1, 2].map((i) => (
+              <div key={i} className="flex gap-3 rounded-[20px] bg-muted/70 p-3">
+                <Skel w={64} h={64} round="lg" className="shrink-0" />
+                <div className="flex flex-1 flex-col gap-2 pt-1">
+                  <Skel w="85%" h={11} />
+                  <Skel w="50%" h={10} />
+                </div>
+              </div>
+            ))
+          : com.map((p) => (
+              <div key={p.pkey} className="flex min-w-0 gap-3 rounded-[20px] bg-muted/70 p-3">
+                <div className="flex size-16 shrink-0 flex-col items-center justify-center rounded-[16px] bg-accent text-accent-foreground">
+                  <span className="text-[16px] font-extrabold leading-none">{p.pct ? `${p.pct}%` : p.valor ? `R$${brlN(p.valor)}` : "🎟️"}</span>
+                  <span className="mt-0.5 text-[10px] font-bold">{p.pct || p.valor ? "OFF" : "CÓDIGO"}</span>
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="line-clamp-2 text-[13px] font-semibold leading-snug" title={p.titulo || p.pkey}>
+                    {p.titulo || p.pkey}
+                  </div>
+                  <div className="mt-1 truncate text-[11.5px] text-muted-foreground" title={p.texto || ""}>
+                    {p.codigo ? <b className="font-mono text-foreground">{p.codigo}</b> : "Sem código, é tocar em Aplicar"}
+                    {p.minimo ? ` · mín. R$ ${brlN(p.minimo)}` : ""}
+                  </div>
+                  <div className="mt-1.5 flex items-center gap-2 text-[11.5px]">
+                    <span className="text-muted-foreground">visto {when(p.checked_at)}</span>
+                    <a href={p.url} target="_blank" rel="noreferrer" className="ml-auto inline-flex items-center gap-1 font-semibold text-primary hover:underline">
+                      Produto <ExternalLink className="size-3" />
+                    </a>
+                  </div>
+                </div>
+              </div>
+            ))}
+      </div>
+      {r && !com.length ? <p className="py-8 text-center text-[13px] text-muted-foreground">Nenhum produto da grade com cupom visto nas últimas 48h.</p> : null}
+    </Card>
+  );
+}
+
 /* ---------------- meus cupons (códigos) ---------------- */
 
 const ST: Record<Coupon["status"], string> = { novo: "bg-accent text-accent-foreground", ativo: "bg-primary-soft text-primary", expirado: "bg-muted text-muted-foreground" };
@@ -269,6 +392,16 @@ function MyCoupons() {
   const [syncing, setSyncing] = React.useState(false);
   async function sync() {
     setSyncing(true);
+    const a = app2r();
+    if (a?.cupons) {
+      await a.cupons("rodar");
+      toast.success("O robô do app está lendo Meus cupons");
+      setTimeout(() => {
+        reload();
+        setSyncing(false);
+      }, 8000);
+      return;
+    }
     try {
       const r = await api<{ active: number }>("/api/cupons", { method: "POST", json: { action: "sync" } });
       toast.success(`${r.active} cupons ativos na conta`);
@@ -379,6 +512,17 @@ function MyCoupons() {
 
 export default function CuponsPage() {
   const { data, setData, reload } = useApi<Liberados>("/api/cupons/liberados", 60000);
+  const robo = useApi<Robo>("/api/cupons/robo", 30000);
+  async function togglePosts(v: boolean) {
+    if (!robo.data) return;
+    robo.setData({ ...robo.data, nosPosts: v });
+    try {
+      await api("/api/cupons/robo", { method: "POST", json: { acao: "posts", ligado: v } });
+    } catch (e) {
+      toast.error((e as Error).message);
+      robo.reload();
+    }
+  }
   async function toggle(v: boolean) {
     if (!data) return;
     setData({ ...data, off: v });
@@ -407,11 +551,12 @@ export default function CuponsPage() {
       </div>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
         <Hero d={data} onToggle={toggle} />
-        <Bookmark d={data} />
+        <RoboCard r={robo.data ?? null} onTogglePosts={togglePosts} reload={robo.reload} d={data} />
         <div className="md:col-span-2 xl:col-span-1">
           <Preview d={data} onSend={send} />
         </div>
       </div>
+      <ProdutosCupom r={robo.data ?? null} />
       <BabyList d={data} />
       <MyCoupons />
     </div>
