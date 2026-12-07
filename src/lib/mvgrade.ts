@@ -103,7 +103,7 @@ export async function montarGradeMaisVendidos(jid: string, opts: { day?: string;
   const day = opts.day || todayTz();
   // refazer: tira da fila o que esta rotina pôs hoje e ainda não saiu
   if (opts.refazer && !opts.simular)
-    db().prepare("DELETE FROM grade WHERE day = ? AND jid = ? AND status IN ('queued','extra') AND (source LIKE 'Mais vendidos%' OR source = 'Ganhos extras')").run(day, jid);
+    db().prepare("DELETE FROM grade WHERE day = ? AND jid = ? AND status IN ('queued','extra') AND (source LIKE 'Mais vendidos%' OR source = 'Ganhos extras' OR source LIKE 'Ofertas%')").run(day, jid);
   const w = await groupWindow(jid, day);
   const horas = Math.max(1, (w.end.getTime() - Math.max(w.start.getTime(), Date.now())) / 3600e3);
   const meta = Math.round(horas * (opts.porHora || mvgPorHora()));
@@ -118,7 +118,10 @@ export async function montarGradeMaisVendidos(jid: string, opts: { day?: string;
   const hoje = new Set((db().prepare("SELECT pkey FROM grade WHERE jid = ? AND status IN ('sent','queued') AND (sent_at >= datetime('now','-20 hours') OR day = ?)").all(jid, day) as { pkey: string }[]).map((r) => r.pkey));
   const ehTop = (i: (typeof todos)[number]) => i.fontes.includes("MLB1384") && i.pos <= MVG.top;
   const top = todos.filter((i) => ehTop(i) && !hoje.has(i.id)).sort((a, b) => a.pos - b.pos);
-  const resto = todos.filter((i) => !ehTop(i));
+  // Ofertas do dia (página do ML, lida pelo app do PC): o coração do grupo, entram antes do resto, maior desconto primeiro
+  const ehOferta = (i: (typeof todos)[number]) => i.fontes.includes("OFERTAS");
+  const ofertas = todos.filter((i) => ehOferta(i) && !ehTop(i)).sort((a, b) => b.de! / b.por! - a.de! / a.por!);
+  const resto = todos.filter((i) => !ehTop(i) && !ehOferta(i));
   // resto: maior comissão e desconto primeiro, intercalando subcategorias
   const porSub = new Map<string, typeof resto>();
   for (const i of resto.sort((a, b) => (b.ganhos || 0) - (a.ganhos || 0) || b.de! / b.por! - a.de! / a.por!)) {
@@ -126,7 +129,7 @@ export async function montarGradeMaisVendidos(jid: string, opts: { day?: string;
     porSub.set(k, [...(porSub.get(k) || []), i]);
   }
   const filas = [...porSub.values()].sort((a, b) => b.length - a.length);
-  const restoOrdenado: typeof resto = [];
+  const restoOrdenado: typeof resto = [...ofertas];
   while (filas.some((f) => f.length)) for (const f of filas) if (f.length) restoOrdenado.push(f.shift()!);
   // top espalhados: um a cada ~N posts, para os mais vendidos aparecerem ao longo do dia
   const lista: typeof todos = [];
@@ -165,7 +168,7 @@ export async function montarGradeMaisVendidos(jid: string, opts: { day?: string;
       key: i.id,
       title: i.titulo || "",
       category: sub(i.fontes),
-      source: ehTop(i) ? `Mais vendidos #${i.pos}` : i.fontes.every((f) => f.endsWith("+EXTRA")) ? "Ganhos extras" : "Mais vendidos",
+      source: ehTop(i) ? `Mais vendidos #${i.pos}` : ehOferta(i) ? "Ofertas do dia" : i.fontes.every((f) => f === "OFERTAS+HUB") ? "Ofertas (hub)" : i.fontes.every((f) => f.endsWith("+EXTRA")) ? "Ganhos extras" : "Mais vendidos",
       de: i.de,
       por: i.por,
       link,

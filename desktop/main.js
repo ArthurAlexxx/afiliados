@@ -117,7 +117,17 @@ ipcMain.handle("cupons", async (_e, acao) => {
   if (acao === "rodar") cupons.rodar("manual").catch(() => {});
   return cupons.estado();
 });
-app.on("before-quit", () => cupons.sair());
+// Robô de Ofertas do dia (ofertas.js): mesma conta de afiliado, outra janela escondida
+const ofertas = require("./ofertas");
+ipcMain.handle("ofertas", async (_e, acao) => {
+  if (acao === "entrar") await ofertas.mostrar();
+  if (acao === "rodar") ofertas.rodar("manual", true).catch(() => {});
+  return ofertas.estado();
+});
+app.on("before-quit", () => {
+  cupons.sair();
+  ofertas.sair();
+});
 
 ipcMain.on("janela", (_e, acao) => {
   if (!win) return;
@@ -206,6 +216,7 @@ app.whenReady().then(() => {
   setInterval(checarVersaoPainel, UM_MINUTO);
   iniciarAutoUpdater();
   cupons.iniciar(PAINEL_URL, app.getVersion());
+  ofertas.iniciar(PAINEL_URL, app.getVersion());
 });
 
 // Garante que o login (cookie de 1 ano) fique salvo no disco ao fechar.

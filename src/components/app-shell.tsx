@@ -23,6 +23,7 @@ import {
   Bell,
   Wallet,
   Clapperboard,
+  Flame,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { WindowControls } from "@/components/window-controls";
@@ -38,6 +39,7 @@ const SIDE: Item[][] = [
     { href: "/fila", label: "Fila de posts", icon: ListOrdered, ready: true },
     { href: "/grade", label: "Grade do dia", icon: CalendarRange, ready: true },
     { href: "/mensagens", label: "Mensagens do dia", icon: MessagesSquare, ready: true },
+    { href: "/ofertas", label: "Ofertas do dia", icon: Flame, ready: true },
     { href: "/cupons", label: "Cupons", icon: Ticket, ready: true },
     { href: "/grupos", label: "Grupos", icon: UsersRound, ready: true },
     { href: "/atendimento", label: "Mensagens no privado", icon: MessageCircle, ready: true, badge: "msgs" },

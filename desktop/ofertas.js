@@ -1,0 +1,196 @@
+// Robô de Ofertas do dia do Mercado Livre (Arthur, 07/dez: "ofertas do dia é praticamente o que nosso grupo foi feito").
+//
+// A Railway não abre mercadolivre.com.br/ofertas (IP de servidor cai na verificação do ML), então o app do PC
+// lê a página com o IP de casa, numa janela escondida com a conta de afiliado (Radar Ofertas), na mesma sessão
+// do robô de cupons ("persist:ml-afiliado"). Navega como uma pessoa: uma página por vez, com pausas.
+//
+// A cada hora (6h–23h): Ofertas do dia de Bebês (todas as páginas, até o teto); a cada 3h, também a geral.
+// Cada página lida vai para o painel (/api/ofertas), que guarda, monta a grade e põe as novas na fila do dia.
+const { BrowserWindow, session } = require("electron");
+
+const PARTICAO = "persist:ml-afiliado";
+const UMA_HORA = 60 * 60 * 1000;
+
+let PAINEL = "";
+let VERSAO = "";
+let jan = null;
+let saindo = false;
+let rodando = false;
+let ultimo = { estado: "parado", detalhe: "", at: null };
+const ultimaVez = {}; // cat -> timestamp da última leitura ok
+
+const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+const acaso = (a, b) => a + Math.floor(Math.random() * (b - a));
+
+function janela() {
+  if (jan && !jan.isDestroyed()) return jan;
+  jan = new BrowserWindow({
+    width: 1280,
+    height: 900,
+    show: false,
+    title: "Mercado Livre · Ofertas do dia (robô)",
+    autoHideMenuBar: true,
+    webPreferences: { partition: PARTICAO, contextIsolation: true, sandbox: true, backgroundThrottling: false },
+  });
+  jan.on("close", (e) => {
+    if (saindo) return;
+    e.preventDefault();
+    jan.hide();
+  });
+  jan.webContents.setWindowOpenHandler(({ url }) => {
+    jan.loadURL(url);
+    return { action: "deny" };
+  });
+  return jan;
+}
+
+async function abrir(url, respiro = 3000) {
+  const w = janela();
+  await new Promise((res) => {
+    const t = setTimeout(res, 30000);
+    w.webContents.once("did-stop-loading", () => {
+      clearTimeout(t);
+      res();
+    });
+    w.loadURL(url).catch(() => {});
+  });
+  await espera(respiro);
+  return w.webContents.getURL();
+}
+
+const bloqueio = (url) => (/captcha|web-risk|account-verification|security\/challenge/i.test(url) ? "captcha" : /login|identification|registration/i.test(url) ? "sem_login" : null);
+
+async function painel(metodo, corpo) {
+  const r = await session.defaultSession.fetch(`${PAINEL}/api/ofertas`, {
+    method: metodo,
+    headers: { "content-type": "application/json" },
+    body: corpo ? JSON.stringify(corpo) : undefined,
+    cache: "no-store",
+  });
+  if (!r.ok) throw new Error(`painel ${r.status}`);
+  return r.json();
+}
+
+async function status(estado, detalhe = "") {
+  ultimo = { estado, detalhe, at: new Date().toISOString() };
+  await painel("POST", { acao: "status", estado, detalhe, versao: VERSAO }).catch(() => {});
+}
+
+// Lê os cards da página aberta. Primeiro o JSON dos cards (o mesmo modelo "polycard" do hub);
+// se não achar, lê o HTML dos cards (.poly-card).
+const JS_LER = `(()=>{
+const at=(h,st)=>{let d=0,s=false;for(let e=st;e<h.length;e++){const c=h[e];if(s){if(c==='\\\\')e++;else if(c==='"')s=false}else if(c==='"')s=true;else if(c==='{')d++;else if(c==='}'&&--d===0){try{return JSON.parse(h.slice(st,e+1))}catch(x){return null}}}return null};
+const out=new Map();
+const html=document.documentElement.innerHTML;
+let p=-1;
+while((p=html.indexOf('{"metadata":{"id":"MLB',p+1))>=0){const c=at(html,p);if(!c||!c.metadata)continue;const id=c.metadata.id;if(out.has(id))continue;
+const comp={};for(const x of (c.components||[]))comp[x.type]=x;const pr=(comp.price&&comp.price.price)||{};
+const lab=((pr.discount_label||{}).text)||'';const m=lab.match(/(\\d{1,2})\\s*%/);
+const cup=comp.coupon||comp.coupons;const pic=((c.pictures||{}).pictures||[])[0];
+out.set(id,{id,catalogo:c.metadata.product_id||null,titulo:((comp.title||{}).title||{}).text||'',de:(pr.previous_price||{}).value||null,por:(pr.current_price||{}).value||null,
+pct:m?Number(m[1]):null,selo:((comp.highlight||{}).highlight||{}).text||null,cupom:cup?JSON.stringify(cup).match(/"text":"([^"]{2,80})"/)?.[1]||null:null,
+foto:pic?pic.id:null,url:c.metadata.url?('https://'+String(c.metadata.url).replace(/^https?:\\/\\//,'')):null})}
+const via=out.size?'json':'html';
+if(!out.size){
+const valor=(el)=>{if(!el)return null;const f=(el.querySelector('.andes-money-amount__fraction')||{}).textContent||'';const c=(el.querySelector('.andes-money-amount__cents')||{}).textContent||'';const n=Number(f.replace(/\\./g,'')+(c?'.'+c:''));return n>0?n:null};
+for(const card of document.querySelectorAll('.poly-card')){
+const a=card.querySelector('a.poly-component__title, .poly-component__title a, a[href*="mercadolivre.com.br"]');if(!a)continue;const href=a.href||'';
+const wid=(href.match(/[?&#](?:wid|item_id)=(MLB\\d+)/i)||href.match(/item_id%3A(MLB\\d+)/i)||href.match(/MLB-?(\\d{6,})/));
+let id=wid?(wid[1].startsWith('MLB')?wid[1]:'MLB'+wid[1]):null;const cat=(href.match(/\\/p\\/(MLB\\d+)/)||[])[1]||null;if(!id)id=cat;if(!id||out.has(id))continue;
+const dl=(card.querySelector('.andes-money-amount__discount')||{}).textContent||'';const m=dl.match(/(\\d{1,2})\\s*%/);
+const img=card.querySelector('img');
+out.set(id,{id,catalogo:cat,titulo:a.textContent.trim(),de:valor(card.querySelector('.andes-money-amount--previous')),por:valor(card.querySelector('.poly-price__current .andes-money-amount')),
+pct:m?Number(m[1]):null,selo:((card.querySelector('.poly-component__highlight')||{}).textContent||'').trim()||null,
+cupom:((card.querySelector('.poly-component__coupons, [class*="coupon"]')||{}).textContent||'').trim().slice(0,80)||null,
+foto:img?(img.getAttribute('data-src')||img.src||null):null,url:href.split('#')[0]})}}
+return {via,ofertas:[...out.values()]}})()`;
+
+/** Lê uma categoria inteira, página por página, mandando cada página ao painel. */
+async function lerCategoria(pag) {
+  const vistos = new Set();
+  let paginas = 0;
+  for (let n = 1; n <= pag.maxPaginas; n++) {
+    const url = n === 1 ? pag.url : `${pag.url}${pag.url.includes("?") ? "&" : "?"}page=${n}`;
+    const fim = await abrir(url, acaso(2500, 4500));
+    const b = bloqueio(fim);
+    if (b) return { status: b, produtos: vistos.size, paginas };
+    // rola a página como uma pessoa, para os cards de baixo carregarem
+    await janela().webContents.executeJavaScript("window.scrollTo(0, document.body.scrollHeight * 0.5)").catch(() => {});
+    await espera(acaso(800, 1600));
+    await janela().webContents.executeJavaScript("window.scrollTo(0, document.body.scrollHeight)").catch(() => {});
+    await espera(acaso(800, 1600));
+    const r = await janela().webContents.executeJavaScript(JS_LER).catch(() => ({ ofertas: [] }));
+    const novos = r.ofertas.filter((o) => !vistos.has(o.id));
+    if (!novos.length) break; // acabou (ou a página repetiu a anterior)
+    novos.forEach((o, k) => {
+      vistos.add(o.id);
+      o.pos = vistos.size - novos.length + k + 1;
+    });
+    paginas++;
+    await painel("POST", { acao: "pagina", cat: pag.cat, pagina: n, ofertas: novos }).catch(() => {});
+    await espera(acaso(5000, 10000));
+  }
+  return { status: "ok", produtos: vistos.size, paginas };
+}
+
+async function rodar(motivo = "hora", forcarTodas = false) {
+  if (rodando || !PAINEL) return ultimo;
+  rodando = true;
+  try {
+    // não navega junto com o robô de cupons (mesma conta): espera ele terminar, até 15 min
+    const cupons = require("./cupons");
+    for (let i = 0; i < 90 && cupons.estado().rodando; i++) await espera(10000);
+    await status("rodando", motivo);
+    const { plano } = await painel("GET");
+    const partes = [];
+    for (const pag of plano.paginas) {
+      const idade = Date.now() - (ultimaVez[pag.cat] || 0);
+      if (!forcarTodas && idade < pag.cadaHoras * UMA_HORA - 5 * 60 * 1000) continue;
+      const r = await lerCategoria(pag);
+      await painel("POST", { acao: "fim", cat: pag.cat, status: r.status, produtos: r.produtos, paginas: r.paginas }).catch(() => {});
+      if (r.status !== "ok") {
+        await status(r.status, r.status === "captcha" ? "O ML pediu verificação: abra a janela do robô e resolva" : "Entre na conta de afiliado (Radar Ofertas) na janela do robô");
+        return ultimo;
+      }
+      ultimaVez[pag.cat] = Date.now();
+      partes.push(`${pag.cat === "MLB1384" ? "Bebês" : "geral"}: ${r.produtos} produtos`);
+    }
+    await abrir("about:blank", 0);
+    await status("ok", partes.length ? partes.join(" · ") : "Nada a ler nesta hora");
+  } catch (e) {
+    await status("erro", String((e && e.message) || e).slice(0, 200));
+  } finally {
+    rodando = false;
+  }
+  return ultimo;
+}
+
+async function mostrar() {
+  const w = janela();
+  const atual = w.webContents.getURL();
+  if (!atual || atual === "about:blank") await abrir("https://www.mercadolivre.com.br/ofertas?category=MLB1384", 0);
+  w.show();
+  w.focus();
+}
+
+function iniciar(painelUrl, versao) {
+  PAINEL = painelUrl;
+  VERSAO = versao || "";
+  const tick = () => {
+    const h = new Date().getHours();
+    if (h >= 6 && h < 23) rodar("hora").catch(() => {});
+  };
+  // começa 2 min depois de abrir o app; o robô de cupons começa em 3 min e os dois revezam pela fila de eventos
+  setTimeout(tick, 2 * 60 * 1000);
+  setInterval(tick, UMA_HORA);
+}
+
+module.exports = {
+  iniciar,
+  rodar,
+  mostrar,
+  estado: () => ({ ...ultimo, rodando }),
+  sair: () => {
+    saindo = true;
+  },
+};
