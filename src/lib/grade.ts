@@ -9,7 +9,8 @@
  *   2 min antes do boa noite do grupo, com um respiro mínimo entre dois posts.
  * - O robô de cada grupo começa desligado; liga na tela /grade.
  */
-import { codigoDoProduto, comCupom } from "./cuponsrobo.ts";
+import { codigoDoProduto, comCupom, cuponsNosPosts } from "./cuponsrobo.ts";
+import { cupomDeSiteParaProduto, regraCurta } from "./cuponssites.ts";
 import { db, log } from "./db.ts";
 import { getSettings, getState, setState } from "./settings.ts";
 import { formatPrice, manchete, renderTemplate } from "./parser.ts";
@@ -251,9 +252,25 @@ export function buildText(i: GradeInput, cupom = ""): string {
 /** Texto do post na hora de enviar: com título, preço e link, monta no formato padrão (espaçado); senão, a legenda pronta. */
 export function rowText(r: GradeRow): string {
   // cupom que o robô de cupons (app do PC) viu na página do produto nas últimas 12h (Arthur, 07/dez):
-  // com código, entra na linha "Cupom" do modelo (nome, De/Por, cupom, link); sem código, linha de "Aplicar"
-  const codigo = codigoDoProduto(r.pkey);
-  const texto = r.title && r.por && r.link ? buildText({ ...r, image: r.image_url }, codigo) : r.text;
+  // com código, entra na linha "Cupom" do modelo (nome, De/Por, cupom, link); sem código, linha de "Aplicar".
+  // Sem o robô: código dos sites de cupons (Promobit, Cuponomia, Méliuz) da mesma categoria do produto.
+  let codigo = codigoDoProduto(r.pkey);
+  let regra = "";
+  if (!codigo && cuponsNosPosts()) {
+    const c = cupomDeSiteParaProduto({ title: r.title, category: r.category, por: r.por });
+    if (c) {
+      codigo = c.code;
+      regra = regraCurta(c);
+    }
+  }
+  let texto = r.title && r.por && r.link ? buildText({ ...r, image: r.image_url }, codigo) : r.text;
+  if (codigo && regra) {
+    const linhas = texto.split("\n");
+    const i = linhas.findIndex((l) => l.includes(codigo));
+    if (i >= 0) linhas[i] = `${linhas[i]} _(${regra})_`;
+    else linhas.splice(Math.max(0, linhas.findIndex((l) => /LOJA:|LINK DO PRODUTO|https?:\/\//i.test(l))), 0, `🏷️ Cupom: \`${codigo}\` _(${regra})_`, "");
+    texto = linhas.join("\n");
+  }
   return comCupom(texto, r.pkey);
 }
 
