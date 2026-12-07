@@ -1,5 +1,7 @@
 # Manual do agente de vídeos do Instagram
 
+> Histórico. O que vale hoje: `REGRAS.md`, `ROTINA.md` e `GERAR-VIDEO.md`.
+
 Este manual descreve o que o agente faz sozinho, sem o Arthur pedir. Ele junta tudo o que construímos à mão na conversa "Instagram" e deve ser lido pelo agente a cada execução.
 
 Arquivos que o agente lê sempre:

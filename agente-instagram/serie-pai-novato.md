@@ -1,5 +1,7 @@
 # Série "Pai Novato" (formato fixo dos vídeos, escolhido pelo Arthur em 07/12)
 
+> Resumo oficial em `REGRAS.md`; este arquivo é só o detalhe da série.
+
 Molde do @daumjeitoofc (estudo em `/mnt/project-files/videos-instagram/estudos/`), adaptado para mamãe & bebê.
 Todo roteiro novo segue este formato. **Estilo visual: o 2D do motor (`motor/`, HyperFrames), o mesmo de "O marido e a fralda".**
 O 3D "blocos macios" foi testado e deixado de lado pelo Arthur em 07/12: não usar nos vídeos da pauta.
