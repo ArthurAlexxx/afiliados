@@ -338,7 +338,8 @@ def montar(reg, W, dur_voz):
                         js(f'walk("#{cid}", {tr}, 0.5, 0, {dx});')
             if c.get("titulo"):
                 t = c["titulo"]
-                H.append(f'<div class="ttl" id="{sid}-ttl">{html.escape(t.get("texto", ""))}<br><span class="pill">{html.escape(t.get("destaque", ""))}</span></div>')
+                claro = t.get("claro", c.get("cenario") == "quarto")  # texto branco com contorno em cenário escuro
+                H.append(f'<div class="ttl{" claro" if claro else ""}" id="{sid}-ttl">{html.escape(t.get("texto", ""))}<br><span class="pill">{html.escape(t.get("destaque", ""))}</span></div>')
                 js(f'hide("#{sid}-ttl", {T(t.get("some_na_palavra"), min(e - 0.3, s + 2.4)) - 0.15});')
             for et in c.get("etiquetas", []):
                 eid = f"{sid}-e{len(H)}"
@@ -351,7 +352,7 @@ def montar(reg, W, dur_voz):
                 cb = c["carimbo"]; cid = f"{sid}-stamp"
                 H.append(f'<div class="stamp" id="{cid}"><span>{html.escape(cb.get("texto", ""))}</span></div>')
                 tc = T(cb.get("na_palavra"), s + 0.4)
-                js(f'stamp("#{cid}", {tc}); shake({tc + 0.2});'); ev(tc, "thud")
+                js(f'stamp("#{cid}", {tc}); shake({tc + 0.2}); hide("#{cid}", {round(max(tc + 0.5, e - 0.2), 3)}, 0.15);'); ev(tc, "thud")
             if c.get("selo"):
                 sl = c["selo"]; cid = f"{sid}-selo"
                 H.append(f'<div class="chip" id="{cid}"><span>{html.escape(sl.get("texto", ""))}</span></div>')

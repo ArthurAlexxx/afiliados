@@ -47,3 +47,4 @@ Regras de roteiro: ver `instagram/formato-video-diario.md` e `instagram/licoes-v
 - Ações novas: `canta` (notas musicais até a próxima reação) e `secador` (só pai: secador ligado apontado para o lado).
 - Produto novo: `naninha` (ursinho).
 - Transição entre dois lugares: corte seco com leve zoom (o slide para a direita foi reprovado).
+- Título em cenário escuro (`quarto`) sai branco com contorno (ou `"claro": true`). O carimbo some no fim da cena, para não aparecer na troca.

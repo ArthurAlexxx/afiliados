@@ -16,57 +16,38 @@
   {
    "tipo": "lugar",
    "cenario": "quarto",
-   "fala": "Três da manhã. O bebê acorda chorando.",
+   "fala": "O pai tentou de tudo às três da manhã. Só uma coisa funcionou.",
    "legendas": [
-    "*Três* *da* *manhã.*",
-    "O bebê acorda *chorando.*"
+    "O pai tentou *de* *tudo* às 3 da manhã.",
+    "Só *uma* *coisa* funcionou."
    ],
    "titulo": {
-    "texto": "",
-    "destaque": "🕒 3 da manhã",
-    "some_na_palavra": "chorando"
+    "texto": "4 noites sem dormir…",
+    "destaque": "R$ 27 resolveu",
+    "some_na_palavra": "funcionou"
    },
-   "tremer": "chorando",
    "personagens": [
     {
      "quem": "pai",
      "pos": "esq",
      "expressao": "dormindo",
-     "reacoes": [
-      {
-       "na_palavra": "chorando",
-       "expressao": "surpresa",
-       "forca": 1.5
-      }
-     ]
+     "olha": "dir"
     },
     {
      "quem": "bebe",
      "pos": "dir",
      "expressao": "dormindo",
-     "reacoes": [
-      {
-       "na_palavra": "acorda",
-       "expressao": "chorando",
-       "forca": 1.4
-      }
-     ]
+     "segura": "naninha"
     }
    ]
   },
   {
    "tipo": "lugar",
    "cenario": "quarto",
-   "fala": "Três e dez: o pai canta. Nada.",
+   "fala": "Cantou? Nada.",
    "legendas": [
-    "*3:10:* o pai *canta.*",
-    "*Nada.*"
+    "*Cantou?* *Nada.*"
    ],
-   "titulo": {
-    "texto": "",
-    "destaque": "🕒 3:10 · o pai canta",
-    "some_na_palavra": "nada"
-   },
    "carimbo": {
     "texto": "NADA",
     "na_palavra": "nada"
@@ -75,12 +56,11 @@
     {
      "quem": "pai",
      "pos": "esq",
-     "expressao": "sorrindo",
+     "expressao": "feliz",
      "olha": "dir",
      "reacoes": [
       {
-       "na_palavra": "pai",
-       "expressao": "feliz",
+       "na_palavra": "cantou",
        "acao": "canta"
       },
       {
@@ -99,17 +79,10 @@
   {
    "tipo": "lugar",
    "cenario": "sala",
-   "fala": "Três e meia: dá uma volta pela casa com ele no colo. Nada.",
+   "fala": "Colo pela casa? Nada.",
    "legendas": [
-    "*3:30:* dá uma volta pela casa",
-    "com ele no colo.",
-    "*Nada.*"
+    "*Colo* pela casa? *Nada.*"
    ],
-   "titulo": {
-    "texto": "🕒 3:30",
-    "destaque": "volta pela casa",
-    "some_na_palavra": "nada"
-   },
    "carimbo": {
     "texto": "NADA",
     "na_palavra": "nada"
@@ -127,7 +100,7 @@
      },
      "reacoes": [
       {
-       "na_palavra": "volta",
+       "na_palavra": "casa",
        "acao": "anda",
        "dx": 300
       },
@@ -142,17 +115,11 @@
   },
   {
    "tipo": "lugar",
-   "cenario": "sala",
-   "fala": "Quatro horas: liga até o secador de cabelo. Nada.",
+   "cenario": "quarto",
+   "fala": "Até o secador? Nada.",
    "legendas": [
-    "*4:00:* liga até o *secador* de cabelo.",
-    "*Nada.*"
+    "Até o *secador?* *Nada.*"
    ],
-   "titulo": {
-    "texto": "🕒 4:00",
-    "destaque": "até o secador",
-    "some_na_palavra": "nada"
-   },
    "carimbo": {
     "texto": "NADA",
     "na_palavra": "nada"
@@ -186,11 +153,10 @@
   },
   {
    "tipo": "lugar",
-   "cenario": "quarto",
-   "fala": "A Mari, sem dormir, abre o grupo",
+   "cenario": "sala",
+   "fala": "Aí a Mari abriu o grupo",
    "legendas": [
-    "A *Mari,* sem dormir,",
-    "abre o *grupo*"
+    "Aí a *Mari* abriu o *grupo*"
    ],
    "personagens": [
     {
@@ -199,7 +165,7 @@
      "expressao": "triste",
      "reacoes": [
       {
-       "na_palavra": "abre",
+       "na_palavra": "abriu",
        "expressao": "desconfiada",
        "acao": "celular"
       }
@@ -211,9 +177,9 @@
    "tipo": "celular",
    "membros": "Ana, Bia, Carla, Mari, você",
    "hora": "04:12",
-   "fala": "e vê a naninha que todo mundo tá comprando.",
+   "fala": "e achou a naninha que todo mundo tá comprando.",
    "legendas": [
-    "e vê a *naninha*",
+    "e achou a *naninha*",
     "que todo mundo tá *comprando.*"
    ]
   },
@@ -267,49 +233,16 @@
    ]
   },
   {
-   "tipo": "lugar",
-   "cenario": "quarto",
-   "fala": "Duas noites depois, o bebê dorme agarrado no ursinho. E o pai? Também.",
-   "legendas": [
-    "*Duas* *noites* depois,",
-    "o bebê *dorme* agarrado no *ursinho.*",
-    "E o pai? *Também.*"
-   ],
-   "selo": {
-    "texto": "2 noites depois"
-   },
-   "personagens": [
-    {
-     "quem": "pai",
-     "pos": "esq",
-     "expressao": "neutra",
-     "olha": "dir",
-     "reacoes": [
-      {
-       "na_palavra": "pai",
-       "expressao": "dormindo"
-      }
-     ]
-    },
-    {
-     "quem": "bebe",
-     "pos": "dir",
-     "expressao": "dormindo",
-     "segura": "naninha"
-    }
-   ]
-  },
-  {
    "tipo": "chamada",
    "personagens": [
     "mari",
     "pai"
    ],
    "marca_na_palavra": "marca",
-   "fala": "Comenta GRUPO que eu te mando o link. E marca quem já virou a noite com o bebê.",
+   "fala": "Comenta GRUPO que eu te mando o link. E marca quem já virou a noite.",
    "legendas": [
     "Comenta *GRUPO* que eu te mando o link.",
-    "E *marca* quem já virou a noite com o bebê."
+    "E *marca* quem já virou a noite."
    ]
   }
  ]
