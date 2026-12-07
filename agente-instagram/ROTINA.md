@@ -22,6 +22,17 @@ Prévia recusada volta para a fila com "refazer prévia: motivo". Geração que 
 **A voz nunca é gerada antes do Arthur aprovar a prévia** (o painel recusa vídeo final sem prévia aprovada).
 
 ## Passo a passo desta rotina
+0. **Resultados dos nossos Reels primeiro (toda execução, Arthur 06/12)**: `GET $PAINEL/api/instagram/insights?period=30`.
+   Para cada Reels nosso: views, `skipRate` (quem sai nos 3 primeiros segundos), `avgWatchMs` (tempo médio assistido),
+   duração do vídeo (da pauta/registro) e comentários GRUPO. Diagnosticar onde o vídeo trava, com as regras de `aprendizados.md`:
+   - `skipRate` alto (acima de 25%): o **gancho** não segura. O próximo roteiro testa outro tipo de gancho.
+   - tempo médio assistido abaixo de 50% da duração: as pessoas saem **no meio**. Encurtar o vídeo e cortar cenas que não avançam a história.
+   - assistem quase tudo mas poucos comentam GRUPO: o **fim** (chamada) está fraco.
+   Atualizar `aprendizados.md` (tabela + regras em vigor) sempre que houver dado novo. As regras de lá **passam na frente** das
+   referências de fora e valem para todo roteiro novo e para os roteiros ainda em `roteiro` (não aprovados): revisar e regravar
+   esses se ferirem uma regra (ex.: passar da duração máxima). Roteiro já aprovado não muda sem o Arthur pedir.
+   Em cada roteiro gravado, preencher `aprendizado_aplicado` com 1 linha dizendo qual regra ele segue.
+
 Ler a pauta dos próximos 7 dias: `GET $PAINEL/api/instagram/plan?from=HOJE&to=HOJE+7`.
 
 1. **Recusado ou falhou** (`erro`): ler o motivo. Vídeo recusado: transformar em lição geral em `licoes-videos-virais.md`, corrigir o roteiro
@@ -45,8 +56,8 @@ Ler a pauta dos próximos 7 dias: `GET $PAINEL/api/instagram/plan?from=HOJE&to=H
   **Produtos da semana**: escolher de 5 a 6 produtos entre os mais vendidos da grade (`source` "Mais vendidos #N") com o maior
   desconto (`pct` ≥ 40 de preferência). Todos os vídeos da semana usam só esses produtos; eles mudam só no domingo seguinte.
   Registrar a lista no topo do `banco-de-historias.md`. Listar os perfis de referência e desmontar os 6 a 12 melhores Reels novos.
-- **Segunda**: rotina 3 do manual (análise dos nossos Reels com `/api/instagram/insights?period=7`): o que deu mais views,
-  retenção e comentários GRUPO vira "fórmula da casa" em `aprendizados.md` e passa na frente das referências de fora.
+- **Segunda**: análise maior da semana (rotina 3 do manual, `/api/instagram/insights?period=7`): comparar os Reels da semana entre si,
+  e o que deu mais views, retenção e comentários GRUPO vira "fórmula da casa" em `aprendizados.md`. (A leitura rápida do passo 0 roda todo dia.)
 
 ## Ao terminar
 - Se algum arquivo desta pasta mudou (lições, banco, aprendizados, pedidos), abrir um PR com as mudanças e fazer o merge na main
