@@ -9,14 +9,15 @@ import { filaTick, posicoesFila } from "./igfila.ts";
 
 /**
  * Fluxo (Arthur, 06/12): o agente escreve o roteiro a partir da engenharia reversa de Reels que deram certo;
- * o Arthur aprova o roteiro e o vídeo começa a ser gerado na hora (fila com no máximo 2 gerando, ver igfila.ts);
- * o vídeo final sobe e vira post em rascunho no horário; o Arthur aprova o post e ele fica agendado.
- * roteiro → aprovado (na fila) → gerando → renderizado → agendado → publicado. Post recusado volta como "erro" com o motivo.
- * previa/previa_aprovada/voz são do fluxo antigo (05/12) e continuam aceitos.
+ * o Arthur aprova o roteiro e a prévia em motion, SEM áudio, começa a ser gerada na hora (fila com no máximo 2, ver igfila.ts);
+ * o Arthur aprova a prévia e só então a voz da Bea (ElevenLabs) e o vídeo final entram na fila; o vídeo final sobe e o post
+ * já nasce agendado no horário da pauta (o Arthur já aprovou o vídeo).
+ * roteiro → aprovado → gerando → previa → previa_aprovada → gerando → renderizado/agendado → publicado.
+ * Post recusado ou cancelado volta como "erro" com o motivo.
  */
 export const PLAN_STATUS = ["ideia", "roteiro", "aprovado", "gerando", "previa", "previa_aprovada", "voz", "renderizado", "agendado", "publicado", "erro", "pulado"] as const;
 
-type Row = { id: string; data_post: string | null; status: string; aprovado_em?: string | null; gerando_desde?: string | null; tentativas?: number; data_json: string; video_id: number | null; preview_video_id: number | null; post_id: number | null; erro: string | null; regenerate: number; updated_at: string };
+type Row = { id: string; data_post: string | null; status: string; etapa?: string | null; aprovado_em?: string | null; gerando_desde?: string | null; tentativas?: number; data_json: string; video_id: number | null; preview_video_id: number | null; post_id: number | null; erro: string | null; regenerate: number; updated_at: string };
 
 function postInfo(postId: number | null) {
   if (!postId) return null;
@@ -65,6 +66,7 @@ function toItem(r: Row) {
     preview_video_id: r.preview_video_id,
     previa_url: r.preview_video_id ? `/api/instagram/media/${r.preview_video_id}?kind=reels` : null,
     aprovado_em: r.aprovado_em ?? null,
+    etapa: r.status === "gerando" ? (r.etapa ?? "previa") : null,
     gerando_desde: r.gerando_desde ?? null,
     updated_at: r.updated_at,
   };
@@ -99,7 +101,7 @@ export function upsertPlan(rec: Record<string, unknown>) {
     .prepare(
       `INSERT INTO ig_plan (id, data_post, status, data_json, erro, regenerate, updated_at) VALUES (?, ?, ?, ?, ?, 0, datetime('now'))
        ON CONFLICT(id) DO UPDATE SET data_post = excluded.data_post, status = excluded.status, data_json = excluded.data_json,
-         erro = excluded.erro, regenerate = 0, updated_at = excluded.updated_at`,
+         erro = CASE WHEN ig_plan.erro LIKE 'refazer prévia%' AND ig_plan.status IN ('aprovado','gerando') THEN ig_plan.erro ELSE excluded.erro END, regenerate = 0, updated_at = excluded.updated_at`,
     )
     .run(id, rec.data_post ? String(rec.data_post) : null, status, JSON.stringify(rec), rec.erro ? String(rec.erro) : null);
   return { id, created: !cur };
@@ -114,7 +116,8 @@ export function planPostAlive(postId: number | null | undefined) {
 }
 
 export function linkPreview(id: string, videoId: number) {
-  db().prepare("UPDATE ig_plan SET preview_video_id = ?, status = 'previa', erro = NULL, updated_at = datetime('now') WHERE id = ?").run(videoId, id);
+  db().prepare("UPDATE ig_plan SET preview_video_id = ?, status = 'previa', erro = NULL, gerando_desde = NULL, updated_at = datetime('now') WHERE id = ?").run(videoId, id);
+  void filaTick(); // abriu vaga
 }
 
 export function linkPlan(id: string, videoId: number, postId?: number | null) {
@@ -142,12 +145,16 @@ export function planAction(b: { action: string; id: string; data_post?: string; 
       break;
     }
     case "approve_preview":
+      // aprovou o vídeo sem áudio: a voz da Bea e o vídeo final entram na fila
       if (r.status !== "previa") throw new Error(`não há prévia esperando aprovação (status ${r.status})`);
-      up("status = 'previa_aprovada', erro = NULL");
+      up("status = 'previa_aprovada', erro = NULL, aprovado_em = strftime('%Y-%m-%d %H:%M:%f', 'now'), tentativas = 0, gerando_desde = NULL");
+      void filaTick();
       break;
     case "reject_preview":
+      // recusou a prévia: volta para a fila para refazer o motion com o motivo (sem voz)
       if (r.status !== "previa") throw new Error(`não há prévia esperando aprovação (status ${r.status})`);
-      up("status = 'aprovado', erro = ?", b.motivo ? `refazer prévia: ${b.motivo}` : "refazer prévia");
+      up("status = 'aprovado', erro = ?, aprovado_em = strftime('%Y-%m-%d %H:%M:%f', 'now'), tentativas = 0, gerando_desde = NULL", b.motivo ? `refazer prévia: ${b.motivo}` : "refazer prévia");
+      void filaTick();
       break;
     case "regenerate":
       if (r.post_id && postInfo(r.post_id)?.status === "published") throw new Error("já publicado");

@@ -110,8 +110,9 @@ Endpoints:
 - `GET /api/instagram/health`: ganha `autoDm: {on, hasLink, last7d, lastSent, checkedAt}`.
 
 # Fluxo automático e referências (06/12)
-- Fila de geração: `approve` põe o item em `aprovado` (na fila) e o painel dispara a rotina de geração (IG_VIDEO_ROUTINE_URL/TOKEN no Railway),
-  no máximo 2 em `gerando`. `GET /plan` traz `fila_posicao` em cada item e `fila: {automatica, max_gerando}`.
+- Fila de geração: `approve` (roteiro) põe o item em `aprovado` e `approve_preview` (prévia) em `previa_aprovada`; os dois são a fila.
+  O painel dispara a rotina de geração (IG_VIDEO_ROUTINE_URL/TOKEN no Railway) com `etapa=previa` ou `etapa=final`, no máximo 2 em `gerando`
+  (o item em `gerando` traz `etapa`). `reject_preview {motivo}` volta para `aprovado` com "refazer prévia: motivo". Vídeo final sem prévia aprovada é recusado. `GET /plan` traz `fila_posicao` em cada item e `fila: {automatica, max_gerando}`.
   Agente: `{"action":"claim","id?":"..."}` → `{id|null, motivo?, item}`; `{"action":"fail","id":"...","motivo":"..."}` → `erro`.
   Item gerando há mais de 100 min volta para a fila (2 tentativas, depois `erro`).
 - Vídeo final (sem `preview`) com `planId`: o item vira `renderizado`, nasce o post em rascunho no horário `data_post` e a fila anda.
