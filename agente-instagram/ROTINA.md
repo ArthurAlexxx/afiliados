@@ -4,7 +4,7 @@ Cada execução é uma sessão nova na nuvem (ambiente "afiliados"), com este re
 tudo o que importa está nesta pasta (manual, lições, banco, referências, desmontagens, aprendizados) e na pauta do painel.
 
 ## Antes de tudo
-1. Ler `manual-do-agente.md`, `licoes-videos-virais.md`, `banco-de-historias.md`, `formato-video-diario.md`,
+1. Ler **`serie-pai-novato.md` (formato obrigatório de todo roteiro, desde 07/12)**, `manual-do-agente.md`, `licoes-videos-virais.md`, `banco-de-historias.md`, `formato-video-diario.md`,
    `aprendizados.md`, `referencias.md`, `motor/README.md` e `contrato-api.md`.
 2. Conferir o acesso: `PAINEL=https://painel-production-70761ccd.up.railway.app` e `IG_AGENT_TOKEN` no ambiente.
    Todas as chamadas levam `Authorization: Bearer $IG_AGENT_TOKEN`. Sem o token, parar e dizer isso no resumo final.
