@@ -165,6 +165,14 @@ h1, h2, h3, h4 {
 .drag-region { -webkit-app-region: drag; }
 .no-drag { -webkit-app-region: no-drag; }
 
+/* App do Windows: a janela é transparente e sem moldura; o painel desenha os cantos arredondados. */
+/* html com fundo "transparente" de verdade: um gradiente transparente impede que o fundo do body
+   se espalhe pela janela inteira (regra do CSS: sem fundo no html, o do body pinta tudo). */
+html.app-desktop { background: linear-gradient(transparent, transparent); overflow: hidden; }
+html.app-desktop body { height: 100dvh; overflow: hidden; border-radius: 24px; clip-path: inset(0 round 24px); }
+/* faixa fina no topo da janela para arrastar (acima do cabeçalho) */
+html.app-desktop body::before { content: ""; position: fixed; inset: 0 0 auto 0; height: 12px; z-index: 60; -webkit-app-region: drag; }
+
 /* Skeleton: brilho que passa da esquerda para a direita */
 .skel {
   position: relative;

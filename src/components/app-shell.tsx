@@ -25,6 +25,7 @@ import {
   Clapperboard,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { WindowControls } from "@/components/window-controls";
 import { CountBadge, UnreadProvider, useUnread } from "@/components/inbox/unread";
 
 type Item = { href: string; label: string; icon: React.ElementType; ready?: boolean; badge?: "msgs" };
@@ -194,6 +195,7 @@ function Header() {
             </div>
           )}
         </div>
+        <WindowControls className="ml-1 border-l border-border pl-2" />
       </div>
     </header>
   );
