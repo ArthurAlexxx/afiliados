@@ -112,6 +112,18 @@ def svg_personagem(quem):
 
 POS = {"esq": 40, "centro": 330, "dir": 620}
 
+def colo_html(cid):
+    """Bebê no colo de um adulto: o bebê na frente do peito e dois antebraços abraçando por cima.
+    As classes do bebê ganham o prefixo cb- para não misturar com as expressões do adulto."""
+    b = (AQUI / "personagens" / "bebe.svg").read_text()
+    b = re.sub(r"<metadata>.*?</metadata>", "", b, flags=re.S)
+    b = b.replace('class="', 'class="cb-').replace('<svg class="cb-bebe"', '<svg class="cb-bebe" x="170" y="360" width="260" height="273"', 1)
+    bracos = ('<g stroke="#4A2333" stroke-linecap="round" fill="none">'
+              '<path d="M182 470 C140 560 180 640 292 628" stroke-width="80"/><path d="M418 470 C460 560 420 640 308 628" stroke-width="80"/>'
+              '<path d="M182 470 C140 560 180 640 292 628" stroke="#4FA3A5" stroke-width="64"/><path d="M418 470 C460 560 420 640 308 628" stroke="#4FA3A5" stroke-width="64"/></g>'
+              '<g stroke="#4A2333" stroke-width="8"><circle cx="286" cy="628" r="31" fill="#EBC0A0"/><circle cx="314" cy="628" r="31" fill="#EBC0A0"/></g>')
+    return f'<svg class="colo" id="{cid}-colo" viewBox="0 0 600 900"><g class="corpo">{b}{bracos}</g></svg>'
+
 # ------------------------------------------------------------------ cenários (HTML com classes escopadas)
 CENARIOS = {
  "sala": '<div class="bg" style="background:#FDEEE6"></div><i class="o" style="left:90px;top:520px;width:230px;height:260px;border-radius:26px;background:#ECE0F6"></i><i class="o" style="left:560px;top:560px;width:170px;height:130px;border-radius:16px;background:#fff"></i><i class="o" style="left:900px;top:760px;width:190px;height:520px;border-radius:20px 20px 0 0;background:#E9B9A0;border-bottom:none"></i><div class="floor" style="background:#F3D9CB"></div><div class="wl"></div><i class="o" style="left:150px;top:1240px;width:780px;height:90px;border-radius:50%;background:#ECE0F6;z-index:1"></i>',
@@ -240,13 +252,13 @@ def montar(reg, W, dur_voz):
         # transição de entrada
         if i > 0:
             if tipo == "lugar" and prev_tipo == "lugar":
-                js(f'tl.fromTo("#{sid}", {{xPercent: 100, skewX: -6}}, {{xPercent: 0, skewX: 0, duration: 0.42, ease: "power3.inOut", immediateRender: false}}, {s - 0.3});')
-                js(f'tl.to("#s{i-1}", {{xPercent: -100, skewX: 6, duration: 0.42, ease: "power3.inOut"}}, {s - 0.3});')
-                js(f'tl.set("#{sid}", {{visibility: "visible"}}, {s - 0.3});')
+                # corte seco com leve zoom de entrada (o slide para a direita foi reprovado em 07/12)
+                js(f'tl.set("#{sid}", {{visibility: "visible"}}, {s - 0.12});')
+                js(f'tl.fromTo("#{sid}", {{scale: 1.07, opacity: 0.4}}, {{scale: 1, opacity: 1, transformOrigin: "50% 55%", duration: 0.38, ease: "power2.out", immediateRender: false}}, {s - 0.12});')
             else:
                 js(f'tl.set("#{sid}", {{visibility: "visible"}}, {s - 0.45});')
                 js(f'tl.fromTo("#{sid}", {{clipPath: "circle(0px at 540px 900px)"}}, {{clipPath: "circle(1500px at 540px 900px)", duration: 0.5, ease: "power3.in", immediateRender: false}}, {s - 0.45});')
-            js(f'tl.set("#s{i-1}", {{visibility: "hidden"}}, {s + 0.15});')
+            js(f'tl.set("#s{i-1}", {{visibility: "hidden"}}, {s + (0.0 if tipo == "lugar" and prev_tipo == "lugar" else 0.15)});')
         H.append(f'<div id="{sid}" class="scene" data-tipo="{tipo}" style="z-index:{10 + i};visibility:{"visible" if i == 0 else "hidden"}">')
         if tipo == "lugar":
             H.append(cenario(c.get("cenario", "sala"), i))
@@ -261,8 +273,34 @@ def montar(reg, W, dur_voz):
                 left = POS.get(pp.get("pos", "esq"), 40)
                 bebe = quem == "bebe"
                 st = f'left:{left + (90 if bebe else 0)}px;top:{1040 if bebe else 682}px;width:{240 if bebe else 420}px;height:{252 if bebe else 630}px'
-                H.append(f'<div id="{cid}" class="chr {"bb" if bebe else ""}" style="{st};z-index:{30 + j}"><i class="shd"></i>{svg_personagem(quem)}</div>')
+                extra = ""
+                if pp.get("colo") and not bebe:
+                    extra += colo_html(cid)
+                if pp.get("segura") and bebe:
+                    extra += f'<div class="abr" style="left:52px;top:118px;width:136px;height:136px">{produto_html(pp["segura"])}</div>'
+                extra += f'<div class="zzz" id="{cid}-z" style="left:{170 if bebe else 330}px;top:{-40 if bebe else 0}px"><span style="font-size:70px">z</span><span style="left:44px;top:-50px;font-size:86px">z</span><span style="left:96px;top:-110px">Z</span></div>'
+                extra += f'<div class="zzz notas" id="{cid}-n" style="left:{150 if bebe else 300}px;top:{40 if bebe else 120}px"><span>♪</span><span style="left:60px;top:-40px">♫</span><span style="left:-30px;top:-80px">♪</span></div>'
+                H.append(f'<div id="{cid}" class="chr {"bb" if bebe else ""}" style="{st};z-index:{30 + j}"><i class="shd"></i>{svg_personagem(quem)}{extra}</div>')
                 js(f'face("#{cid}", 0, "{quem}", "{pp.get("expressao", "neutra")}");')
+                # linha do tempo das expressões, para choro (lágrimas) e sono (zzz) durarem até a próxima troca
+                linha = [(s, pp.get("expressao", "neutra"))] + sorted((T(r.get("na_palavra"), s + 1.0), r["expressao"]) for r in pp.get("reacoes", []) if r.get("expressao"))
+                for k, (t0, ex) in enumerate(linha):
+                    t1 = linha[k + 1][0] if k + 1 < len(linha) else e
+                    if ex == "chorando" and bebe:
+                        js(f'cry("#{cid}", {round(t0, 3)}, {round(t1, 3)});'); ev(t0, "pop")
+                    if ex == "dormindo":
+                        js(f'floaty("#{cid}-z", {round(t0 + 0.2, 3)}, {round(t1, 3)});')
+                if pp.get("colo") and not bebe:
+                    cb = pp["colo"] if isinstance(pp["colo"], dict) else {}
+                    js(f'tl.set(["#{cid} .arm-l", "#{cid} .arm-r"], {{opacity: 0}}, 0);')
+                    js(f'face("#{cid}-colo", 0, "bebe", "{cb.get("expressao", "neutra")}", "cb-");')
+                    lc = [(s, cb.get("expressao", "neutra"))] + sorted((T(r.get("na_palavra"), s + 1.0), r["expressao"]) for r in cb.get("reacoes", []) if r.get("expressao"))
+                    for k, (t0, ex) in enumerate(lc):
+                        t1 = lc[k + 1][0] if k + 1 < len(lc) else e
+                        if k:
+                            js(f'face("#{cid}-colo", {round(t0, 3)}, "bebe", "{ex}", "cb-");'); ev(t0, "pop")
+                        if ex == "chorando":
+                            js(f'cry("#{cid}-colo", {round(t0, 3)}, {round(t1, 3)}, "cb-");')
                 js(f'breathe("#{cid} .corpo", {s}, {e});')
                 if pp.get("olha"):
                     js(f'tl.set("#{cid} .head", {{rotation: {7 if pp["olha"] == "dir" else -7}, svgOrigin: "300 400"}}, {s});')
@@ -288,6 +326,13 @@ def montar(reg, W, dur_voz):
                         js(f'sweat("#{cid}", {tr});')
                     elif acao == "comemora":
                         js(f'arm("#{cid}", "l", {tr}, 150, 0.35, IN); arm("#{cid}", "r", {tr}, -150, 0.35, IN);')
+                    elif acao == "canta":
+                        # canta até a próxima reação do personagem (ou o fim da cena)
+                        prox = [T(x.get("na_palavra"), s + 1.0) for x in pp.get("reacoes", [])]
+                        prox = [x for x in prox if x > tr + 0.1]
+                        js(f'floaty("#{cid}-n", {tr}, {round(min(prox + [e]), 3)});')
+                    elif acao == "secador" and quem == "pai":
+                        js(f'secador("#{cid}", {tr}, {e});'); ev(tr, "whoosh")
                     elif acao == "anda":
                         dx = r.get("dx", 100)
                         js(f'walk("#{cid}", {tr}, 0.5, 0, {dx});')

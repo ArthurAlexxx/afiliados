@@ -35,6 +35,13 @@
     <g class="arm-r">
       <path d="M418 470 C440 540 452 590 456 640" fill="none" stroke="#4A2333" stroke-width="80"/>
       <path d="M418 470 C440 540 452 590 456 640" fill="none" stroke="#4FA3A5" stroke-width="64"/>
+      <g class="secador" opacity="0">
+        <circle cx="456" cy="664" r="50" fill="#F4A3A8"/>
+        <rect x="426" y="664" width="60" height="150" rx="16" fill="#F4A3A8"/>
+        <rect x="420" y="806" width="72" height="34" rx="10" fill="#4A2333"/>
+        <circle cx="456" cy="664" r="22" fill="#FFF6EC" stroke-width="6"/>
+        <g class="ar" fill="none" stroke="#8FD0F2" stroke-width="10"><path d="M430 868 q12 18 0 36 q-12 18 0 36"/><path d="M456 872 q12 18 0 36 q-12 18 0 36"/><path d="M482 868 q12 18 0 36 q-12 18 0 36"/></g>
+      </g>
       <circle cx="456" cy="664" r="31" fill="#EBC0A0"/>
     </g>
     <path d="M264 336 h72 v112 h-72 Z" fill="#EBC0A0"/>

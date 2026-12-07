@@ -37,6 +37,12 @@
   .pt span { display: inline-block; padding: 4px 30px 12px; border-radius: 26px; color: #fff; font-size: 74px; font-weight: 900; white-space: nowrap; border: 8px solid #4A2333; }
   .stamp { position: absolute; left: 0; right: 0; top: 320px; text-align: center; z-index: 60; opacity: 0; }
   .stamp span { display: inline-block; padding: 8px 44px 16px; border: 12px solid #D9485F; border-radius: 28px; color: #D9485F; font-size: 96px; font-weight: 900; background: rgba(253,238,230,0.94); white-space: nowrap; }
+  .zzz { position: absolute; z-index: 5; opacity: 0; pointer-events: none; }
+  .zzz span { position: absolute; left: 0; top: 0; font-size: 100px; font-weight: 900; color: #fff; -webkit-text-stroke: 12px #4A2333; paint-order: stroke fill; opacity: 0; }
+  .zzz.notas span { color: #FFD84D; font-size: 110px; }
+  .colo { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+  .abr { position: absolute; pointer-events: none; }
+  .abr svg { width: 100%; height: 100%; }
   .chip { position: absolute; left: 0; right: 0; top: 320px; text-align: center; z-index: 45; opacity: 0; }
   .chip span { display: inline-block; padding: 14px 46px 22px; border-radius: 60px; background: #4A2333; color: #fff; font-size: 66px; font-weight: 900; }
   .qm { position: absolute; left: 330px; top: 600px; width: 120px; height: 120px; border-radius: 50%; background: #fff; border: 8px solid #4A2333; text-align: center; font-size: 84px; font-weight: 900; line-height: 98px; z-index: 40; opacity: 0; }
@@ -126,16 +132,29 @@
   const IN = "back.out(1.7)", OUT = "power3.in", MOVE = "power3.out", SOFT = "sine.inOut";
   const DUR = {{DUR}}, H = {{H}};
   const HEAD = { svgOrigin: "300 400" }, ARMR = { svgOrigin: "416 468" }, ARML = { svgOrigin: "184 468" };
-  const ALL = ["eyes-open","eyes-happy","eyes-closed","brow-ok","brow-sad","brow-up","m-smile","m-sad","m-o","m-big"];
+  const ALL = ["eyes-open","eyes-happy","eyes-closed","brow-ok","brow-sad","brow-up","m-smile","m-sad","m-o","m-big","m-cry","tears"];
   const FACES = { neutra: ["eyes-open","brow-ok","m-smile"], feliz: ["eyes-happy","brow-ok","m-big"], sorrindo: ["eyes-happy","brow-ok","m-smile"],
-    surpresa: ["eyes-open","brow-sad","m-o"], triste: ["eyes-open","brow-sad","m-sad"], desconfiada: ["eyes-open","brow-sad","m-smile"] };
+    surpresa: ["eyes-open","brow-sad","m-o"], triste: ["eyes-open","brow-sad","m-sad"], desconfiada: ["eyes-open","brow-sad","m-smile"],
+    dormindo: ["eyes-closed","brow-ok","m-smile"], chorando: ["eyes-closed","brow-sad","m-sad"] };
   const faceList = (quem, ex) => {
     let on = (FACES[ex] || FACES.neutra).slice();
     if (quem === "pai" && ex === "surpresa") on = ["eyes-open","brow-up","m-o"];
-    if (quem === "bebe") on = [ex === "feliz" || ex === "sorrindo" ? "eyes-happy" : "eyes-open", ex === "feliz" || ex === "surpresa" ? "m-big" : "m-smile"];
+    if (quem === "bebe") on = [ex === "feliz" || ex === "sorrindo" ? "eyes-happy" : ex === "dormindo" || ex === "chorando" ? "eyes-closed" : "eyes-open",
+      ex === "chorando" ? "m-cry" : ex === "feliz" || ex === "surpresa" ? "m-big" : "m-smile"].concat(ex === "chorando" ? ["tears"] : []);
     return on;
   };
-  const face = (sel, t, quem, ex) => { const on = faceList(quem, ex); ALL.forEach((c) => { if (document.querySelector(sel + " ." + c)) tl.set(sel + " ." + c, { opacity: on.includes(c) ? 1 : 0 }, t); }); };
+  const face = (sel, t, quem, ex, pre = "") => { const on = faceList(quem, ex); ALL.forEach((c) => { if (document.querySelector(sel + " ." + pre + c)) tl.set(sel + " ." + pre + c, { opacity: on.includes(c) ? 1 : 0 }, t); }); };
+  // bebê chorando: lágrimas escorrendo e cabeça tremendo de [t0, t1]
+  const cry = (sel, t0, t1, pre = "") => { const n = Math.max(1, Math.floor((t1 - t0) / 0.7));
+    tl.fromTo(sel + " ." + pre + "tears", { y: 0 }, { y: 26, duration: 0.7, ease: "power1.in", repeat: n - 1, immediateRender: false }, t0);
+    tl.fromTo(sel + " ." + pre + "head", { rotation: -3 }, { rotation: 3, svgOrigin: "200 250", duration: 0.18, ease: SOFT, yoyo: true, repeat: Math.max(1, Math.floor((t1 - t0) / 0.18)) - 1, immediateRender: false }, t0); };
+  // zzz (dormindo) ou notas (cantando) subindo da cabeça de [t0, t1]
+  const floaty = (sel, t0, t1) => { gsap.utils.toArray(sel + " span").forEach((el, k) => { const n = Math.max(1, Math.floor((t1 - t0 - k * 0.45) / 1.4));
+      if (n < 1) return; tl.fromTo(el, { opacity: 0, y: 0, x: 0, scale: 0.6 }, { keyframes: [{ opacity: 1, y: -40, x: 12, scale: 1, duration: 0.5 }, { opacity: 0, y: -120, x: 30, scale: 1.2, duration: 0.9 }], repeat: n - 1, ease: "none", immediateRender: false }, t0 + k * 0.45); });
+    tl.set(sel, { opacity: 1 }, t0); tl.set(sel, { opacity: 0 }, t1); };
+  // secador ligado na mão direita do pai, apontado para o lado
+  const secador = (sel, t, t1) => { tl.set(sel + " .secador", { opacity: 1 }, t); arm(sel, "r", t, -82, 0.35, IN);
+    const n = Math.max(1, Math.floor((t1 - t) / 0.12)); tl.fromTo(sel + " .secador .ar", { opacity: 0.25, x: -4 }, { opacity: 1, x: 4, duration: 0.12, yoyo: true, repeat: n, ease: "none", immediateRender: false }, t + 0.3); };
   const isBebe = (sel) => !!document.querySelector(sel + " .bebe-all");
   const HO = (sel) => isBebe(sel) ? { svgOrigin: "200 250" } : HEAD;
   const take = (sel, t, quem, ex, amt = 1) => {

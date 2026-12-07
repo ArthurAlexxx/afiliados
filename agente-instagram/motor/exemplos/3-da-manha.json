@@ -1,0 +1,316 @@
+{
+ "id": "2026-12-07-3-da-manha",
+ "titulo": "3 da manhã",
+ "palavra_chave": "GRUPO",
+ "ofertas": [
+  {
+   "titulo": "Naninha Ursinho Antialérgica",
+   "de": 59.9,
+   "por": 27.9,
+   "svg": "naninha",
+   "emoji": "🧸",
+   "hora": "04:12"
+  }
+ ],
+ "cenas": [
+  {
+   "tipo": "lugar",
+   "cenario": "quarto",
+   "fala": "Três da manhã. O bebê acorda chorando.",
+   "legendas": [
+    "*Três* *da* *manhã.*",
+    "O bebê acorda *chorando.*"
+   ],
+   "titulo": {
+    "texto": "",
+    "destaque": "🕒 3 da manhã",
+    "some_na_palavra": "chorando"
+   },
+   "tremer": "chorando",
+   "personagens": [
+    {
+     "quem": "pai",
+     "pos": "esq",
+     "expressao": "dormindo",
+     "reacoes": [
+      {
+       "na_palavra": "chorando",
+       "expressao": "surpresa",
+       "forca": 1.5
+      }
+     ]
+    },
+    {
+     "quem": "bebe",
+     "pos": "dir",
+     "expressao": "dormindo",
+     "reacoes": [
+      {
+       "na_palavra": "acorda",
+       "expressao": "chorando",
+       "forca": 1.4
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "tipo": "lugar",
+   "cenario": "quarto",
+   "fala": "Três e dez: o pai canta. Nada.",
+   "legendas": [
+    "*3:10:* o pai *canta.*",
+    "*Nada.*"
+   ],
+   "titulo": {
+    "texto": "",
+    "destaque": "🕒 3:10 · o pai canta",
+    "some_na_palavra": "nada"
+   },
+   "carimbo": {
+    "texto": "NADA",
+    "na_palavra": "nada"
+   },
+   "personagens": [
+    {
+     "quem": "pai",
+     "pos": "esq",
+     "expressao": "sorrindo",
+     "olha": "dir",
+     "reacoes": [
+      {
+       "na_palavra": "pai",
+       "expressao": "feliz",
+       "acao": "canta"
+      },
+      {
+       "na_palavra": "nada",
+       "expressao": "triste"
+      }
+     ]
+    },
+    {
+     "quem": "bebe",
+     "pos": "dir",
+     "expressao": "chorando"
+    }
+   ]
+  },
+  {
+   "tipo": "lugar",
+   "cenario": "sala",
+   "fala": "Três e meia: dá uma volta pela casa com ele no colo. Nada.",
+   "legendas": [
+    "*3:30:* dá uma volta pela casa",
+    "com ele no colo.",
+    "*Nada.*"
+   ],
+   "titulo": {
+    "texto": "🕒 3:30",
+    "destaque": "volta pela casa",
+    "some_na_palavra": "nada"
+   },
+   "carimbo": {
+    "texto": "NADA",
+    "na_palavra": "nada"
+   },
+   "personagens": [
+    {
+     "quem": "pai",
+     "pos": "esq",
+     "expressao": "neutra",
+     "colo": {
+      "expressao": "chorando"
+     },
+     "entra": {
+      "de": "esq"
+     },
+     "reacoes": [
+      {
+       "na_palavra": "volta",
+       "acao": "anda",
+       "dx": 300
+      },
+      {
+       "na_palavra": "nada",
+       "expressao": "triste",
+       "acao": "suor"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "tipo": "lugar",
+   "cenario": "sala",
+   "fala": "Quatro horas: liga até o secador de cabelo. Nada.",
+   "legendas": [
+    "*4:00:* liga até o *secador* de cabelo.",
+    "*Nada.*"
+   ],
+   "titulo": {
+    "texto": "🕒 4:00",
+    "destaque": "até o secador",
+    "some_na_palavra": "nada"
+   },
+   "carimbo": {
+    "texto": "NADA",
+    "na_palavra": "nada"
+   },
+   "personagens": [
+    {
+     "quem": "pai",
+     "pos": "esq",
+     "expressao": "desconfiada",
+     "olha": "dir",
+     "reacoes": [
+      {
+       "na_palavra": "secador",
+       "expressao": "surpresa",
+       "forca": 1.3,
+       "acao": "secador"
+      },
+      {
+       "na_palavra": "nada",
+       "expressao": "triste",
+       "acao": "suor"
+      }
+     ]
+    },
+    {
+     "quem": "bebe",
+     "pos": "dir",
+     "expressao": "chorando"
+    }
+   ]
+  },
+  {
+   "tipo": "lugar",
+   "cenario": "quarto",
+   "fala": "A Mari, sem dormir, abre o grupo",
+   "legendas": [
+    "A *Mari,* sem dormir,",
+    "abre o *grupo*"
+   ],
+   "personagens": [
+    {
+     "quem": "mari",
+     "pos": "centro",
+     "expressao": "triste",
+     "reacoes": [
+      {
+       "na_palavra": "abre",
+       "expressao": "desconfiada",
+       "acao": "celular"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "tipo": "celular",
+   "membros": "Ana, Bia, Carla, Mari, você",
+   "hora": "04:12",
+   "fala": "e vê a naninha que todo mundo tá comprando.",
+   "legendas": [
+    "e vê a *naninha*",
+    "que todo mundo tá *comprando.*"
+   ]
+  },
+  {
+   "tipo": "lugar",
+   "cenario": "loja",
+   "produto": {
+    "svg": "naninha"
+   },
+   "fala": "Na loja, cinquenta e nove. No grupo, vinte e sete e noventa.",
+   "legendas": [
+    "Na loja, R$ 59.",
+    "No grupo, R$ 27,90."
+   ],
+   "personagens": [
+    {
+     "quem": "mari",
+     "pos": "esq",
+     "expressao": "desconfiada",
+     "entra": {
+      "de": "esq"
+     },
+     "reacoes": [
+      {
+       "na_palavra": "cinquenta",
+       "expressao": "surpresa"
+      },
+      {
+       "na_palavra": "grupo",
+       "expressao": "feliz",
+       "acao": "celular"
+      }
+     ]
+    }
+   ],
+   "etiquetas": [
+    {
+     "lado": "esq",
+     "rotulo": "LOJA",
+     "valor": "R$ 59,90",
+     "cor": "vermelho",
+     "na_palavra": "cinquenta"
+    },
+    {
+     "lado": "dir",
+     "rotulo": "GRUPO",
+     "valor": "R$ 27,90",
+     "cor": "verde",
+     "na_palavra": "grupo"
+    }
+   ]
+  },
+  {
+   "tipo": "lugar",
+   "cenario": "quarto",
+   "fala": "Duas noites depois, o bebê dorme agarrado no ursinho. E o pai? Também.",
+   "legendas": [
+    "*Duas* *noites* depois,",
+    "o bebê *dorme* agarrado no *ursinho.*",
+    "E o pai? *Também.*"
+   ],
+   "selo": {
+    "texto": "2 noites depois"
+   },
+   "personagens": [
+    {
+     "quem": "pai",
+     "pos": "esq",
+     "expressao": "neutra",
+     "olha": "dir",
+     "reacoes": [
+      {
+       "na_palavra": "pai",
+       "expressao": "dormindo"
+      }
+     ]
+    },
+    {
+     "quem": "bebe",
+     "pos": "dir",
+     "expressao": "dormindo",
+     "segura": "naninha"
+    }
+   ]
+  },
+  {
+   "tipo": "chamada",
+   "personagens": [
+    "mari",
+    "pai"
+   ],
+   "marca_na_palavra": "marca",
+   "fala": "Comenta GRUPO que eu te mando o link. E marca quem já virou a noite com o bebê.",
+   "legendas": [
+    "Comenta *GRUPO* que eu te mando o link.",
+    "E *marca* quem já virou a noite com o bebê."
+   ]
+  }
+ ]
+}

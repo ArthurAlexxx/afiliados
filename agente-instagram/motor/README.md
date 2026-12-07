@@ -39,3 +39,11 @@ A fala de cada cena é alinhada com o Whisper. Números por extenso ("cento e no
 | `chamada` | logo + comentário digitando `palavra_chave` + personagens; o 1º aponta para o 2º em `marca_na_palavra` |
 
 Regras de roteiro: ver `instagram/formato-video-diario.md` e `instagram/licoes-videos-virais.md`.
+
+## Novidades (07/12, correções do Arthur no "3 da manhã": a imagem tem que mostrar o que a fala diz)
+- Expressões novas: `dormindo` (olhos fechados + zzz subindo) para todos e `chorando` para o bebê (lágrimas escorrendo e cabeça tremendo).
+- `colo` no adulto: `{"quem":"pai","colo":{"expressao":"chorando","reacoes":[...]}}` põe o bebê no colo, abraçado (anda junto com `entra`/`anda`).
+- `segura` no bebê: `{"quem":"bebe","segura":"naninha"}` mostra o bebê abraçado ao produto (svg de `produtos/`).
+- Ações novas: `canta` (notas musicais até a próxima reação) e `secador` (só pai: secador ligado apontado para o lado).
+- Produto novo: `naninha` (ursinho).
+- Transição entre dois lugares: corte seco com leve zoom (o slide para a direita foi reprovado).
