@@ -129,8 +129,8 @@ export function interpretar(linhas: string[], campanhas: string[]) {
       valor = num(v[1]);
       texto = l;
     }
-    const c = l.match(/(?:cupom|c[óo]digo)\s*:?\s*([A-Z0-9]{4,20})\b/);
-    if (c && /[A-Z]/.test(c[1]) && !/^(OFF|APLICAR|ATIVO|CUPOM)$/.test(c[1])) codigo = c[1];
+    const c = l.match(/(?:[Cc]upom|[Cc][óo]digo|CUPOM)\s*:?\s*([A-Z0-9]{4,20})\b/);
+    if (c && /[A-Z]/.test(c[1]) && !/^(OFF|APLICAR|APLICADO|ATIVO|ATIVAR|CUPOM|CUPONS|DESCONTO|VALIDO|GRATIS)$/.test(c[1])) codigo = c[1];
     const m = l.match(/(?:acima de|compras? (?:a partir|acima) de|m[ií]nim[ao] de)\s*R\$\s*([\d.]+(?:,\d{1,2})?)/i);
     if (m) minimo = num(m[1]);
   }
@@ -260,6 +260,12 @@ export function linhaCupom(c: CupomProduto): string {
   const min = c.minimo ? ` em compras acima de R$ ${brl(c.minimo)}` : "";
   if (c.codigo) return `🎟️ Cupom: *${c.codigo}*${off ? ` (${off}${min})` : ""}`;
   return `🎟️ *Cupom de ${off}*${min}: toque em _Aplicar_ na página do produto`;
+}
+
+/** Código do cupom do produto (para a linha "Cupom" do modelo), se a chave dos posts estiver ligada. */
+export function codigoDoProduto(pkey: string): string {
+  if (!cuponsNosPosts()) return "";
+  return cupomDoProduto(pkey)?.codigo || "";
 }
 
 /** Põe a linha do cupom antes da loja/link (o modelo não tem lugar para cupom sem código). */

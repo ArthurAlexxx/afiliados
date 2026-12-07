@@ -9,7 +9,7 @@
  *   2 min antes do boa noite do grupo, com um respiro mínimo entre dois posts.
  * - O robô de cada grupo começa desligado; liga na tela /grade.
  */
-import { comCupom } from "./cuponsrobo.ts";
+import { codigoDoProduto, comCupom } from "./cuponsrobo.ts";
 import { db, log } from "./db.ts";
 import { getSettings, getState, setState } from "./settings.ts";
 import { formatPrice, manchete, renderTemplate } from "./parser.ts";
@@ -230,7 +230,7 @@ const CAT_EMOJI: Record<string, string> = {
  * Post da grade no mesmo formato dos outros posts (Arthur, 05/dez: "quero que seja nesse estilo"):
  * o template do painel (Template e teste), com "📉 Baixou X%", DE/POR, LOJA e "LINK DO PRODUTO".
  */
-export function buildText(i: GradeInput): string {
+export function buildText(i: GradeInput, cupom = ""): string {
   const pct = i.pct ?? (i.de && i.por && i.de > i.por ? Math.round((1 - i.por / i.de) * 100) : null);
   const d: Record<string, string> = {
     titulo: i.title.trim(),
@@ -242,6 +242,7 @@ export function buildText(i: GradeInput): string {
     link: (i.link || "").trim(),
     links: (i.link || "").trim(),
     historico: "",
+    cupom,
   };
   d.manchete = manchete(d);
   return renderTemplate(getSettings().template, d);
@@ -249,8 +250,10 @@ export function buildText(i: GradeInput): string {
 
 /** Texto do post na hora de enviar: com título, preço e link, monta no formato padrão (espaçado); senão, a legenda pronta. */
 export function rowText(r: GradeRow): string {
-  const texto = r.title && r.por && r.link ? buildText({ ...r, image: r.image_url }) : r.text;
-  // cupom que o robô de cupons (app do PC) viu na página do produto nas últimas 12h (Arthur, 07/dez)
+  // cupom que o robô de cupons (app do PC) viu na página do produto nas últimas 12h (Arthur, 07/dez):
+  // com código, entra na linha "Cupom" do modelo (nome, De/Por, cupom, link); sem código, linha de "Aplicar"
+  const codigo = codigoDoProduto(r.pkey);
+  const texto = r.title && r.por && r.link ? buildText({ ...r, image: r.image_url }, codigo) : r.text;
   return comCupom(texto, r.pkey);
 }
 
