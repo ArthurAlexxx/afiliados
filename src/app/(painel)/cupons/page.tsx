@@ -498,9 +498,9 @@ function SitesCupons() {
                     <td>
                       <span className={cn("inline-flex max-w-full truncate rounded-full px-2.5 py-1 text-[11px] font-semibold", usavel(c) ? "bg-primary-soft text-primary" : "bg-card text-muted-foreground")}>{c.categoriaNome}</span>
                     </td>
-                    <td className="truncate pr-3 text-[12px] text-muted-foreground">
-                      {c.fontes.split(",").map(nome).join(", ")}
-                      {c.usos ? ` · ${c.usos} usos hoje` : ""}
+                    <td className="pr-3 text-[12px] leading-tight text-muted-foreground">
+                      <div className="truncate">{c.fontes.split(",").map(nome).join(", ")}</div>
+                      {c.usos ? <div className="truncate text-[11px]">{c.usos} usos hoje</div> : null}
                     </td>
                   </tr>
                 ))}
