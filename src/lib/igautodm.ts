@@ -1,6 +1,6 @@
 import { trackClaude } from "./costs.ts";
 import { db, log } from "./db.ts";
-import { graph, ig, igAccount, igConfig } from "./instagram.ts";
+import { graph, ig, igAccount, igConfig, sendIgText } from "./instagram.ts";
 import { getSettings, getState, setState } from "./settings.ts";
 
 /**
@@ -260,11 +260,7 @@ export async function storyReplyTick(force = false) {
       continue;
     }
     try {
-      await ig(`${graph()}/${acc.userId}/messages`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ recipient: { id: m.from.id }, message: { text: dmMessage(row.username).slice(0, 1000) }, access_token: acc.token }),
-      });
+      await sendIgText(m.from.id, dmMessage(row.username));
       record(row, "sent", "palavra");
       sent++;
     } catch (e) {
