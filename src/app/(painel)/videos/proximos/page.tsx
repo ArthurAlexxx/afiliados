@@ -372,7 +372,7 @@ export default function VideosPage() {
     if (!start) return;
     try {
       const r = await api<{ items: Raw[]; fila?: Fila }>(`/api/instagram/plan?from=${start}&to=${addDays(start, 6)}`);
-      setItems((r.items || []).map(toItem));
+      setItems((r.items || []).map(toItem).filter((i) => i.stage !== "pulado")); // pulados somem da tela (Arthur, 07/12)
       setFila(r.fila || null);
       setMissing(false);
     } catch {
