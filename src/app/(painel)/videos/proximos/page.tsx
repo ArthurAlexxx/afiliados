@@ -146,13 +146,13 @@ function Actions({ it, busy, run }: { it: Item; busy: string | null; run: (a: st
     if (redo)
       return (
         <div className="flex flex-col gap-2 rounded-[18px] bg-muted/70 p-2.5">
-          <input
+          <textarea
             autoFocus
+            rows={5}
             value={motivo}
             onChange={(e) => setMotivo(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && motivo.trim() && run(isPrev ? "reject_preview" : "regenerate", { motivo })}
-            placeholder={isPrev ? "O que precisa mudar na prévia?" : "O que precisa mudar no roteiro? (opcional)"}
-            className="h-10 w-full rounded-full border border-border bg-card px-4 text-[12.5px] outline-none focus:border-primary"
+            placeholder={isPrev ? "O que precisa mudar na prévia? Pode listar várias coisas, uma por linha (ex.: cena 2: o pai segura o bebê no colo)." : "O que precisa mudar no roteiro? (opcional)"}
+            className="scroll-thin w-full resize-y rounded-[14px] border border-border bg-card px-3.5 py-2.5 text-[12.5px] leading-relaxed outline-none focus:border-primary"
           />
           <div className="flex gap-2">
             <button onClick={() => setRedo(false)} className={cn(btn, "flex-1 text-muted-foreground hover:bg-card")}>
@@ -440,7 +440,7 @@ export default function VideosPage() {
 
       <Summary items={items} fila={fila} onPick={pick} />
 
-      {fila?.problema ? (
+      {fila?.problema && (items || []).some((i) => i.stage === "aprovado" || i.stage === "previa_aprovada") ? (
         <div className="flex items-start gap-2.5 rounded-[18px] bg-red-50 px-4 py-2.5 text-[12.5px] text-danger">
           <CircleAlert className="mt-px size-4 shrink-0" />
           <span>

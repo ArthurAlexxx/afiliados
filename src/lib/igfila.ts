@@ -45,7 +45,7 @@ function marcarGerando(id: string) {
   db()
     .prepare(
       `UPDATE ig_plan SET etapa = CASE status WHEN 'previa_aprovada' THEN 'final' ELSE 'previa' END, status = 'gerando', gerando_desde = datetime('now'),
-       tentativas = tentativas + 1, erro = NULL, updated_at = datetime('now') WHERE id = ? AND status IN ${NA_FILA}`,
+       tentativas = tentativas + 1, erro = CASE WHEN erro LIKE 'refazer%' THEN erro ELSE NULL END, updated_at = datetime('now') WHERE id = ? AND status IN ${NA_FILA}`,
     )
     .run(id);
 }
