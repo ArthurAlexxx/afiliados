@@ -50,6 +50,7 @@ function createWindow() {
     frame: false,
     transparent: true,
     hasShadow: false,
+    maximizable: false, // o maximizar é feito à mão (alternarMaximizar); evita o menu de layouts do Windows 11
     backgroundColor: "#00000000",
     minWidth: 1100,
     minHeight: 700,
