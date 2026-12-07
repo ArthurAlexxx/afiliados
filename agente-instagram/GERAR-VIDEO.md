@@ -7,7 +7,7 @@ Faça só este item e só esta etapa, e termine. No máximo 2 sessões destas ro
 - **etapa=final**: o Arthur aprovou a prévia. Gerar a voz da Bea e o vídeo final. O post já nasce agendado no horário.
 
 ## Antes
-1. Ler `licoes-videos-virais.md`, `motor/README.md` e `contrato-api.md` (o resto desta pasta só se precisar).
+1. Ler `aprendizados.md` (resultados dos nossos Reels: duração-alvo, gancho, fim), `licoes-videos-virais.md`, `motor/README.md` e `contrato-api.md` (o resto desta pasta só se precisar).
 2. `PAINEL=https://painel-production-70761ccd.up.railway.app`, todas as chamadas com `Authorization: Bearer $IG_AGENT_TOKEN`.
    Sem `IG_AGENT_TOKEN` ou sem `ELEVENLABS_API_KEY`: parar e dizer isso no resumo (o painel devolve o item à fila sozinho depois de 100 min).
 3. Confirmar o item: `POST $PAINEL/api/instagram/plan {"action":"claim","id":"ID"}`. Se voltar `id: null`, parar (outro já pegou, ou não está aprovado).
@@ -19,7 +19,7 @@ Faça só este item e só esta etapa, e termine. No máximo 2 sessões destas ro
    trocar por outro produto da semana e regravar o registro (`upsert`, o status não muda).
 2. Montar o REGISTRO.json do motor (ver `motor/exemplos/segredo-da-julia.json`) com as cenas do roteiro aprovado. Não mudar a história.
 3. `python3 agente-instagram/motor/gerar.py REG.json --previa SAIDA/previa` (sem voz).
-4. Conferir quadros com ffmpeg e olhar: pés no chão, nada cortado, um destaque por vez, preços legíveis. Corrigir e gerar de novo se precisar.
+4. Conferir quadros com ffmpeg e olhar: **cada cena mostra o que a fala diz** (pedido do Arthur, 06/12), duração dentro da regra de `aprendizados.md`, pés no chão, nada cortado, um destaque por vez, preços legíveis. Corrigir e gerar de novo se precisar.
 5. Subir: `POST /api/instagram/videos` multipart com `planId`, `preview=1`, `reels` (previa-9x16.mp4) e `cover` (frame em t=1.5 s, jpg).
    O item vira "previa" e espera o Arthur aprovar no painel.
 
