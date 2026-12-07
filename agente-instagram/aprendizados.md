@@ -13,11 +13,17 @@ O Instagram não entrega a curva segundo a segundo; o diagnóstico sai da combin
 
 ## Regras em vigor (valem para todo roteiro novo e para os ainda não aprovados)
 
-1. **Duração**: o melhor vídeo segura em média ~20 s. Roteiro novo mira **25 a 30 s** (no máximo 35 s) até um vídeo nosso
-   mostrar média assistida maior. Cena que não avança a história sai.
-2. **Gancho**: pulo de 28 a 29% nos 3 primeiros segundos está alto. O primeiro segundo já mostra o conflito com texto grande
-   na tela (não começar com logo, nem com apresentação). Testar um tipo de gancho diferente por dia e anotar aqui qual segurou mais.
-3. **Fim**: a chamada "comenta GRUPO" entra antes dos últimos 3 s e aparece escrita na tela.
+Fontes: nossos números acima + estudos de virais que o Arthur mandou (`/mnt/project-files/videos-instagram/estudos/`, 06/12).
+
+1. **Duração**: 28 a 35 s. Cena que não avança a história sai.
+2. **Gancho**: 1 frase em 2ª pessoa ("Se o seu bebê..."), situação que toda mãe/pai viveu, de preferência com testemunha.
+   O 1º quadro já mostra a situação, com texto grande na tela (nada de logo ou apresentação no começo).
+   Pulo de 28 a 29% nos 3 primeiros segundos ainda é alto: anotar aqui qual gancho segurou mais.
+3. **Meio**: 3 tentativas, cada uma maior que a anterior, a 3ª a mais absurda. Cada tentativa fica **4 a 5 s na tela**
+   (com 2 s o Arthur achou tudo rápido demais).
+4. **Fim**: resultado concreto ou uma frase que reescreve o começo, sem moral. **Uma** chamada só (GRUPO), antes dos últimos 3 s e escrita na tela.
+5. **Série**: mesmo personagem e mesmo formato todo dia, para o seguidor reconhecer.
+6. **Imagem = fala**: cada cena mostra exatamente o que a narração diz.
 
 ## Como diagnosticar
 
