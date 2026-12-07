@@ -1,7 +1,5 @@
 # Lições dos vídeos virais do Instagram (Achadinhos 2R · Mamãe & Bebê)
 
-> Histórico. As regras que valem estão em `REGRAS.md`.
-
 Arquivo vivo: cada vídeo revisado pelo Arthur acrescenta lições aqui. Ler antes de começar o próximo.
 
 ## Vídeo teste 1 — "Ela pediu pro marido comprar fralda" (05/12)
