@@ -20,7 +20,7 @@ if (process.platform === "win32" && fs.existsSync("D:\\")) {
   } catch {}
 }
 
-const { app, BrowserWindow, shell, Menu, session, net, Notification } = require("electron");
+const { app, BrowserWindow, shell, Menu, session, net, Notification, screen } = require("electron");
 if (process.platform === "win32" && fs.existsSync(PASTA_D)) {
   app.setPath("userData", path.join(PASTA_D, "dados"));
   app.setPath("crashDumps", path.join(PASTA_D, "crash"));
@@ -42,9 +42,17 @@ function noPainel(url) {
 }
 
 function createWindow() {
+  // Janela solta (não maximizada) ocupando quase a tela toda: no Windows 11 a janela maximizada
+  // fica com cantos retos; solta, o Windows arredonda as bordas.
+  const area = screen.getPrimaryDisplay().workArea;
+  const MARGEM = 12;
   win = new BrowserWindow({
-    width: 1480,
-    height: 920,
+    x: area.x + MARGEM,
+    // no Windows a borda de redimensionar (invisível, 7px) soma nas laterais e embaixo, mas não em cima
+    y: area.y + MARGEM + (process.platform === "win32" ? 7 : 0),
+    width: area.width - MARGEM * 2,
+    height: area.height - MARGEM * 2 - (process.platform === "win32" ? 7 : 0),
+    roundedCorners: true,
     minWidth: 1100,
     minHeight: 700,
     backgroundColor: "#eef1ef",
@@ -56,7 +64,6 @@ function createWindow() {
   });
   Menu.setApplicationMenu(null);
   win.once("ready-to-show", () => {
-    win.maximize();
     win.show();
   });
 
