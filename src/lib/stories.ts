@@ -7,7 +7,7 @@
  * - Publicação pela API oficial (media_type=STORIES, image_url com link assinado do domínio do painel).
  * - Horários sorteados com pelo menos 25 min entre dois; painel fora do ar: horário que passou de 30 min é pulado
  *   e, mesmo atrasado, nunca saem dois com menos de 20 min.
- * - A API não põe figurinha de link: a arte pede "Responde GRUPO" e o robô responde essas DMs com o link.
+ * - A API não põe figurinha de link: a arte manda tocar no link da bio (o app não tem acesso avançado para responder DM de story).
  */
 import fs from "node:fs";
 import path from "node:path";
