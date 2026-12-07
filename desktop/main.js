@@ -102,10 +102,12 @@ function boundsSolta() {
 // Maximizar = ocupar a área de trabalho inteira (sem a barra de tarefas); de novo volta ao solto.
 // Feito à mão porque janela transparente sem moldura não maximiza direito no Windows.
 let maximizada = false;
+let antes = null; // posição e tamanho antes de maximizar, para o restaurar voltar ao mesmo lugar
 function alternarMaximizar() {
   if (!win) return;
   maximizada = !maximizada;
-  win.setBounds(maximizada ? screen.getDisplayMatching(win.getBounds()).workArea : boundsSolta());
+  if (maximizada) antes = win.getBounds();
+  win.setBounds(maximizada ? screen.getDisplayMatching(win.getBounds()).workArea : antes || boundsSolta());
   win.webContents.send("janela-maximizada", maximizada);
 }
 ipcMain.on("janela", (_e, acao) => {

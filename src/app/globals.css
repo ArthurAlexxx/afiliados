@@ -167,7 +167,7 @@ h1, h2, h3, h4 {
 
 /* App do Windows: a janela é transparente e sem moldura; o painel desenha os cantos arredondados. */
 html.app-desktop { background: transparent; overflow: hidden; }
-html.app-desktop body { height: 100dvh; overflow: hidden; border-radius: 24px; }
+html.app-desktop body { height: 100dvh; overflow: hidden; border-radius: 24px; clip-path: inset(0 round 24px); }
 /* faixa fina no topo da janela para arrastar (acima do cabeçalho) */
 html.app-desktop body::before { content: ""; position: fixed; inset: 0 0 auto 0; height: 12px; z-index: 60; -webkit-app-region: drag; }
 
