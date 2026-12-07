@@ -3,7 +3,7 @@
 import * as React from "react";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
-import { Baby, Bot, Copy, ExternalLink, EyeOff, LogIn, MousePointerClick, Play, RefreshCw, Send, ShoppingBag, Ticket, Trash2, Wallet } from "lucide-react";
+import { Baby, Bot, Globe, Copy, ExternalLink, EyeOff, LogIn, MousePointerClick, Play, RefreshCw, Send, ShoppingBag, Ticket, Trash2, Wallet } from "lucide-react";
 import { api, useApi } from "@/lib/client";
 import { cn } from "@/lib/utils";
 import { Skel } from "@/components/ui/skeleton";
@@ -383,6 +383,135 @@ function ProdutosCupom({ r }: { r: Robo | null }) {
   );
 }
 
+
+/* ---------------- códigos dos sites de cupons (Promobit, Cuponomia, Méliuz) ---------------- */
+
+type Sites = {
+  fontes: { id: string; nome: string; url: string }[];
+  coleta: { at: string | null; res: { fonte: string; status: number; cupons: number; erro?: string }[] };
+  cupons: { code: string; fontes: string; titulo: string; regras: string; pct: number | null; valor: number | null; minimo: number | null; teto: number | null; categoria: string | null; categoriaNome: string; usos: number | null; last_seen: string }[];
+};
+
+function regraTxt(c: Sites["cupons"][number]) {
+  const p: string[] = [];
+  if (c.pct) p.push(`${c.pct}% OFF`);
+  else if (c.valor) p.push(`${brl(c.valor)} OFF`);
+  if (c.minimo && c.minimo > 1) p.push(`acima de ${brl(c.minimo)}`);
+  if (c.teto && c.pct) p.push(`até ${brl(c.teto)}`);
+  return p.join(" · ");
+}
+
+function SitesCupons() {
+  const { data, reload } = useApi<Sites>("/api/cupons/sites", 120000);
+  const [lendo, setLendo] = React.useState(false);
+  const [filtro, setFiltro] = React.useState<"posts" | "todos">("posts");
+  const nome = (id: string) => data?.fontes.find((f) => f.id === id)?.nome || id;
+  const usavel = (c: Sites["cupons"][number]) => !!c.categoria && c.categoria !== "marca" && c.minimo != null;
+  const rows = (data?.cupons || []).filter((c) => filtro === "todos" || usavel(c));
+  async function ler() {
+    setLendo(true);
+    try {
+      const r = await api<{ res: Sites["coleta"]["res"] }>("/api/cupons/sites", { method: "POST", json: { acao: "coletar" } });
+      toast.success(`${r.res.reduce((a, x) => a + x.cupons, 0)} códigos lidos`);
+      reload();
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setLendo(false);
+    }
+  }
+  return (
+    <Card delay={0.14} className="mt-4">
+      <Head
+        icon={Globe}
+        title="Códigos dos sites de cupons"
+        sub={data ? `${data.cupons.length} códigos do ML valendo · lidos ${when(data.coleta.at)} · a cada 2h, pelo servidor` : <Skel w={240} h={10} />}
+        right={
+          <button onClick={ler} disabled={lendo || !data} className="inline-flex h-10 items-center gap-2 rounded-full border border-border px-4 text-[13px] font-semibold hover:border-primary hover:text-primary disabled:opacity-60">
+            <RefreshCw className={cn("size-4", lendo && "animate-spin")} /> {lendo ? "Lendo…" : "Ler agora"}
+          </button>
+        }
+      />
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        {data
+          ? data.fontes.map((f) => {
+              const r = data.coleta.res.find((x) => x.fonte === f.id);
+              return (
+                <a key={f.id} href={f.url} target="_blank" rel="noreferrer" className={cn("inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-semibold", r?.erro ? "bg-danger/10 text-danger" : "bg-muted text-foreground/80 hover:text-primary")}>
+                  {f.nome} <span className="tabular-nums text-muted-foreground">{r ? (r.erro ? r.erro : r.cupons) : "—"}</span>
+                </a>
+              );
+            })
+          : [0, 1, 2].map((i) => <Skel key={i} w={110} h={26} />)}
+        <div className="ml-auto flex rounded-full bg-muted p-1 text-[12px] font-semibold">
+          {(["posts", "todos"] as const).map((k) => (
+            <button key={k} onClick={() => setFiltro(k)} className={cn("h-7 rounded-full px-3", filtro === k ? "bg-card text-foreground shadow-sm" : "text-muted-foreground")}>
+              {k === "posts" ? "Entram nos posts" : "Todos"}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="mt-3 overflow-x-auto">
+        <table className="w-full min-w-[760px] table-fixed text-left">
+          <colgroup>
+            <col className="w-[190px]" />
+            <col />
+            <col className="w-[150px]" />
+            <col className="w-[170px]" />
+          </colgroup>
+          <thead>
+            <tr className="text-[12px] text-muted-foreground">
+              <th className="pb-2 pl-3 font-medium">Código</th>
+              <th className="pb-2 font-medium">Regra</th>
+              <th className="pb-2 font-medium">Vale em</th>
+              <th className="pb-2 pr-3 font-medium">Fontes</th>
+            </tr>
+          </thead>
+          <tbody>
+            {!data
+              ? [0, 1, 2, 3].map((i) => (
+                  <tr key={i} className="odd:bg-muted/70 [&>td:first-child]:rounded-l-2xl [&>td:last-child]:rounded-r-2xl">
+                    <td className="py-3 pl-3"><Skel w={120} h={12} /></td>
+                    <td><Skel w={[240, 180, 260, 200][i]} h={11} /></td>
+                    <td><Skel w={90} h={22} /></td>
+                    <td className="pr-3"><Skel w={120} h={10} /></td>
+                  </tr>
+                ))
+              : rows.map((c) => (
+                  <tr key={c.code} className="text-[13px] odd:bg-muted/70 [&>td:first-child]:rounded-l-2xl [&>td:last-child]:rounded-r-2xl">
+                    <td className="py-2.5 pl-3">
+                      <button
+                        onClick={() => {
+                          navigator.clipboard.writeText(c.code);
+                          toast.success("Código copiado");
+                        }}
+                        className="inline-flex max-w-full items-center gap-1.5 truncate font-mono text-[12.5px] font-bold hover:text-primary"
+                        title="Copiar"
+                      >
+                        <span className="truncate">{c.code}</span> <Copy className="size-3 shrink-0 text-muted-foreground" />
+                      </button>
+                    </td>
+                    <td className="truncate pr-3" title={`${c.titulo} — ${c.regras}`}>
+                      <b className="font-semibold">{regraTxt(c) || "—"}</b>
+                      <span className="text-muted-foreground"> · {c.titulo}</span>
+                    </td>
+                    <td>
+                      <span className={cn("inline-flex max-w-full truncate rounded-full px-2.5 py-1 text-[11px] font-semibold", usavel(c) ? "bg-primary-soft text-primary" : "bg-card text-muted-foreground")}>{c.categoriaNome}</span>
+                    </td>
+                    <td className="truncate pr-3 text-[12px] text-muted-foreground">
+                      {c.fontes.split(",").map(nome).join(", ")}
+                      {c.usos ? ` · ${c.usos} usos hoje` : ""}
+                    </td>
+                  </tr>
+                ))}
+          </tbody>
+        </table>
+        {data && !rows.length ? <p className="py-8 text-center text-[13px] text-muted-foreground">{filtro === "posts" ? "Nenhum código de categoria com mínimo conhecido agora." : "Nenhum código lido ainda."}</p> : null}
+      </div>
+    </Card>
+  );
+}
+
 /* ---------------- meus cupons (códigos) ---------------- */
 
 const ST: Record<Coupon["status"], string> = { novo: "bg-accent text-accent-foreground", ativo: "bg-primary-soft text-primary", expirado: "bg-muted text-muted-foreground" };
@@ -556,6 +685,7 @@ export default function CuponsPage() {
           <Preview d={data} onSend={send} />
         </div>
       </div>
+      <SitesCupons />
       <ProdutosCupom r={robo.data ?? null} />
       <BabyList d={data} />
       <MyCoupons />
