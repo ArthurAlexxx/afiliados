@@ -7,7 +7,7 @@ Faça só este item e só esta etapa, e termine. No máximo 2 sessões destas ro
 - **etapa=final**: o Arthur aprovou a prévia. Gerar a voz da Bea e o vídeo final. O post já nasce agendado no horário.
 
 ## Antes
-1. Ler `serie-pai-novato.md` (personagem fixo e estilo 3D blocos macios), `aprendizados.md` (resultados dos nossos Reels: duração-alvo, gancho, fim), `licoes-videos-virais.md`, `motor/README.md` e `contrato-api.md` (o resto desta pasta só se precisar).
+1. Ler `serie-pai-novato.md` (personagem fixo; estilo 2D do motor, o mesmo de "O marido e a fralda", nunca o 3D), `aprendizados.md` (resultados dos nossos Reels: duração-alvo, gancho, fim), `licoes-videos-virais.md`, `motor/README.md` e `contrato-api.md` (o resto desta pasta só se precisar).
 2. `PAINEL=https://painel-production-70761ccd.up.railway.app`, todas as chamadas com `Authorization: Bearer $IG_AGENT_TOKEN`.
    Sem `IG_AGENT_TOKEN` ou sem `ELEVENLABS_API_KEY`: parar e dizer isso no resumo (o painel devolve o item à fila sozinho depois de 100 min).
 3. Confirmar o item: `POST $PAINEL/api/instagram/plan {"action":"claim","id":"ID"}`. Se voltar `id: null`, parar (outro já pegou, ou não está aprovado).

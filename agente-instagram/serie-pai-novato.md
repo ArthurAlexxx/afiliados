@@ -1,7 +1,8 @@
 # Série "Pai Novato" (formato fixo dos vídeos, escolhido pelo Arthur em 07/12)
 
 Molde do @daumjeitoofc (estudo em `/mnt/project-files/videos-instagram/estudos/`), adaptado para mamãe & bebê.
-Todo roteiro novo segue este formato. Estilo visual: 3D "blocos macios" (`/mnt/project-files/videos-instagram/curtos/`).
+Todo roteiro novo segue este formato. **Estilo visual: o 2D do motor (`motor/`, HyperFrames), o mesmo de "O marido e a fralda".**
+O 3D "blocos macios" foi testado e deixado de lado pelo Arthur em 07/12: não usar nos vídeos da pauta.
 
 ## Personagem (sempre o mesmo)
 O **Pai Novato**: barba, camiseta azul-marinho, calça jeans, cara séria. O bebê de macacão amarelo.
