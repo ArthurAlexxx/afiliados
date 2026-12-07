@@ -4,6 +4,7 @@ import * as React from "react";
 import { AnimatePresence, MotionConfig, motion, useAnimationControls } from "framer-motion";
 import { ArrowRight, Check, Eye, EyeOff, Link2, Lock, Megaphone, Sparkles, TriangleAlert } from "lucide-react";
 import "./login.css";
+import { WindowControls } from "@/components/window-controls";
 
 /** Entrada do painel: senha única do Arthur. O cookie dura 1 ano, então o navegador e o app do Windows lembram.
  *  Visual da família do site da marca (/site): bloco escuro com anéis e lima, formulário em cartão branco. */
@@ -212,6 +213,10 @@ export default function LoginPage() {
   return (
     <MotionConfig reducedMotion="user">
       <main className="lg">
+        {/* app do Windows: faixa de arrastar a janela e os botões dela (no navegador não aparece) */}
+        <div className="drag-region fixed inset-x-0 top-0 z-50 flex h-12 justify-end px-3 pt-2 [html:not(.app-desktop)_&]:hidden">
+          <WindowControls />
+        </div>
         <Arte />
 
         <div className="lg-lado">

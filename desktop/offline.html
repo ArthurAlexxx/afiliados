@@ -2,14 +2,15 @@
 <html lang="pt-BR">
 <head><meta charset="utf-8"><title>Achadinhos 2R</title>
 <style>
-  body{margin:0;height:100vh;display:flex;align-items:center;justify-content:center;background:#eef1ef;font-family:"Segoe UI",system-ui,sans-serif;color:#121a16}
+  html{background:transparent;overflow:hidden}
+  body{margin:0;height:100vh;border-radius:24px;overflow:hidden;-webkit-app-region:drag;display:flex;align-items:center;justify-content:center;background:#eef1ef;font-family:"Segoe UI",system-ui,sans-serif;color:#121a16}
   .c{background:#fff;border-radius:28px;padding:40px 48px;text-align:center;max-width:420px}
   .l{width:56px;height:56px;border-radius:50%;background:#17804a;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;font-size:20px}
   h1{font-size:22px;margin:0 0 8px} p{color:#737d78;margin:0 0 24px;font-size:14px}
-  button{background:#17804a;color:#fff;border:0;border-radius:999px;padding:12px 24px;font-size:14px;font-weight:600;cursor:pointer}
+  button{-webkit-app-region:no-drag;background:#17804a;color:#fff;border:0;border-radius:999px;padding:12px 24px;font-size:14px;font-weight:600;cursor:pointer}
   button:hover{background:#0f6338}
 </style></head>
-<body><div class="c"><div class="l">2R</div><h1>Sem conexão com o painel</h1>
+<body><button onclick="window.app2r&&window.app2r.close()" title="Fechar" style="position:fixed;top:14px;right:14px;width:36px;height:36px;padding:0;border-radius:50%;background:#fff;color:#121a16;font-size:18px;line-height:36px">×</button><div class="c"><div class="l">2R</div><h1>Sem conexão com o painel</h1>
 <p>Confira a internet. O robô continua postando nos grupos pela Railway.</p>
 <button id="b">Tentar de novo</button></div>
 <script>

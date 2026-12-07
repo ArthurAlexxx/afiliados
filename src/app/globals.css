@@ -165,6 +165,10 @@ h1, h2, h3, h4 {
 .drag-region { -webkit-app-region: drag; }
 .no-drag { -webkit-app-region: no-drag; }
 
+/* App do Windows: a janela é transparente e sem moldura; o painel desenha os cantos arredondados. */
+html.app-desktop { background: transparent; overflow: hidden; }
+html.app-desktop body { height: 100dvh; overflow: hidden; border-radius: 24px; }
+
 /* Skeleton: brilho que passa da esquerda para a direita */
 .skel {
   position: relative;
