@@ -1,5 +1,7 @@
 # Formato de um vídeo do Instagram (o que o agente diário gera)
 
+> O formato do registro continua valendo; as regras de roteiro deste arquivo foram trocadas por `REGRAS.md`.
+
 Cada vídeo vira **um registro** (JSON) com status. O painel mostra o calendário a partir desses registros; o agente diário cria e avança os registros.
 
 ```json
