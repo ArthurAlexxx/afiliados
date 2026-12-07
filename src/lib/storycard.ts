@@ -5,7 +5,7 @@
  * - Paleta e logo do Achadinhos 2R · Mamãe & Bebê (a mesma da landing): creme/blush, ameixa nos textos,
  *   rosa #E0475B no destaque, lavanda.
  * - A API do Instagram não coloca figurinha de link no story, então o caminho para o grupo é escrito
- *   na arte: "Responde GRUPO" (a resposta do story chega como DM e o robô de DM manda o link) ou "link na bio".
+ *   na arte: "Toca no link da bio" (sem acesso avançado da Meta o robô não consegue responder DM de story).
  * - Faixas de cima (~230 px) e de baixo (~300 px) ficam livres: o Instagram põe o perfil e a caixa de resposta ali.
  */
 import fs from "node:fs";
@@ -123,7 +123,7 @@ function tag(cx: number, y: number, text: string, size: number, fill: string, co
 }
 
 /** Chamada para o grupo, logo acima da caixa de resposta do Instagram. */
-function cta(y: number, dark = false, line2 = "que eu te mando o link do grupo") {
+function cta(y: number, dark = false, line2 = "pra entrar no grupo grátis") {
   const w = 900;
   const x = (STORY_W - w) / 2;
   const bg = dark ? "#fff" : C.plum;
@@ -133,7 +133,7 @@ function cta(y: number, dark = false, line2 = "que eu te mando o link do grupo")
     <circle cx="${x + 95}" cy="${y + 95}" r="62" fill="${C.green}"/>
     <path transform="translate(${x + 62} ${y + 62})" d="M33 4 C16 4 4 16 4 31 C4 37 6 42 9 47 L5 62 L21 58 C25 60 29 61 33 61 C50 61 62 49 62 33 C62 16 50 4 33 4 Z" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>
     <path transform="translate(${x + 62} ${y + 62})" d="M23 21 C25 19 27 19 28 21 L30 26 C30 28 29 29 28 30 C29 34 33 38 37 39 C38 38 39 37 41 37 L46 39 C48 40 48 42 46 44 C43 47 38 47 32 43 C27 40 24 36 22 31 C21 27 21 23 23 21 Z" fill="#fff"/>
-    <text x="${x + 190}" y="${y + 86}" ${FONT} font-size="50" font-weight="900" fill="${fg}">Responde <tspan fill="${dark ? C.pink : C.blush}">GRUPO</tspan></text>
+    <text x="${x + 190}" y="${y + 86}" ${FONT} font-size="50" font-weight="900" fill="${fg}">Toca no <tspan fill="${dark ? C.pink : C.blush}">link da bio</tspan></text>
     <text x="${x + 190}" y="${y + 140}" ${FONT} font-size="33" font-weight="600" fill="${fg}" fill-opacity="0.85">${esc(line2)}</text>
   </g>`;
 }
@@ -337,7 +337,7 @@ async function convite(o: { count?: number | null; best?: number | null }) {
           <text x="232" y="${y}" ${FONT} font-size="38" font-weight="700" fill="${C.plum}">${esc(t)}</text>`;
       })
       .join("")}
-    ${cta(CTA_Y, false, "ou toca no link da bio")}`;
+    ${cta(CTA_Y)}`;
   return render(back, [{ input: logo, left: 540 - size / 2, top: 380 }], front);
 }
 
