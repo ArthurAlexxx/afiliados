@@ -1,14 +1,16 @@
-# Aprendizados dos nossos Reels
+# Aprendizados (escrito pelo agente na análise semanal)
 
-Atualizado pelo agente a cada execução (passo 0 da `ROTINA.md`). Dados: `GET /api/instagram/insights?period=30`
-(views, `skipRate` = % que sai nos 3 primeiros segundos, `avgWatchMs` = tempo médio assistido).
-O Instagram não entrega a curva segundo a segundo; o diagnóstico sai da combinação desses números com a duração do vídeo.
+## Os dois vídeos de 06/12 (base da semana 07 a 12/12, pedido do Arthur)
+| Reels | Views | Pulo nos 3 s | Média assistida |
+|---|---|---|---|
+| O marido e a fralda | 1.462 | 28% | 19,5 s |
+| O segredo da Júlia | 161 | 29% | 15,6 s |
 
-## Resultados (mais recente primeiro)
+O que "O marido e a fralda" tem e o "Segredo da Júlia" não:
+- **Uma história de casal com um culpado engraçado** (o marido erra), não uma lista de comparações.
+- **"Erro número um / dois" dito em voz alta**: cada tentativa é um erro com nome, e o preço cheio vira erro.
+- **Produto que toda mãe compra** e o tamanho/preço errado que todo mundo já viveu.
+- **Virada no 3º: ela manda o link do grupo**, com o valor exato que voltou pro bolso.
+- **Piada final sobre o marido** ("agora ele só carrega o pacote") e "marca o pai que já passou por isso".
 
-| Reels | Views | Pulo nos 3 s | Média assistida | Duração | Onde trava |
-|---|---|---|---|---|---|
-| O marido e a fralda | 1.462 | 28% | 19,5 s | (preencher) | gancho no limite; ver se a média passa de 50% da duração |
-| O segredo da Júlia | 161 | 29% | 15,6 s | (preencher) | gancho fraco |
-
-As regras ficam em `REGRAS.md`. Aqui só os números e o que eles mostram.
+Os roteiros de 07 a 12/12 seguem esse molde, variando o produto, quem erra (marido, avô, sogra) e a piada final.
