@@ -440,7 +440,7 @@ export default function VideosPage() {
 
       <Summary items={items} fila={fila} onPick={pick} />
 
-      {fila?.problema ? (
+      {fila?.problema && (items || []).some((i) => i.stage === "aprovado" || i.stage === "previa_aprovada") ? (
         <div className="flex items-start gap-2.5 rounded-[18px] bg-red-50 px-4 py-2.5 text-[12.5px] text-danger">
           <CircleAlert className="mt-px size-4 shrink-0" />
           <span>
