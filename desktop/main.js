@@ -20,16 +20,17 @@ if (process.platform === "win32" && fs.existsSync("D:\\")) {
   } catch {}
 }
 
-const { app, BrowserWindow, shell, Menu, session, net, Notification, screen } = require("electron");
+const { app, BrowserWindow, shell, Menu, session, net, Notification, screen, ipcMain } = require("electron");
 if (process.platform === "win32" && fs.existsSync(PASTA_D)) {
-  app.setPath("userData", path.join(PASTA_D, "dados"));
+  app.setPath("userData", path.join(PASTA_D, app.isPackaged ? "dados" : "dados-dev"));
   app.setPath("crashDumps", path.join(PASTA_D, "crash"));
 }
 
 const PAINEL_URL = (process.env.PAINEL_URL || "https://painel-production-70761ccd.up.railway.app").replace(/\/$/, "");
 const UM_MINUTO = 60 * 1000;
 
-if (!app.requestSingleInstanceLock()) {
+// Uma cópia por vez só na versão instalada: o teste de desenvolvimento roda junto com o app aberto.
+if (app.isPackaged && !app.requestSingleInstanceLock()) {
   app.quit();
 }
 
@@ -42,25 +43,22 @@ function noPainel(url) {
 }
 
 function createWindow() {
-  // Janela solta (não maximizada) ocupando quase a tela toda: no Windows 11 a janela maximizada
-  // fica com cantos retos; solta, o Windows arredonda as bordas.
-  const area = screen.getPrimaryDisplay().workArea;
-  const MARGEM = 12;
+  // Janela sem a barra do Windows e com fundo transparente: o próprio painel desenha os cantos
+  // arredondados e os botões de minimizar, maximizar e fechar (no cabeçalho, via preload.js).
   win = new BrowserWindow({
-    x: area.x + MARGEM,
-    // no Windows a borda de redimensionar (invisível, 7px) soma nas laterais e embaixo, mas não em cima
-    y: area.y + MARGEM + (process.platform === "win32" ? 7 : 0),
-    width: area.width - MARGEM * 2,
-    height: area.height - MARGEM * 2 - (process.platform === "win32" ? 7 : 0),
-    roundedCorners: true,
+    ...boundsSolta(),
+    frame: false,
+    transparent: true,
+    hasShadow: false,
+    maximizable: false, // o maximizar é feito à mão (alternarMaximizar); evita o menu de layouts do Windows 11
+    backgroundColor: "#00000000",
     minWidth: 1100,
     minHeight: 700,
-    backgroundColor: "#eef1ef",
     title: "Achadinhos 2R",
     icon: path.join(__dirname, "icon.png"),
     autoHideMenuBar: true,
     show: false,
-    webPreferences: { contextIsolation: true, sandbox: true },
+    webPreferences: { contextIsolation: true, sandbox: true, preload: path.join(__dirname, "preload.js") },
   });
   Menu.setApplicationMenu(null);
   win.once("ready-to-show", () => {
@@ -93,6 +91,31 @@ function createWindow() {
 
   win.loadURL(PAINEL_URL);
 }
+
+// Tamanho "solto": quase a tela toda, com uma margem para os cantos arredondados aparecerem.
+function boundsSolta() {
+  const area = screen.getPrimaryDisplay().workArea;
+  const M = 12;
+  return { x: area.x + M, y: area.y + M, width: area.width - M * 2, height: area.height - M * 2 };
+}
+
+// Maximizar = ocupar a área de trabalho inteira (sem a barra de tarefas); de novo volta ao solto.
+// Feito à mão porque janela transparente sem moldura não maximiza direito no Windows.
+let maximizada = false;
+let antes = null; // posição e tamanho antes de maximizar, para o restaurar voltar ao mesmo lugar
+function alternarMaximizar() {
+  if (!win) return;
+  maximizada = !maximizada;
+  if (maximizada) antes = win.getBounds();
+  win.setBounds(maximizada ? screen.getDisplayMatching(win.getBounds()).workArea : antes || boundsSolta());
+  win.webContents.send("janela-maximizada", maximizada);
+}
+ipcMain.on("janela", (_e, acao) => {
+  if (!win) return;
+  if (acao === "minimizar") win.minimize();
+  if (acao === "maximizar") alternarMaximizar();
+  if (acao === "fechar") win.close();
+});
 
 // Recarrega mantendo a página atual (ou volta ao painel se estava na tela offline).
 function recarregar() {
