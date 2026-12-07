@@ -38,3 +38,23 @@ jobs:
       - run: npx electron-builder --win nsis --publish always
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # versão Linux (AppImage) para a VPS: sobe na mesma release; o app se atualiza sozinho (latest-linux.yml)
+  linux:
+    needs: release
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - run: npm ci
+      - run: npm version "1.1.${{ github.run_number }}" --no-git-tag-version --allow-same-version
+      - run: npx electron-builder --linux AppImage --publish always
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
