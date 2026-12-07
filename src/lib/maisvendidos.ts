@@ -154,6 +154,45 @@ export async function hubMaisVendidos(categoria: string, opts: { maxPaginas?: nu
   return out;
 }
 
+/**
+ * Chamada crua ao hub (estudo de cupons, Arthur 07/dez): devolve o JSON inteiro de uma busca com
+ * filtros livres, para ver quais filtros o hub oferece e quais componentes os cards trazem.
+ */
+export async function hubCru(body: { search?: string; sort?: string; filters?: unknown[]; offset?: number }): Promise<{ status: number; json?: J; erro?: string }> {
+  const cookie = getSettings().meliCookie;
+  if (!cookie) return { status: 0, erro: "sem cookie" };
+  const sess = await hubSession(cookie);
+  if (sess.captcha || !sess.csrf) return { status: sess.status, erro: sess.captcha ? "captcha" : "sem csrf" };
+  const r = await fetch(`${BASE}/affiliate-program/api/hub/search?is_affiliate=true&device=desktop`, {
+    method: "POST",
+    headers: headers(cookie, {
+      accept: "application/json, text/plain, */*",
+      "content-type": "application/json",
+      "x-csrf-token": sess.csrf,
+      "x-custom-origin": BASE,
+      origin: BASE,
+      referer: `${BASE}/afiliados/hub`,
+    }),
+    body: JSON.stringify({ search: body.search || "", sort: body.sort || "relevance", filters: body.filters || [], offset: body.offset || 0 }),
+    signal: AbortSignal.timeout(20000),
+  });
+  const text = await r.text();
+  try {
+    return { status: r.status, json: JSON.parse(text) };
+  } catch {
+    return { status: r.status, erro: text.slice(0, 500) };
+  }
+}
+
+/** Abre uma página do ML pela Railway com o cookie: status, destino e trechos com "cupom"/"coupon". */
+export async function paginaCrua(url: string) {
+  const cookie = getSettings().meliCookie;
+  const r = await fetch(url, { headers: headers(cookie, { accept: "text/html" }), signal: AbortSignal.timeout(20000) });
+  const html = await r.text();
+  const trechos = [...new Set((html.match(/.{0,80}(?:cupom|coupon)[^<]{0,200}/gi) || []).slice(0, 30))];
+  return { status: r.status, final: r.url, tamanho: html.length, captcha: isCaptcha(r.status, html), trechos };
+}
+
 // ───────────────────────── coleta agendada (24h na Railway) ─────────────────────────
 
 /**

@@ -25,6 +25,30 @@ export async function GET(req: Request) {
   if (itens) return Response.json({ itens: mvItens(itens.toUpperCase()) });
   const gal = u.searchParams.get("galeria");
   if (gal) return Response.json(await buscarGaleria({ id: gal.toUpperCase(), catalogo: u.searchParams.get("catalogo") || null }));
+  // estudo de cupons (07/dez): hub cru com filtros livres e página do ML aberta pela Railway
+  const hub = u.searchParams.get("hubcru");
+  if (hub) {
+    const { hubCru } = await import("@/lib/maisvendidos");
+    const filters = JSON.parse(u.searchParams.get("filtros") || "[]");
+    const r = await hubCru({ search: u.searchParams.get("q") || "", filters, offset: Number(u.searchParams.get("offset") || 0) });
+    if (hub === "full" || !r.json) return Response.json(r);
+    const cards = (r.json.polycard_client_model?.polycards || []) as { components?: { type: string; id: string }[] }[];
+    const comps: Record<string, number> = {};
+    const exemplos: Record<string, unknown> = {};
+    for (const c of cards)
+      for (const x of c.components || []) {
+        const k = `${x.type}:${x.id}`;
+        comps[k] = (comps[k] || 0) + 1;
+        if (!exemplos[k] && !/^(title|price|review_compacted|action_links)/.test(x.type)) exemplos[k] = x;
+      }
+    const { polycard_client_model: _p, ...resto } = r.json; // eslint-disable-line @typescript-eslint/no-unused-vars
+    return Response.json({ status: r.status, cards: cards.length, comps, exemplos, resto });
+  }
+  const pagina = u.searchParams.get("pagina");
+  if (pagina && /^https:\/\/[\w.-]*mercadoli[vb]re\.com(\.br)?\//.test(pagina)) {
+    const { paginaCrua } = await import("@/lib/maisvendidos");
+    return Response.json(await paginaCrua(pagina));
+  }
   const cat = u.searchParams.get("cat");
   if (cat) {
     const paginas = Math.min(40, Math.max(1, Number(u.searchParams.get("paginas") || 3)));
