@@ -48,9 +48,10 @@ function createWindow() {
   const MARGEM = 12;
   win = new BrowserWindow({
     x: area.x + MARGEM,
-    y: area.y + MARGEM,
+    // no Windows a borda de redimensionar (invisível, 7px) soma nas laterais e embaixo, mas não em cima
+    y: area.y + MARGEM + (process.platform === "win32" ? 7 : 0),
     width: area.width - MARGEM * 2,
-    height: area.height - MARGEM * 2,
+    height: area.height - MARGEM * 2 - (process.platform === "win32" ? 7 : 0),
     roundedCorners: true,
     minWidth: 1100,
     minHeight: 700,
