@@ -192,6 +192,42 @@ export async function ig(url: string, init?: RequestInit): Promise<Record<string
   return j;
 }
 
+/**
+ * Mensagem normal no direct (quem respondeu story ou mandou DM). No modo usuário do sistema
+ * (graph.facebook.com) a Meta só aceita a DM normal pela Página ligada à conta, com o token da Página
+ * (POST /{page-id}/messages); pelo id do Instagram ela recusa com "(#10) fora do período permitido".
+ * A resposta privada a comentário continua indo pelo id do Instagram, que funciona.
+ */
+let pageCache: { pageId: string; token: string; at: number } | null = null;
+
+async function igPage(acc: IgAccount): Promise<{ pageId: string; token: string } | null> {
+  if (pageCache && Date.now() - pageCache.at < 6 * 3600_000) return pageCache;
+  const r = (await ig(
+    `https://graph.facebook.com/me/accounts?${new URLSearchParams({ fields: "id,access_token,instagram_business_account", limit: "100", access_token: acc.token })}`,
+  )) as { data?: { id: string; access_token?: string; instagram_business_account?: { id: string } }[] };
+  const p = (r.data || []).find((x) => x.instagram_business_account?.id === acc.userId && x.access_token);
+  if (!p) return null;
+  pageCache = { pageId: p.id, token: p.access_token!, at: Date.now() };
+  return pageCache;
+}
+
+export async function sendIgText(recipientId: string, text: string) {
+  const acc = igAccount();
+  if (!acc) throw new Error("Instagram não conectado");
+  const body = (token: string) => JSON.stringify({ recipient: { id: recipientId }, message: { text: text.slice(0, 1000) }, access_token: token });
+  const init = (token: string) => ({ method: "POST", headers: { "content-type": "application/json" }, body: body(token) });
+  if (envToken() && envUserId()) {
+    let page: { pageId: string; token: string } | null = null;
+    try {
+      page = await igPage(acc);
+    } catch (e) {
+      log("warn", `Instagram: não achei a Página ligada à conta para mandar DM (${(e as Error).message}); tentando pelo id do Instagram`);
+    }
+    if (page) return ig(`https://graph.facebook.com/${page.pageId}/messages`, init(page.token));
+  }
+  return ig(`${graph()}/${acc.userId}/messages`, init(acc.token));
+}
+
 /* ---------------- arquivos ---------------- */
 
 function secret() {

@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { db, MEDIA_DIR } from "./db.ts";
-import { graph, ig, igAccount } from "./instagram.ts";
+import { graph, ig, igAccount, sendIgText } from "./instagram.ts";
 
 /**
  * Atendimento do Instagram no painel: DMs e comentários dos nossos posts (Graph API, conta conectada).
@@ -135,11 +135,7 @@ export async function sendDm(thread: string, text: string) {
   const r = (await ig(`${graph()}/${encodeURIComponent(thread)}?${q({ fields: "participants", access_token: a.token })}`)) as { participants?: { data: { id: string }[] } };
   const to = r.participants?.data.find((p) => p.id !== a.userId)?.id;
   if (!to) throw new Error("não achei o destinatário da conversa");
-  return ig(`${graph()}/${a.userId}/messages`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ recipient: { id: to }, message: { text: text.slice(0, 1000) }, access_token: a.token }),
-  });
+  return sendIgText(to, text);
 }
 
 type Comment = { id: string; text: string; username?: string; timestamp: string; from?: { id: string; username: string }; replies?: { data: { id: string; username?: string; text: string; timestamp: string }[] } };
