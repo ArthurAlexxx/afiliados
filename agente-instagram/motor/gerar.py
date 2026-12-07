@@ -102,10 +102,21 @@ FACE = {
     "desconfiada": ["eyes-open", "brow-sad", "m-smile"],
 }
 SVG = {}
+# visual do registro: {"cores": {quem: {"#antiga": "#nova"}}, "barba": ["pai"]} (ex.: série Pai Novato)
+VISUAL = {"cores": {}, "barba": []}
+BARBA = ('<path d="M156 270 C160 380 228 424 300 424 C372 424 440 380 444 270 C428 326 398 350 372 348 C350 332 250 332 228 348 C202 350 172 326 156 270 Z" fill="#3A2620"/>'
+         '<path d="M258 314 q42 -20 84 0 q-42 12 -84 0 Z" fill="#3A2620"/>')
+def visual(quem, s):
+    for a, b in VISUAL["cores"].get(quem, {}).items():
+        s = re.sub(re.escape(a), b, s, flags=re.I)
+    if quem in VISUAL["barba"]:
+        s = s.replace('<path class="m-smile"', BARBA + '<path class="m-smile"', 1)
+    return s
 def svg_personagem(quem):
     if quem not in SVG:
         s = (AQUI / "personagens" / f"{quem}.svg").read_text()
         s = re.sub(r"<metadata>.*?</metadata>", "", s, flags=re.S)
+        s = visual(quem, s)
         s = re.sub(r'class="(mari-all|pai-all|bebe-all)', r'class="\1 corpo', s, count=1)
         SVG[quem] = s
     return SVG[quem]
@@ -117,11 +128,13 @@ def colo_html(cid):
     As classes do bebê ganham o prefixo cb- para não misturar com as expressões do adulto."""
     b = (AQUI / "personagens" / "bebe.svg").read_text()
     b = re.sub(r"<metadata>.*?</metadata>", "", b, flags=re.S)
+    b = visual("bebe", b)
     b = b.replace('class="', 'class="cb-').replace('<svg class="cb-bebe"', '<svg class="cb-bebe" x="170" y="360" width="260" height="273"', 1)
     bracos = ('<g stroke="#4A2333" stroke-linecap="round" fill="none">'
               '<path d="M182 470 C140 560 180 640 292 628" stroke-width="80"/><path d="M418 470 C460 560 420 640 308 628" stroke-width="80"/>'
               '<path d="M182 470 C140 560 180 640 292 628" stroke="#4FA3A5" stroke-width="64"/><path d="M418 470 C460 560 420 640 308 628" stroke="#4FA3A5" stroke-width="64"/></g>'
               '<g stroke="#4A2333" stroke-width="8"><circle cx="286" cy="628" r="31" fill="#EBC0A0"/><circle cx="314" cy="628" r="31" fill="#EBC0A0"/></g>')
+    bracos = visual("pai", bracos)
     return f'<svg class="colo" id="{cid}-colo" viewBox="0 0 600 900"><g class="corpo">{b}{bracos}</g></svg>'
 
 # ------------------------------------------------------------------ cenários (HTML com classes escopadas)
@@ -468,6 +481,8 @@ def main():
     else:
         a.voz, a.tempos, a.saida = a.args[:3]
     reg = json.loads(open(a.registro).read())
+    if reg.get("visual"):
+        VISUAL.update(reg["visual"])
     out = pathlib.Path(a.saida); out.mkdir(parents=True, exist_ok=True)
     if a.voz == "-":
         # prévia SEM VOZ para aprovação: tempos estimados no ritmo da Bea (≈2,5 palavras/s com pausas)

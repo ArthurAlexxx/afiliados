@@ -48,3 +48,8 @@ Regras de roteiro: ver `instagram/formato-video-diario.md` e `instagram/licoes-v
 - Produto novo: `naninha` (ursinho).
 - Transição entre dois lugares: corte seco com leve zoom (o slide para a direita foi reprovado).
 - Título em cenário escuro (`quarto`) sai branco com contorno (ou `"claro": true`). O carimbo some no fim da cena, para não aparecer na troca.
+
+## Visual por registro (série Pai Novato, 07/12)
+- `visual` no registro troca cores dos personagens e põe barba: `{"cores": {"pai": {"#4FA3A5": "#24386B"}}, "barba": ["pai"]}`. Vale também para o bebê no colo.
+- Pai Novato: camiseta azul-marinho, jeans, barba; bebê de macacão amarelo; a visita é a `julia` de blusa lilás. Exemplo: `exemplos/pai-novato-gaveta.json`.
+- Produto novo: `trava` (kit de travas de gaveta).
