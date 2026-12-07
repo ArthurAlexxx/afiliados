@@ -101,7 +101,7 @@ export function upsertPlan(rec: Record<string, unknown>) {
     .prepare(
       `INSERT INTO ig_plan (id, data_post, status, data_json, erro, regenerate, updated_at) VALUES (?, ?, ?, ?, ?, 0, datetime('now'))
        ON CONFLICT(id) DO UPDATE SET data_post = excluded.data_post, status = excluded.status, data_json = excluded.data_json,
-         erro = excluded.erro, regenerate = 0, updated_at = excluded.updated_at`,
+         erro = CASE WHEN ig_plan.erro LIKE 'refazer prévia%' AND ig_plan.status IN ('aprovado','gerando') THEN ig_plan.erro ELSE excluded.erro END, regenerate = 0, updated_at = excluded.updated_at`,
     )
     .run(id, rec.data_post ? String(rec.data_post) : null, status, JSON.stringify(rec), rec.erro ? String(rec.erro) : null);
   return { id, created: !cur };
