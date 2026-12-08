@@ -9,7 +9,7 @@
  *   2 min antes do boa noite do grupo, com um respiro mínimo entre dois posts.
  * - O robô de cada grupo começa desligado; liga na tela /grade.
  */
-import { codigoDoProduto, comCupom } from "./cuponsrobo.ts";
+import { codigoDoProduto, comCupom, comRelampago } from "./cuponsrobo.ts";
 import { db, log } from "./db.ts";
 import { getSettings, getState, setState } from "./settings.ts";
 import { formatPrice, manchete, renderTemplate } from "./parser.ts";
@@ -258,7 +258,7 @@ export function rowText(r: GradeRow): string {
   // Código de site de cupons (Promobit, Cuponomia, Méliuz) nunca entra sozinho no post de um produto.
   const codigo = codigoDoProduto(r.pkey);
   const texto = r.title && r.por && r.link ? buildText({ ...r, image: r.image_url }, codigo) : r.text;
-  return comCupom(texto, r.pkey);
+  return comRelampago(comCupom(texto, r.pkey), r.pkey);
 }
 
 function keyOf(i: GradeInput) {
