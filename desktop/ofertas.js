@@ -147,12 +147,19 @@ async function rodar(motivo = "hora", forcarTodas = false) {
     // não navega junto com o robô de cupons (mesma conta): espera ele terminar, até 15 min
     const cupons = require("./cupons");
     for (let i = 0; i < 90 && (cupons.estado().rodando || require("./detalhes").ocupado()); i++) await espera(10000);
-    await status("rodando", motivo);
     const { plano } = await painel("GET");
+    // o servidor diz se está na hora (horários fixos, pela última leitura gravada lá); sem esse dado, pela idade
+    const devidas = plano.paginas.filter((pag) =>
+      forcarTodas ? true : typeof pag.devido === "boolean" ? pag.devido : Date.now() - (ultimaVez[pag.cat] || 0) >= pag.cadaHoras * UMA_HORA - 5 * 60 * 1000,
+    );
+    if (!devidas.length) {
+      // nada a ler: só dá sinal de vida ao painel uma vez por hora
+      if (!ultimo.at || Date.now() - Date.parse(ultimo.at) > 50 * 60 * 1000 || ultimo.estado !== "ok") await status("ok", "Nada a ler agora");
+      return ultimo;
+    }
+    await status("rodando", motivo);
     const partes = [];
-    for (const pag of plano.paginas) {
-      const idade = Date.now() - (ultimaVez[pag.cat] || 0);
-      if (!forcarTodas && idade < pag.cadaHoras * UMA_HORA - 5 * 60 * 1000) continue;
+    for (const pag of devidas) {
       const r = await lerCategoria(pag);
       await painel("POST", { acao: "fim", cat: pag.cat, status: r.status, produtos: r.produtos, paginas: r.paginas }).catch(() => {});
       if (r.status !== "ok") {
@@ -242,7 +249,7 @@ function iniciar(painelUrl, versao) {
     // ao abrir o app: dentro do horário lê normal; fora dele só confere a sessão (uma página)
     (h >= 6 && h < 23 ? rodar("hora") : verificar()).catch(() => {});
   }, 2 * 60 * 1000);
-  setInterval(tick, UMA_HORA);
+  setInterval(tick, 10 * 60 * 1000); // confere a cada 10 min; o painel diz quando ler (6h50, 12h50, 18h50…)
   // pedidos do painel ("ler a categoria X agora"): confere a cada minuto
   setInterval(() => rodarPedido().catch(() => {}), 60 * 1000);
 }
