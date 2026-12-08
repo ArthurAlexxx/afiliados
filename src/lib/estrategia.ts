@@ -23,6 +23,10 @@ export type Estrategia = {
   /** desconto mínimo (%) para quem não é top 50 / para os top 50 */
   minPct: number;
   minPctTop: number;
+  /** fontes que entram com qualquer desconto (Arthur, 07/dez: Ofertas do dia e Mais vendidos) */
+  qualquerDesconto: FonteId[];
+  /** Mais vendidos (fora do top 50) voltam depois de tantos dias */
+  repeatDiasVendidos: number;
   precoMin: number;
   /** faixa de preço que mais converte (ganha pontos) */
   precoDoce: [number, number];
@@ -48,6 +52,8 @@ export const ESTRATEGIA_PADRAO: Estrategia = {
   cotasFonte: { ofertas: 0.6, vendidos: 0.4, extra: 0, hub: 0 },
   minPct: 20,
   minPctTop: 15,
+  qualquerDesconto: ["ofertas", "vendidos"],
+  repeatDiasVendidos: 3,
   precoMin: 15,
   precoDoce: [29, 89],
   caro: 150,
