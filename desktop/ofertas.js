@@ -199,6 +199,29 @@ async function mostrar() {
   w.focus();
 }
 
+/** Confere a sessão do ML com uma página só; se o ML pede login ou verificação, mostra a janela do robô. */
+async function verificar() {
+  if (rodando || !PAINEL) return ultimo;
+  rodando = true;
+  try {
+    const fim = await abrir(`https://www.mercadolivre.com.br/ofertas?category=MLB1384`, 3000);
+    const b = bloqueio(fim);
+    if (b) {
+      await status(b, b === "captcha" ? "O ML pediu verificação: resolva na janela do robô (já aberta na VPS)" : "Entre na conta de afiliado (Radar Ofertas) na janela do robô (já aberta na VPS)");
+      janela().show();
+      janela().focus();
+    } else {
+      await status("ok", "Sessão do ML ok");
+      await abrir("about:blank", 0);
+    }
+  } catch (e) {
+    await status("erro", String((e && e.message) || e).slice(0, 200));
+  } finally {
+    rodando = false;
+  }
+  return ultimo;
+}
+
 function iniciar(painelUrl, versao) {
   PAINEL = painelUrl;
   VERSAO = versao || "";
@@ -207,7 +230,11 @@ function iniciar(painelUrl, versao) {
     if (h >= 6 && h < 23) rodar("hora").catch(() => {});
   };
   // começa 2 min depois de abrir o app; o robô de cupons começa em 3 min e os dois revezam pela fila de eventos
-  setTimeout(tick, 2 * 60 * 1000);
+  setTimeout(() => {
+    const h = new Date().getHours();
+    // ao abrir o app: dentro do horário lê normal; fora dele só confere a sessão (uma página)
+    (h >= 6 && h < 23 ? rodar("hora") : verificar()).catch(() => {});
+  }, 2 * 60 * 1000);
   setInterval(tick, UMA_HORA);
   // pedidos do painel ("ler a categoria X agora"): confere a cada minuto
   setInterval(() => rodarPedido().catch(() => {}), 60 * 1000);
@@ -218,6 +245,7 @@ module.exports = {
   ocupado: () => rodando,
   rodar,
   mostrar,
+  verificar,
   estado: () => ({ ...ultimo, rodando }),
   sair: () => {
     saindo = true;
