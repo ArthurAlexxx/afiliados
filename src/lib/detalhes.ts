@@ -47,15 +47,22 @@ export function pedirDetalhes(itens: { id: string; url: string }[]): number {
   const d = t();
   const up = d.prepare(`INSERT INTO produto_detalhes (id, url) VALUES (?, ?)
     ON CONFLICT(id) DO UPDATE SET url = excluded.url, status = 'pendente', pedido_at = datetime('now'), erro = NULL
-    WHERE produto_detalhes.status != 'pendente' AND (produto_detalhes.lido_at IS NULL OR produto_detalhes.lido_at < datetime('now','-6 hours'))`);
+    WHERE produto_detalhes.status != 'pendente' AND (produto_detalhes.lido_at IS NULL OR produto_detalhes.lido_at < datetime('now','-6 hours')
+      OR (produto_detalhes.status = 'erro' AND produto_detalhes.lido_at < datetime('now','-20 minutes')))`);
   let n = 0;
   for (const i of itens) if (i.id && i.url) n += Number(up.run(i.id, i.url).changes);
   return n;
 }
 
-/** Próximos produtos para o robô abrir (mais antigos primeiro). */
+/** Próximos produtos para o robô abrir: primeiro o que sai antes na grade, depois os mais antigos. */
 export function pendentes(limite = 20) {
-  return t().prepare("SELECT id, url FROM produto_detalhes WHERE status = 'pendente' ORDER BY pedido_at LIMIT ?").all(limite) as { id: string; url: string }[];
+  return t()
+    .prepare(
+      `SELECT p.id, p.url FROM produto_detalhes p
+       LEFT JOIN (SELECT pkey, MIN(slot_at) prox FROM grade WHERE status = 'queued' AND slot_at > ? GROUP BY pkey) g ON g.pkey = p.id
+       WHERE p.status = 'pendente' ORDER BY g.prox IS NULL, g.prox, p.pedido_at LIMIT ?`,
+    )
+    .all(new Date().toISOString(), limite) as { id: string; url: string }[];
 }
 
 export type Leitura = {
