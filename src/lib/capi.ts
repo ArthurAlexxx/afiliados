@@ -5,10 +5,13 @@ import { getSettings } from "./settings.ts";
  * sozinho perde quem bloqueia rastreio (iPhone, bloqueadores) e quem sai da
  * página antes do pixel terminar de enviar. O navegador manda o mesmo evento
  * com o mesmo event_id, e a Meta conta uma vez só.
- * Sem META_PIXEL_ID ou META_CAPI_TOKEN, não faz nada.
+ * Token: META_CAPI_TOKEN, ou o META_ADS_TOKEN do painel. Sem pixel ou token, não faz nada.
  */
 export function enviarLeadCapi(req: Request, nome: string): void {
-  const { metaPixelId, metaCapiToken } = getSettings();
+  const { metaPixelId, metaCapiToken: capi, metaAdsToken } = getSettings();
+  // Sem token próprio da Conversions API, usa o token de anúncios do painel
+  // (a conta dona do pixel pode mandar eventos com ele).
+  const metaCapiToken = capi || metaAdsToken;
   if (!/^\d{5,20}$/.test(metaPixelId) || !metaCapiToken) return;
 
   const url = new URL(req.url);
