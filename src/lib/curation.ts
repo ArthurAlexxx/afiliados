@@ -478,7 +478,8 @@ export async function brand(
     discountStyle,
     card,
     groupName: name || brandName(s),
-    instagram: s.brandInstagram,
+    // sem @ configurado, usa o Instagram da marca (o card de perfil verificado pede o @ embaixo do nome)
+    instagram: s.brandInstagram || "achadinhos2r",
     avatar: avatar || (await brandAvatar(s)),
   });
 }
