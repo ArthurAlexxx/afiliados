@@ -45,11 +45,19 @@ function t() {
 
 export type Avaliacao = { escolha: number; notas: number[]; motivo: string; fotos: string[] };
 
-/** Foto pequena (lado maior 400 px) em base64 para o modelo: barato (~200 tokens por foto). */
-async function miniatura(url: string): Promise<string> {
+/**
+ * Foto pequena (lado maior 400 px) em base64 para o modelo: barato (~200 tokens por foto).
+ * `quadrada`: a foto já vem no formato do ML (1:1). As outras são recortadas ou ganham borda borrada
+ * no post e ficam ruins no grupo (Arthur, 08/dez), então não entram como alternativa.
+ */
+async function miniatura(url: string): Promise<{ b64: string; quadrada: boolean }> {
   const raw = await fetchMlPhoto(url);
-  const buf = await sharp(raw, { failOn: "none" }).rotate().flatten({ background: "#ffffff" }).resize(400, 400, { fit: "inside" }).jpeg({ quality: 70 }).toBuffer();
-  return buf.toString("base64");
+  const img = sharp(raw, { failOn: "none" }).rotate();
+  const m = await img.metadata();
+  const w = (m.autoOrient?.width ?? m.width) || 1;
+  const h = (m.autoOrient?.height ?? m.height) || 1;
+  const buf = await img.flatten({ background: "#ffffff" }).resize(400, 400, { fit: "inside" }).jpeg({ quality: 70 }).toBuffer();
+  return { b64: buf.toString("base64"), quadrada: w / h >= 0.96 && w / h <= 1.04 };
 }
 
 const PROMPT = (n: number, titulo: string) => `Você escolhe a foto de capa de um post de oferta num grupo de WhatsApp de mães ("Achadinhos 2R · Mamãe & Bebê").
@@ -58,10 +66,11 @@ Acima estão ${n} fotos do próprio anúncio do Mercado Livre (Foto 1 é a princ
 A foto escolhida vai ser cortada em quadrado, com uma etiqueta pequena no rodapé e um selo de desconto no canto superior direito, e é vista pequena no celular.
 
 Dê uma nota de 0 a 10 para cada foto como capa do post. Critérios:
-- MELHOR DE TODAS: bebê ou criança usando o produto (sentado na cadeira, brincando no tapete, bebendo na garrafinha). A mãe já imagina o filho ali: dê +2 nessa foto em relação a uma foto parecida sem o bebê, mesmo que tenha um pouco de texto.
+- MELHOR DE TODAS: bebê ou criança usando o produto (sentado na cadeira, brincando no tapete, bebendo na garrafinha). A mãe já imagina o filho ali: dê +2 nessa foto em relação a uma foto parecida sem o bebê (desde que não seja poluída, ver abaixo).
 - MUITO BOA: produto em uso ou ambientado (mãe, quarto, banho, carro), foto bonita, colorida e convidativa, que faz a mãe parar no feed.
 - O produto tem que aparecer claro e inteiro, reconhecível de longe; nítida, bem iluminada.
 - Produto sozinho em fundo branco é aceitável, mas fica abaixo de uma boa foto ambientada do mesmo produto.
+- Foto poluída perde muitos pontos, MESMO com bebê usando: muito texto, vários selos/ícones, setas, listas de benefícios, banner grande, collage. Um título curto ou uma frase pequena tudo bem.
 - Produto pequeno demais na cena, cortado ou escondido pelo cenário perde pontos (no quadrado pequeno do celular ele some).
 - RUIM (nota baixa): tabela de medidas, collage/mosaico de várias fotos pequenas, muito texto ou banner por cima, infográfico, foto de detalhe/close que não mostra o produto, embalagem só por trás, foto escura ou borrada, outro produto em destaque.
 - Foto com bebê ou pessoa só vale se o produto for o destaque.
@@ -74,9 +83,11 @@ export async function avaliarFotos(titulo: string, fotos: string[]): Promise<Ava
   const key = s.anthropicApiKey || process.env.ANTHROPIC_API_KEY || "";
   if (!key) throw new Error("sem chave da Anthropic");
   const lista: { url: string; b64: string }[] = [];
-  for (const url of fotos.slice(0, MAX_FOTOS)) {
+  for (const [i, url] of fotos.slice(0, MAX_FOTOS).entries()) {
     try {
-      lista.push({ url, b64: await miniatura(url) });
+      const m = await miniatura(url);
+      // a principal (i = 0) entra sempre, como referência; alternativa só se já for quadrada
+      if (i === 0 || m.quadrada) lista.push({ url, b64: m.b64 });
     } catch {
       /* foto que não baixa fica de fora */
     }
