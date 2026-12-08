@@ -101,6 +101,9 @@ export function salvarEstrategia(p: Partial<Estrategia>, nicho = "bebe") {
 // ───────────── categoria pelo título (com a subcategoria do ML de reserva) ─────────────
 
 const RE: [CatId, RegExp][] = [
+  // vem antes: palavras que enganam as outras regras (protetor de quina "em silicone", naninha "com lenço")
+  ["passeio", /quina|cantoneira|protetor de tomada|trava de seguran/i],
+  ["brinquedos", /naninha|dou[dt]ou/i],
   ["mamae", /gestante|gr[áa]vida|p[óo]s.?parto|cinta|suti[ãa]|almofada (de |para )?amamenta|bolsa (de )?maternidade|(mochila|bolsa)[^,]{0,30}maternidade|frasqueira|mala (de )?maternidade|absorvente (de )?seio|concha (de )?seio|protetor de mamilo|lanolina|camisola|travesseiro de gestante/i],
   ["alimentacao", /leite materno|mamadeira|bico|chupeta|mordedor|prat(o|inho)|colher|copo|talher|papinha|babador|cadeira (de )?alimenta|aquecedor|esterilizador|tira.?leite|amamenta|silicone|garrafinha|squeeze|pote|lancheira|alimenta[çc][ãa]o|porta.?leite|mixer|processador|marmita|cumbuca|tigela/i],
   ["higiene", /fralda|len[çc]o|toalhinha umedecida|pomada|assadura|shampoo|xampu|sabonete|hidratante|cotonete|condicionador|col[ôo]nia|talco|[óo]leo|creme|higiene|banho|banheira|escova|pente|cortador de unha|tesourinha|aspirador nasal|soro|term[ôo]metro|repelente|protetor solar|algod[ãa]o|trocador|penico|troninho|desfralde|mict[óo]rio|redutor de assento|kit (de )?higiene/i],
