@@ -106,7 +106,7 @@ function Rail({ title, icon, count, tiles, empty, tone, skels = 4 }: { skels?: n
 /** Topo da página: o que vai sair (aprovado/agendado) e o que já saiu no Instagram. */
 export function Showcase({ upcoming, published, problems }: { upcoming: Tile[] | null; published: Tile[] | null; problems: number }) {
   return (
-    <div className="grid gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+    <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
       <Rail
         title="Vão ser postados"
         icon={<CalendarCheck2 className="size-4" />}

@@ -118,7 +118,7 @@ function OurGroup({ g, onSaved }: { g: Group; onSaved: () => void }) {
   const shownPic = newPic ? `data:image/jpeg;base64,${newPic}` : pic;
   return (
     <motion.section initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: EASE }} className="rounded-[26px] bg-card p-5">
-      <div className="grid gap-5 lg:grid-cols-[220px_1fr]">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[220px_1fr]">
         <div className="flex flex-col items-center gap-3 rounded-[22px] bg-muted/70 p-4">
           <button onClick={() => file.current?.click()} className="group relative size-36 overflow-hidden rounded-full bg-card ring-4 ring-card" aria-label="Trocar foto do grupo">
             {shownPic === undefined ? (
@@ -251,7 +251,7 @@ function OurGroup({ g, onSaved }: { g: Group; onSaved: () => void }) {
 function OurSkeleton() {
   return (
     <section className="rounded-[26px] bg-card p-5">
-      <div className="grid gap-5 lg:grid-cols-[220px_1fr]">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[220px_1fr]">
         <div className="flex flex-col items-center gap-3 rounded-[22px] bg-muted/70 p-4">
           <Skel w={144} h={144} />
           <Skel w={90} h={10} />

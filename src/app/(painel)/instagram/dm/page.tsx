@@ -181,7 +181,7 @@ export default function AutoDmPage() {
         ))}
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-[420px_1fr]">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[420px_1fr]">
         <section className="flex flex-col gap-4 self-start rounded-[26px] bg-card p-5">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
