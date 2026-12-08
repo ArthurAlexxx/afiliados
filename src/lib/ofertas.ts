@@ -417,6 +417,29 @@ export function startOfertas() {
   g.__ofertasTimer = setInterval(tick, 10 * 60e3);
 }
 
+// ───────────────────────── saúde do robô da VPS ─────────────────────────
+
+/**
+ * O robô da VPS está lendo? Das 7h às 23h ele manda sinal a cada hora; sem sinal há mais de 100 min,
+ * ou pedindo login/verificação, o painel avisa (sininho). Registra no log só quando o estado muda.
+ */
+export function saudeRobo(): { ok: boolean; motivo: string | null; desde: string | null } {
+  const r = roboOfertas();
+  const h = horaLocal();
+  let motivo: string | null = null;
+  if (r?.estado === "sem_login") motivo = "O ML saiu da conta: entre de novo na VPS e clique em Abrir o ML do robô";
+  else if (r?.estado === "captcha") motivo = "O ML pediu verificação: entre na VPS e resolva na janela do robô";
+  else if (h >= 7 && h <= 23 && (!r || Date.now() - Date.parse(r.at) > 100 * 60e3))
+    motivo = "Sem sinal do robô da VPS há mais de 1h30: a VPS pode ter reiniciado (entre pela Área de Trabalho Remota)";
+  const antes = getState("ofertasSaude") || "";
+  if ((motivo || "") !== antes) {
+    setState("ofertasSaude", motivo || "");
+    if (motivo) log("error", `Robô de Ofertas: ${motivo}`);
+    else if (antes) log("info", "Robô de Ofertas voltou a funcionar");
+  }
+  return { ok: !motivo, motivo, desde: r?.at || null };
+}
+
 // ───────────────────────── fila do dia ─────────────────────────
 
 /**
@@ -499,6 +522,7 @@ export function resumoOfertas() {
     hub: { ligado: hubLigado(), minPct: hubMinPct(), ultima: getState("ofertasHubAt") || null, unicos: hubUnicos },
     contagem: {
       bebes: conta("pagina", BEBES, 3),
+      bebes40: (d.prepare("SELECT COUNT(*) n FROM ofertas_dia WHERE fonte = 'pagina' AND cat = ? AND pct >= 40 AND last_seen >= datetime('now','-3 hours')").get(BEBES) as { n: number }).n,
       todas: conta("pagina", "todas", 6),
       hub: conta("hub", null, 8),
     },

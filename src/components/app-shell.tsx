@@ -126,12 +126,29 @@ function useWaiting() {
   return rows;
 }
 
+/** Robô de Ofertas da VPS parado ou deslogado (vai para o sininho). */
+function useSaudeRobo() {
+  const [motivo, setMotivo] = React.useState<string | null>(null);
+  React.useEffect(() => {
+    const ver = () =>
+      fetch("/api/ofertas?saude=1", { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j: { motivo?: string | null } | null) => setMotivo(j?.motivo || null))
+        .catch(() => {});
+    ver();
+    const t = setInterval(ver, 5 * 60 * 1000);
+    return () => clearInterval(t);
+  }, []);
+  return motivo;
+}
+
 const ROUND = "flex size-10 items-center justify-center rounded-full border border-border bg-card text-foreground/80 transition-colors hover:bg-muted";
 
 function Header() {
   const waiting = useWaiting();
   const { chats } = useUnread();
-  const bellN = waiting.length + chats.length;
+  const robo = useSaudeRobo();
+  const bellN = waiting.length + chats.length + (robo ? 1 : 0);
   const [open, setOpen] = React.useState(false);
   const box = React.useRef<HTMLDivElement>(null);
   React.useEffect(() => {
@@ -161,6 +178,15 @@ function Header() {
           </button>
           {open && (
             <div className="absolute top-full right-0 z-40 mt-2 w-80 max-w-[calc(100vw-24px)] rounded-2xl border bg-card p-2 shadow-lg">
+              {robo ? (
+                <Link href="/ofertas" onClick={() => setOpen(false)} className="mb-2 flex items-start gap-2.5 rounded-xl bg-danger/10 px-2.5 py-2.5 hover:bg-danger/15">
+                  <Flame className="mt-0.5 size-4 shrink-0 text-danger" />
+                  <span className="min-w-0 text-[12.5px] leading-snug">
+                    <span className="block font-semibold text-danger">Robô de Ofertas parado</span>
+                    <span className="block text-muted-foreground">{robo}</span>
+                  </span>
+                </Link>
+              ) : null}
               <div className="px-2 pt-1 pb-2 text-[11px] font-semibold text-muted-foreground uppercase">Mensagens no privado</div>
               {chats.length ? (
                 <ul className="mb-2">

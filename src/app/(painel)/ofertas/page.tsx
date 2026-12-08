@@ -14,7 +14,7 @@ type Conta = { n: number; novos: number | null };
 type Dados = {
   robo: { estado: string; detalhe?: string; versao?: string; at: string } | null;
   hub: { ligado: boolean; minPct: number; ultima: string | null; unicos: number };
-  contagem: { bebes: Conta; todas: Conta; hub: Conta };
+  contagem: { bebes: Conta; bebes40: number; todas: Conta; hub: Conta };
   bebes: Item[];
   hubItens: Item[];
   runs: { id: number; at: string; fonte: string; cat: string | null; status: string; produtos: number; detalhe: string | null }[];
@@ -96,7 +96,7 @@ function RoboCard({ d, reload }: { d: Dados | null; reload: () => void }) {
   }
   return (
     <Card delay={0.03} className="flex flex-col">
-      <Head icon={Bot} title="Página Ofertas do dia" sub="O app do PC lê a página do ML a cada hora, das 6h às 23h" />
+      <Head icon={Bot} title="Página Ofertas do dia" sub="O robô da VPS lê as categorias ativas de hora em hora, das 6h às 23h" />
       <div className="mt-4 flex min-h-[24px] flex-wrap items-center gap-2 text-[12.5px]">
         {d ? (
           <>
@@ -107,12 +107,12 @@ function RoboCard({ d, reload }: { d: Dados | null; reload: () => void }) {
           <Skel w={160} h={24} />
         )}
       </div>
-      <p className="mt-2 min-h-[18px] text-[12.5px] text-muted-foreground">{d ? st?.detalhe || "Abra o app do PC (versão nova) com a conta de afiliado logada para começar." : <Skel w={220} h={10} />}</p>
+      <p className="mt-2 min-h-[18px] text-[12.5px] text-muted-foreground">{d ? st?.detalhe || "Abra o app na VPS com a conta de afiliado logada para começar." : <Skel w={220} h={10} />}</p>
       <Numeros
         itens={[
           ["Bebês agora", d?.contagem.bebes.n],
           ["Novas em 24h", d ? d.contagem.bebes.novos || 0 : null],
-          ["Geral agora", d?.contagem.todas.n],
+          ["Com 40%+", d?.contagem.bebes40],
         ]}
       />
       <div className="mt-auto flex flex-wrap items-center gap-2 pt-4">
@@ -128,7 +128,7 @@ function RoboCard({ d, reload }: { d: Dados | null; reload: () => void }) {
             </button>
           </>
         ) : (
-          <span className="text-[12.5px] text-muted-foreground">Os botões aparecem no app do PC (Achadinhos 2R).</span>
+          <span className="text-[12.5px] text-muted-foreground">Os botões aparecem no app da VPS (Achadinhos 2R).</span>
         )}
       </div>
     </Card>
@@ -378,7 +378,7 @@ function Lista({ d }: { d: Dados | null }) {
       </div>
       {itens && !itens.length ? (
         <p className="py-8 text-center text-[13px] text-muted-foreground">
-          {aba === "pagina" ? "Nenhuma oferta lida nas últimas 8h. Abra o app do PC para o robô ler a página." : "Nenhum produto com desconto ainda. A busca no hub roda sozinha a cada 6h."}
+          {aba === "pagina" ? "Nenhuma oferta lida nas últimas 8h. Confira o robô na VPS." : "Nenhum produto com desconto ainda. A busca no hub roda sozinha a cada 6h."}
         </p>
       ) : null}
     </Card>

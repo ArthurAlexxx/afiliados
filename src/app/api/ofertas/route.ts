@@ -1,5 +1,5 @@
 import { log } from "@/lib/db";
-import { destinoDaCategoria, removerCategoria, salvarCategoria, ofertasDaCategoria, pedidoFeito, pedidoOfertas, pedirOfertas, planoRobo, registrarRodada, resumoOfertas, salvarOfertas, setRoboOfertas, varrerHub, ofertasNaFila, type Oferta } from "@/lib/ofertas";
+import { saudeRobo, destinoDaCategoria, removerCategoria, salvarCategoria, ofertasDaCategoria, pedidoFeito, pedidoOfertas, pedirOfertas, planoRobo, registrarRodada, resumoOfertas, salvarOfertas, setRoboOfertas, varrerHub, ofertasNaFila, type Oferta } from "@/lib/ofertas";
 import { setState } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
@@ -17,12 +17,14 @@ export const maxDuration = 300;
  * POST {acao:"pedidoFeito", id}                         app terminou o pedido
  * POST {acao:"categoria", cat, nome?, maxPaginas?, cadaHoras?, ativo?, destino?}  cria/altera uma categoria do robô
  * POST {acao:"removerCategoria", cat}
+ * GET ?saude=1      → o robô da VPS está lendo? (sininho do painel)
  * GET ?pedido=1      → só o pedido pendente (o app consulta a cada minuto)
  * GET ?cat=MLB1234   → ofertas lidas dessa categoria
  */
 export function GET(req: Request) {
   const q = new URL(req.url).searchParams;
   if (q.get("pedido")) return Response.json({ pedido: pedidoOfertas() });
+  if (q.get("saude")) return Response.json(saudeRobo());
   const cat = q.get("cat");
   if (cat) return Response.json(ofertasDaCategoria(cat === "todas" ? cat : cat.toUpperCase()));
   return Response.json({ ...resumoOfertas(), plano: planoRobo() });
