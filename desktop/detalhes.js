@@ -73,6 +73,17 @@ function ler(html) {
   let parcelas = null;
   const pm = topo.match(/(\d{1,2})\s*x\s*(?:de\s*)?R\$\s*([\d.]+)(?:\s*[,]?\s*(\d{2}))?\s+sem juros/i);
   if (pm) parcelas = `${pm[1]}x R$ ${pm[2]}${pm[3] ? "," + pm[3] : ""} sem juros`;
+  if (!parcelas) {
+    // JSON da página: {"quantity":10,"amount":4.51,...,"rate":0} (rate 0 = sem juros), em qualquer ordem
+    const re = /\{[^{}]{0,400}?"quantity"\s*:\s*(\d{1,2})[^{}]{0,400}?\}/g;
+    let m;
+    while (!parcelas && (m = re.exec(html))) {
+      const bloco = m[0];
+      const am = bloco.match(/"amount"\s*:\s*([\d.]+)/);
+      const semJuros = /"rate"\s*:\s*0(?:\.0+)?\b|"interest_free"\s*:\s*true|sem juros/i.test(bloco);
+      if (am && semJuros && Number(m[1]) > 1) parcelas = `${m[1]}x R$ ${Number(am[1]).toFixed(2).replace(".", ",")} sem juros`;
+    }
+  }
   // loja
   let loja = null;
   const lm = topo.match(/Vendido por\s+(.{2,60}?)(?=\s+(?:MercadoL[ií]der|\+?\d|Loja oficial|Ver mais|Vendedor|$))/i) || topo.match(/Loja oficial\s+(.{2,40}?)(?=\s+(?:\+?\d|Ver|Visitar|$))/i);
@@ -81,7 +92,14 @@ function ler(html) {
     const m = html.match(/"(?:seller_name|official_store_name|nickname)"\s*:\s*"([^"]{2,60})"/);
     if (m) loja = decode(m[1]);
   }
-  if (loja) loja = loja.replace(/^(?:Vendido por|Por)\s+/i, "").replace(/\s*Loja oficial.*$/i, "").trim() || null;
+  if (loja)
+    loja =
+      loja
+        .replace(/^(?:Vendido por|Por|de)\s+/i, "")
+        .replace(/\s*Loja oficial.*$/i, "")
+        .replace(/\s+(?:Novo|Usado|Recondicionado)\b.*$/i, "")
+        .replace(/\s*\|.*$/, "")
+        .trim() || null;
   const lojaOficial = /Loja oficial/i.test(topo) || /"official_store_id"\s*:\s*\d+/.test(html);
   // nota e vendidos
   const nm = topo.match(/\b([1-5][.,]\d)\s*(?:\(\s*[\d.]+\s*\)|de 5|Classifica)/) || html.match(/"rating_average"\s*:\s*([1-5](?:\.\d+)?)/);
@@ -125,6 +143,7 @@ async function rodar() {
   if (!itens || !itens.length) return ultimo;
   rodando = true;
   const lidos = [];
+  let diag = "";
   try {
     ultimo = { estado: "rodando", detalhe: `${itens.length} produto(s)`, at: new Date().toISOString() };
     for (const it of itens) {
@@ -145,6 +164,11 @@ async function rodar() {
         break; // não marca como erro: tenta de novo depois
       }
       const r = ler(pg.html);
+      if (!r.parcelas && !diag) {
+        // amostra para ajustar a leitura das parcelas (só a primeira da rodada, vai para o painel)
+        const i = pg.html.search(/sem juros|"installments?"|"quantity"/i);
+        diag = `${it.id} http ${pg.status} ${pg.html.length}b: ` + (i >= 0 ? pg.html.slice(Math.max(0, i - 600), i + 300) : "sem 'sem juros'/installments no HTML");
+      }
       lidos.push({ id: it.id, ...r, ...(r.loja || r.frete || r.parcelas ? {} : { erro: `página sem loja, frete nem parcelas (http ${pg.status})` }) });
       // devagar, como uma pessoa: 20 a 60 s entre um produto e outro
       await espera(acaso(20000, 60000));
@@ -152,7 +176,7 @@ async function rodar() {
     if (lidos.length) await painel("POST", { acao: "ler", itens: lidos }).catch(() => {});
     if (ultimo.estado === "rodando") {
       ultimo = { estado: "ok", detalhe: `${lidos.length} produto(s) lidos`, at: new Date().toISOString() };
-      await painel("POST", { acao: "estado", estado: "ok", detalhe: ultimo.detalhe }).catch(() => {});
+      await painel("POST", { acao: "estado", estado: "ok", detalhe: ultimo.detalhe, diag }).catch(() => {});
     }
   } catch (e) {
     if (lidos.length) await painel("POST", { acao: "ler", itens: lidos }).catch(() => {});

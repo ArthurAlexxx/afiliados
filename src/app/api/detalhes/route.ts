@@ -10,12 +10,13 @@ export const dynamic = "force-dynamic";
  * POST {acao:"ler", itens:[{id, loja, lojaOficial, comissao, nota, vendidos, erro?}]}   robô devolve o que leu
  * POST {acao:"pedir", itens:[{id, url}]}                                              põe produtos na fila
  */
-export function GET(req: Request) {
+export async function GET(req: Request) {
   const q = new URL(req.url).searchParams;
   if (q.get("pendentes")) return Response.json({ itens: pendentes(Math.min(50, Number(q.get("pendentes")) || 20)) });
   const ids = (q.get("ids") || "").split(",").map((x) => x.trim()).filter(Boolean).slice(0, 300);
   if (ids.length) return Response.json({ itens: Object.fromEntries(detalhesDe(ids)) });
-  return Response.json({ resumo: resumoDetalhes() });
+  const { getState } = await import("@/lib/settings");
+  return Response.json({ resumo: resumoDetalhes(), robo: JSON.parse(getState("detalhesRobo") || "null"), diag: getState("detalhesDiag") || null });
 }
 
 export async function POST(req: Request) {
@@ -26,6 +27,11 @@ export async function POST(req: Request) {
     const { setRoboDetalhes } = await import("@/lib/alertas");
     const e = b as { estado?: string; detalhe?: string };
     setRoboDetalhes(String(e.estado || ""), String(e.detalhe || "").slice(0, 200));
+    const diag = (b as { diag?: string }).diag;
+    if (diag) {
+      const { setState } = await import("@/lib/settings");
+      setState("detalhesDiag", String(diag).slice(0, 2000));
+    }
     return Response.json({ ok: true });
   }
   if (b.acao === "limpar") return Response.json({ ok: true, removidos: limparPendentes() });
