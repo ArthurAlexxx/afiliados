@@ -23,8 +23,6 @@ const MODELO = "claude-haiku-5-5";
 const MAX_FOTOS = 8;
 /** menor lado (px) para uma alternativa entrar: abaixo disso a foto fica pixelada no post de 1080 */
 const LADO_MINIMO = 900;
-/** nitidez mínima (desvio do Laplaciano a 800 px) de uma alternativa; também precisa de 60% da nitidez da principal */
-const NITIDEZ_MINIMA = 6;
 /** medidas das fotos da última avaliação (para conferir pela API) */
 export let ultimasMedidas: { url: string; lado: number; nitidez: number; quadrada: boolean; entrou: boolean }[] = [];
 /** quanto a melhor precisa passar a principal (nota 0–10) para trocar */
@@ -105,15 +103,16 @@ export async function avaliarFotos(titulo: string, fotos: string[]): Promise<Ava
   if (!key) throw new Error("sem chave da Anthropic");
   const lista: { url: string; b64: string }[] = [];
   let principalQuadrada = true;
-  let nitidezPrincipal = 0;
   const medidas: { url: string; lado: number; nitidez: number; quadrada: boolean; entrou: boolean }[] = [];
   for (const [i, url] of fotos.slice(0, MAX_FOTOS).entries()) {
     try {
       const m = await miniatura(url);
       // a principal (i = 0) entra sempre, como referência; alternativa só se já for quadrada
-      if (i === 0) (principalQuadrada = m.quadrada), (nitidezPrincipal = m.nitidez);
-      // e em alta resolução e nítida: foto pequena ou esticada fica com cara de zoom no post (Arthur, 08/dez)
-      const entrou = i === 0 || (m.quadrada && m.lado >= LADO_MINIMO && m.nitidez >= Math.max(NITIDEZ_MINIMA, nitidezPrincipal * 0.6));
+      if (i === 0) principalQuadrada = m.quadrada;
+      // e em alta resolução: foto pequena fica com cara de zoom no post (Arthur, 08/dez)
+      // a nitidez fica só medida (para conferir): no teste da pelúcia o close esticado mediu igual às boas (artefatos do JPEG),
+      // então quem barra o close é o critério do modelo ("produto inteiro"), não esse número
+      const entrou = i === 0 || (m.quadrada && m.lado >= LADO_MINIMO);
       medidas.push({ url, lado: m.lado, nitidez: Math.round(m.nitidez * 10) / 10, quadrada: m.quadrada, entrou });
       if (entrou) lista.push({ url, b64: m.b64 });
     } catch {
