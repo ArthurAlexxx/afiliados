@@ -27,3 +27,16 @@ Arquivo vivo: cada vídeo revisado pelo Arthur acrescenta lições aqui. Ler ant
 ## Lições da prévia "3 da manhã" (Arthur, 06/12)
 - **Cada cena mostra exatamente o que a fala diz.** Se a fala diz "liga o secador", o secador aparece ligado na mão; "bebê no colo", o bebê está no colo; "dorme agarrado no ursinho", o ursinho está lá. Ao escrever o roteiro, só pôr na fala o que o motor consegue desenhar (ou pedir em `motor/pedidos.md` antes).
 - **Troca de cena: corte seco com leve zoom (ou fade rápido).** Nada de slide lateral.
+
+## Regra nova do Arthur (08/12): gancho direto em quem assiste + trocadilho no fim
+Vale para os próximos roteiros (primeiro vídeo: "Você tá grávida", 09/12 12:00).
+1. **O gancho fala direto com quem assiste**, como se o vídeo tivesse escolhido a pessoa: "Você tá grávida de 8 meses. Sim, você mesma que tá vendo esse vídeo.",
+   "Você vai ser mãe pela primeira vez esse ano.", "Você acabou de descobrir que vai ser pai, por esse vídeo." A pessoa reage nos comentários ("eu não, Deus me livre"), e isso engaja.
+   Nunca um objeto narrando ("eu sou a fralda...").
+2. **O grupo entra no meio** (a amiga manda o link), nunca como a peça principal.
+3. **O fim tem um trocadilho engraçado que volta ao gancho**, antes da chamada: "Pronto: o enxoval tá resolvido. Agora só falta contar pro seu marido que você tá grávida. Ah, ele não sabia?"
+   ou "Agora só falta o mais fácil… parir." Tem que lembrar o começo e dar vontade de comentar.
+4. **Câmera viva:** vários takes com close no rosto (gancho com a mãe desesperada, marido em choque no fim), planos que abrem, cortes secos entre os takes,
+   e interação entre a mãe, o marido e a amiga, com muitas expressões diferentes. No motor: campo `camera` da cena (ver `motor/README.md`).
+   Texto que precisa ser lido em cena com close vai na legenda (fica fora do zoom), não em `titulo`/`selo`.
+5. **Efeitos sonoros bem baixinhos**, só como detalhe: `"volume_sfx": 0.22` no registro.

@@ -337,6 +337,35 @@ def montar(reg, W, dur_voz):
             if c.get("tremer"):
                 tt_ = T(c["tremer"], s + 0.8)
                 js(f'shake({tt_}, 14);'); ev(tt_, "thud")
+            # câmera: cortes e closes dentro da cena. Lista de movimentos, cada um na sua palavra:
+            # {na_palavra, escala (1 = plano aberto, 1.6-2.2 = close), foco: esq|centro|dir|"x% y%", duracao (0 = corte seco)}
+            cam = c.get("camera", [])
+            if cam:
+                # o ponto de foco (rosto) vai para o centro da tela, sem mostrar a borda do cenário
+                FOCO = {"esq": (250, 820), "centro": (540, 820), "dir": (830, 820)}
+                def enq(m):
+                    sc = float(m.get("escala", 1.8)); f = m.get("foco", "centro")
+                    if f in FOCO:
+                        fx, fy = FOCO[f]
+                    else:
+                        px, py = (str(f).replace("%", "").split() + ["50"])[:2]
+                        fx, fy = float(px) * 10.8, float(py) * 19.2
+                    x = min(0, max(1080 - 1080 * sc, 540 - fx * sc)); y = min(0, max(1920 - 1920 * sc, 820 - fy * sc))
+                    return f'scale: {sc}, x: {round(x, 1)}, y: {round(y, 1)}, transformOrigin: "0px 0px"'
+                m0 = cam[0]
+                if m0.get("na_palavra") is None:
+                    js(f'tl.set("#{sid}", {{{enq(m0)}}}, {max(0, s - 0.5)});')
+                    cam = cam[1:]
+                else:
+                    js(f'tl.set("#{sid}", {{scale: 1, x: 0, y: 0, transformOrigin: "0px 0px"}}, {max(0, s - 0.5)});')
+                for m in cam:
+                    tm_ = T(m.get("na_palavra"), s + 1.0)
+                    du = float(m.get("duracao", 0.3))
+                    if du <= 0:
+                        js(f'tl.set("#{sid}", {{{enq(m)}}}, {tm_});')
+                    else:
+                        js(f'tl.to("#{sid}", {{{enq(m)}, duration: {du}, ease: "power3.out"}}, {tm_});')
+                    ev(tm_, "zoom")
             if c.get("zoom"):
                 z = c["zoom"]
                 js(f'tl.fromTo("#{sid}", {{scale: 1}}, {{scale: {z.get("escala", 1.08)}, transformOrigin: "{z.get("origem", "50% 60%")}", duration: {round(e - s, 2)}, ease: "sine.inOut", immediateRender: false}}, {s});')
@@ -462,7 +491,7 @@ def main():
             shutil.copy(pathlib.Path(a.registro).parent / f, d / "assets" / pathlib.Path(f).name)
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", a.voz, "-af", "loudnorm=I=-16:TP=-1.5:LRA=11", "-ar", "44100", "-ac", "1", str(d / "assets" / "voz.wav")], check=True)
         subprocess.run([sys.executable, str(sfx), str(d / "assets" / "sfx.wav"), str(DUR), json.dumps(info["starts"]), json.dumps([c.get("tipo", "lugar") for c in reg["cenas"]]), json.dumps(info["ev"])], check=True)
-        h = tpl.replace("{{H}}", str(Hh)).replace("{{OFF}}", str(OFF)).replace("{{CAPTOP}}", str(CAPTOP)).replace("{{DUR}}", str(DUR))
+        h = tpl.replace('data-track-index="21" data-volume="0.5"', f'data-track-index="21" data-volume="{reg.get("volume_sfx", 0.5)}"').replace("{{H}}", str(Hh)).replace("{{OFF}}", str(OFF)).replace("{{CAPTOP}}", str(CAPTOP)).replace("{{DUR}}", str(DUR))
         h = h.replace("{{CENAS}}", cenas_html).replace("{{CAPS}}", caps_html).replace("{{JS}}", js).replace("{{TITULO}}", html.escape(reg.get("titulo", "")))
         (d / "index.html").write_text(h)
     json.dump(dict(dur=DUR, cenas=info["starts"], legendas=info["caps"]), open(out / "tempos-montagem.json", "w"), ensure_ascii=False, indent=1)

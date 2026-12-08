@@ -96,7 +96,7 @@
   .chat .day { top: 18px; }
   .sv { position: absolute; inset: 0; color: #fff; text-align: center; }
   .sv small { position: absolute; left: 0; right: 0; top: 560px; font-size: 56px; font-weight: 800; color: #F4A3A8; }
-  .sv b { position: absolute; left: 0; right: 0; top: 650px; font-size: 220px; font-weight: 900; letter-spacing: -0.05em; line-height: 1; }
+  .sv b { position: absolute; left: 0; right: 0; top: 650px; white-space: nowrap; font-size: 220px; font-weight: 900; letter-spacing: -0.05em; line-height: 1; }
   .sv em { position: absolute; left: 0; right: 0; top: 900px; font-style: normal; font-size: 54px; font-weight: 800; color: #FFD84D; }
   .coin { position: absolute; width: 110px; height: 110px; border-radius: 50%; background: #FFD84D; border: 8px solid #2B1F2E; text-align: center; font-size: 44px; font-weight: 900; line-height: 92px; color: #4A2333; }
   .ctalogo { position: absolute; left: 370px; top: 320px; width: 340px; height: 340px; border-radius: 60px; box-shadow: 0 16px 40px rgba(74,35,51,0.2); object-fit: cover; }
@@ -163,7 +163,7 @@
   const shake = (t, amt = 12) => { [amt, -amt * 0.7, amt * 0.4, 0].forEach((v, i) => tl.to("#stage", { x: v, duration: 0.05, ease: "none" }, t + i * 0.05)); };
   const bub = (id, t) => { tl.fromTo(id, { opacity: 0, scale: 0.8, y: 30 }, { opacity: 1, scale: 1, y: 0, transformOrigin: "0% 0%", duration: 0.35, ease: IN, immediateRender: false }, t);
     tl.fromTo(id + " .mk", { backgroundSize: "0% 100%" }, { backgroundSize: "100% 100%", duration: 0.4, ease: MOVE, immediateRender: false }, t + 0.35); };
-  const counter = (sel, v, t, d) => { const o = { v: 0 }; tl.to(o, { v, duration: d, ease: "power2.out", onUpdate: () => { document.querySelector(sel).textContent = "R$ " + o.v.toFixed(2).replace(".", ","); } }, t); };
+  const counter = (sel, v, t, d) => { const o = { v: 0 }; tl.to(o, { v, duration: d, ease: "power2.out", onUpdate: () => { document.querySelector(sel).textContent = v >= 1000 ? "R$ " + Math.round(o.v).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".") : "R$ " + o.v.toFixed(2).replace(".", ","); } }, t); };
 
   {{JS}}
 
