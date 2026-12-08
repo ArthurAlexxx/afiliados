@@ -23,6 +23,10 @@ const MODELO = "claude-haiku-5-5";
 const MAX_FOTOS = 8;
 /** menor lado (px) para uma alternativa entrar: abaixo disso a foto fica pixelada no post de 1080 */
 const LADO_MINIMO = 900;
+/** nitidez mínima (desvio do Laplaciano a 800 px) de uma alternativa; também precisa de 60% da nitidez da principal */
+const NITIDEZ_MINIMA = 6;
+/** medidas das fotos da última avaliação (para conferir pela API) */
+export let ultimasMedidas: { url: string; lado: number; nitidez: number; quadrada: boolean; entrou: boolean }[] = [];
 /** quanto a melhor precisa passar a principal (nota 0–10) para trocar */
 const MARGEM = 1; // Arthur, 08/dez: trocar também quando a foto com o bebê usando é só um pouco melhor
 
@@ -52,14 +56,29 @@ export type Avaliacao = { escolha: number; notas: number[]; motivo: string; foto
  * `quadrada`: a foto já vem no formato do ML (1:1). As outras são recortadas ou ganham borda borrada
  * no post e ficam ruins no grupo (Arthur, 08/dez), então não entram como alternativa.
  */
-async function miniatura(url: string): Promise<{ b64: string; quadrada: boolean; lado: number }> {
+/**
+ * Nitidez medida de verdade (desvio do Laplaciano na foto a 800 px): foto "esticada" pelo vendedor (close recortado e
+ * ampliado) tem resolução alta no arquivo mas pouco detalhe, e fica com cara de zoom no post (pelúcia, 08/dez).
+ */
+async function nitidezDe(raw: Buffer): Promise<number> {
+  const st = await sharp(raw, { failOn: "none" })
+    .rotate()
+    .flatten({ background: "#ffffff" })
+    .resize(800, 800, { fit: "inside" })
+    .greyscale()
+    .convolve({ width: 3, height: 3, kernel: [0, 1, 0, 1, -4, 1, 0, 1, 0], offset: 128 })
+    .stats();
+  return st.channels[0]?.stdev || 0;
+}
+
+async function miniatura(url: string): Promise<{ b64: string; quadrada: boolean; lado: number; nitidez: number }> {
   const raw = await fetchMlPhoto(url);
   const img = sharp(raw, { failOn: "none" }).rotate();
   const m = await img.metadata();
   const w = (m.autoOrient?.width ?? m.width) || 1;
   const h = (m.autoOrient?.height ?? m.height) || 1;
   const buf = await img.flatten({ background: "#ffffff" }).resize(400, 400, { fit: "inside" }).jpeg({ quality: 70 }).toBuffer();
-  return { b64: buf.toString("base64"), quadrada: w / h >= 0.96 && w / h <= 1.04, lado: Math.min(w, h) };
+  return { b64: buf.toString("base64"), quadrada: w / h >= 0.96 && w / h <= 1.04, lado: Math.min(w, h), nitidez: await nitidezDe(raw) };
 }
 
 const PROMPT = (n: number, titulo: string) => `Você escolhe a foto de capa de um post de oferta num grupo de WhatsApp de mães ("Achadinhos 2R · Mamãe & Bebê").
@@ -86,17 +105,22 @@ export async function avaliarFotos(titulo: string, fotos: string[]): Promise<Ava
   if (!key) throw new Error("sem chave da Anthropic");
   const lista: { url: string; b64: string }[] = [];
   let principalQuadrada = true;
+  let nitidezPrincipal = 0;
+  const medidas: { url: string; lado: number; nitidez: number; quadrada: boolean; entrou: boolean }[] = [];
   for (const [i, url] of fotos.slice(0, MAX_FOTOS).entries()) {
     try {
       const m = await miniatura(url);
       // a principal (i = 0) entra sempre, como referência; alternativa só se já for quadrada
-      if (i === 0) principalQuadrada = m.quadrada;
-      // e em alta resolução: foto pequena fica pixelada no post (Arthur, 08/dez: "parece um zoom gigante")
-      if (i === 0 || (m.quadrada && m.lado >= LADO_MINIMO)) lista.push({ url, b64: m.b64 });
+      if (i === 0) (principalQuadrada = m.quadrada), (nitidezPrincipal = m.nitidez);
+      // e em alta resolução e nítida: foto pequena ou esticada fica com cara de zoom no post (Arthur, 08/dez)
+      const entrou = i === 0 || (m.quadrada && m.lado >= LADO_MINIMO && m.nitidez >= Math.max(NITIDEZ_MINIMA, nitidezPrincipal * 0.6));
+      medidas.push({ url, lado: m.lado, nitidez: Math.round(m.nitidez * 10) / 10, quadrada: m.quadrada, entrou });
+      if (entrou) lista.push({ url, b64: m.b64 });
     } catch {
       /* foto que não baixa fica de fora */
     }
   }
+  ultimasMedidas = medidas;
   if (lista.length < 2) return null;
   const content: unknown[] = [];
   lista.forEach((f, i) => {
