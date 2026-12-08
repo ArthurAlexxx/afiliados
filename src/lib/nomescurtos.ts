@@ -78,14 +78,14 @@ Responda APENAS um JSON, na mesma ordem: [{"n":1,"nome":"..."}, ...]`;
   const res = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-    body: JSON.stringify({ model, max_tokens: 4000, output_config: { effort: "low" }, messages: [{ role: "user", content: prompt }] }),
+    body: JSON.stringify({ model, max_tokens: 16000, output_config: { effort: "low" }, messages: [{ role: "user", content: prompt }] }),
     signal: AbortSignal.timeout(60000),
   });
   if (!res.ok) throw new Error(`Claude HTTP ${res.status} ${(await res.text().catch(() => "")).slice(0, 160)}`);
-  const j = (await res.json()) as { content?: { type: string; text?: string }[] };
+  const j = (await res.json()) as { content?: { type: string; text?: string }[]; stop_reason?: string };
   trackClaude("nome-curto", j);
   const m = (j.content?.find((c) => c.type === "text")?.text || "").match(/\[[\s\S]*\]/);
-  if (!m) throw new Error("resposta sem JSON");
+  if (!m) throw new Error(`resposta sem JSON (stop_reason ${j.stop_reason || "?"})`);
   const out = new Map<string, string>();
   for (const x of JSON.parse(m[0]) as { n?: number; nome?: string }[]) {
     const i = itens[(x.n || 0) - 1];
@@ -95,10 +95,11 @@ Responda APENAS um JSON, na mesma ordem: [{"n":1,"nome":"..."}, ...]`;
   return out;
 }
 
-/** Faz (e guarda) o nome curto dos que ainda não têm. Barato: só o que é novo vai ao Claude, em lotes de 40. */
+/** Faz (e guarda) o nome curto dos que ainda não têm. Barato: só o que é novo vai ao Claude, em lotes de 25. */
 export async function encurtar(itens: { pkey: string; titulo: string }[]) {
   const d = t();
-  const ler = d.prepare("SELECT 1 FROM nome_curto WHERE pkey = ?");
+  // o que ficou pela regra tenta o Claude de novo depois de 30 min
+  const ler = d.prepare("SELECT 1 FROM nome_curto WHERE pkey = ? AND (por = 'claude' OR at > datetime('now','-30 minutes'))");
   const vistos = new Set<string>();
   const novos = itens.filter((i) => i.pkey && i.titulo && !vistos.has(i.pkey) && vistos.add(i.pkey) && !ler.get(i.pkey));
   if (!novos.length) return { novos: 0, claude: 0 };
@@ -109,8 +110,8 @@ export async function encurtar(itens: { pkey: string; titulo: string }[]) {
   const key = s.anthropicApiKey || process.env.ANTHROPIC_API_KEY || "";
   const model = "claude-haiku-5-5";
   let claude = 0;
-  for (let k = 0; k < novos.length; k += 40) {
-    const parte = novos.slice(k, k + 40);
+  for (let k = 0; k < novos.length; k += 25) {
+    const parte = novos.slice(k, k + 25);
     let r: Map<string, string> | null = null;
     if (key)
       try {
