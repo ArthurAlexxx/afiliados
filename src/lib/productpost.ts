@@ -7,7 +7,6 @@ import sharp from "sharp";
 import { db } from "./db.ts";
 import { Evolution } from "./evolution.ts";
 import { getSettings, type Settings } from "./settings.ts";
-import { squareCanvas } from "./branding.ts";
 import { parsePromo } from "./parser.ts";
 import { BABY_BRAND, babyLogo } from "./telegram.ts";
 
@@ -31,10 +30,59 @@ export async function fetchMlPhoto(imageUrl: string): Promise<Buffer> {
   }
 }
 
+/**
+ * Foto quadrada cheia para o grupo (Arthur, 08/dez: "tem que ser quadradinha, igual a foto do Mercado Livre";
+ * nada de faixas borradas em cima e embaixo). Quadrada já: passa igual. Comprida ou alta:
+ * - se as bordas que vão crescer são lisas (fundo branco de estúdio, o caso comum no ML), completa com a mesma cor,
+ *   produto inteiro no centro: fica igual a uma foto quadrada do ML;
+ * - senão (cenário), recorta o quadrado no ponto de interesse. Nunca fundo borrado.
+ */
+export async function quadradoDoGrupo(raw: Buffer, size = 1080): Promise<Buffer> {
+  const src = await sharp(raw, { failOn: "none" }).rotate().flatten({ background: "#ffffff" }).png().toBuffer();
+  const m = await sharp(src).metadata();
+  const W = m.width || size, H = m.height || size;
+  const r = W / H;
+  if (r >= 0.97 && r <= 1.03) return sharp(src).resize(size, size, { fit: "fill" }).png().toBuffer();
+  // bordas que vão ser estendidas: em cima/embaixo (foto larga) ou dos lados (foto alta)
+  const n = 240;
+  const larga = r > 1;
+  const w = larga ? n : Math.max(8, Math.round(n * r));
+  const h = larga ? Math.max(8, Math.round(n / r)) : n;
+  const { data } = await sharp(src).resize(w, h, { fit: "fill" }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const px: number[][] = [];
+  const faixa = 2;
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++)
+      if (larga ? y < faixa || y >= h - faixa : x < faixa || x >= w - faixa) {
+        const i = (y * w + x) * 3;
+        px.push([data[i], data[i + 1], data[i + 2]]);
+      }
+  const med = [0, 1, 2].map((c) => px.map((p) => p[c]).sort((a, b) => a - b)[px.length >> 1]);
+  const perto = px.filter((p) => Math.abs(p[0] - med[0]) + Math.abs(p[1] - med[1]) + Math.abs(p[2] - med[2]) < 30).length / px.length;
+  if (perto >= 0.9) {
+    // tira o fundo sobrando em volta e deixa o produto o maior possível (respiro de 4%)
+    let core = src;
+    try {
+      core = await sharp(src).trim({ background: { r: med[0], g: med[1], b: med[2] }, threshold: 18 }).png().toBuffer();
+    } catch {
+      /* nada para recortar */
+    }
+    const inner = Math.round(size * 0.96);
+    const fg = await sharp(core).resize(inner, inner, { fit: "inside" }).png().toBuffer();
+    const fm = await sharp(fg).metadata();
+    return sharp({ create: { width: size, height: size, channels: 3, background: { r: med[0], g: med[1], b: med[2] } } })
+      .composite([{ input: fg, left: Math.round((size - (fm.width || size)) / 2), top: Math.round((size - (fm.height || size)) / 2) }])
+      .png()
+      .toBuffer();
+  }
+  return sharp(src).resize(size, size, { fit: "cover", position: sharp.strategy.attention }).png().toBuffer();
+}
+
 /** Foto do post com as etiquetas do grupo (a mesma que vai para o WhatsApp). */
 export async function brandedPostPhoto(jid: string, raw: Buffer, pct: number | null, s: Settings = getSettings()): Promise<Buffer> {
   const g = db().prepare("SELECT role, name FROM groups WHERE jid = ?").get(jid) as { role: string; name: string } | undefined;
   const baby = g?.role === "baby" || /beb[êe]/i.test(g?.name || "");
+  raw = await quadradoDoGrupo(raw); // sempre quadrada cheia antes das etiquetas (sem faixas borradas)
   const { brand } = await import("./curation.ts");
   return brand(raw, pct, s, "bold", null, baby ? babyLogo() : null, baby ? BABY_BRAND : null);
 }
@@ -50,7 +98,7 @@ export async function sendProductPost(
   const caption = withBaixou(text, pct);
   if (opts.imageUrl) {
     const raw = await fetchMlPhoto(opts.imageUrl);
-    const sq = opts.brand !== false ? await brandedPostPhoto(jid, raw, pct, s) : await sharp(await squareCanvas(raw, 1080)).jpeg({ quality: 88 }).toBuffer();
+    const sq = opts.brand !== false ? await brandedPostPhoto(jid, raw, pct, s) : await sharp(await quadradoDoGrupo(raw)).jpeg({ quality: 88 }).toBuffer();
     await evo.sendImage(jid, sq.toString("base64"), "image/jpeg", caption || "");
     return { image: true };
   }

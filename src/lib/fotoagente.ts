@@ -83,10 +83,12 @@ export async function avaliarFotos(titulo: string, fotos: string[]): Promise<Ava
   const key = s.anthropicApiKey || process.env.ANTHROPIC_API_KEY || "";
   if (!key) throw new Error("sem chave da Anthropic");
   const lista: { url: string; b64: string }[] = [];
+  let principalQuadrada = true;
   for (const [i, url] of fotos.slice(0, MAX_FOTOS).entries()) {
     try {
       const m = await miniatura(url);
       // a principal (i = 0) entra sempre, como referência; alternativa só se já for quadrada
+      if (i === 0) principalQuadrada = m.quadrada;
       if (i === 0 || m.quadrada) lista.push({ url, b64: m.b64 });
     } catch {
       /* foto que não baixa fica de fora */
@@ -119,7 +121,12 @@ export async function avaliarFotos(titulo: string, fotos: string[]): Promise<Ava
   let melhor = notas.indexOf(Math.max(...notas));
   const pedida = Number(r.melhor) - 1;
   if (pedida >= 0 && pedida < notas.length && notas[pedida] === notas[melhor]) melhor = pedida;
-  const escolha = melhor > 0 && notas[melhor] - notas[0] >= MARGEM ? melhor : 0;
+  let escolha = melhor > 0 && notas[melhor] - notas[0] >= MARGEM ? melhor : 0;
+  // principal comprida/alta: uma quadrada da galeria ganha mesmo empatada ou um ponto abaixo (formato do grupo)
+  if (escolha === 0 && !principalQuadrada && notas.length > 1) {
+    const alt = notas.slice(1).reduce((b, v, i) => (v > notas[b] ? i + 1 : b), 1);
+    if (notas[alt] >= notas[0] - 1 && notas[alt] >= 4) escolha = alt;
+  }
   return { escolha, notas, motivo: String(r.motivo || "").slice(0, 120), fotos: lista.map((f) => f.url) };
 }
 
