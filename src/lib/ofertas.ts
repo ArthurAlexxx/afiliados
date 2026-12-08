@@ -497,7 +497,7 @@ export async function ofertasNaFila() {
     const cands = db()
       .prepare(
         `SELECT m.* FROM mv_items m
-         WHERE m.cat = ? AND m.last_seen >= datetime('now','-3 hours') AND m.de > m.por
+         WHERE m.cat = ? AND m.last_seen >= datetime('now','-3 hours') AND m.de > m.por AND m.foto IS NOT NULL AND m.foto <> ''
            AND NOT EXISTS (SELECT 1 FROM grade g WHERE g.jid = ? AND g.pkey = m.id AND (g.day = ? OR (g.status = 'sent' AND g.sent_at >= datetime('now','-3 days'))))
          ORDER BY (1 - m.por / m.de) DESC LIMIT 40`,
       )
