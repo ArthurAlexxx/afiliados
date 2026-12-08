@@ -148,6 +148,33 @@ def produto_html(p):
         return f.read_text()
     return f'<img src="assets/{html.escape(nome)}" style="width:100%;height:100%;object-fit:contain;background:#fff;border-radius:18px;border:7px solid #4A2333">'
 
+def camera_js(js, sid, keys, T, s, POS, ev=lambda t, k: None):
+    """Câmera da cena: lista de quadros {na_palavra, escala, foco, duracao}. O 1º sem na_palavra é o enquadramento inicial.
+    foco: esq | centro | dir (rosto do personagem nessa posição) ou "X% Y%" do palco. O ponto de foco vai para o centro
+    da tela, sem deixar aparecer borda do cenário."""
+    def alvo(k):
+        sc = float(k.get("escala", 1)); f = str(k.get("foco", "centro"))
+        if f in POS:
+            fx, fy = POS[f] + 210, 860
+        else:
+            m = re.findall(r"[\d.]+", f) + ["50", "50"]
+            fx, fy = float(m[0]) / 100 * 1080, float(m[1]) / 100 * 1920
+        x = min(0, max(1080 - 1080 * sc, 540 - sc * fx)); y = min(0, max(1920 - 1920 * sc, 900 - sc * fy))
+        return dict(scale=round(sc, 3), x=round(x, 1), y=round(y, 1))
+    cur = dict(scale=1, x=0, y=0); first = True
+    for k in keys:
+        a = alvo(k)
+        if first and k.get("na_palavra") is None:
+            js(f'tl.set("#{sid}-cam", {json.dumps(a)}, 0);'); cur = a; first = False; continue
+        first = False
+        t = T(k.get("na_palavra"), s + 0.5); d = float(k.get("duracao", 0.5))
+        if d <= 0.01:
+            js(f'tl.set("#{sid}-cam", {json.dumps(a)}, {t});')
+        else:
+            js(f'tl.fromTo("#{sid}-cam", {json.dumps(cur)}, {{...{json.dumps(a)}, duration: {d}, ease: "power2.inOut", immediateRender: false}}, {t});')
+        cur = a
+        ev(t, "zoom")
+
 def brl(v):
     return "R$ " + f"{v:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
 
@@ -247,15 +274,18 @@ def montar(reg, W, dur_voz):
         # transição de entrada
         if i > 0:
             if tipo == "lugar" and prev_tipo == "lugar":
-                js(f'tl.fromTo("#{sid}", {{xPercent: 100, skewX: -6}}, {{xPercent: 0, skewX: 0, duration: 0.42, ease: "power3.inOut", immediateRender: false}}, {s - 0.3});')
-                js(f'tl.to("#s{i-1}", {{xPercent: -100, skewX: 6, duration: 0.42, ease: "power3.inOut"}}, {s - 0.3});')
-                js(f'tl.set("#{sid}", {{visibility: "visible"}}, {s - 0.3});')
+                # corte seco com leve zoom (lição de 06/12: nada de slide lateral)
+                js(f'tl.set("#{sid}", {{visibility: "visible"}}, {s});')
+                js(f'tl.fromTo("#{sid}", {{scale: 1.07}}, {{scale: 1, transformOrigin: "50% 50%", duration: 0.35, ease: "power2.out", immediateRender: false}}, {s});')
+                js(f'tl.set("#s{i-1}", {{visibility: "hidden"}}, {s});')
             else:
                 js(f'tl.set("#{sid}", {{visibility: "visible"}}, {s - 0.45});')
                 js(f'tl.fromTo("#{sid}", {{clipPath: "circle(0px at 540px 900px)"}}, {{clipPath: "circle(1500px at 540px 900px)", duration: 0.5, ease: "power3.in", immediateRender: false}}, {s - 0.45});')
-            js(f'tl.set("#s{i-1}", {{visibility: "hidden"}}, {s + 0.15});')
+            if not (tipo == "lugar" and prev_tipo == "lugar"):
+                js(f'tl.set("#s{i-1}", {{visibility: "hidden"}}, {s + 0.15});')
         H.append(f'<div id="{sid}" class="scene" data-tipo="{tipo}" style="z-index:{10 + i};visibility:{"visible" if i == 0 else "hidden"}">')
         if tipo == "lugar":
+            H.append(f'<div class="cam" id="{sid}-cam" style="position:absolute;inset:0;transform-origin:0 0">')
             H.append(cenario(c.get("cenario", "sala"), i))
             if c.get("produto"):
                 p = c["produto"]
@@ -305,6 +335,9 @@ def montar(reg, W, dur_voz):
                     elif acao == "anda":
                         dx = r.get("dx", 100)
                         js(f'walk("#{cid}", {tr}, 0.5, 0, {dx});')
+            H.append('</div>')  # fim da .cam
+            if c.get("camera"):
+                camera_js(js, sid, c["camera"], T, s, POS, ev)
             if c.get("titulo"):
                 t = c["titulo"]
                 H.append(f'<div class="ttl" id="{sid}-ttl">{html.escape(t.get("texto", ""))}<br><span class="pill">{html.escape(t.get("destaque", ""))}</span></div>')
@@ -325,6 +358,8 @@ def montar(reg, W, dur_voz):
                 sl = c["selo"]; cid = f"{sid}-selo"
                 H.append(f'<div class="chip" id="{cid}"><span>{html.escape(sl.get("texto", ""))}</span></div>')
                 js(f'show("#{cid}", {T(sl.get("na_palavra"), s + 0.3)});')
+                if sl.get("some_na_palavra"):
+                    js(f'hide("#{cid}", {T(sl["some_na_palavra"], e - 0.4) - 0.15});')
             if c.get("interrogacao"):
                 cid = f"{sid}-q"
                 H.append(f'<div class="qm" id="{cid}">?</div>')
@@ -462,7 +497,7 @@ def main():
             shutil.copy(pathlib.Path(a.registro).parent / f, d / "assets" / pathlib.Path(f).name)
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", a.voz, "-af", "loudnorm=I=-16:TP=-1.5:LRA=11", "-ar", "44100", "-ac", "1", str(d / "assets" / "voz.wav")], check=True)
         subprocess.run([sys.executable, str(sfx), str(d / "assets" / "sfx.wav"), str(DUR), json.dumps(info["starts"]), json.dumps([c.get("tipo", "lugar") for c in reg["cenas"]]), json.dumps(info["ev"])], check=True)
-        h = tpl.replace("{{H}}", str(Hh)).replace("{{OFF}}", str(OFF)).replace("{{CAPTOP}}", str(CAPTOP)).replace("{{DUR}}", str(DUR))
+        h = tpl.replace('data-track-index="21" data-volume="0.5"', f'data-track-index="21" data-volume="{reg.get("volume_sfx", 0.5)}"').replace("{{H}}", str(Hh)).replace("{{OFF}}", str(OFF)).replace("{{CAPTOP}}", str(CAPTOP)).replace("{{DUR}}", str(DUR))
         h = h.replace("{{CENAS}}", cenas_html).replace("{{CAPS}}", caps_html).replace("{{JS}}", js).replace("{{TITULO}}", html.escape(reg.get("titulo", "")))
         (d / "index.html").write_text(h)
     json.dump(dict(dur=DUR, cenas=info["starts"], legendas=info["caps"]), open(out / "tempos-montagem.json", "w"), ensure_ascii=False, indent=1)
