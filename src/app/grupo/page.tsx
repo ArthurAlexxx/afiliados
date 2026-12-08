@@ -428,11 +428,6 @@ export default async function GrupoPage() {
       <footer className="lp-rodape">
         <div className="lp-wrap lp-rodape__in">
           <Marca />
-          <p>
-            Participamos do Programa de Afiliados do Mercado Livre: quando você compra pelo nosso link, ganhamos uma
-            comissão e o preço pra você é o mesmo. Não somos o Mercado Livre. Preços e estoque podem mudar a qualquer
-            momento.
-          </p>
           <p>© {new Date().getFullYear()} 2R PROMOS</p>
         </div>
       </footer>

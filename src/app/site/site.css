@@ -520,6 +520,7 @@ html:has(.s) { scroll-behavior: smooth; scroll-padding-top: 76px; }
 .s-rodape__cols a:hover { color: var(--verde); }
 .s-rodape__aviso { margin-top: 1.2rem; font-size: 0.76rem; color: var(--cinza-2); line-height: 1.5; }
 .s-rodape__copy { margin-top: 0.5rem; font-size: 0.76rem; color: var(--cinza-2); font-weight: 600; }
+.s-rodape__caixa + .s-rodape__copy { margin-top: 1.2rem; }
 
 /* ---------- Skeleton ---------- */
 .s-sk {

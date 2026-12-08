@@ -70,10 +70,6 @@ export function RodapeSite({ inicio = "", bebe }: { inicio?: string; bebe?: stri
             </div>
           </nav>
         </div>
-        <p className="s-rodape__aviso">
-          Participamos do Programa de Afiliados do Mercado Livre: quando você compra pelo nosso link, recebemos uma comissão e o
-          preço pra você é o mesmo. Não somos o Mercado Livre. Preço e estoque podem mudar a qualquer momento.
-        </p>
         <p className="s-rodape__copy">© {new Date().getFullYear()} Achadinhos 2R</p>
       </div>
     </footer>
