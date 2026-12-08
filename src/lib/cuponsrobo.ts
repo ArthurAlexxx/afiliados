@@ -107,6 +107,15 @@ export function pendentes(limite = 30, horas = 1): { pkey: string; url: string }
   return rows.map((r) => ({ pkey: r.pkey, url: ENDERECO(r.pkey, r.catalogo) }));
 }
 
+/**
+ * Leitura da página de Cupons do ML no app do PC: no máximo a cada 3 horas, para não somar
+ * leituras com a VPS (madrugada de 08/dez: o CAPTCHA veio do PC e da VPS lendo juntos).
+ */
+export function lerPaginaCupons(): boolean {
+  const r = t().prepare(`SELECT 1 FROM ml_coupons WHERE seen_at > datetime('now','-3 hours') LIMIT 1`).get();
+  return !r;
+}
+
 const num = (s: string) => Number(s.replace(/\./g, "").replace(",", "."));
 
 /**

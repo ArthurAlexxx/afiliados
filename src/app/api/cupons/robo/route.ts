@@ -1,6 +1,7 @@
 import { log } from "@/lib/db";
 import {
   contagem,
+  lerPaginaCupons,
   cuponsNosPosts,
   pendentes,
   resumoProdutos,
@@ -25,7 +26,10 @@ export const dynamic = "force-dynamic";
  */
 export function GET() {
   return Response.json({
-    pendentes: pendentes(30),
+    // Página de produto só com a chave "Cupom nos posts" ligada, e no máximo 10 por rodada:
+    // cada página a mais pesa no limite do ML (o Arthur não quer ~150 páginas extras por dia).
+    pendentes: cuponsNosPosts() ? pendentes(10) : [],
+    lerPagina: lerPaginaCupons(),
     status: roboStatus(),
     nosPosts: cuponsNosPosts(),
     contagem: contagem(),
