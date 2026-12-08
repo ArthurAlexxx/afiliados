@@ -74,7 +74,7 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   const b = (await req.json().catch(() => ({}))) as {
     action?: string; pkey?: string; url?: string; items?: unknown[];
-    jid?: string; day?: string; horas?: number | null; limite?: number; aplicar?: boolean; pkeys?: string[];
+    jid?: string; day?: string; horas?: number | null; limite?: number; aplicar?: boolean; pkeys?: string[]; refazer?: boolean;
   };
   try {
     if (b.action === "cover") {
@@ -99,7 +99,7 @@ export async function POST(req: Request) {
       const { escolherFotosDaFila } = await import("@/lib/fotoagente");
       const groups = ourGroups();
       const jid = b.jid || groups.find((g) => g.role === "baby")?.jid || groups[0]?.jid || "";
-      const r = await escolherFotosDaFila(jid, b.day || todayTz(), { horas: b.horas ?? null, limite: Math.min(30, b.limite ?? 8), aplicar: b.aplicar, pkeys: b.pkeys });
+      const r = await escolherFotosDaFila(jid, b.day || todayTz(), { horas: b.horas ?? null, limite: Math.min(60, b.limite ?? 8), aplicar: b.aplicar, pkeys: b.pkeys, refazer: b.refazer });
       return Response.json({ ok: true, result: r });
     }
     return Response.json({ ok: false, error: "ação desconhecida" }, { status: 400 });

@@ -36,48 +36,56 @@ export async function fetchMlPhoto(imageUrl: string): Promise<Buffer> {
  * - se as bordas que vão crescer são lisas (fundo branco de estúdio, o caso comum no ML), completa com a mesma cor,
  *   produto inteiro no centro: fica igual a uma foto quadrada do ML;
  * - senão (cenário), foto inteira no centro e o resto com a cor média das bordas. Nunca zoom, recorte nem borrado.
+ * Foto de resolução baixa não é ampliada além de 80% do lado: ganha uma borda lisa em vez de ficar pixelada.
  */
 export async function quadradoDoGrupo(raw: Buffer, size = 1080): Promise<Buffer> {
   const src = await sharp(raw, { failOn: "none" }).rotate().flatten({ background: "#ffffff" }).png().toBuffer();
   const m = await sharp(src).metadata();
   const W = m.width || size, H = m.height || size;
   const r = W / H;
-  if (r >= 0.97 && r <= 1.03) return sharp(src).resize(size, size, { fit: "fill" }).png().toBuffer();
+  // Arthur, 08/dez ("qualidade horrível, parece um zoom gigante"): foto pequena não é ampliada até o tamanho do post.
+  // Ela cresce no máximo até ocupar 80% do lado e o resto vira borda lisa ("pode ter borda, desde que não seja muito").
+  const alvo = Math.min(size, Math.max(W, H, Math.round(size * 0.8)));
+  const pequena = alvo < size;
+  if (!pequena && r >= 0.97 && r <= 1.03) return sharp(src).resize(size, size, { fit: "fill" }).png().toBuffer();
   // Arthur, 08/dez ("essa daria pra postar por inteira"): de 3:4 a 4:3 o WhatsApp mostra bem; vai inteira, no formato do ML
-  if (r >= 0.75 && r <= 1.34) return sharp(src).resize(size, size, { fit: "inside" }).png().toBuffer();
-  // bordas que vão ser estendidas: em cima/embaixo (foto larga) ou dos lados (foto alta)
+  if (!pequena && r >= 0.75 && r <= 1.34) return sharp(src).resize(size, size, { fit: "inside" }).png().toBuffer();
+  // bordas que vão aparecer: em cima/embaixo (foto larga), dos lados (foto alta) ou todas (foto pequena)
   const n = 240;
-  const larga = r > 1;
-  const w = larga ? n : Math.max(8, Math.round(n * r));
-  const h = larga ? Math.max(8, Math.round(n / r)) : n;
+  const w = r >= 1 ? n : Math.max(8, Math.round(n * r));
+  const h = r >= 1 ? Math.max(8, Math.round(n / r)) : n;
   const { data } = await sharp(src).resize(w, h, { fit: "fill" }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
   const px: number[][] = [];
   const faixa = 2;
+  const borda = (x: number, y: number) => {
+    const cimaBaixo = y < faixa || y >= h - faixa, lados = x < faixa || x >= w - faixa;
+    if (pequena) return cimaBaixo || lados;
+    return r > 1 ? cimaBaixo : lados;
+  };
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++)
-      if (larga ? y < faixa || y >= h - faixa : x < faixa || x >= w - faixa) {
+      if (borda(x, y)) {
         const i = (y * w + x) * 3;
         px.push([data[i], data[i + 1], data[i + 2]]);
       }
   const med = [0, 1, 2].map((c) => px.map((p) => p[c]).sort((a, b) => a - b)[px.length >> 1]);
   const perto = px.filter((p) => Math.abs(p[0] - med[0]) + Math.abs(p[1] - med[1]) + Math.abs(p[2] - med[2]) < 30).length / px.length;
-  // Arthur, 08/dez: nunca zoom nem recorte (perde qualidade). Foto comprida vai inteira; o que falta do quadrado
-  // é completado com uma cor lisa: a do fundo (estúdio) ou a cor média das bordas (cenário). Nunca borrado.
-  const liso = perto >= 0.9;
-  {
-    // a foto do ML inteira, do jeito que está (sem tirar fundo nem ampliar além do tamanho do post)
-    const fg = await sharp(src).resize(size, size, { fit: "inside" }).png().toBuffer();
-    if (!liso) {
-      // cor média das bordas que crescem, um pouco mais clara para não pesar
-      const avg = [0, 1, 2].map((c) => Math.round(px.reduce((a, p) => a + p[c], 0) / px.length));
-      med.splice(0, 3, ...avg.map((v) => Math.round(v + (255 - v) * 0.25)));
-    }
-    const fm = await sharp(fg).metadata();
-    return sharp({ create: { width: size, height: size, channels: 3, background: { r: med[0], g: med[1], b: med[2] } } })
-      .composite([{ input: fg, left: Math.round((size - (fm.width || size)) / 2), top: Math.round((size - (fm.height || size)) / 2) }])
-      .png()
-      .toBuffer();
-  }
+  // Arthur, 08/dez: nunca zoom nem recorte (perde qualidade). O que falta do quadrado é completado com uma cor lisa:
+  // a do fundo (estúdio) ou a cor média das bordas, um pouco mais clara (cenário). Nunca borrado.
+  const cor =
+    perto >= 0.9
+      ? med
+      : [0, 1, 2].map((c) => {
+          const v = Math.round(px.reduce((a, p) => a + p[c], 0) / px.length);
+          return Math.round(v + (255 - v) * 0.25);
+        });
+  // a foto do ML inteira, do jeito que está (sem tirar fundo nem ampliar além do alvo)
+  const fg = await sharp(src).resize(alvo, alvo, { fit: "inside" }).png().toBuffer();
+  const fm = await sharp(fg).metadata();
+  return sharp({ create: { width: size, height: size, channels: 3, background: { r: cor[0], g: cor[1], b: cor[2] } } })
+    .composite([{ input: fg, left: Math.round((size - (fm.width || alvo)) / 2), top: Math.round((size - (fm.height || alvo)) / 2) }])
+    .png()
+    .toBuffer();
 }
 
 /** Foto do post com as etiquetas do grupo (a mesma que vai para o WhatsApp). */
