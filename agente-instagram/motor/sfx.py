@@ -42,6 +42,7 @@ for t,k in EV:
     elif k=="ding_alto": P(ding(1567.98),t,0.35)
     elif k=="thud": P(thud(),t,0.6)
     elif k=="pop": P(pop(600,1300,0.08),t,0.3)
+    elif k=="tique": P(tick(),t,0.25)
     elif k=="zoom": P(whoosh(0.22),t-0.08,0.22)
     elif k=="passos":
         for n in range(3): P(tick(),t+n*0.16,0.2)

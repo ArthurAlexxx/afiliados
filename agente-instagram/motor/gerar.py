@@ -316,6 +316,12 @@ def montar(reg, W, dur_voz):
                 H.append(f'<div class="pt" id="{eid}" style="left:{POS.get(lado, 40)}px"><small style="color:{cor}">{html.escape(et.get("rotulo", ""))}</small><span style="background:{cor}">{html.escape(et.get("valor", ""))}</span></div>')
                 te_ = T(et.get("na_palavra"), s + 0.7) + 0.1
                 js(f'show("#{eid}", {te_});'); ev(te_, "ding_alto" if et.get("cor") == "verde" else "ding_baixo")
+                if et.get("conta"):
+                    # o preço sobe de R$ 0 até o valor, com tique a cada passo
+                    vv = float(re.sub(r"[^0-9,]", "", et.get("valor", "0")).replace(",", ".") or 0)
+                    js(f'counter("#{eid} span", {vv}, {te_}, 1.1);')
+                    for n in range(10):
+                        ev(te_ + n * 0.1, "tique")
             if c.get("carimbo"):
                 cb = c["carimbo"]; cid = f"{sid}-stamp"
                 H.append(f'<div class="stamp" id="{cid}"><span>{html.escape(cb.get("texto", ""))}</span></div>')
@@ -395,6 +401,30 @@ def montar(reg, W, dur_voz):
                 js(f'bub("#{sid}-b{j}", {tb});')
             js(f'tl.set("#{sid}-feed", {{y: 0}}, 0);')
             js(f'if (H > 1500) tl.to("#{sid}-ph", {{scale: 1.12, y: -50, duration: 0.6, ease: MOVE}}, {s + 0.25 + (n - 1) * span / n + 0.5});')
+        elif tipo == "lista":
+            # checklist rolando (ex.: lista do enxoval) com contador de itens no topo
+            itens = c.get("itens", []); total = int(c.get("total", len(itens)))
+            H.append('<div class="bg" style="background:#FDEEE6"></div>')
+            rows = "".join(f'<div style="height:92px;display:flex;align-items:center;gap:26px;border-bottom:4px dashed #EAD3C6;font-size:50px;font-weight:800;color:#4A2333"><i style="flex:none;width:54px;height:54px;border:7px solid #4A2333;border-radius:12px;background:#fff"></i>{html.escape(it)}</div>' for it in itens)
+            tit = html.escape(c.get("titulo", "Lista do enxoval"))
+            H.append(f'<div id="{sid}-card" style="position:absolute;left:110px;top:250px;width:860px;height:1010px;background:#fff;border:10px solid #4A2333;border-radius:40px;overflow:hidden">'
+                     f'<div style="position:absolute;left:0;right:0;top:0;height:170px;background:#F4A3A8;border-bottom:10px solid #4A2333;display:flex;align-items:center;padding:0 44px;font-size:62px;font-weight:900;color:#4A2333">{tit}</div>'
+                     f'<div style="position:absolute;right:36px;top:196px;z-index:3;background:#D9485F;color:#fff;font-size:58px;font-weight:900;padding:8px 30px;border-radius:30px;border:7px solid #4A2333"><b id="{sid}-n">0</b> itens</div>'
+                     f'<div style="position:absolute;left:44px;right:44px;top:300px;bottom:0;overflow:hidden"><div id="{sid}-rows">{rows}</div></div></div>')
+            js(f'tl.fromTo("#{sid}-card", {{y: 900, rotation: 6}}, {{y: 0, rotation: 0, duration: 0.55, ease: "back.out(1.3)", immediateRender: false}}, {s - 0.3});')
+            n = max(1, len(itens)); span = max(1.0, (e - s) - 0.6)
+            vis = 7
+            for j in range(len(itens)):
+                tj = round(s + 0.2 + j * span / n, 3)
+                js(f'tl.fromTo("#{sid}-rows > div:nth-child({j + 1})", {{opacity: 0, x: -40}}, {{opacity: 1, x: 0, duration: 0.2, ease: IN, immediateRender: false}}, {tj});')
+                if j >= vis:
+                    js(f'tl.to("#{sid}-rows", {{y: {-(j - vis + 1) * 92}, duration: 0.2, ease: "power2.out"}}, {tj});')
+                if j % 2 == 0:
+                    ev(tj, "tique")
+            js(f'tl.set("#{sid}-rows > div", {{opacity: 0}}, 0); tl.set("#{sid}-rows", {{y: 0}}, 0);')
+            js(f'(() => {{ const o = {{ v: 0 }}; tl.to(o, {{ v: {total}, duration: {round(span, 2)}, ease: "power1.in", onUpdate: () => {{ document.querySelector("#{sid}-n").textContent = Math.round(o.v); }} }}, {s + 0.2}); }})();')
+            tc = T(c.get("total_na_palavra"), s + span)
+            js(f'tl.fromTo("#{sid}-n", {{scale: 1}}, {{scale: 1.35, duration: 0.18, yoyo: true, repeat: 1, ease: SOFT, immediateRender: false}}, {tc});'); ev(tc, "thud")
         elif tipo == "placar":
             v = float(c.get("valor", 0))
             H.append(f'<div class="bg" style="background:#4A2333"></div><div class="sv"><small>{html.escape(c.get("topo", "de diferença"))}</small><b id="{sid}-n">R$ 0</b><em>{html.escape(c.get("rodape", ""))}</em></div>')

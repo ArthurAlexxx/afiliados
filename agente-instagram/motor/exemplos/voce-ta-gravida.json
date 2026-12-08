@@ -91,28 +91,20 @@
   {
    "tipo": "lugar",
    "cenario": "quarto",
-   "fala": "Descobriu hoje cedo... e já abriu a lista do enxoval. Quarenta e sete itens. E você acabou de ver quanto custa um pacote de fralda.",
+   "fala": "Descobriu hoje cedo...",
    "legendas": [
-    "Descobriu *hoje* cedo...",
-    "Lista do enxoval: *47* itens",
-    "1 pacote de *fralda*"
+    "Descobriu *hoje* cedo..."
    ],
    "personagens": [
     {
      "quem": "mari",
-     "pos": "esq",
-     "expressao": "desconfiada",
-     "olha": "dir",
+     "pos": "centro",
+     "expressao": "surpresa",
      "reacoes": [
       {
-       "na_palavra": "enxoval",
-       "expressao": "triste"
-      },
-      {
-       "na_palavra": "fralda",
-       "expressao": "surpresa",
-       "acao": "suor",
-       "forca": 1.5
+       "na_palavra": "hoje",
+       "acao": "celular",
+       "expressao": "sorrindo"
       }
      ]
     }
@@ -121,20 +113,71 @@
     "texto": "descobriu hoje",
     "na_palavra": "hoje"
    },
+   "camera": [
+    {
+     "escala": 1.5,
+     "foco": "centro"
+    }
+   ]
+  },
+  {
+   "tipo": "lista",
+   "titulo": "Lista do enxoval",
+   "total": 47,
+   "total_na_palavra": "itens",
+   "fala": "e já abriu a lista do enxoval. Quarenta e sete itens.",
+   "legendas": false,
+   "itens": [
+    "Berço",
+    "Carrinho",
+    "Bebê conforto",
+    "Banheira",
+    "Fraldas RN",
+    "Fraldas P",
+    "Lenço umedecido",
+    "Pomada",
+    "Body (10)",
+    "Mijão (8)",
+    "Manta",
+    "Naninha",
+    "Bomba tira leite",
+    "Mamadeira"
+   ]
+  },
+  {
+   "tipo": "lugar",
+   "cenario": "quarto",
+   "fala": "E você acabou de ver quanto custa um pacote de fralda.",
+   "legendas": [
+    "1 pacote de *fralda*"
+   ],
+   "personagens": [
+    {
+     "quem": "mari",
+     "pos": "esq",
+     "expressao": "neutra",
+     "olha": "dir",
+     "reacoes": [
+      {
+       "na_palavra": "ver",
+       "acao": "celular"
+      },
+      {
+       "na_palavra": "fralda",
+       "expressao": "surpresa",
+       "acao": "suor",
+       "forca": 1.6
+      }
+     ]
+    }
+   ],
    "produtos": [
     {
-     "svg": "body",
-     "na_palavra": "lista",
-     "x": 560,
-     "y": 1080,
-     "tam": 200
-    },
-    {
-     "svg": "naninha",
-     "na_palavra": "itens",
-     "x": 780,
-     "y": 1080,
-     "tam": 200
+     "svg": "fralda",
+     "na_palavra": "pacote",
+     "x": 650,
+     "y": 1040,
+     "tam": 240
     }
    ],
    "etiquetas": [
@@ -143,21 +186,11 @@
      "rotulo": "FARMÁCIA",
      "valor": "R$ 129,79",
      "cor": "vermelho",
-     "na_palavra": "fralda"
+     "na_palavra": "fralda",
+     "conta": true
     }
    ],
-   "camera": [
-    {
-     "escala": 1.5,
-     "foco": "esq"
-    },
-    {
-     "na_palavra": "lista",
-     "escala": 1,
-     "foco": "centro",
-     "duracao": 0.7
-    }
-   ]
+   "tremer": "fralda"
   },
   {
    "tipo": "lugar",
