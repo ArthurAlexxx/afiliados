@@ -1,0 +1,78 @@
+{
+ "id": "2026-12-08-bicicleta-sem-pedal",
+ "titulo": "A primeira bicicleta",
+ "palavra_chave": "GRUPO",
+ "ofertas": [
+  {"titulo": "Bicicleta de Equilíbrio Brinq Kids", "de": 135.05, "por": 53.91, "svg": "bicicleta", "emoji": "🚲", "hora": "21:14"}
+ ],
+ "cenas": [
+  {"tipo": "lugar", "cenario": "sala", "legendas": false,
+   "fala": "Você já mandou o marido comprar a primeira bicicleta do filho?",
+   "titulo": {"texto": "A primeira", "destaque": "bicicleta", "some_na_palavra": "filho"},
+   "personagens": [
+     {"quem": "mari", "pos": "esq", "expressao": "sorrindo", "olha": "dir", "reacoes": [{"na_palavra": "mandou", "acao": "aponta"}]},
+     {"quem": "pai", "pos": "dir", "expressao": "feliz", "reacoes": [{"na_palavra": "bicicleta", "acao": "comemora"}]}
+   ]},
+  {"tipo": "lugar", "cenario": "rua", "produto": {"svg": "bicicleta"},
+   "fala": "Ele voltou com uma aro vinte e nove. O filho tem três anos.",
+   "legendas": ["Aro *29.*", "Filho de *3* *anos.*"],
+   "carimbo": {"texto": "ERRO Nº 1", "na_palavra": "filho"},
+   "personagens": [
+     {"quem": "pai", "pos": "esq", "expressao": "feliz", "entra": {"de": "esq"}},
+     {"quem": "bebe", "pos": "dir", "expressao": "surpresa", "reacoes": [{"na_palavra": "três", "expressao": "triste"}]}
+   ]},
+  {"tipo": "lugar", "cenario": "sala", "legendas": false, "produto": {"svg": "bicicleta"},
+   "fala": "Pra resolver, colocou rodinhas. Agora o filho alcança o pedal... de cima de um banquinho.",
+   "interrogacao": "banquinho",
+   "personagens": [
+     {"quem": "pai", "pos": "esq", "expressao": "sorrindo", "reacoes": [{"na_palavra": "rodinhas", "expressao": "feliz", "acao": "aponta"}]},
+     {"quem": "mari", "pos": "dir", "expressao": "neutra", "reacoes": [{"na_palavra": "banquinho", "expressao": "desconfiada"}]}
+   ]},
+  {"tipo": "lugar", "cenario": "loja", "legendas": false, "produto": {"svg": "bicicleta", "na_palavra": "equilíbrio"},
+   "fala": "Na loja, o vendedor explicou: com três anos, é bicicleta de equilíbrio, sem pedal. Cento e trinta e cinco reais. Ele pagou feliz.",
+   "personagens": [
+     {"quem": "pai", "pos": "esq", "expressao": "neutra", "entra": {"de": "esq"}, "reacoes": [{"na_palavra": "pagou", "expressao": "feliz", "acao": "comemora"}]}
+   ],
+   "etiquetas": [
+     {"lado": "dir", "rotulo": "LOJA", "valor": "R$ 135,05", "cor": "vermelho", "na_palavra": "cento"}
+   ]},
+  {"tipo": "celular", "legendas": false, "membros": "Ana, Bia, Carla, Mari, você", "hora": "21:15",
+   "fala": "À noite, a Mari rolava o grupo de achadinhos e parou. A mesma bicicleta, por cinquenta e três e noventa e um."},
+  {"tipo": "lugar", "cenario": "sala",
+   "fala": "Oitenta e um reais de diferença. Ela comprou ali mesmo. O marido ficou em silêncio.",
+   "legendas": ["R$ *81* de diferença."],
+   "tremer": "oitenta",
+   "personagens": [
+     {"quem": "mari", "pos": "dir", "expressao": "feliz", "reacoes": [{"na_palavra": "comprou", "acao": "celular"}]},
+     {"quem": "pai", "pos": "esq", "expressao": "neutra", "reacoes": [{"na_palavra": "oitenta", "expressao": "surpresa", "forca": 1.6, "acao": "suor"}, {"na_palavra": "silêncio", "expressao": "triste"}]}
+   ],
+   "etiquetas": [
+     {"lado": "esq", "rotulo": "LOJA", "valor": "R$ 135,05", "cor": "vermelho", "na_palavra": "oitenta"},
+     {"lado": "dir", "rotulo": "GRUPO", "valor": "R$ 53,91", "cor": "verde", "na_palavra": "oitenta"}
+   ]},
+  {"tipo": "lugar", "cenario": "loja", "legendas": false,
+   "fala": "Ele voltou pra devolver. A loja só aceitava trocar por outro produto.",
+   "selo": {"texto": "Só troca", "na_palavra": "trocar"},
+   "personagens": [
+     {"quem": "pai", "pos": "centro", "expressao": "desconfiada", "entra": {"de": "esq"}, "reacoes": [{"na_palavra": "trocar", "expressao": "triste", "acao": "suor"}]}
+   ]},
+  {"tipo": "lugar", "cenario": "caixa", "legendas": false, "produto": {"svg": "capacete", "na_palavra": "capacete"},
+   "fala": "Saiu de lá com capacete, cotoveleira, buzina e uma cestinha.",
+   "personagens": [
+     {"quem": "pai", "pos": "esq", "expressao": "feliz", "reacoes": [{"na_palavra": "cestinha", "acao": "comemora"}]}
+   ]},
+  {"tipo": "lugar", "cenario": "sala", "legendas": false, "produto": {"svg": "bicicleta"},
+   "fala": "No domingo, o filho estreou a bicicleta de cinquenta e três reais. Andou cinco minutos.",
+   "personagens": [
+     {"quem": "bebe", "pos": "esq", "expressao": "feliz"},
+     {"quem": "mari", "pos": "dir", "expressao": "sorrindo", "reacoes": [{"na_palavra": "minutos", "expressao": "surpresa"}]}
+   ]},
+  {"tipo": "lugar", "cenario": "sala", "produto": {"svg": "caixa"},
+   "fala": "E passou a tarde brincando com a caixa.",
+   "legendas": ["E passou a tarde brincando com a *caixa.*"],
+   "personagens": [
+     {"quem": "bebe", "pos": "esq", "expressao": "feliz", "reacoes": [{"na_palavra": "caixa", "expressao": "feliz", "acao": "acena"}]},
+     {"quem": "pai", "pos": "dir", "expressao": "surpresa", "olha": "esq"}
+   ]}
+ ]
+}
