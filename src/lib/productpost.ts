@@ -35,7 +35,7 @@ export async function fetchMlPhoto(imageUrl: string): Promise<Buffer> {
  * nada de faixas borradas em cima e embaixo). Quadrada já: passa igual. Comprida ou alta:
  * - se as bordas que vão crescer são lisas (fundo branco de estúdio, o caso comum no ML), completa com a mesma cor,
  *   produto inteiro no centro: fica igual a uma foto quadrada do ML;
- * - senão (cenário), recorta o quadrado no ponto de interesse. Nunca fundo borrado.
+ * - senão (cenário), foto inteira no centro e o resto com a cor média das bordas. Nunca zoom, recorte nem borrado.
  */
 export async function quadradoDoGrupo(raw: Buffer, size = 1080): Promise<Buffer> {
   const src = await sharp(raw, { failOn: "none" }).rotate().flatten({ background: "#ffffff" }).png().toBuffer();
@@ -59,23 +59,23 @@ export async function quadradoDoGrupo(raw: Buffer, size = 1080): Promise<Buffer>
       }
   const med = [0, 1, 2].map((c) => px.map((p) => p[c]).sort((a, b) => a - b)[px.length >> 1]);
   const perto = px.filter((p) => Math.abs(p[0] - med[0]) + Math.abs(p[1] - med[1]) + Math.abs(p[2] - med[2]) < 30).length / px.length;
-  if (perto >= 0.9) {
-    // tira o fundo sobrando em volta e deixa o produto o maior possível (respiro de 4%)
-    let core = src;
-    try {
-      core = await sharp(src).trim({ background: { r: med[0], g: med[1], b: med[2] }, threshold: 18 }).png().toBuffer();
-    } catch {
-      /* nada para recortar */
+  // Arthur, 08/dez: nunca zoom nem recorte (perde qualidade). Foto comprida vai inteira; o que falta do quadrado
+  // é completado com uma cor lisa: a do fundo (estúdio) ou a cor média das bordas (cenário). Nunca borrado.
+  const liso = perto >= 0.9;
+  {
+    // a foto do ML inteira, do jeito que está (sem tirar fundo nem ampliar além do tamanho do post)
+    const fg = await sharp(src).resize(size, size, { fit: "inside" }).png().toBuffer();
+    if (!liso) {
+      // cor média das bordas que crescem, um pouco mais clara para não pesar
+      const avg = [0, 1, 2].map((c) => Math.round(px.reduce((a, p) => a + p[c], 0) / px.length));
+      med.splice(0, 3, ...avg.map((v) => Math.round(v + (255 - v) * 0.25)));
     }
-    const inner = Math.round(size * 0.96);
-    const fg = await sharp(core).resize(inner, inner, { fit: "inside" }).png().toBuffer();
     const fm = await sharp(fg).metadata();
     return sharp({ create: { width: size, height: size, channels: 3, background: { r: med[0], g: med[1], b: med[2] } } })
       .composite([{ input: fg, left: Math.round((size - (fm.width || size)) / 2), top: Math.round((size - (fm.height || size)) / 2) }])
       .png()
       .toBuffer();
   }
-  return sharp(src).resize(size, size, { fit: "cover", position: sharp.strategy.attention }).png().toBuffer();
 }
 
 /** Foto do post com as etiquetas do grupo (a mesma que vai para o WhatsApp). */
