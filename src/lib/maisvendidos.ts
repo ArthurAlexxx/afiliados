@@ -366,10 +366,10 @@ function galeriasUltimaHora(): number {
 }
 
 export const MV = {
-  /** lista de novo a cada 2h, das 5h às 22h (preço fresco para a grade) */
-  intervaloListaH: 2,
-  /** subcategorias e Ganhos extras: a cada 6h (cada uma custa ~10 a 40 chamadas) */
-  intervaloFontesH: 6,
+  /** Arthur, 08/dez: Mais vendidos quase não muda no dia → lista 2x por dia (~5h e ~14h) */
+  intervaloListaH: 9,
+  /** subcategorias e Ganhos extras: junto, 2x por dia */
+  intervaloFontesH: 9,
   janela: [5, 22] as const,
   /** uma página de produto a cada 25s, no máximo 120 por hora */
   galeriaSeg: 25,

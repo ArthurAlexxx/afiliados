@@ -475,7 +475,7 @@ export async function gradeDiariaTick() {
   const h = Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hour12: false, timeZone: getSettings().timezone || "America/Sao_Paulo" }).format(new Date()));
   if (h < 6 || h > 20) return;
   // a coleta de hoje precisa ter rodado (lista de Bebês depois das 5h locais)
-  const ok = db().prepare("SELECT 1 FROM mv_runs WHERE cat = 'MLB1384' AND kind = 'lista' AND status = 'ok' AND at >= datetime('now','-3 hours') LIMIT 1").get();
+  const ok = db().prepare("SELECT 1 FROM mv_runs WHERE cat = 'MLB1384' AND kind = 'lista' AND status = 'ok' AND at >= datetime('now','-10 hours') LIMIT 1").get();
   if (!ok) return;
   // estratégia: espera a leitura das Ofertas do dia da manhã (robô da VPS); depois das 8h monta com o que tiver
   if (estrategiaLigada() && h < 8) {
