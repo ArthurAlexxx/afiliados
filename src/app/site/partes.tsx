@@ -65,6 +65,8 @@ export function RodapeSite({ inicio = "", bebe }: { inicio?: string; bebe?: stri
               <h3>Ajuda</h3>
               <a href={`${inicio}#duvidas`}>Dúvidas</a>
               <a href="/privacidade">Privacidade</a>
+              {/* vitrine indexável (SEO): na coluna que tinha 2 links, então o rodapé não muda de altura */}
+              <a href={`${bebe ?? "https://mamaebebe.achadinhos2r.com.br"}/ofertas`}>Ofertas de bebê</a>
             </div>
           </nav>
         </div>
