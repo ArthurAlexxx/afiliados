@@ -339,7 +339,22 @@ export async function montarGradeNota(jid: string, opts: { day?: string; simular
     return {
       ...base,
       resultado: mix,
-      amostra: escolhidos.slice(0, 30).map((c) => ({ nota: c.nota, cat: NOME_CAT[c.cat], fonte: ROTULO[c.fonte], pos: c.pos, pct: pctDe(c), por: c.por, titulo: c.titulo })),
+      amostra: escolhidos.slice(0, meta).map((c) => ({
+        id: c.id,
+        catalogo: c.catalogo,
+        foto: FOTO(c.foto),
+        url: urlDo(c),
+        nota: c.nota,
+        cat: NOME_CAT[c.cat],
+        fonte: ROTULO[c.fonte],
+        pos: c.pos,
+        de: c.de,
+        por: c.por,
+        pct: pctDe(c),
+        ganhos: c.ganhos,
+        cupom: c.cupom,
+        titulo: c.titulo,
+      })),
     };
 
   const links = await linksEmLote(escolhidos.map(urlDo));
