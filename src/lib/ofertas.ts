@@ -34,6 +34,12 @@ export type Oferta = {
   pos?: number;
   /** nota de avaliação do ML (0–5), quando o card traz */
   aval?: number | null;
+  /** o card mostra "Frete grátis" */
+  frete?: boolean | null;
+  /** parcelamento como o card mostra, ex. "10x R$ 4,51 sem juros" (só se for sem juros) */
+  parcelas?: string | null;
+  /** loja/vendedor do card ("Por Natura", loja oficial) */
+  loja?: string | null;
 };
 
 export const CAT_PAGINA = "OFERTAS";
@@ -74,9 +80,16 @@ function t() {
       );
     `);
     // coluna nova (fim da relâmpago); ALTER falha se já existir
-    try {
-      db().exec("ALTER TABLE ofertas_dia ADD COLUMN selo_fim TEXT");
-    } catch {}
+    for (const sql of [
+      "ALTER TABLE ofertas_dia ADD COLUMN selo_fim TEXT",
+      // Arthur, 08/dez: frete grátis, parcelamento sem juros e loja, do card das Ofertas do dia (robô da VPS)
+      "ALTER TABLE ofertas_dia ADD COLUMN frete INTEGER",
+      "ALTER TABLE ofertas_dia ADD COLUMN parcelas TEXT",
+      "ALTER TABLE ofertas_dia ADD COLUMN loja TEXT",
+    ])
+      try {
+        db().exec(sql);
+      } catch {}
     pronto = true;
   }
   return db();
@@ -107,6 +120,9 @@ function limpar(o: Oferta, pos: number): Required<Oferta> | null {
     url: o.url ? String(o.url).slice(0, 500) : null,
     pos: o.pos ?? pos,
     aval: num(o.aval) && num(o.aval)! > 0 && num(o.aval)! <= 5 ? num(o.aval) : null,
+    frete: o.frete === true ? true : o.frete === false ? false : null,
+    parcelas: o.parcelas && /sem juros/i.test(String(o.parcelas)) ? String(o.parcelas).replace(/\s+/g, " ").trim().slice(0, 60) : null,
+    loja: o.loja ? String(o.loja).replace(/^\s*(por|vendido por)\s+/i, "").replace(/\s+/g, " ").trim().slice(0, 60) || null : null,
   };
 }
 
@@ -114,11 +130,12 @@ function limpar(o: Oferta, pos: number): Required<Oferta> | null {
 export function salvarOfertas(fonte: "pagina" | "hub", cat: string, lista: Oferta[]) {
   const d = t();
   const existe = d.prepare("SELECT 1 FROM ofertas_dia WHERE fonte = ? AND cat = ? AND id = ?");
-  const up = d.prepare(`INSERT INTO ofertas_dia (fonte, cat, id, catalogo, titulo, de, por, pct, selo, selo_fim, cupom, foto, url, pos)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  const up = d.prepare(`INSERT INTO ofertas_dia (fonte, cat, id, catalogo, titulo, de, por, pct, selo, selo_fim, cupom, foto, url, pos, frete, parcelas, loja)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(fonte, cat, id) DO UPDATE SET catalogo = COALESCE(excluded.catalogo, catalogo), titulo = excluded.titulo, de = excluded.de,
       por = excluded.por, pct = excluded.pct, selo = excluded.selo, selo_fim = excluded.selo_fim, cupom = excluded.cupom, foto = COALESCE(excluded.foto, foto),
-      url = COALESCE(excluded.url, url), pos = excluded.pos, last_seen = datetime('now')`);
+      url = COALESCE(excluded.url, url), pos = excluded.pos, frete = COALESCE(excluded.frete, frete), parcelas = COALESCE(excluded.parcelas, parcelas),
+      loja = COALESCE(excluded.loja, loja), last_seen = datetime('now')`);
   // espelho para a grade (só Bebês): a página entra como OFERTAS; do hub, só 20% ou mais
   const mv = d.prepare(`INSERT INTO mv_items (cat, id, catalogo, titulo, de, por, off, ganhos, foto, pos, aval)
     VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?)
@@ -133,7 +150,7 @@ export function salvarOfertas(fonte: "pagina" | "hub", cat: string, lista: Ofert
       if (!o) return;
       validos++;
       if (!existe.get(fonte, cat, o.id)) novos++;
-      up.run(fonte, cat, o.id, o.catalogo, o.titulo, o.de, o.por, o.pct, o.selo, o.selo_fim, o.cupom, o.foto, o.url, o.pos);
+      up.run(fonte, cat, o.id, o.catalogo, o.titulo, o.de, o.por, o.pct, o.selo, o.selo_fim, o.cupom, o.foto, o.url, o.pos, o.frete == null ? null : o.frete ? 1 : 0, o.parcelas, o.loja);
       // do hub: 20%+; fralda e lenço umedecido entram com 10%+ (Arthur, 08/dez)
       const minHub = ehFraldaLenco(o.titulo) ? Math.min(10, hubMinPct()) : hubMinPct();
       const espelho = fonte === "pagina" ? (destinoDaCategoria(cat) === "baby" ? CAT_PAGINA : null) : (o.pct || 0) >= minHub ? CAT_HUB : null;
@@ -548,4 +565,20 @@ export function resumoOfertas() {
     destinos: DESTINOS,
     pedido: pedidoOfertas(),
   };
+}
+
+/** Frete grátis, parcelamento sem juros e loja que o card das Ofertas do dia mostrou (leitura das últimas 6h). */
+export function extrasDoProduto(pkey: string): { frete: boolean; parcelas: string | null; loja: string | null } | null {
+  try {
+    const r = t()
+      .prepare(
+        `SELECT MAX(frete) frete, MAX(parcelas) parcelas, MAX(loja) loja FROM ofertas_dia
+         WHERE id = ? AND last_seen > datetime('now','-6 hours') AND (frete IS NOT NULL OR parcelas IS NOT NULL OR loja IS NOT NULL)`,
+      )
+      .get(pkey.toUpperCase()) as { frete: number | null; parcelas: string | null; loja: string | null } | undefined;
+    if (!r || (r.frete == null && !r.parcelas && !r.loja)) return null;
+    return { frete: r.frete === 1, parcelas: r.parcelas, loja: r.loja };
+  } catch {
+    return null;
+  }
 }
