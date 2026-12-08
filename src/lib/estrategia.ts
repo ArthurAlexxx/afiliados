@@ -38,6 +38,10 @@ export type Estrategia = {
   topPorSemana: number;
   /** volta antes se o preço caiu tanto (%) desde o último post */
   baixouPct: number;
+  /** no máximo N posts do mesmo tipo de produto (bicicleta, trocador...) por dia */
+  maxPorTipo: number;
+  /** horas mínimas entre dois posts do mesmo tipo */
+  espacoTipoH: number;
   pesos: { desconto: number; vendas: number; comissao: number; preco: number; cupom: number; novidade: number };
   /** datas especiais (MM-DD, inclusive): trocam cotas de categoria e/ou o volume nesses dias */
   temporadas: Temporada[];
@@ -61,6 +65,8 @@ export const ESTRATEGIA_PADRAO: Estrategia = {
   repeatDias: 7,
   topPorSemana: 3,
   baixouPct: 10,
+  maxPorTipo: 2,
+  espacoTipoH: 3,
   pesos: { desconto: 40, vendas: 20, comissao: 15, preco: 10, cupom: 5, novidade: 10 },
   // Arthur, 07/dez: perto do Natal, +5% de brinquedos (sai de "outros")
   temporadas: [{ nome: "Natal", de: "12-15", ate: "12-25", cotasCategoria: { brinquedos: 0.3, outros: 0 } }],
@@ -194,6 +200,42 @@ export function nota(c: Candidato, e: Estrategia = estrategia()): number {
  * e o teto de produtos caros; dentro disso, ganha a maior nota. Se faltar produto numa cota,
  * a vaga vai para a melhor nota que sobrou.
  */
+const semAcento = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const CORES = new Set(
+  ("rosa rose pink azul verde amarelo amarela vermelho vermelha branco branca preto preta cinza bege lilas roxo roxa laranja marinho celeste " +
+    "claro clara escuro escura nude offwhite off white chumbo creme coral prata dourado dourada vinho marrom florido florida arco iris colorido " +
+    "colorida mesclado mesclada grafite caramelo salmao turquesa menta lavanda chiclete aco cor cores tamanho tam").split(" "),
+);
+const TAM = /^(p|m|g|gg|xg|xxg|xxxg|eg|egg|rn|u|un|unico|[pmg]\d|\d+[a-z]{0,2}|\d+-\d+|meses|mes|anos|ano)$/;
+
+/** Mesmo produto em outra cor/tamanho/pack dá a mesma chave (Arthur, 08/dez: bicicleta amarela/azul/branca = repetição). */
+export function chaveProduto(titulo: string) {
+  return semAcento(titulo)
+    .replace(/[^a-z0-9 ]+/g, " ")
+    .split(/\s+/)
+    .filter((x) => x && !CORES.has(x) && !TAM.test(x))
+    .join(" ");
+}
+
+const PULA = new Set(
+  ("kit kits c com de da do das dos em para pra p e o a conjunto jogo par pares pecas peca pcs pct pcts pacote pacotes unidades un novo nova " +
+    "super mini bebe bebes infantil infantis baby premium luxo original combo brinquedo brinquedos").split(" "),
+);
+const GENERICO = new Set(["cadeira", "protetor", "assento", "tapete"]);
+const SINONIMO: Record<string, string> = { triciclo: "bicicleta", motoca: "bicicleta", motoquinha: "bicicleta", bike: "bicicleta", mochila: "bolsa", bombinha: "bomba", mantinha: "manta", mesinha: "mesa" };
+
+/** Tipo do produto (1ª palavra que diz o que é): bicicleta, trocador, vestido... Máx. 2 por dia, 3h entre eles. */
+export function tipoProduto(titulo: string) {
+  const w = chaveProduto(titulo)
+    .split(" ")
+    .filter((x) => x.length > 1 && !PULA.has(x) && !/\d/.test(x));
+  let t = w[0] || "";
+  if (t.length > 4 && t.endsWith("s") && !t.endsWith("ss")) t = t.slice(0, -1);
+  t = SINONIMO[t] || t;
+  // palavra genérica demais: o tipo leva a próxima (cadeira de carro ≠ cadeira de alimentação)
+  return GENERICO.has(t) && w[1] ? `${t} ${w[1]}` : t;
+}
+
 /** Distribui `total` posts pelas cotas em números inteiros (método dos maiores restos). */
 export function cotaInteira(cotas: Record<string, number>, total: number) {
   const soma = Object.values(cotas).reduce((a, b) => a + b, 0) || 1;
@@ -207,7 +249,7 @@ export function cotaInteira(cotas: Record<string, number>, total: number) {
   return out;
 }
 
-export function escolher<T extends Candidato & { nota: number }>(cands: T[], n: number, e: Estrategia = estrategia(), jaNoDia: { cat: CatId; fonte: FonteId; caro: boolean }[] = []) {
+export function escolher<T extends Candidato & { nota: number }>(cands: T[], n: number, e: Estrategia = estrategia(), jaNoDia: { cat: CatId; fonte: FonteId; caro: boolean; tipo?: string }[] = []) {
   const total = n + jaNoDia.length;
   // Arthur, 08/dez: a cota por categoria é para bater. Vira número inteiro de posts
   // (maiores restos, para somar o total exato) e é teto fixo; só passa se faltar produto.
@@ -215,8 +257,15 @@ export function escolher<T extends Candidato & { nota: number }>(cands: T[], n: 
   const alvoFonte = Object.fromEntries(Object.entries(e.cotasFonte).map(([k, v]) => [k, v * total])) as Record<FonteId, number>;
   const nCat = {} as Record<string, number>;
   const nFonte = {} as Record<string, number>;
+  const nTipo = {} as Record<string, number>;
+  const maxTipo = e.maxPorTipo ?? 2;
+  const tipoOk = (c: { titulo: string }) => {
+    const t = tipoProduto(c.titulo);
+    return !t || (nTipo[t] || 0) < maxTipo;
+  };
   let caros = 0;
   for (const j of jaNoDia) {
+    if (j.tipo) nTipo[j.tipo] = (nTipo[j.tipo] || 0) + 1;
     nCat[j.cat] = (nCat[j.cat] || 0) + 1;
     nFonte[j.fonte] = (nFonte[j.fonte] || 0) + 1;
     if (j.caro) caros++;
@@ -235,6 +284,7 @@ export function escolher<T extends Candidato & { nota: number }>(cands: T[], n: 
         const cc = nCat[c.cat] || 0;
         const cf = nFonte[c.fonte] || 0;
         if (cc >= ac) continue;
+        if (!tipoOk(c)) continue;
         if (nivel === 0 && cf >= Math.ceil(af)) continue; // fonte não passa da cota enquanto houver opção
         if (c.por > e.caro && caros >= Math.ceil(e.caroMax * total)) continue;
         const v = c.nota + 30 * Math.max(0, 1 - cc / Math.max(ac, 0.5)) + 20 * Math.max(0, 1 - cf / Math.max(af, 0.5));
@@ -244,9 +294,12 @@ export function escolher<T extends Candidato & { nota: number }>(cands: T[], n: 
         }
       }
     }
-    if (melhor < 0) melhor = 0;
+    if (melhor < 0) melhor = resto.findIndex(tipoOk);
+    if (melhor < 0) break;
     const [c] = resto.splice(melhor, 1);
     out.push(c);
+    const tp = tipoProduto(c.titulo);
+    if (tp) nTipo[tp] = (nTipo[tp] || 0) + 1;
     nCat[c.cat] = (nCat[c.cat] || 0) + 1;
     nFonte[c.fonte] = (nFonte[c.fonte] || 0) + 1;
     if (c.por > e.caro) caros++;

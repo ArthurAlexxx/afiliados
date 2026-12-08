@@ -18,7 +18,7 @@ import { getSettings, getState, setState } from "./settings.ts";
 import { db } from "./db.ts";
 import { UA } from "./links.ts";
 import { FORMULA_INFANTIL, limparFilaForaDoNicho, nichoDoGrupo, verificarNicho } from "./nichofiltro.ts";
-import { categoriaDo, escolher, estrategia, estrategiaLigada, intercalar, NOME_CAT, nota, pctDe, type Candidato, type CatId, type FonteId } from "./estrategia.ts";
+import { categoriaDo, chaveProduto, escolher, tipoProduto, estrategia, estrategiaLigada, intercalar, NOME_CAT, nota, pctDe, type Candidato, type CatId, type FonteId } from "./estrategia.ts";
 
 export const MVG = { porHora: 20, top: 50 };
 const FORMULA = FORMULA_INFANTIL;
@@ -265,8 +265,20 @@ async function candidatosNota(jid: string, day: string) {
     .filter((c) => c.por >= e.precoMin && (e.qualquerDesconto.includes(c.fonte) ? pctDe(c) >= 1 : pctDe(c) >= (c.pos <= MVG.top ? e.minPctTop : e.minPct)) && podeRepetir(c, h));
   const nicho = nichoDoGrupo(jid);
   const vered = nicho ? await verificarNicho(nicho, base.map((i) => ({ key: i.id, titulo: i.titulo, categoria: i.sub }))) : null;
-  const dentro = vered ? base.filter((i) => vered.get(i.id)?.ok !== false) : base;
-  return { e, dentro, fora: base.length - dentro.length };
+  const nicho2 = vered ? base.filter((i) => vered.get(i.id)?.ok !== false) : base;
+  // mesmo produto em outra cor/tamanho: fica só a variação de melhor nota, e nada do que já está no dia
+  const vistas = new Set(
+    (db().prepare("SELECT title FROM grade WHERE jid = ? AND day = ? AND status IN ('queued','sent','sending')").all(jid, day) as { title: string }[]).map((r) => chaveProduto(r.title)),
+  );
+  const dentro = [...nicho2]
+    .sort((a, b) => b.nota - a.nota)
+    .filter((c) => {
+      const k = chaveProduto(c.titulo);
+      if (!k || vistas.has(k)) return false;
+      vistas.add(k);
+      return true;
+    });
+  return { e, dentro, fora: base.length - nicho2.length };
 }
 
 const paraGrade = (c: CandMv, link: string): GradeInput => ({
@@ -294,7 +306,7 @@ function jaNoDia(jid: string, day: string) {
     const cat = (Object.entries(NOME_CAT).find(([, v]) => v === r.category)?.[0] as CatId | undefined) || categoriaDo(r.title, r.category);
     const s = r.source || "";
     const fonte: FonteId = /^Ofertas do dia/.test(s) ? "ofertas" : /hub/i.test(s) ? "hub" : /Ganhos/.test(s) ? "extra" : "vendidos";
-    return { cat, fonte, caro: (r.por || 0) > e.caro };
+    return { cat, fonte, caro: (r.por || 0) > e.caro, tipo: tipoProduto(r.title) };
   });
 }
 
@@ -376,7 +388,22 @@ export async function montarGradeNota(jid: string, opts: { day?: string; simular
  */
 export async function ofertasNovasNaGrade(jid: string, day = todayTz()) {
   const { e, dentro } = await candidatosNota(jid, day);
-  const novas = dentro.filter((c) => c.fonte === "ofertas").sort((a, b) => b.nota - a.nota).slice(0, 20);
+  // tipo de produto: no máximo maxPorTipo no dia (contando o que já está na grade)
+  const nTipo: Record<string, number> = {};
+  for (const r of db().prepare("SELECT title FROM grade WHERE day = ? AND jid = ? AND status IN ('queued','sent','sending')").all(day, jid) as { title: string }[]) {
+    const t = tipoProduto(r.title);
+    if (t) nTipo[t] = (nTipo[t] || 0) + 1;
+  }
+  const novas = dentro
+    .filter((c) => c.fonte === "ofertas")
+    .sort((a, b) => b.nota - a.nota)
+    .filter((c) => {
+      const t = tipoProduto(c.titulo);
+      if (t && (nTipo[t] || 0) >= (e.maxPorTipo ?? 2)) return false;
+      if (t) nTipo[t] = (nTipo[t] || 0) + 1;
+      return true;
+    })
+    .slice(0, 20);
   if (!novas.length) return { added: 0, trocados: 0 };
   const ja = (db().prepare("SELECT COUNT(*) n FROM grade WHERE day = ? AND jid = ? AND status IN ('queued','sent','sending')").get(day, jid) as { n: number }).n;
   let cabe = Math.max(0, e.porDia - ja);
