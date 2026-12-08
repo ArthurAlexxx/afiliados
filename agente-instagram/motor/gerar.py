@@ -173,6 +173,10 @@ def montar(reg, W, dur_voz):
     for i in range(len(starts)):
         if starts[i] is None:
             starts[i] = starts[i - 1] + 1.0
+    # última cena "sem fala" (ex.: chamada rápida no fim): entra logo depois da voz e dura "duracao" segundos
+    if len(cenas) > 1 and not cenas[-1].get("fala") and cenas[-1].get("duracao"):
+        starts[-1] = round(fim_voz + 0.9, 3)
+        DUR = round(starts[-1] + float(cenas[-1]["duracao"]), 2)
     ends = starts[1:] + [DUR]
 
     def t_palavra(i, palavra, default):

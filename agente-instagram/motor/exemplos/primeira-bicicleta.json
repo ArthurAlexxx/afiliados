@@ -372,6 +372,17 @@
      "olha": "esq"
     }
    ]
+  },
+  {
+   "tipo": "chamada",
+   "personagens": [
+    "julia",
+    "pai"
+   ],
+   "fala": "",
+   "duracao": 3.0,
+   "legendas": false
   }
- ]
+ ],
+ "narracao": "Você já mandou o marido comprar a primeira bicicleta do filho? Ele voltou com uma aro vinte e nove. O filho tem três anos. Pra resolver, colocou rodinhas. Agora o filho alcança o pedal... de cima de um banquinho. Na loja, o vendedor explicou: com três anos, é bicicleta de equilíbrio, sem pedal. Cento e trinta e cinco reais. Ele pagou feliz. À noite, a Júlia rolava o grupo de achadinhos e parou. A mesma bicicleta, por cinquenta e três e noventa e um. Oitenta e um reais de diferença. Ela comprou ali mesmo. O marido ficou em silêncio. Ele voltou pra devolver. A loja só aceitava trocar por outro produto. Saiu de lá com capacete, cotoveleira, buzina e uma cestinha. No domingo, o filho estreou a bicicleta de cinquenta e três reais. Andou cinco minutos. E passou a tarde brincando com a caixa."
 }

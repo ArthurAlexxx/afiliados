@@ -43,7 +43,7 @@ Exemplo completo: `motor/exemplos/primeira-bicicleta.json`. Lições anteriores:
 **História**
 - Molde: gancho em 2ª pessoa ("Você já...?", "E se...?") → escalada em cadeia (cada solução do personagem cria um problema maior) → final com uma frase que fecha a história (piada), **sem chamada no vídeo**.
 - **O grupo de achadinhos é só um momento no meio da história**, nunca a peça principal. É sempre o **nosso** grupo (Achadinhos 2R · Mamãe & Bebê, com a logo) e aparece **com destaque**: celular com o grupo + selo grande com a logo e o nome.
-- **Sem "Comenta GRUPO", "marca alguém" ou qualquer chamada no fim do vídeo.** A chamada vai só na legenda do post (1 CTA só + 3 a 4 hashtags).
+- **Sem chamada falada no fim.** A chamada escrita vai na legenda do post (1 CTA só + 3 a 4 hashtags). Depois da última fala, o vídeo fecha com uma **cena rápida de chamada sem narração** (3 s: logo + alguém digitando GRUPO + o casal acenando), como última cena `{"tipo": "chamada", "personagens": ["julia", "pai"], "fala": "", "duracao": 3.0, "legendas": false}` (Arthur, 08/12).
 - Casal fixo da série: **Júlia** (personagem `julia`) e o marido (`pai`), com o bebê. Usar o nome Júlia sempre, para o público reconhecer a personagem. Não usar mais "Mari" nos roteiros novos.
 - 55 a 70 s, 8 a 10 cenas, no máximo 2 personagens por cena. Narração séria, tom de documentário (o humor vem do contraste).
 - Numerar os erros na tela: "ERRO Nº 1", "ERRO Nº 2"... reforçam a cadeia.
