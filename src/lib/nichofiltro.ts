@@ -28,6 +28,12 @@ export type NichoFiltro = {
   sinais: RegExp;
   /** sem IA: palavras que indicam que é de fora (só valem se não houver nenhum sinal) */
   alertas: RegExp;
+  /**
+   * Sai sempre (vale mais que o Claude e que o julgamento guardado) quando o título bate aqui e não
+   * tem nenhuma palavra de `publico`: ex. shampoo/kit de banho de adulto que o ML põe em "Bebês".
+   */
+  soComPublico?: RegExp;
+  publico?: RegExp;
 };
 
 export const FORMULA_INFANTIL = /f[óo]rmula|leite em p[óo]|aptamil|\bnan\b|milnutri|neston|nestogeno|enfamil/i;
@@ -48,6 +54,12 @@ export const NICHO_FILTRO: Record<string, NichoFiltro> = {
       "calçado de adulto, eletrônicos, ferramentas, casa e cozinha comuns, suplementos, academia); produtos para pets; " +
       "brinquedos, games e roupas para crianças maiores ou adolescentes; peças e acessórios de carro que não são para o bebê.",
     proibido: FORMULA_INFANTIL,
+    // Arthur, 08/dez: "Kit Viagem Linha Uva: Shampoo+condicionador+sabonete - Ziel" saiu no grupo
+    // (estava nas Ofertas do dia de Bebês e o Claude aprovou pela categoria)
+    soComPublico:
+      /shampoo|xampu|condicionador|sabonete|hidratante|\bcreme (de|para|corporal|facial|hidrat|anti)|lo[çc][ãa]o|[óo]leo|s[ée]rum|perfume|col[ôo]nia|desodorante|protetor solar|filtro solar|m[áa]scara capilar|skin ?care|kit viagem|esmalte|maquiagem|secador|chapinha|prancha alisadora|barbeador|depilador/i,
+    publico:
+      /beb[êe]|bebes|infantil|infantis|crian[çc]a|kids|kid\b|baby|rec[ée]m|\brn\b|nenem|nen[ée]m|toddler|menin[oa]|gestante|gr[áa]vida|gesta[çc][ãa]o|mam[ãa]e|matern|amamenta|p[óo]s.?parto|assadura|fralda|absorvente para seios|ber[çc]o|mamadeira|transi[çc][ãa]o|turma da m[ôo]nica|galinha pintadinha|patrulha canina|peppa|mundo bita|johnson.?s baby|granado beb|muriel baby|bepantol baby|\b\d+ ?(meses|m\+)/i,
     sinais:
       /beb[êe]|infantil|crian[çc]a|kids|baby|rec[ée]m|nenem|neném|fralda|len[çc]o umedecido|mamadeira|chupeta|mordedor|ber[çc]o|carrinho de beb|bebe conforto|cadeirinha|enxoval|maternidade|gestante|gr[áa]vida|amamenta|tira.?leite|p[óo]s.?parto|papinha|assadura|babá eletr|macac[ãa]o|chocalho|bab(a|ador)|trocador|banheira|andador|tapete de atividade|naninha|cueiro|manta|sling|canguru|toddler|pel[úu]cia|brinquedo|ursinho|port[ãa]o de seguran[çc]a/i,
     alertas:
@@ -82,7 +94,7 @@ async function lotePeloClaude(n: NichoFiltro, lote: ItemNicho[], key: string, mo
 
 NÃO é do nicho: ${n.fora}
 
-A categoria é a do Mercado Livre e às vezes está errada: julgue pelo produto em si. Na dúvida real (produto que serve tanto para o bebê quanto para outros usos, mas que mães compram para o bebê), aprove.
+A categoria é a do Mercado Livre e às vezes está errada (o ML põe produto de adulto em \"Bebês\"): julgue pelo produto em si. Higiene, banho, beleza e cosméticos só são do nicho se o título disser que são de bebê, criança, gestante ou pós-parto; um kit de shampoo comum de adulto está fora mesmo na categoria Bebês. Na dúvida real (produto que serve tanto para o bebê quanto para outros usos, mas que mães compram para o bebê), aprove.
 
 Produtos:
 ${linhas}
@@ -143,6 +155,10 @@ export async function verificarNicho(nichoId: string, itens: ItemNicho[], opts: 
     vistos.add(i.key);
     if (n.proibido?.test(i.titulo)) {
       out.set(i.key, { ok: false, motivo: "proibido no nicho (regra fixa)", por: "regra" });
+      continue;
+    }
+    if (n.soComPublico?.test(i.titulo) && n.publico && !n.publico.test(i.titulo)) {
+      out.set(i.key, { ok: false, motivo: `${i.titulo.match(n.soComPublico)?.[0]} sem dizer que é de bebê/criança/gestante (regra fixa)`, por: "regra" });
       continue;
     }
     const c = ler.get(n.id, i.key) as { ok: number; motivo: string | null } | undefined;
