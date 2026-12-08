@@ -13,7 +13,8 @@ import { BABY_BRAND, babyLogo } from "./telegram.ts";
 
 /** Põe "📉 Baixou X%" na primeira linha, se ainda não tiver. */
 export function withBaixou(text: string, pct: number | null): string {
-  if (!pct || !text || /baixou/i.test(text.split("\n")[0])) return text;
+  // em qualquer linha do topo (o selo do ML pode vir antes): não repete o "Baixou" (Arthur, 08/dez)
+  if (!pct || !text || /baixou/i.test(text.split("\n").slice(0, 4).join("\n"))) return text;
   return `📉 *Baixou ${pct}%*\n\n${text}`;
 }
 

@@ -17,6 +17,7 @@ import { groupWindow, importGrade, todayTz, type GradeInput } from "./grade.ts";
 import { getSettings, getState, setState } from "./settings.ts";
 import { db } from "./db.ts";
 import { UA } from "./links.ts";
+import { encurtarFila } from "./nomescurtos.ts";
 import { FORMULA_INFANTIL, limparFilaForaDoNicho, nichoDoGrupo, verificarNicho } from "./nichofiltro.ts";
 import { categoriaDo, chaveProduto, ehFraldaLenco, escolher, tipoProduto, estrategia, estrategiaLigada, intercalar, NOME_CAT, nota, pctDe, type Candidato, type CatId, type FonteId } from "./estrategia.ts";
 
@@ -185,6 +186,7 @@ export async function montarGradeMaisVendidos(jid: string, opts: { day?: string;
   const finais = itens.filter((i) => topIds.has(i.key!) || !recentes.has(i.key!)).slice(0, meta);
   const resultado = await importGrade(jid, finais, { day, replace: false, repeatOk: topIds });
   setState(`mvgFeita:${jid}:${day}`, new Date().toISOString());
+  await encurtarFila(jid, day).catch((e) => log("warn", `Nomes curtos: ${(e as Error).message}`));
   log("info", `Grade dos Mais vendidos de ${day}: ${resultado.added} posts (${top.length} top vendidos, ${base.semLink} sem link, ${fora.length} fora do nicho)`);
   return { ...base, resultado };
 }
@@ -238,7 +240,8 @@ async function candidatosNota(jid: string, day: string) {
   }
   const dia = Date.now() - 24 * 3600e3;
   const base = mvTodos()
-    .filter((i) => i.de && i.por && i.de > i.por && !FORMULA.test(i.titulo || ""))
+    // sem foto não entra (Arthur, 08/dez: post saiu só com texto)
+    .filter((i) => i.de && i.por && i.de > i.por && !!i.foto && !FORMULA.test(i.titulo || ""))
     .map((i) => {
       const fonte = fonteDo(i);
       const s = sub(i.fontes);
@@ -441,6 +444,7 @@ export async function ofertasNovasNaGrade(jid: string, day = todayTz()) {
   const links = await linksEmLote(lista.map(urlDo));
   const itens = lista.filter((c) => links.get(urlDo(c))).map((c) => paraGrade(c, links.get(urlDo(c))!));
   const r = await importGrade(jid, itens, { day, replace: false, repeatOk: new Set(itens.map((i) => i.key!)), cap: e.porDia });
+  if (r.added) await encurtarFila(jid, day).catch((e) => log("warn", `Nomes curtos: ${(e as Error).message}`));
   if (r.added) log("info", `Ofertas do dia: ${r.added} novas na grade (${trocados} posts de nota mais baixa trocados)`);
   return { added: r.added, trocados };
 }
@@ -452,6 +456,8 @@ export async function gradeDiariaTick() {
   const grupos = db().prepare("SELECT jid FROM groups WHERE role = 'baby'").all() as { jid: string }[];
   // fila montada antes do agente do nicho existir: passa o agente nela uma vez no dia (a qualquer hora)
   for (const g of grupos) {
+    // nome curto do que entrou na fila por outro caminho (só o que ainda não tem; cada produto uma vez)
+    if (getState(`mvgFeita:${g.jid}:${day}`)) await encurtarFila(g.jid, day).catch(() => {});
     if (getState(`mvgFeita:${g.jid}:${day}`) && !getState(`nichoLimpo3:${g.jid}:${day}`)) {
       setState(`nichoLimpo3:${g.jid}:${day}`, new Date().toISOString());
       await limparFilaForaDoNicho(g.jid, day, { aplicar: true }).catch((e) => log("error", `Agente do nicho na fila: ${(e as Error).message}`));

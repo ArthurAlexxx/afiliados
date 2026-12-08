@@ -12,6 +12,7 @@
 import { codigoDoProduto, comCupom, comSelo } from "./cuponsrobo.ts";
 import { db, log } from "./db.ts";
 import { estrategia, estrategiaLigada, tipoProduto } from "./estrategia.ts";
+import { tituloDoPost } from "./nomescurtos.ts";
 import { getSettings, getState, setState } from "./settings.ts";
 import { formatPrice, manchete, renderTemplate } from "./parser.ts";
 import { coverFor, saveGallery } from "./gradephotos.ts";
@@ -258,7 +259,8 @@ export function rowText(r: GradeRow): string {
   // valendo (Arthur, 08/dez: o MUNDOINFANTIL dos sites saiu em todos os posts já esgotado).
   // Código de site de cupons (Promobit, Cuponomia, Méliuz) nunca entra sozinho no post de um produto.
   const codigo = codigoDoProduto(r.pkey);
-  const texto = r.title && r.por && r.link ? buildText({ ...r, image: r.image_url }, codigo) : r.text;
+  // nome curto do produto (agente de nomes, guardado por produto; sem ele, regra)
+  const texto = r.title && r.por && r.link ? buildText({ ...r, title: tituloDoPost(r.pkey, r.title), image: r.image_url }, codigo) : r.text;
   return comSelo(comCupom(texto, r.pkey), r.pkey);
 }
 
@@ -524,12 +526,35 @@ export async function sendRow(row: GradeRow) {
   d.prepare("UPDATE grade SET status = 'sending' WHERE id = ?").run(row.id);
   try {
     const { sendProductPost } = await import("./productpost.ts");
-    try {
-      await sendProductPost(row.jid, rowText(row), { imageUrl: row.image_url, discountPct: row.pct });
-    } catch (e) {
-      // foto que não baixa não segura o post: vai só o texto
-      if (!row.image_url || !/^imagem/.test((e as Error).message)) throw e;
-      await sendProductPost(row.jid, rowText(row), { discountPct: row.pct });
+    // Arthur, 08/dez: post nunca sai sem foto. Tenta a capa, depois as outras fotos do produto; sem nenhuma, pula.
+    const fotos = [
+      ...new Set(
+        [
+          row.image_url,
+          ...(d.prepare("SELECT url FROM grade_photos WHERE pkey = ? ORDER BY pos, id").all(row.pkey) as { url: string }[]).map((x) => x.url),
+          ...(d.prepare("SELECT foto FROM mv_items WHERE id = ? AND foto IS NOT NULL").all(row.pkey) as { foto: string }[]).map((x) =>
+            /^https?:/.test(x.foto) ? x.foto : `https://http2.mlstatic.com/D_NQ_NP_2X_${x.foto}-F.jpg`,
+          ),
+        ].filter((u): u is string => !!u),
+      ),
+    ].slice(0, 4);
+    let enviado = false;
+    let ultimoErro: Error | null = null;
+    for (const foto of fotos) {
+      try {
+        await sendProductPost(row.jid, rowText(row), { imageUrl: foto, discountPct: row.pct });
+        enviado = true;
+        break;
+      } catch (e) {
+        ultimoErro = e as Error;
+        if (!/^imagem/.test(ultimoErro.message)) throw e; // erro do WhatsApp: não tenta de novo aqui
+      }
+    }
+    if (!enviado) {
+      const motivo = fotos.length ? `Sem foto: nenhuma das ${fotos.length} fotos baixou (${ultimoErro?.message || "?"})` : "Sem foto: o produto veio sem foto";
+      d.prepare("UPDATE grade SET status = 'removed', error = ? WHERE id = ?").run(motivo.slice(0, 300), row.id);
+      log("warn", `Grade: pulado em ${groupName(row.jid)} · ${row.title.slice(0, 60)}: ${motivo}`);
+      return;
     }
     d.prepare("UPDATE grade SET status = 'sent', sent_at = datetime('now'), error = NULL WHERE id = ?").run(row.id);
     log("info", `Grade: enviado em ${groupName(row.jid)} · ${row.title.slice(0, 60)}`);
