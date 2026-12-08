@@ -7,7 +7,7 @@ import { toast } from "sonner";
 /** Registra o service worker (app no celular e avisos). */
 export function PwaRegister() {
   React.useEffect(() => {
-    if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => undefined);
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" }).catch(() => undefined);
   }, []);
   return null;
 }
