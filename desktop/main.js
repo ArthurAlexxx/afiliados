@@ -119,6 +119,9 @@ ipcMain.handle("cupons", async (_e, acao) => {
 });
 // Robô de Ofertas do dia (ofertas.js): mesma conta de afiliado, outra janela escondida
 const ofertas = require("./ofertas");
+// O robô de Ofertas roda só na VPS (Linux). No PC do Arthur ele ficava lendo junto, dobrando os acessos ao ML
+// e caindo na verificação; lá o app segue com o painel e o robô de cupons.
+const ROBO_OFERTAS = process.platform === "linux";
 // Robô de detalhes (detalhes.js): loja e % de comissão na página de cada produto da grade
 const detalhes = require("./detalhes");
 ipcMain.handle("ofertas", async (_e, acao) => {
@@ -222,7 +225,7 @@ app.on("second-instance", () => {
     win.show();
     win.focus();
   }
-  ofertas.verificar().catch(() => {});
+  if (ROBO_OFERTAS) ofertas.verificar().catch(() => {});
 });
 
 app.whenReady().then(() => {
@@ -233,7 +236,7 @@ app.whenReady().then(() => {
   setInterval(checarVersaoPainel, UM_MINUTO);
   iniciarAutoUpdater();
   cupons.iniciar(PAINEL_URL, app.getVersion());
-  ofertas.iniciar(PAINEL_URL, app.getVersion());
+  if (ROBO_OFERTAS) ofertas.iniciar(PAINEL_URL, app.getVersion());
   // detalhes.iniciar(PAINEL_URL); // desligado (Arthur, 07/dez: por enquanto não precisa de loja e comissão; menos acessos ao ML)
 });
 
