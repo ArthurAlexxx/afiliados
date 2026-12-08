@@ -14,6 +14,7 @@ import { db, log } from "./db.ts";
 import { estrategia, estrategiaLigada, tipoProduto } from "./estrategia.ts";
 import { tituloDoPost } from "./nomescurtos.ts";
 import { extrasDoProduto } from "./ofertas.ts";
+import { extrasDaPagina } from "./detalhes.ts";
 import { getSettings, getState, setState } from "./settings.ts";
 import { formatPrice, manchete, renderTemplate } from "./parser.ts";
 import { coverFor, saveGallery } from "./gradephotos.ts";
@@ -268,7 +269,10 @@ export function rowText(r: GradeRow): string {
   const codigo = codigoDoProduto(r.pkey);
   // nome curto do produto (agente de nomes, guardado por produto; sem ele, regra)
   // frete grátis, parcelas sem juros e loja: só quando o card das Ofertas do dia mostrou (Arthur, 08/dez)
-  const ex = extrasDoProduto(r.pkey);
+  // a página do produto (robô da VPS) vale mais; o card das Ofertas do dia completa o que faltar
+  const pg = extrasDaPagina(r.pkey);
+  const card = extrasDoProduto(r.pkey);
+  const ex = pg || card ? { loja: pg?.loja || card?.loja || null, frete: (pg?.frete ?? card?.frete) || false, parcelas: pg?.parcelas || card?.parcelas || null } : null;
   const texto =
     r.title && r.por && r.link
       ? buildText({ ...r, title: tituloDoPost(r.pkey, r.title), image: r.image_url, store: r.store || ex?.loja || null }, codigo, { frete: ex?.frete, parcelas: ex?.parcelas })
