@@ -26,6 +26,7 @@ export type Oferta = {
   por?: number | null;
   pct?: number | null;
   selo?: string | null;
+  selo_fim?: string | null; // fim da oferta relâmpago (ISO), do countdown do card
   cupom?: string | null;
   foto?: string | null;
   url?: string | null;
@@ -69,6 +70,10 @@ function t() {
         detalhe  TEXT
       );
     `);
+    // coluna nova (fim da relâmpago); ALTER falha se já existir
+    try {
+      db().exec("ALTER TABLE ofertas_dia ADD COLUMN selo_fim TEXT");
+    } catch {}
     pronto = true;
   }
   return db();
@@ -93,6 +98,7 @@ function limpar(o: Oferta, pos: number): Required<Oferta> | null {
     por,
     pct: pct ? Math.round(pct) : null,
     selo: o.selo ? String(o.selo).slice(0, 60) : null,
+    selo_fim: o.selo_fim && !Number.isNaN(Date.parse(String(o.selo_fim))) ? new Date(String(o.selo_fim)).toISOString() : null,
     cupom: o.cupom ? String(o.cupom).slice(0, 120) : null,
     foto: fotoId(o.foto),
     url: o.url ? String(o.url).slice(0, 500) : null,
@@ -104,10 +110,10 @@ function limpar(o: Oferta, pos: number): Required<Oferta> | null {
 export function salvarOfertas(fonte: "pagina" | "hub", cat: string, lista: Oferta[]) {
   const d = t();
   const existe = d.prepare("SELECT 1 FROM ofertas_dia WHERE fonte = ? AND cat = ? AND id = ?");
-  const up = d.prepare(`INSERT INTO ofertas_dia (fonte, cat, id, catalogo, titulo, de, por, pct, selo, cupom, foto, url, pos)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  const up = d.prepare(`INSERT INTO ofertas_dia (fonte, cat, id, catalogo, titulo, de, por, pct, selo, selo_fim, cupom, foto, url, pos)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(fonte, cat, id) DO UPDATE SET catalogo = COALESCE(excluded.catalogo, catalogo), titulo = excluded.titulo, de = excluded.de,
-      por = excluded.por, pct = excluded.pct, selo = excluded.selo, cupom = excluded.cupom, foto = COALESCE(excluded.foto, foto),
+      por = excluded.por, pct = excluded.pct, selo = excluded.selo, selo_fim = excluded.selo_fim, cupom = excluded.cupom, foto = COALESCE(excluded.foto, foto),
       url = COALESCE(excluded.url, url), pos = excluded.pos, last_seen = datetime('now')`);
   // espelho para a grade (só Bebês): a página entra como OFERTAS; do hub, só 20% ou mais
   const mv = d.prepare(`INSERT INTO mv_items (cat, id, catalogo, titulo, de, por, off, ganhos, foto, pos)
@@ -123,7 +129,7 @@ export function salvarOfertas(fonte: "pagina" | "hub", cat: string, lista: Ofert
       if (!o) return;
       validos++;
       if (!existe.get(fonte, cat, o.id)) novos++;
-      up.run(fonte, cat, o.id, o.catalogo, o.titulo, o.de, o.por, o.pct, o.selo, o.cupom, o.foto, o.url, o.pos);
+      up.run(fonte, cat, o.id, o.catalogo, o.titulo, o.de, o.por, o.pct, o.selo, o.selo_fim, o.cupom, o.foto, o.url, o.pos);
       const espelho = fonte === "pagina" ? (destinoDaCategoria(cat) === "baby" ? CAT_PAGINA : null) : (o.pct || 0) >= hubMinPct() ? CAT_HUB : null;
       if (espelho && o.de && o.por) mv.run(espelho, o.id, o.catalogo, o.titulo, o.de, o.por, o.pct ? `${o.pct}% OFF` : null, o.foto, o.pos);
     });
@@ -196,7 +202,7 @@ export function ofertasDaCategoria(cat: string) {
     runs: d.prepare("SELECT * FROM ofertas_runs WHERE cat = ? ORDER BY id DESC LIMIT 5").all(cat),
     itens: d
       .prepare(
-        `SELECT id, catalogo, titulo, de, por, pct, selo, cupom, foto, url, pos, first_seen, last_seen, cat FROM ofertas_dia
+        `SELECT id, catalogo, titulo, de, por, pct, selo, selo_fim, cupom, foto, url, pos, first_seen, last_seen, cat FROM ofertas_dia
          WHERE fonte = 'pagina' AND cat = ? AND last_seen >= datetime('now','-8 hours') ORDER BY pct DESC, pos LIMIT 200`,
       )
       .all(cat),
@@ -512,7 +518,7 @@ export function resumoOfertas() {
   const lista = (fonte: string, cat: string | null, filtro = "") =>
     d
       .prepare(
-        `SELECT id, catalogo, titulo, de, por, pct, selo, cupom, foto, url, pos, first_seen, last_seen, cat FROM ofertas_dia
+        `SELECT id, catalogo, titulo, de, por, pct, selo, selo_fim, cupom, foto, url, pos, first_seen, last_seen, cat FROM ofertas_dia
          WHERE fonte = ? ${cat ? "AND cat = ?" : ""} AND last_seen >= datetime('now','-8 hours') ${filtro}
          GROUP BY id ORDER BY pct DESC, pos LIMIT 120`,
       )
