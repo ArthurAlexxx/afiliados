@@ -67,7 +67,8 @@ export const CATEGORIAS: Categoria[] = [
       ["Qual o melhor momento pra comprar fralda?", "Quando um kit de vários pacotes aparece com 20% ou mais de desconto. Vale comprar o tamanho atual e um acima, porque o bebê cresce rápido."],
       ["Fralda de marca mais barata vale a pena?", "Muitas mães usam marcas como Pompom e Personal no dia e deixam as premium pra noite. O importante é não vazar e não dar assadura no seu bebê."],
     ],
-    titulo: /fralda/i,
+    // "trocador de fralda", "bolsa de fralda" e "fraldário" não são fralda (vão pro quarto/passeio)
+    titulo: /^(?!.*(trocador|fralda?ri|bolsa|mochila|porta[- ]fralda|lixeira|organizador|pano|fralda de pano|cueiro)).*\bfraldas?\b/i,
     cat: /^fraldas?$/i,
   },
   {
@@ -144,7 +145,7 @@ export const CATEGORIAS: Categoria[] = [
     intro:
       "Berços, mosquiteiros, mantas, kits de berço, luminárias, babás eletrônicas, máquinas de ruído branco e organização do quarto. O que saiu com preço bom no grupo, pra montar o quartinho gastando menos.",
     dicas: [["O que é essencial no quarto do bebê?", "Berço ou berço portátil com colchão firme, lençol de elástico, um lugar pra trocar fralda e uma luz fraca pra mamada da noite. O resto pode vir depois."]],
-    titulo: /ber[çc]o|mosquiteiro|manta|cobertor|edredom|len[çc]ol|travesseiro|kit ber[çc]o|protetor de ber[çc]o|lumin[áa]ria|abajur|bab[áa] eletr[ôo]nica|ru[íi]do branco|organizador|c[ôo]moda|guarda[- ]roupa|cercadinho|ninho|colch[ãa]o|cortina|tapete/i,
+    titulo: /trocador|ber[çc]o|mosquiteiro|manta|cobertor|edredom|len[çc]ol|travesseiro|kit ber[çc]o|protetor de ber[çc]o|lumin[áa]ria|abajur|bab[áa] eletr[ôo]nica|ru[íi]do branco|organizador|c[ôo]moda|guarda[- ]roupa|cercadinho|ninho|colch[ãa]o|cortina|tapete/i,
     cat: /quarto|ber[çc]o|bab[áa] eletr|ru[íi]do|m[óo]veis/i,
   },
   {
@@ -155,7 +156,7 @@ export const CATEGORIAS: Categoria[] = [
     intro:
       "Carrinhos de bebê, bebê conforto, cadeirinhas para carro, slings, cangurus e bolsas maternidade. São as compras mais caras do enxoval, então o histórico de preço de cada uma ajuda a não pagar a mais.",
     dicas: [["Cadeirinha de carro precisa de selo?", "Sim. Compre só cadeirinha e bebê conforto com selo do Inmetro e respeite o peso e a idade indicados."]],
-    titulo: /carrinho|bebê conforto|beb[êe] conforto|cadeirinha|assento de elevação|sling|canguru|bolsa maternidade|mochila maternidade|travel system/i,
+    titulo: /bolsa de fralda|mochila de fralda|carrinho|bebê conforto|beb[êe] conforto|cadeirinha|assento de elevação|sling|canguru|bolsa maternidade|mochila maternidade|travel system/i,
     cat: /passeio|cadeirinha|carrinho/i,
   },
   {
