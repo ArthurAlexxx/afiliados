@@ -1,0 +1,56 @@
+{
+ "id": "2026-12-08-lista-do-marido",
+ "titulo": "A lista do marido",
+ "palavra_chave": "GRUPO",
+ "ofertas": [
+  {"titulo": "Naninha Ursinho Antialérgica", "de": 59.90, "por": 27.06, "svg": "naninha", "emoji": "🧸", "hora": "09:12"},
+  {"titulo": "Kit 4 Travas de Geladeira e Gavetas", "de": 49.00, "por": 19.98, "svg": "travas", "emoji": "🔒", "hora": "11:40"},
+  {"titulo": "Bomba Tira Leite Elétrica Portátil", "de": 115.99, "por": 59.90, "svg": "bomba", "emoji": "🍼", "hora": "12:30"}
+ ],
+ "cenas": [
+  {"tipo": "lugar", "cenario": "sala",
+   "fala": "Ela mandou uma lista com três coisas pro marido. Erro número um.",
+   "legendas": ["Ela mandou uma *lista* com 3 coisas", "pro *marido.*", "*Erro* *número* *um.*"],
+   "titulo": {"texto": "A lista", "destaque": "do marido", "some_na_palavra": "erro"},
+   "carimbo": {"texto": "ERRO Nº 1", "na_palavra": "erro"},
+   "personagens": [
+     {"quem": "mari", "pos": "esq", "expressao": "sorrindo", "olha": "dir", "reacoes": [{"na_palavra": "mandou", "acao": "celular"}, {"na_palavra": "erro", "expressao": "desconfiada"}]},
+     {"quem": "pai", "pos": "dir", "expressao": "feliz", "reacoes": [{"na_palavra": "marido", "acao": "acena"}]}
+   ]},
+  {"tipo": "lugar", "cenario": "rua",
+   "fala": "Ele comprou tudo na primeira loja que viu.",
+   "legendas": ["Ele comprou *tudo*", "na *primeira* *loja* que viu."],
+   "selo": {"texto": "1ª loja que viu", "na_palavra": "primeira"},
+   "personagens": [
+     {"quem": "pai", "pos": "centro", "expressao": "feliz", "entra": {"de": "dir"}, "reacoes": [{"na_palavra": "viu", "acao": "comemora"}]}
+   ]},
+  {"tipo": "lugar", "cenario": "caixa",
+   "fala": "Naninha, travas e bomba tira leite: duzentos e vinte e quatro reais. Erro número dois.",
+   "legendas": ["Naninha, travas e bomba tira leite:", "R$ 224.", "*Erro* *número* *dois.*"],
+   "produto": {"svg": "bomba"},
+   "tremer": "duzentos",
+   "carimbo": {"texto": "ERRO Nº 2", "na_palavra": "erro"},
+   "personagens": [
+     {"quem": "pai", "pos": "esq", "expressao": "neutra", "reacoes": [{"na_palavra": "duzentos", "expressao": "surpresa", "forca": 1.6, "acao": "suor"}]}
+   ],
+   "etiquetas": [
+     {"lado": "dir", "rotulo": "LOJA", "valor": "R$ 224,89", "cor": "vermelho", "na_palavra": "duzentos"}
+   ]},
+  {"tipo": "celular", "membros": "Ana, Bia, Carla, Mari, você",
+   "fala": "Na terceira vez, ela mandou o link do grupo. As mesmas três coisas por cento e seis reais.",
+   "legendas": ["Na terceira vez, ela mandou", "o *link* do *grupo.*", "As mesmas 3 coisas por R$ 106."]},
+  {"tipo": "placar", "valor": 118, "topo": "de volta", "rodape": "nas mesmas 3 coisas",
+   "fala": "Cento e dezoito reais de volta.", "legendas": ["R$ 118 de *volta.*"]},
+  {"tipo": "lugar", "cenario": "rua",
+   "fala": "E o marido? Agora ele só busca na portaria.",
+   "legendas": ["E o *marido?*", "Agora ele só busca na *portaria.*"],
+   "interrogacao": "marido",
+   "notificacao": {"titulo": "Portaria", "texto": "📦 Chegou entrega pra vocês", "na_palavra": "agora"},
+   "personagens": [
+     {"quem": "pai", "pos": "centro", "expressao": "sorrindo", "reacoes": [{"na_palavra": "portaria", "expressao": "feliz", "acao": "comemora"}]}
+   ]},
+  {"tipo": "chamada", "personagens": ["mari", "pai"], "marca_na_palavra": "marca",
+   "fala": "Comenta GRUPO que eu te mando o link. E marca o pai que faz as compras.",
+   "legendas": ["Comenta *GRUPO* que eu te mando o link.", "E *marca* *o* *pai* que faz as compras."]}
+ ]
+}
