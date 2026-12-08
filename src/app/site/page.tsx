@@ -167,16 +167,7 @@ export default async function SitePage() {
                   Como funciona
                 </a>
               </div>
-              <div className="s-marcas">
-                <p>Achados de marcas como</p>
-                <ul>
-                  <li>Huggies</li>
-                  <li>Pampers</li>
-                  <li>Johnson&apos;s</li>
-                  <li>Mustela</li>
-                  <li>Fisher-Price</li>
-                </ul>
-              </div>
+              <FaixaMarcas />
             </div>
 
             <div className="s-hero__cel">
@@ -504,6 +495,70 @@ export default async function SitePage() {
       </main>
 
       <RodapeSite bebe={bebe} />
+    </div>
+  );
+}
+
+/* FAIXA DE MARCAS (Arthur, 08/dez): no lugar da lista de nomes do topo, as logos das marcas
+   que mais aparecem nas ofertas dos grupos, rodando devagar. São só marcas dos produtos que a
+   gente divulga; o texto não sugere parceria. Arquivos em public/brand/marcas (SVG oficial
+   quando existe, PNG recortado quando não). `r` é largura/altura da logo já recortada: o
+   tamanho sai de uma área fixa (logo comprida fica baixa, logo quadrada fica mais alta), assim
+   todas pesam parecido na faixa. */
+const MARCAS: { nome: string; arquivo: string; r: number }[] = [
+  { nome: "Huggies", arquivo: "huggies.svg", r: 4.341 },
+  { nome: "Pampers", arquivo: "pampers.svg", r: 1.671 },
+  { nome: "Johnson's", arquivo: "johnsons.svg", r: 2.76 },
+  { nome: "Mustela", arquivo: "mustela.svg", r: 3.134 },
+  { nome: "Fisher-Price", arquivo: "fisher-price.svg", r: 2.594 },
+  { nome: "Turma da Mônica", arquivo: "turma-da-monica.svg", r: 2.396 },
+  { nome: "Chicco", arquivo: "chicco.svg", r: 1.794 },
+  { nome: "Granado", arquivo: "granado.svg", r: 7.671 },
+  { nome: "MAM", arquivo: "mam.svg", r: 1 },
+  { nome: "Philips Avent", arquivo: "philips-avent.svg", r: 2.143 },
+  { nome: "Dove", arquivo: "dove.png", r: 1.415 },
+  { nome: "Pom Pom", arquivo: "pompom.png", r: 1.4 },
+  { nome: "Babysec", arquivo: "babysec.svg", r: 1.584 },
+  { nome: "Galzerano", arquivo: "galzerano.png", r: 3.826 },
+  { nome: "NUK", arquivo: "nuk.png", r: 1 },
+  { nome: "Natura", arquivo: "natura.png", r: 5.116 },
+];
+const AREA_LOGO = 1700; // px² de cada logo no celular (o CSS aumenta no desktop)
+const ALTURA_MAX = 34;
+
+function FaixaMarcas() {
+  const linha = (oculto: boolean) => (
+    <ul className="s-marcas__linha" aria-hidden={oculto || undefined}>
+      {MARCAS.map((m) => {
+        const h = Math.min(ALTURA_MAX, Math.sqrt(AREA_LOGO / m.r));
+        const w = h * m.r;
+        return (
+          <li key={m.arquivo}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={`/brand/marcas/${m.arquivo}`}
+              alt={oculto ? "" : m.nome}
+              width={Math.round(w)}
+              height={Math.round(h)}
+              loading="eager"
+              decoding="async"
+              draggable={false}
+              style={{ "--w": w.toFixed(1), "--h": h.toFixed(1) } as React.CSSProperties}
+            />
+          </li>
+        );
+      })}
+    </ul>
+  );
+  return (
+    <div className="s-marcas">
+      <p id="s-marcas-titulo">Achados das marcas que você já conhece</p>
+      <div className="s-marcas__faixa" role="group" aria-labelledby="s-marcas-titulo">
+        <div className="s-marcas__trilho">
+          {linha(false)}
+          {linha(true)}
+        </div>
+      </div>
     </div>
   );
 }
