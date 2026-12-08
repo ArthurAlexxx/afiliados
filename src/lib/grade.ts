@@ -251,7 +251,7 @@ export function buildText(i: GradeInput, cupom = "", extras: { frete?: boolean; 
     cupom,
     // só o que o card do ML mostrou (nada inventado)
     frete_tag: extras.frete ? "(frete grátis)" : "",
-    parcelamento: extras.parcelas ? `PARCELADO SEM JUROS (${extras.parcelas.replace(/\s*sem juros\s*/i, "").trim()})` : "",
+    parcelamento: extras.parcelas ? `PARCELADO SEM JUROS (${extras.parcelas.replace(/\s*sem juros\s*/i, "").replace(/^em\s+/i, "").trim()})` : "",
   };
   d.manchete = manchete(d);
   let tpl = getSettings().template;
