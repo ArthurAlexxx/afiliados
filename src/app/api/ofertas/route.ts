@@ -27,11 +27,16 @@ const ehAppDoPc = (req: Request) => {
   return /Electron\//.test(ua) && /Windows/.test(ua);
 };
 
-export function GET(req: Request) {
+export async function GET(req: Request) {
   const q = new URL(req.url).searchParams;
   if (ehAppDoPc(req) && (q.get("pedido") || !q.toString())) return Response.json({ ...resumoOfertas(), plano: { paginas: [], pedido: null }, pedido: null });
   if (q.get("pedido")) return Response.json({ pedido: pedidoOfertas() });
-  if (q.get("saude")) return Response.json(saudeRobo());
+  if (q.get("saude")) {
+    // sininho: todas as coletas (Ofertas, página do produto, Mais vendidos)
+    const { alertasAtivos } = await import("@/lib/alertas");
+    const alertas = await alertasAtivos();
+    return Response.json({ ...saudeRobo(), alertas, motivo: alertas[0]?.motivo || null });
+  }
   const cat = q.get("cat");
   if (cat) return Response.json(ofertasDaCategoria(cat === "todas" ? cat : cat.toUpperCase()));
   return Response.json({ ...resumoOfertas(), plano: planoRobo() });

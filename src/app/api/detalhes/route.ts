@@ -22,6 +22,12 @@ export async function POST(req: Request) {
   const b = (await req.json().catch(() => ({}))) as { acao?: string; itens?: unknown[] };
   const itens = Array.isArray(b.itens) ? b.itens : [];
   if (b.acao === "ler") return Response.json({ ok: true, salvos: salvarDetalhes(itens as Leitura[]) });
+  if (b.acao === "estado") {
+    const { setRoboDetalhes } = await import("@/lib/alertas");
+    const e = b as { estado?: string; detalhe?: string };
+    setRoboDetalhes(String(e.estado || ""), String(e.detalhe || "").slice(0, 200));
+    return Response.json({ ok: true });
+  }
   if (b.acao === "limpar") return Response.json({ ok: true, removidos: limparPendentes() });
   if (b.acao === "pedir") return Response.json({ ok: true, entraram: pedirDetalhes(itens as { id: string; url: string }[]) });
   return Response.json({ error: "acao inválida" }, { status: 400 });
