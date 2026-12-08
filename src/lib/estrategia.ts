@@ -194,9 +194,24 @@ export function nota(c: Candidato, e: Estrategia = estrategia()): number {
  * e o teto de produtos caros; dentro disso, ganha a maior nota. Se faltar produto numa cota,
  * a vaga vai para a melhor nota que sobrou.
  */
+/** Distribui `total` posts pelas cotas em números inteiros (método dos maiores restos). */
+export function cotaInteira(cotas: Record<string, number>, total: number) {
+  const soma = Object.values(cotas).reduce((a, b) => a + b, 0) || 1;
+  const bruto = Object.entries(cotas).map(([k, v]) => [k, (v / soma) * total] as const);
+  const out = Object.fromEntries(bruto.map(([k, v]) => [k, Math.floor(v)])) as Record<string, number>;
+  let falta = total - Object.values(out).reduce((a, b) => a + b, 0);
+  for (const [k] of [...bruto].sort((a, b) => (b[1] % 1) - (a[1] % 1))) {
+    if (falta-- <= 0) break;
+    out[k]++;
+  }
+  return out;
+}
+
 export function escolher<T extends Candidato & { nota: number }>(cands: T[], n: number, e: Estrategia = estrategia(), jaNoDia: { cat: CatId; fonte: FonteId; caro: boolean }[] = []) {
   const total = n + jaNoDia.length;
-  const alvoCat = Object.fromEntries(Object.entries(e.cotasCategoria).map(([k, v]) => [k, v * total])) as Record<CatId, number>;
+  // Arthur, 08/dez: a cota por categoria é para bater. Vira número inteiro de posts
+  // (maiores restos, para somar o total exato) e é teto fixo; só passa se faltar produto.
+  const alvoCat = cotaInteira(e.cotasCategoria, total) as Record<CatId, number>;
   const alvoFonte = Object.fromEntries(Object.entries(e.cotasFonte).map(([k, v]) => [k, v * total])) as Record<FonteId, number>;
   const nCat = {} as Record<string, number>;
   const nFonte = {} as Record<string, number>;
@@ -219,7 +234,7 @@ export function escolher<T extends Candidato & { nota: number }>(cands: T[], n: 
         const af = alvoFonte[c.fonte] || 0;
         const cc = nCat[c.cat] || 0;
         const cf = nFonte[c.fonte] || 0;
-        if (cc >= Math.ceil(ac * 1.25)) continue;
+        if (cc >= ac) continue;
         if (nivel === 0 && cf >= Math.ceil(af)) continue; // fonte não passa da cota enquanto houver opção
         if (c.por > e.caro && caros >= Math.ceil(e.caroMax * total)) continue;
         const v = c.nota + 30 * Math.max(0, 1 - cc / Math.max(ac, 0.5)) + 20 * Math.max(0, 1 - cf / Math.max(af, 0.5));
