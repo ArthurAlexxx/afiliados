@@ -6,6 +6,7 @@ import { MenuSite } from "./menu";
 import { MovimentoSite } from "./movimento";
 import { Carrossel } from "./carrossel";
 import { INSTAGRAM, IconeInsta, IconeWhats, LogoSite, RodapeSite } from "./partes";
+import { metaPagina, URL_SITE, OG_SITE, JsonLd, grafoMarca, faqSchema } from "@/lib/seo";
 import "./site.css";
 
 /* SITE DA MARCA ACHADINHOS 2R — raiz de achadinhos2r.com.br (e /site no painel)
@@ -31,20 +32,13 @@ const TITULO = "Achadinhos 2R | Os melhores achadinhos da internet no seu WhatsA
 const DESCRICAO =
   "A gente garimpa promoções de verdade no Mercado Livre e manda nos nossos grupos de WhatsApp, separados por nicho. Grátis, sem spam e com o link direto da oferta.";
 
-export const metadata: Metadata = {
-  title: TITULO,
-  description: DESCRICAO,
-  openGraph: {
-    title: "Achadinhos 2R",
-    description: DESCRICAO,
-    images: ["/brand/achadinhos2r-perfil.jpg"],
-    locale: "pt_BR",
-    type: "website",
-    siteName: "Achadinhos 2R",
-  },
-  icons: { icon: "/brand/logo-mark.png", apple: "/brand/achadinhos2r-perfil.jpg" },
-  robots: { index: true, follow: true },
-};
+export const metadata: Metadata = metaPagina({
+  url: `${URL_SITE}/`,
+  titulo: TITULO,
+  descricao: DESCRICAO,
+  tituloSocial: "Achadinhos 2R · os melhores achadinhos no seu WhatsApp",
+  imagem: OG_SITE,
+});
 
 export const viewport: Viewport = { themeColor: "#EEF1EF" };
 
@@ -120,6 +114,22 @@ export default async function SitePage() {
 
   return (
     <div className="s">
+      <JsonLd
+        grafo={[
+          ...grafoMarca(),
+          {
+            "@type": "WebPage",
+            "@id": `${URL_SITE}/#pagina`,
+            url: `${URL_SITE}/`,
+            name: TITULO,
+            description: DESCRICAO,
+            inLanguage: "pt-BR",
+            isPartOf: { "@id": `${URL_SITE}/#site` },
+            about: { "@id": `${URL_SITE}/#organizacao` },
+          },
+          faqSchema(FAQ),
+        ]}
+      />
       <MovimentoSite />
       <header className="s-head">
         <div className="s-wrap s-head__in">
