@@ -83,6 +83,10 @@ const at=(h,st)=>{let d=0,s=false;for(let e=st;e<h.length;e++){const c=h[e];if(s
 const out=new Map();
 const tipoSelo=(txt,hl)=>{const h=String(hl||'').replace(/\\{[^}]*\\}/g,' ').replace(/\\s+/g,' ').trim();return /icon_thunder|rel[aâ]mpago|lightning/i.test(txt+' '+(hl||''))?'OFERTA RELÂMPAGO':h?h:/oferta do dia|deal_of_the_day/i.test(txt)?'OFERTA DO DIA':null};
 const nota=(t)=>{const m=String(t||'').match(/(\\d(?:[.,]\\d)?) de 5/);const n=m?Number(m[1].replace(',','.')):NaN;return n>0&&n<=5?n:null};
+const fill=(o)=>{if(!o||typeof o.text!=='string')return null;let t=o.text;for(const v of (o.values||[])){if(!v||!v.key)continue;let r='';if(v.price&&v.price.value!=null)r='R$ '+Number(v.price.value).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});else if(typeof v.text==='string')r=v.text;else if(v.label&&typeof v.label.text==='string')r=v.label.text;t=t.split('{'+v.key+'}').join(r)}return t.replace(/\\{[^}]*\\}/g,' ').replace(/\\s+/g,' ').trim()||null};
+const textos=(x,acc=[],d=0)=>{if(!x||typeof x!=='object'||d>8)return acc;if(typeof x.text==='string'){const f=fill(x);if(f)acc.push(f)}for(const k in x){const v=x[k];if(v&&typeof v==='object')textos(v,acc,d+1)}return acc};
+const extras=(c,comp)=>{const ts=textos(c.components||[]).concat(textos(c.widget_components||[]));const lj=textos(comp.seller||{})[0]||ts.find(t=>/^(por|vendido por)\\s/i.test(t))||null;
+return {frete:ts.some(t=>/frete gr[aá]tis/i.test(t))||null,parcelas:textos(comp.installments||{}).concat(textos(comp.price||{}),ts).find(t=>/sem juros/i.test(t))||null,loja:lj?lj.replace(/^\\s*(por|vendido por)\\s+/i,'').trim()||null:null}};
 const rotulo=(c)=>{const w=(c.widget_components||[]).find(x=>x&&x.type==='poly_label_component'&&x.id==='highlight')||((c.components||[]).find(x=>x&&x.type==='highlight')||{}).highlight||null;if(!w)return {txt:null,fim:null};const l=(w.labels||[])[0]||{};return {txt:l.text||w.text||null,fim:(w.countdown||{}).period_end||null}};
 const html=document.documentElement.innerHTML;
 let p=-1;
@@ -91,7 +95,7 @@ const comp={};for(const x of (c.components||[]))comp[x.type]=x;const pr=(comp.pr
 const lab=((pr.discount_label||{}).text)||'';const m=lab.match(/(\\d{1,2})\\s*%/);
 const rt=rotulo(c),sj=JSON.stringify(c),sl=tipoSelo(sj,rt.txt);const cup=comp.coupon||comp.coupons;const pic=((c.pictures||{}).pictures||[])[0];
 out.set(id,{id,catalogo:c.metadata.product_id||null,titulo:((comp.title||{}).title||{}).text||'',de:(pr.previous_price||{}).value||null,por:(pr.current_price||{}).value||null,
-pct:m?Number(m[1]):null,selo:sl,aval:nota(((comp.review_compacted||{}).review_compacted||{}).alt_text)||nota(sj),selo_fim:sl==='OFERTA RELÂMPAGO'?(rt.fim||(sj.match(/"period_end":"([^"]+)"/)||[])[1]||null):null,cupom:cup?JSON.stringify(cup).match(/"text":"([^"]{2,80})"/)?.[1]||null:null,
+pct:m?Number(m[1]):null,selo:sl,...extras(c,comp),aval:nota(((comp.review_compacted||{}).review_compacted||{}).alt_text)||nota(sj),selo_fim:sl==='OFERTA RELÂMPAGO'?(rt.fim||(sj.match(/"period_end":"([^"]+)"/)||[])[1]||null):null,cupom:cup?JSON.stringify(cup).match(/"text":"([^"]{2,80})"/)?.[1]||null:null,
 foto:pic?pic.id:null,url:c.metadata.url?('https://'+String(c.metadata.url).replace(/^https?:\\/\\//,'')):null})}
 const via=out.size?'json':'html';
 if(!out.size){
@@ -103,7 +107,7 @@ let id=wid?(wid[1].startsWith('MLB')?wid[1]:'MLB'+wid[1]):null;const cat=(href.m
 const dl=(card.querySelector('.andes-money-amount__discount')||{}).textContent||'';const m=dl.match(/(\\d{1,2})\\s*%/);
 const img=card.querySelector('img');
 out.set(id,{id,catalogo:cat,titulo:a.textContent.trim(),de:valor(card.querySelector('.andes-money-amount--previous')),por:valor(card.querySelector('.poly-price__current .andes-money-amount')),
-pct:m?Number(m[1]):null,aval:nota((card.querySelector('[aria-label*=" de 5"], .poly-reviews__rating, .andes-visually-hidden')||{}).textContent)||nota(card.innerHTML),selo:tipoSelo(card.textContent||'',((card.querySelector('.poly-component__highlight')||{}).textContent||'').trim()||null),
+pct:m?Number(m[1]):null,frete:/frete gr[aá]tis/i.test((card.querySelector('.poly-component__shipping')||{}).textContent||'')||null,parcelas:(((card.querySelector('.poly-price__installments')||{}).textContent||'').replace(/\\s+/g,' ').trim().match(/.*sem juros/i)||[])[0]||null,loja:(((card.querySelector('.poly-component__seller')||{}).textContent||'').replace(/\\s+/g,' ').replace(/^\\s*(por|vendido por)\\s+/i,'').trim())||null,aval:nota((card.querySelector('[aria-label*=" de 5"], .poly-reviews__rating, .andes-visually-hidden')||{}).textContent)||nota(card.innerHTML),selo:tipoSelo(card.textContent||'',((card.querySelector('.poly-component__highlight')||{}).textContent||'').trim()||null),
 cupom:((card.querySelector('.poly-component__coupons, [class*="coupon"]')||{}).textContent||'').trim().slice(0,80)||null,
 foto:img?(img.getAttribute('data-src')||img.src||null):null,url:href.split('#')[0]})}}
 return {via,ofertas:[...out.values()]}})()`;
