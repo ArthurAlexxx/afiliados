@@ -101,7 +101,6 @@ function Balao({ o }: { o: Oferta }) {
 export default async function MamaeBebePage() {
   const host = (await headers()).get("host");
   const entrar = nichoDoHost(host) ? "/entrar" : "/mamae-bebe/entrar";
-  const ofertasHref = nichoDoHost(host) ? "/ofertas" : "/mamae-bebe/ofertas";
   const { ofertas, membros, postsHoje } = await dadosBebe();
   const { metaPixelId } = getSettings();
   const maiorPct = Math.max(0, ...ofertas.map((o) => o.pct || 0));
@@ -114,24 +113,25 @@ export default async function MamaeBebePage() {
   );
 
   return (
+    <>
+    <JsonLd
+      grafo={[
+        ...grafoMarca(),
+        {
+          "@type": "WebPage",
+          "@id": `${URL_NICHO}#pagina`,
+          url: URL_NICHO,
+          name: TITULO,
+          description: DESCRICAO,
+          inLanguage: "pt-BR",
+          isPartOf: { "@id": `${URL_SITE}/#site` },
+          publisher: { "@id": `${URL_SITE}/#organizacao` },
+        },
+        trilha(`${URL_SITE}/`, [{ nome: "Mamãe & Bebê", url: URL_NICHO }]),
+        faqSchema(FAQ),
+      ]}
+    />
     <div className="mb">
-      <JsonLd
-        grafo={[
-          ...grafoMarca(),
-          {
-            "@type": "WebPage",
-            "@id": `${URL_NICHO}#pagina`,
-            url: URL_NICHO,
-            name: TITULO,
-            description: DESCRICAO,
-            inLanguage: "pt-BR",
-            isPartOf: { "@id": `${URL_SITE}/#site` },
-            publisher: { "@id": `${URL_SITE}/#organizacao` },
-          },
-          trilha(`${URL_SITE}/`, [{ nome: "Mamãe & Bebê", url: URL_NICHO }]),
-          faqSchema(FAQ),
-        ]}
-      />
       <GrupoPixel pixelId={metaPixelId} />
 
       <p className="mb-faixa">💗 Ofertas de bebê de mãe pra mãe 💗</p>
@@ -190,11 +190,6 @@ export default async function MamaeBebePage() {
               ))}
             </ul>
             {maiorPct >= 20 ? <p className="mb-nota">Teve desconto de até {maiorPct}% nesses dias.</p> : null}
-            <p className="mb-nota">
-              <a href={ofertasHref} className="mb-link-ofertas">
-                Ver todas as ofertas e o histórico de preço →
-              </a>
-            </p>
           </section>
         ) : null}
 
@@ -261,9 +256,6 @@ export default async function MamaeBebePage() {
           Participamos do Programa de Afiliados do Mercado Livre: quando você compra pelo nosso link, recebemos uma
           comissão e o preço pra você é o mesmo. Não somos o Mercado Livre. Preço e estoque podem mudar a qualquer momento.
         </p>
-        <p>
-          <a href={ofertasHref}>Todas as ofertas de bebê</a>
-        </p>
         <p>© {new Date().getFullYear()} Achadinhos 2R</p>
       </footer>
 
@@ -271,6 +263,7 @@ export default async function MamaeBebePage() {
         <Botao />
       </GrupoFixo>
     </div>
+    </>
   );
 }
 
