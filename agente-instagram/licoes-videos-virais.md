@@ -51,3 +51,8 @@ Vale para os próximos roteiros (primeiro vídeo: "Você tá grávida", 09/12 12
 ## Legenda do post (Arthur, 08/12)
 - A legenda sai em blocos separados por **linha em branco**: frase de gancho, depois o corpo com a chamada, depois as hashtags. Nunca tudo grudado.
 - No registro, `legenda_post` usa `\n\n` entre os blocos.
+
+## Duração (Arthur, 08/12)
+- Os vídeos ficam por volta de **40 s** (com a voz da Bea). No roteiro, isso dá cerca de 100 a 110 palavras, incluindo a chamada.
+  A prévia sem voz sai uns 15% mais longa que o final, porque o motor estima a fala devagar.
+- O grupo não tem tela própria: passa de leve no meio (notificação, celular de alguém) e volta no fim.
