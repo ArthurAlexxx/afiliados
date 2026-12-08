@@ -236,7 +236,8 @@ const GENERICO = new Set(["cadeira", "protetor", "assento", "tapete"]);
 const SINONIMO: Record<string, string> = { triciclo: "bicicleta", motoca: "bicicleta", motoquinha: "bicicleta", bike: "bicicleta", mochila: "bolsa", bombinha: "bomba", mantinha: "manta", mesinha: "mesa" };
 
 export const FRALDA_LENCO = /\bfraldas?\b|len[çc]os? umedecid|toalhinhas? umedecid/i;
-const TAPA = /tapa.?fralda/i;
+// não é fralda/lenço de verdade: tapa-fralda, fralda de boca, organizador/trocador/porta-fraldas, pomada "zona da fralda"
+const TAPA = /tapa.?fralda|de boca|paninho|organizador|trocador|frald[áa]rio|porta.?fralda|bolsa|mochila|lixeira|zona da fralda|assadura|cesto|varal|balde/i;
 export const ehFraldaLenco = (t: string) => FRALDA_LENCO.test(t) && !TAPA.test(t);
 const MARCAS = /pampers|huggies|pompom|babysec|mamypoko|personal|cremer|turma da m[ôo]nica|baby ?star|pluma|johnson|granado|bigfral|sapeka|confort|love ?& ?care|cottonbaby|cotton baby|feel clean|wet ?wipes|natura|bambo|eurofral|mili|kiddies|kardy|bebe ?(fofinho|fofura)|chicco/i;
 

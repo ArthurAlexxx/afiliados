@@ -332,7 +332,8 @@ export async function montarGradeNota(jid: string, opts: { day?: string; simular
   const total = w.end.getTime() - w.start.getTime();
   const resta = Math.max(0, w.end.getTime() - Math.max(w.start.getTime(), Date.now()));
   const ja = jaNoDia(jid, day);
-  const meta = Math.max(0, Math.min(e.porDia - ja.length, Math.round((e.porDia * resta) / Math.max(total, 1))));
+  // refazer no meio do dia (Arthur pediu): completa o teto do dia no que resta da janela
+  const meta = Math.max(0, opts.refazer ? e.porDia - ja.length : Math.min(e.porDia - ja.length, Math.round((e.porDia * resta) / Math.max(total, 1))));
   const escolhidos = intercalar(escolher(dentro, Math.round(meta * 1.15), e, ja));
 
   const conta = <K extends string>(xs: K[]) => xs.reduce((m, k) => ({ ...m, [k]: (m[k] || 0) + 1 }), {} as Record<string, number>);
