@@ -27,7 +27,18 @@ export type HubItem = {
   ganhos: number | null;
   foto: string | null;
   pos: number;
+  /** nota de avaliação do ML (0–5), do review do card; null se o card não traz */
+  aval?: number | null;
 };
+
+/** Nota de avaliação do card do hub (componente review_compacted: "Classificação 4.9 de 5"). */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function avalDoCard(c: Record<string, any>): number | null {
+  const r = c.review_compacted?.review_compacted;
+  const m = String(r?.alt_text || "").match(/(\d(?:[.,]\d)?) de 5/) || String(r?.values?.find((v: { key: string }) => v.key === "label")?.label?.text || "").match(/^(\d(?:[.,]\d)?)$/);
+  const n = m ? Number(m[1].replace(",", ".")) : NaN;
+  return n > 0 && n <= 5 ? n : null;
+}
 
 export type HubResult = {
   ok: boolean;
@@ -141,6 +152,7 @@ export async function hubMaisVendidos(categoria: string, opts: { maxPaginas?: nu
         ganhos: ganhosExtras(card),
         foto: card.pictures?.pictures?.[0]?.id || null,
         pos: out.itens.length + 1,
+        aval: avalDoCard(c),
       });
     }
     offset = typeof j.next_offset === "number" ? j.next_offset : null;
@@ -245,11 +257,11 @@ function registrar(cat: string, kind: string, status: string, chamadas: number, 
 export async function coletarCategoria(cat: string): Promise<HubResult> {
   const r = await hubMaisVendidos(cat);
   const d = db();
-  const up = d.prepare(`INSERT INTO mv_items (cat, id, catalogo, titulo, de, por, off, ganhos, foto, pos)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  const up = d.prepare(`INSERT INTO mv_items (cat, id, catalogo, titulo, de, por, off, ganhos, foto, pos, aval)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(cat, id) DO UPDATE SET catalogo = excluded.catalogo, titulo = excluded.titulo, de = excluded.de, por = excluded.por,
-      off = excluded.off, ganhos = excluded.ganhos, foto = excluded.foto, pos = excluded.pos, last_seen = datetime('now')`);
-  for (const i of r.itens) if (i.id) up.run(cat, i.id, i.catalogo, i.titulo, i.de, i.por, i.off, i.ganhos, i.foto, i.pos);
+      off = excluded.off, ganhos = excluded.ganhos, foto = excluded.foto, pos = excluded.pos, aval = COALESCE(excluded.aval, aval), last_seen = datetime('now')`);
+  for (const i of r.itens) if (i.id) up.run(cat, i.id, i.catalogo, i.titulo, i.de, i.por, i.off, i.ganhos, i.foto, i.pos, i.aval ?? null);
   registrar(cat, "lista", r.status, r.chamadas, r.itens.length, r.ms, r.erro);
   if (r.status === "captcha") pausar(3, r.erro || "CAPTCHA no hub");
   else if (r.status === "sem_login") pausar(6, r.erro || "cookie do ML vencido");
@@ -440,6 +452,7 @@ export function mvTodos() {
       x.fontes.push(r.cat);
       if (r.cat === "MLB1384") x.pos = r.pos; // posição que vale é a da lista geral de Bebês
       if (r.first_seen < x.first_seen) x.first_seen = r.first_seen;
+      if (r.aval != null) x.aval = r.aval;
     } else by.set(r.id, { ...r, pos: r.cat === "MLB1384" ? r.pos : 9999, fontes: [r.cat] });
   }
   return [...by.values()];

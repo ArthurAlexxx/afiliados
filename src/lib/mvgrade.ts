@@ -18,7 +18,7 @@ import { getSettings, getState, setState } from "./settings.ts";
 import { db } from "./db.ts";
 import { UA } from "./links.ts";
 import { FORMULA_INFANTIL, limparFilaForaDoNicho, nichoDoGrupo, verificarNicho } from "./nichofiltro.ts";
-import { categoriaDo, chaveProduto, escolher, tipoProduto, estrategia, estrategiaLigada, intercalar, NOME_CAT, nota, pctDe, type Candidato, type CatId, type FonteId } from "./estrategia.ts";
+import { categoriaDo, chaveProduto, ehFraldaLenco, escolher, tipoProduto, estrategia, estrategiaLigada, intercalar, NOME_CAT, nota, pctDe, type Candidato, type CatId, type FonteId } from "./estrategia.ts";
 
 export const MVG = { porHora: 20, top: 50 };
 const FORMULA = FORMULA_INFANTIL;
@@ -194,7 +194,7 @@ export async function montarGradeMaisVendidos(jid: string, opts: { day?: string;
 const FOTO = (f: string | null) => (f ? `https://http2.mlstatic.com/D_NQ_NP_2X_${f}-F.jpg` : null);
 const ROTULO: Record<FonteId, string> = { ofertas: "Ofertas do dia", vendidos: "Mais vendidos", extra: "Ganhos extras", hub: "Ofertas (hub)" };
 
-type CandMv = Candidato & { nota: number; catalogo: string | null; foto: string | null; sub: string; caro: boolean };
+type CandMv = Candidato & { nota: number; catalogo: string | null; foto: string | null; sub: string; caro: boolean; aval: number | null };
 
 function fonteDo(i: { fontes: string[]; pos: number; ganhos: number | null }): FonteId {
   if (i.fontes.includes("OFERTAS")) return "ofertas";
@@ -257,12 +257,21 @@ async function candidatosNota(jid: string, day: string) {
         catalogo: i.catalogo,
         foto: i.foto,
         sub: s,
+        aval: i.aval ?? null,
         caro: i.por! > e.caro,
       };
       c.nota = nota(c, e);
       return c;
     })
-    .filter((c) => c.por >= e.precoMin && (e.qualquerDesconto.includes(c.fonte) ? pctDe(c) >= 1 : pctDe(c) >= (c.pos <= MVG.top ? e.minPctTop : e.minPct)) && podeRepetir(c, h));
+    .filter(
+      (c) =>
+        c.por >= e.precoMin &&
+        // Arthur, 08/dez: Ofertas do dia aceita qualquer desconto; Mais vendidos só a partir de 10%
+        (e.qualquerDesconto.includes(c.fonte) ? pctDe(c) >= (c.fonte === "vendidos" ? (e.minPctVendidos ?? 1) : 1) : pctDe(c) >= (c.pos <= MVG.top ? e.minPctTop : e.minPct)) &&
+        // nota de avaliação no ML: só barra quando a coleta trouxe a nota
+        (c.aval == null || c.aval >= (e.avalMin ?? 0)) &&
+        podeRepetir(c, h),
+    );
   const nicho = nichoDoGrupo(jid);
   const vered = nicho ? await verificarNicho(nicho, base.map((i) => ({ key: i.id, titulo: i.titulo, categoria: i.sub }))) : null;
   const nicho2 = vered ? base.filter((i) => vered.get(i.id)?.ok !== false) : base;
@@ -307,7 +316,7 @@ function jaNoDia(jid: string, day: string) {
     const cat = (Object.entries(NOME_CAT).find(([, v]) => v === r.category)?.[0] as CatId | undefined) || categoriaDo(r.title, r.category);
     const s = r.source || "";
     const fonte: FonteId = /^Ofertas do dia/.test(s) ? "ofertas" : /hub/i.test(s) ? "hub" : /Ganhos/.test(s) ? "extra" : "vendidos";
-    return { cat, fonte, caro: (r.por || 0) > e.caro, tipo: tipoProduto(r.title) };
+    return { cat, fonte, caro: (r.por || 0) > e.caro, tipo: tipoProduto(r.title), fralda: ehFraldaLenco(r.title) && cat === "higiene" };
   });
 }
 
