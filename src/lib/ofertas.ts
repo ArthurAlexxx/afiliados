@@ -196,7 +196,7 @@ export function ofertasDaCategoria(cat: string) {
     runs: d.prepare("SELECT * FROM ofertas_runs WHERE cat = ? ORDER BY id DESC LIMIT 5").all(cat),
     itens: d
       .prepare(
-        `SELECT id, titulo, de, por, pct, selo, cupom, url, pos, first_seen, last_seen FROM ofertas_dia
+        `SELECT id, catalogo, titulo, de, por, pct, selo, cupom, foto, url, pos, first_seen, last_seen, cat FROM ofertas_dia
          WHERE fonte = 'pagina' AND cat = ? AND last_seen >= datetime('now','-8 hours') ORDER BY pct DESC, pos LIMIT 200`,
       )
       .all(cat),
