@@ -291,23 +291,54 @@ export function seloOfertas(pkey: string): CupomProduto | null {
   };
 }
 
-/** Selo "Oferta relâmpago" do card das Ofertas do dia, visto há até 3h30. */
-export function eRelampago(pkey: string): boolean {
-  if (!pkey) return false;
+/** Selo do card das Ofertas do dia (OFERTA RELÂMPAGO, OFERTA IMPERDÍVEL, OFERTA DO DIA, MAIS VENDIDO), visto há até 3h30. */
+export function seloDoProduto(pkey: string): { selo: string; fim: string | null } | null {
+  if (!pkey) return null;
+  const q = (cols: string) =>
+    t()
+      .prepare(`SELECT ${cols} FROM ofertas_dia WHERE id = ? AND selo IS NOT NULL AND selo != '' AND last_seen > datetime('now','-210 minutes') ORDER BY last_seen DESC LIMIT 1`)
+      .get(pkey.toUpperCase()) as { selo: string; fim?: string | null } | undefined;
+  let r: { selo: string; fim?: string | null } | undefined;
   try {
-    const o = t()
-      .prepare(`SELECT 1 FROM ofertas_dia WHERE id = ? AND selo LIKE '%REL%MPAGO%' AND last_seen > datetime('now','-210 minutes') LIMIT 1`)
-      .get(pkey.toUpperCase());
-    return !!o;
+    r = q("selo, selo_fim AS fim");
   } catch {
-    return false;
+    try {
+      r = q("selo"); // coluna selo_fim ainda não existe
+    } catch {
+      return null;
+    }
   }
+  if (!r) return null;
+  const selo = r.selo.replace(/\{[^}]*\}/g, "").replace(/\s+/g, " ").trim().toUpperCase();
+  return selo ? { selo, fim: r.fim || null } : null;
 }
 
-/** Abre o post com o selo chamativo quando o ML marca o produto como Oferta relâmpago. */
-export function comRelampago(texto: string, pkey: string): string {
-  if (!eRelampago(pkey) || /REL[ÂA]MPAGO/i.test(texto)) return texto;
-  return `⚡⏰ *OFERTA RELÂMPAGO* ⏰⚡\n_Corre que acaba em poucas horas!_\n\n${texto}`;
+const horaBR = (iso: string) => {
+  const d = new Date(iso);
+  if (isNaN(+d)) return "";
+  const h = d.toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
+  return h.endsWith(":00") ? `${Number(h.slice(0, 2))}h` : h.replace(":", "h");
+};
+
+/** Linha chamativa do selo do ML para o topo do post. */
+export function linhaSelo(s: { selo: string; fim: string | null }): string {
+  if (/REL[ÂA]MPAGO/.test(s.selo)) {
+    const ate = s.fim && new Date(s.fim) > new Date() ? horaBR(s.fim) : "";
+    return `⚡⏰ *OFERTA RELÂMPAGO* ⏰⚡\n_${ate ? `Acaba hoje às ${ate}, corre!` : "Corre que acaba em poucas horas!"}_`;
+  }
+  if (/IMPERD/.test(s.selo)) return "🔥🚨 *OFERTA IMPERDÍVEL* 🚨🔥";
+  if (/DO DIA/.test(s.selo)) return "🌟 *OFERTA DO DIA* 🌟";
+  if (/MAIS VENDIDO/.test(s.selo)) return "🏆 *MAIS VENDIDO* 🏆";
+  return "";
+}
+
+/** Abre o post com o selo do ML quando o card das Ofertas do dia mostra um. */
+export function comSelo(texto: string, pkey: string): string {
+  const s = seloDoProduto(pkey);
+  if (!s) return texto;
+  const linha = linhaSelo(s);
+  if (!linha || texto.toUpperCase().includes(s.selo)) return texto;
+  return `${linha}\n\n${texto}`;
 }
 
 const brl = (n: number) => n.toLocaleString("pt-BR", { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
