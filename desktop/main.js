@@ -229,7 +229,7 @@ app.whenReady().then(() => {
   iniciarAutoUpdater();
   cupons.iniciar(PAINEL_URL, app.getVersion());
   ofertas.iniciar(PAINEL_URL, app.getVersion());
-  detalhes.iniciar(PAINEL_URL);
+  // detalhes.iniciar(PAINEL_URL); // desligado (Arthur, 07/dez: por enquanto não precisa de loja e comissão; menos acessos ao ML)
 });
 
 // Garante que o login (cookie de 1 ano) fique salvo no disco ao fechar.
