@@ -27,6 +27,7 @@
       "main.js",
       "cupons.js",
       "ofertas.js",
+      "detalhes.js",
       "preload.js",
       "offline.html",
       "icon.png"

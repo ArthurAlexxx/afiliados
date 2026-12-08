@@ -119,6 +119,8 @@ ipcMain.handle("cupons", async (_e, acao) => {
 });
 // Robô de Ofertas do dia (ofertas.js): mesma conta de afiliado, outra janela escondida
 const ofertas = require("./ofertas");
+// Robô de detalhes (detalhes.js): loja e % de comissão na página de cada produto da grade
+const detalhes = require("./detalhes");
 ipcMain.handle("ofertas", async (_e, acao) => {
   if (acao === "entrar") await ofertas.mostrar();
   if (acao === "rodar") ofertas.rodar("manual", true).catch(() => {});
@@ -127,6 +129,7 @@ ipcMain.handle("ofertas", async (_e, acao) => {
 app.on("before-quit", () => {
   cupons.sair();
   ofertas.sair();
+  detalhes.sair();
 });
 
 ipcMain.on("janela", (_e, acao) => {
@@ -191,7 +194,7 @@ function iniciarAutoUpdater() {
     // Na VPS Linux ninguém fecha o app: instala e reabre sozinho assim que os robôs estiverem parados.
     if (process.platform === "linux") {
       const tentar = () => {
-        const ocupado = require("./ofertas").ocupado() || require("./cupons").estado().rodando;
+        const ocupado = require("./ofertas").ocupado() || require("./cupons").estado().rodando || require("./detalhes").ocupado();
         if (ocupado) return setTimeout(tentar, 60 * 1000);
         autoUpdater.quitAndInstall(true, true);
       };
@@ -226,6 +229,7 @@ app.whenReady().then(() => {
   iniciarAutoUpdater();
   cupons.iniciar(PAINEL_URL, app.getVersion());
   ofertas.iniciar(PAINEL_URL, app.getVersion());
+  detalhes.iniciar(PAINEL_URL);
 });
 
 // Garante que o login (cookie de 1 ano) fique salvo no disco ao fechar.

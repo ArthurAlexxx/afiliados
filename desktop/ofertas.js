@@ -139,7 +139,7 @@ async function rodar(motivo = "hora", forcarTodas = false) {
   try {
     // não navega junto com o robô de cupons (mesma conta): espera ele terminar, até 15 min
     const cupons = require("./cupons");
-    for (let i = 0; i < 90 && cupons.estado().rodando; i++) await espera(10000);
+    for (let i = 0; i < 90 && (cupons.estado().rodando || require("./detalhes").ocupado()); i++) await espera(10000);
     await status("rodando", motivo);
     const { plano } = await painel("GET");
     const partes = [];
@@ -173,7 +173,7 @@ async function rodarPedido() {
   rodando = true;
   try {
     const cupons = require("./cupons");
-    for (let i = 0; i < 90 && cupons.estado().rodando; i++) await espera(10000);
+    for (let i = 0; i < 90 && (cupons.estado().rodando || require("./detalhes").ocupado()); i++) await espera(10000);
     await status("rodando", `pedido: ${pedido.cat}`);
     const r = await lerCategoria(pedido);
     await painel("POST", { acao: "fim", cat: pedido.cat, status: r.status, produtos: r.produtos, paginas: r.paginas }).catch(() => {});
