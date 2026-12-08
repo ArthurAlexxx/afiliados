@@ -156,7 +156,7 @@ function Header() {
     return () => document.removeEventListener("click", close);
   }, []);
   return (
-    <header className="drag-region mx-3 mt-3 flex h-[68px] shrink-0 items-center justify-between gap-4 rounded-[28px] bg-card px-4 sm:mx-4 sm:px-5">
+    <header className="drag-region mx-3 mt-[calc(0.75rem+env(safe-area-inset-top))] flex h-[68px] shrink-0 items-center justify-between gap-4 rounded-[28px] bg-card px-4 sm:mx-4 sm:px-5">
       <div className="no-drag">
         <Logo />
       </div>
@@ -234,7 +234,7 @@ function BottomBar() {
   const { total } = useUnread();
   const items: Item[] = [...SIDE.flat().filter((i) => i.ready), { href: "/configuracoes", label: "Configurações", icon: Settings, ready: true }];
   return (
-    <nav className="fixed inset-x-0 bottom-3 z-40 flex justify-center lg:hidden" aria-label="Navegação">
+    <nav className="fixed inset-x-0 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 flex justify-center lg:hidden" aria-label="Navegação">
       <div className="flex max-w-[calc(100vw-24px)] items-center gap-1 overflow-x-auto rounded-full bg-card p-2 [scrollbar-width:none] shadow-[0_8px_24px_-8px_rgb(16_24_20/0.25)]">
         {items.map((it) => {
           const active = isActive(pathname, it.href);
@@ -263,9 +263,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="flex h-dvh flex-col overflow-hidden bg-background">
       <WaitingWatch />
       <Header />
-      <div className="flex min-h-0 flex-1 gap-4 px-3 pt-5 sm:px-4">
+      <div className="flex min-h-0 flex-1 gap-4 pt-5 pr-[calc(0.75rem+env(safe-area-inset-right))] pl-[calc(0.75rem+env(safe-area-inset-left))] sm:pr-[calc(1rem+env(safe-area-inset-right))] sm:pl-[calc(1rem+env(safe-area-inset-left))]">
         <Sidebar />
-        <main className="scroll-thin min-w-0 flex-1 overflow-y-auto pb-24 lg:pb-6">{children}</main>
+        <main className="scroll-thin min-w-0 flex-1 overflow-y-auto pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-6">{children}</main>
       </div>
       <BottomBar />
     </div>
