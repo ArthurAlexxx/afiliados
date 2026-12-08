@@ -37,7 +37,7 @@ A fala de cada cena é alinhada com o Whisper. Números por extenso ("cento e no
 | `carimbo` · `selo` · `interrogacao` · `notificacao` · `tremer` | carimbo "ERRO Nº 1", faixa "2 horas depois", balão "?", notificação do grupo, tela tremendo |
 | `celular` | WhatsApp do grupo com as `ofertas` do registro (ou da cena), que chegam uma por vez com o preço grifado |
 | `placar` | `{valor, topo, rodape}`: contador em R$ com moedas caindo |
-| `chamada` | logo + comentário digitando `palavra_chave` + personagens; o 1º aponta para o 2º em `marca_na_palavra` |
+| `chamada` | (sem fala: `"fala": "", "duracao": 3` entra 0,9 s depois da voz) logo + comentário digitando `palavra_chave` + personagens; o 1º aponta para o 2º em `marca_na_palavra` |
 
 Regras de roteiro: ver `instagram/formato-video-diario.md` e `instagram/licoes-videos-virais.md`.
 
