@@ -452,7 +452,7 @@ export type PriceCheck = { ok: boolean; notes: string[] };
 
 /**
  * Compara as ofertas faladas no vídeo com a grade mais recente (últimos 3 dias).
- * Segura o post se alguma oferta ficou mais cara (mais de 3%); só avisa se não achou a oferta.
+ * Só informa (não segura mais o post desde 08/12): oferta que ficou mais cara (mais de 3%) ou que não achou.
  */
 export function checkPrices(v: IgVideo): PriceCheck {
   const offers = safeJson<Offer[]>(v.offers_json, []);
@@ -684,13 +684,10 @@ function fail(p: IgPost, e: unknown) {
 async function startPublish(p: IgPost) {
   const v = getVideo(p.video_id);
   if (!v?.reels_path || !fs.existsSync(v.reels_path)) throw new Error("arquivo do vídeo sumiu");
+  // Arthur (08/12): o vídeo sempre sai no horário, mesmo com preço diferente da grade (a oferta pode ter vindo do grupo
+  // e o preço fica desatualizado com o tempo de qualquer jeito). A conferência só fica registrada como aviso.
   const check = checkPrices(v);
-  if (!check.ok) {
-    db().prepare("UPDATE ig_posts SET status = 'held', error = ? WHERE id = ?").run(check.notes.join(" · "), p.id);
-    log("warn", `Instagram: post #${p.id} segurado, preço mudou (${check.notes.join(" · ")})`);
-    notify("Post do Instagram segurado", "Um preço do vídeo mudou na grade");
-    return;
-  }
+  if (!check.ok) log("info", `Instagram: post #${p.id} sai mesmo com preço diferente da grade (${check.notes.join(" · ")})`);
   const acc = igAccount();
   if (igConfig().dryRun || !acc) {
     db()
