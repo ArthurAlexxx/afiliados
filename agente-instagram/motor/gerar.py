@@ -102,15 +102,40 @@ FACE = {
     "desconfiada": ["eyes-open", "brow-sad", "m-smile"],
 }
 SVG = {}
+# visual do registro: {"cores": {quem: {"#antiga": "#nova"}}, "barba": ["pai"]} (ex.: série Pai Novato)
+VISUAL = {"cores": {}, "barba": []}
+BARBA = ('<path d="M156 270 C160 380 228 424 300 424 C372 424 440 380 444 270 C428 326 398 350 372 348 C350 332 250 332 228 348 C202 350 172 326 156 270 Z" fill="#3A2620"/>'
+         '<path d="M258 314 q42 -20 84 0 q-42 12 -84 0 Z" fill="#3A2620"/>')
+def visual(quem, s):
+    for a, b in VISUAL["cores"].get(quem, {}).items():
+        s = re.sub(re.escape(a), b, s, flags=re.I)
+    if quem in VISUAL["barba"]:
+        s = s.replace('<path class="m-smile"', BARBA + '<path class="m-smile"', 1)
+    return s
 def svg_personagem(quem):
     if quem not in SVG:
         s = (AQUI / "personagens" / f"{quem}.svg").read_text()
         s = re.sub(r"<metadata>.*?</metadata>", "", s, flags=re.S)
+        s = visual(quem, s)
         s = re.sub(r'class="(mari-all|pai-all|bebe-all)', r'class="\1 corpo', s, count=1)
         SVG[quem] = s
     return SVG[quem]
 
 POS = {"esq": 40, "centro": 330, "dir": 620}
+
+def colo_html(cid):
+    """Bebê no colo de um adulto: o bebê na frente do peito e dois antebraços abraçando por cima.
+    As classes do bebê ganham o prefixo cb- para não misturar com as expressões do adulto."""
+    b = (AQUI / "personagens" / "bebe.svg").read_text()
+    b = re.sub(r"<metadata>.*?</metadata>", "", b, flags=re.S)
+    b = visual("bebe", b)
+    b = b.replace('class="', 'class="cb-').replace('<svg class="cb-bebe"', '<svg class="cb-bebe" x="170" y="360" width="260" height="273"', 1)
+    bracos = ('<g stroke="#4A2333" stroke-linecap="round" fill="none">'
+              '<path d="M182 470 C140 560 180 640 292 628" stroke-width="80"/><path d="M418 470 C460 560 420 640 308 628" stroke-width="80"/>'
+              '<path d="M182 470 C140 560 180 640 292 628" stroke="#4FA3A5" stroke-width="64"/><path d="M418 470 C460 560 420 640 308 628" stroke="#4FA3A5" stroke-width="64"/></g>'
+              '<g stroke="#4A2333" stroke-width="8"><circle cx="286" cy="628" r="31" fill="#EBC0A0"/><circle cx="314" cy="628" r="31" fill="#EBC0A0"/></g>')
+    bracos = visual("pai", bracos)
+    return f'<svg class="colo" id="{cid}-colo" viewBox="0 0 600 900"><g class="corpo">{b}{bracos}</g></svg>'
 
 # ------------------------------------------------------------------ cenários (HTML com classes escopadas)
 CENARIOS = {
@@ -240,13 +265,13 @@ def montar(reg, W, dur_voz):
         # transição de entrada
         if i > 0:
             if tipo == "lugar" and prev_tipo == "lugar":
-                js(f'tl.fromTo("#{sid}", {{xPercent: 100, skewX: -6}}, {{xPercent: 0, skewX: 0, duration: 0.42, ease: "power3.inOut", immediateRender: false}}, {s - 0.3});')
-                js(f'tl.to("#s{i-1}", {{xPercent: -100, skewX: 6, duration: 0.42, ease: "power3.inOut"}}, {s - 0.3});')
-                js(f'tl.set("#{sid}", {{visibility: "visible"}}, {s - 0.3});')
+                # corte seco com leve zoom de entrada (o slide para a direita foi reprovado em 07/12)
+                js(f'tl.set("#{sid}", {{visibility: "visible"}}, {s - 0.12});')
+                js(f'tl.fromTo("#{sid}", {{scale: 1.07, opacity: 0.4}}, {{scale: 1, opacity: 1, transformOrigin: "50% 55%", duration: 0.38, ease: "power2.out", immediateRender: false}}, {s - 0.12});')
             else:
                 js(f'tl.set("#{sid}", {{visibility: "visible"}}, {s - 0.45});')
                 js(f'tl.fromTo("#{sid}", {{clipPath: "circle(0px at 540px 900px)"}}, {{clipPath: "circle(1500px at 540px 900px)", duration: 0.5, ease: "power3.in", immediateRender: false}}, {s - 0.45});')
-            js(f'tl.set("#s{i-1}", {{visibility: "hidden"}}, {s + 0.15});')
+            js(f'tl.set("#s{i-1}", {{visibility: "hidden"}}, {s + (0.0 if tipo == "lugar" and prev_tipo == "lugar" else 0.15)});')
         H.append(f'<div id="{sid}" class="scene" data-tipo="{tipo}" style="z-index:{10 + i};visibility:{"visible" if i == 0 else "hidden"}">')
         if tipo == "lugar":
             H.append(cenario(c.get("cenario", "sala"), i))
@@ -261,8 +286,34 @@ def montar(reg, W, dur_voz):
                 left = POS.get(pp.get("pos", "esq"), 40)
                 bebe = quem == "bebe"
                 st = f'left:{left + (90 if bebe else 0)}px;top:{1040 if bebe else 682}px;width:{240 if bebe else 420}px;height:{252 if bebe else 630}px'
-                H.append(f'<div id="{cid}" class="chr {"bb" if bebe else ""}" style="{st};z-index:{30 + j}"><i class="shd"></i>{svg_personagem(quem)}</div>')
+                extra = ""
+                if pp.get("colo") and not bebe:
+                    extra += colo_html(cid)
+                if pp.get("segura") and bebe:
+                    extra += f'<div class="abr" style="left:52px;top:118px;width:136px;height:136px">{produto_html(pp["segura"])}</div>'
+                extra += f'<div class="zzz" id="{cid}-z" style="left:{170 if bebe else 330}px;top:{-40 if bebe else 0}px"><span style="font-size:70px">z</span><span style="left:44px;top:-50px;font-size:86px">z</span><span style="left:96px;top:-110px">Z</span></div>'
+                extra += f'<div class="zzz notas" id="{cid}-n" style="left:{150 if bebe else 300}px;top:{40 if bebe else 120}px"><span>♪</span><span style="left:60px;top:-40px">♫</span><span style="left:-30px;top:-80px">♪</span></div>'
+                H.append(f'<div id="{cid}" class="chr {"bb" if bebe else ""}" style="{st};z-index:{30 + j}"><i class="shd"></i>{svg_personagem(quem)}{extra}</div>')
                 js(f'face("#{cid}", 0, "{quem}", "{pp.get("expressao", "neutra")}");')
+                # linha do tempo das expressões, para choro (lágrimas) e sono (zzz) durarem até a próxima troca
+                linha = [(s, pp.get("expressao", "neutra"))] + sorted((T(r.get("na_palavra"), s + 1.0), r["expressao"]) for r in pp.get("reacoes", []) if r.get("expressao"))
+                for k, (t0, ex) in enumerate(linha):
+                    t1 = linha[k + 1][0] if k + 1 < len(linha) else e
+                    if ex == "chorando" and bebe:
+                        js(f'cry("#{cid}", {round(t0, 3)}, {round(t1, 3)});'); ev(t0, "pop")
+                    if ex == "dormindo":
+                        js(f'floaty("#{cid}-z", {round(t0 + 0.2, 3)}, {round(t1, 3)});')
+                if pp.get("colo") and not bebe:
+                    cb = pp["colo"] if isinstance(pp["colo"], dict) else {}
+                    js(f'tl.set(["#{cid} .arm-l", "#{cid} .arm-r"], {{opacity: 0}}, 0);')
+                    js(f'face("#{cid}-colo", 0, "bebe", "{cb.get("expressao", "neutra")}", "cb-");')
+                    lc = [(s, cb.get("expressao", "neutra"))] + sorted((T(r.get("na_palavra"), s + 1.0), r["expressao"]) for r in cb.get("reacoes", []) if r.get("expressao"))
+                    for k, (t0, ex) in enumerate(lc):
+                        t1 = lc[k + 1][0] if k + 1 < len(lc) else e
+                        if k:
+                            js(f'face("#{cid}-colo", {round(t0, 3)}, "bebe", "{ex}", "cb-");'); ev(t0, "pop")
+                        if ex == "chorando":
+                            js(f'cry("#{cid}-colo", {round(t0, 3)}, {round(t1, 3)}, "cb-");')
                 js(f'breathe("#{cid} .corpo", {s}, {e});')
                 if pp.get("olha"):
                     js(f'tl.set("#{cid} .head", {{rotation: {7 if pp["olha"] == "dir" else -7}, svgOrigin: "300 400"}}, {s});')
@@ -288,12 +339,20 @@ def montar(reg, W, dur_voz):
                         js(f'sweat("#{cid}", {tr});')
                     elif acao == "comemora":
                         js(f'arm("#{cid}", "l", {tr}, 150, 0.35, IN); arm("#{cid}", "r", {tr}, -150, 0.35, IN);')
+                    elif acao == "canta":
+                        # canta até a próxima reação do personagem (ou o fim da cena)
+                        prox = [T(x.get("na_palavra"), s + 1.0) for x in pp.get("reacoes", [])]
+                        prox = [x for x in prox if x > tr + 0.1]
+                        js(f'floaty("#{cid}-n", {tr}, {round(min(prox + [e]), 3)});')
+                    elif acao == "secador" and quem == "pai":
+                        js(f'secador("#{cid}", {tr}, {e});'); ev(tr, "whoosh")
                     elif acao == "anda":
                         dx = r.get("dx", 100)
                         js(f'walk("#{cid}", {tr}, 0.5, 0, {dx});')
             if c.get("titulo"):
                 t = c["titulo"]
-                H.append(f'<div class="ttl" id="{sid}-ttl">{html.escape(t.get("texto", ""))}<br><span class="pill">{html.escape(t.get("destaque", ""))}</span></div>')
+                claro = t.get("claro", c.get("cenario") == "quarto")  # texto branco com contorno em cenário escuro
+                H.append(f'<div class="ttl{" claro" if claro else ""}" id="{sid}-ttl">{html.escape(t.get("texto", ""))}<br><span class="pill">{html.escape(t.get("destaque", ""))}</span></div>')
                 js(f'hide("#{sid}-ttl", {T(t.get("some_na_palavra"), min(e - 0.3, s + 2.4)) - 0.15});')
             for et in c.get("etiquetas", []):
                 eid = f"{sid}-e{len(H)}"
@@ -306,7 +365,7 @@ def montar(reg, W, dur_voz):
                 cb = c["carimbo"]; cid = f"{sid}-stamp"
                 H.append(f'<div class="stamp" id="{cid}"><span>{html.escape(cb.get("texto", ""))}</span></div>')
                 tc = T(cb.get("na_palavra"), s + 0.4)
-                js(f'stamp("#{cid}", {tc}); shake({tc + 0.2});'); ev(tc, "thud")
+                js(f'stamp("#{cid}", {tc}); shake({tc + 0.2}); hide("#{cid}", {round(max(tc + 0.5, e - 0.2), 3)}, 0.15);'); ev(tc, "thud")
             if c.get("selo"):
                 sl = c["selo"]; cid = f"{sid}-selo"
                 H.append(f'<div class="chip" id="{cid}"><span>{html.escape(sl.get("texto", ""))}</span></div>')
@@ -422,6 +481,8 @@ def main():
     else:
         a.voz, a.tempos, a.saida = a.args[:3]
     reg = json.loads(open(a.registro).read())
+    if reg.get("visual"):
+        VISUAL.update(reg["visual"])
     out = pathlib.Path(a.saida); out.mkdir(parents=True, exist_ok=True)
     if a.voz == "-":
         # prévia SEM VOZ para aprovação: tempos estimados no ritmo da Bea (≈2,5 palavras/s com pausas)

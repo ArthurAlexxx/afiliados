@@ -1,0 +1,352 @@
+{
+ "id": "2026-12-08-primeira-viagem-x-mae-de-3",
+ "titulo": "Pai Novato: A gaveta e a visita",
+ "palavra_chave": "GRUPO",
+ "ofertas": [
+  {
+   "titulo": "Kit 4 travas de gaveta e geladeira",
+   "de": 49.0,
+   "por": 19.98,
+   "svg": "trava",
+   "emoji": "🔒",
+   "hora": "12:00"
+  }
+ ],
+ "narracao": "Se o seu bebê abre a gaveta e espalha tudo na frente da visita... A maioria fecha a gaveta e pede desculpa. ERRADO! A visita já viu. Um: Sente no chão e organize as panelas por cor, como se fosse o plano. Dois: Tire todas as gavetas da casa e empilhe no quintal. Três: Mude a família pra uma casa sem nenhuma gaveta. Ou coloque trava: quatro por dezenove e noventa e oito no grupo. Na loja, quarenta e nove. A gaveta nunca foi o problema. Comenta GRUPO.",
+ "cenas": [
+  {
+   "tipo": "lugar",
+   "cenario": "sala",
+   "fala": "Se o seu bebê abre a gaveta e espalha tudo na frente da visita...",
+   "legendas": [
+    "Se o seu bebê abre a *gaveta*",
+    "e espalha tudo na frente da *visita...*"
+   ],
+   "titulo": {
+    "texto": "Bebê espalhou a gaveta",
+    "destaque": "na frente da visita 😳",
+    "some_na_palavra": "visita"
+   },
+   "tremer": "espalha",
+   "personagens": [
+    {
+     "quem": "pai",
+     "pos": "esq",
+     "expressao": "sorrindo",
+     "olha": "dir",
+     "reacoes": [
+      {
+       "na_palavra": "espalha",
+       "expressao": "surpresa",
+       "acao": "suor"
+      }
+     ]
+    },
+    {
+     "quem": "bebe",
+     "pos": "centro",
+     "expressao": "feliz"
+    },
+    {
+     "quem": "julia",
+     "pos": "dir",
+     "expressao": "desconfiada",
+     "olha": "esq",
+     "reacoes": [
+      {
+       "na_palavra": "espalha",
+       "expressao": "surpresa",
+       "forca": 1.4
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "tipo": "lugar",
+   "cenario": "sala",
+   "fala": "A maioria fecha a gaveta e pede desculpa. ERRADO! A visita já viu.",
+   "legendas": [
+    "A maioria fecha a gaveta",
+    "e pede *desculpa.*",
+    "*ERRADO!* A visita *já* *viu.*"
+   ],
+   "carimbo": {
+    "texto": "ERRADO!",
+    "na_palavra": "errado"
+   },
+   "tremer": "errado",
+   "personagens": [
+    {
+     "quem": "pai",
+     "pos": "esq",
+     "expressao": "triste",
+     "olha": "dir",
+     "reacoes": [
+      {
+       "na_palavra": "desculpa",
+       "expressao": "triste",
+       "acao": "suor"
+      }
+     ]
+    },
+    {
+     "quem": "julia",
+     "pos": "dir",
+     "expressao": "desconfiada",
+     "olha": "esq",
+     "reacoes": [
+      {
+       "na_palavra": "viu",
+       "expressao": "surpresa",
+       "acao": "aponta"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "tipo": "lugar",
+   "cenario": "sala",
+   "fala": "Um: Sente no chão e organize as panelas por cor, como se fosse o plano.",
+   "legendas": [
+    "*Um:* sente no chão e organize",
+    "as panelas *por* *cor,*",
+    "como se fosse *o* *plano.*"
+   ],
+   "titulo": {
+    "texto": "",
+    "destaque": "Passo 1 · 🍳 panelas por cor",
+    "some_na_palavra": "plano"
+   },
+   "personagens": [
+    {
+     "quem": "pai",
+     "pos": "esq",
+     "expressao": "desconfiada",
+     "olha": "dir",
+     "reacoes": [
+      {
+       "na_palavra": "plano",
+       "expressao": "feliz",
+       "acao": "aponta"
+      }
+     ]
+    },
+    {
+     "quem": "bebe",
+     "pos": "centro",
+     "expressao": "feliz"
+    },
+    {
+     "quem": "julia",
+     "pos": "dir",
+     "expressao": "desconfiada",
+     "olha": "esq",
+     "reacoes": [
+      {
+       "na_palavra": "plano",
+       "expressao": "surpresa"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "tipo": "lugar",
+   "cenario": "rua",
+   "fala": "Dois: Tire todas as gavetas da casa e empilhe no quintal.",
+   "legendas": [
+    "*Dois:* tire *todas* *as* *gavetas* da casa",
+    "e empilhe no *quintal.*"
+   ],
+   "titulo": {
+    "texto": "",
+    "destaque": "Passo 2 · 🗄️ gavetas no quintal",
+    "some_na_palavra": "quintal"
+   },
+   "personagens": [
+    {
+     "quem": "pai",
+     "pos": "esq",
+     "expressao": "desconfiada",
+     "entra": {
+      "de": "esq"
+     },
+     "reacoes": [
+      {
+       "na_palavra": "empilhe",
+       "acao": "anda",
+       "dx": 260
+      },
+      {
+       "na_palavra": "quintal",
+       "expressao": "triste",
+       "acao": "suor"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "tipo": "lugar",
+   "cenario": "rua",
+   "fala": "Três: Mude a família pra uma casa sem nenhuma gaveta.",
+   "legendas": [
+    "*Três:* mude a família pra uma casa",
+    "sem *nenhuma* *gaveta.*"
+   ],
+   "titulo": {
+    "texto": "",
+    "destaque": "Passo 3 · 📦 casa sem gavetas",
+    "some_na_palavra": "gaveta"
+   },
+   "personagens": [
+    {
+     "quem": "pai",
+     "pos": "esq",
+     "expressao": "neutra",
+     "colo": {
+      "expressao": "feliz"
+     },
+     "entra": {
+      "de": "esq"
+     },
+     "reacoes": [
+      {
+       "na_palavra": "casa",
+       "acao": "anda",
+       "dx": 300
+      },
+      {
+       "na_palavra": "gaveta",
+       "expressao": "surpresa",
+       "acao": "suor"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "tipo": "lugar",
+   "cenario": "loja",
+   "produto": {
+    "svg": "trava"
+   },
+   "fala": "Ou coloque trava: quatro por dezenove e noventa e oito no grupo. Na loja, quarenta e nove.",
+   "legendas": [
+    "Ou coloque *trava:*",
+    "4 por R$ 19,98 no *grupo.*",
+    "Na loja, R$ 49."
+   ],
+   "titulo": {
+    "texto": "",
+    "destaque": "O jeito simples 🔒",
+    "some_na_palavra": "quatro"
+   },
+   "personagens": [
+    {
+     "quem": "pai",
+     "pos": "esq",
+     "expressao": "desconfiada",
+     "entra": {
+      "de": "esq"
+     },
+     "reacoes": [
+      {
+       "na_palavra": "dezenove",
+       "expressao": "surpresa"
+      },
+      {
+       "na_palavra": "quarenta",
+       "expressao": "feliz",
+       "acao": "comemora"
+      }
+     ]
+    }
+   ],
+   "etiquetas": [
+    {
+     "lado": "dir",
+     "rotulo": "GRUPO",
+     "valor": "R$ 19,98",
+     "cor": "verde",
+     "na_palavra": "dezenove"
+    },
+    {
+     "lado": "esq",
+     "rotulo": "LOJA",
+     "valor": "R$ 49,00",
+     "cor": "vermelho",
+     "na_palavra": "quarenta"
+    }
+   ]
+  },
+  {
+   "tipo": "lugar",
+   "cenario": "sala",
+   "fala": "A gaveta nunca foi o problema.",
+   "legendas": [
+    "A gaveta nunca foi *o* *problema.*"
+   ],
+   "personagens": [
+    {
+     "quem": "pai",
+     "pos": "esq",
+     "expressao": "feliz",
+     "olha": "dir"
+    },
+    {
+     "quem": "bebe",
+     "pos": "centro",
+     "expressao": "feliz"
+    },
+    {
+     "quem": "julia",
+     "pos": "dir",
+     "expressao": "sorrindo",
+     "olha": "esq",
+     "reacoes": [
+      {
+       "na_palavra": "problema",
+       "expressao": "feliz",
+       "acao": "acena"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "tipo": "chamada",
+   "personagens": [
+    "pai",
+    "julia"
+   ],
+   "marca_na_palavra": "grupo",
+   "fala": "Comenta GRUPO.",
+   "legendas": [
+    "Comenta *GRUPO.*"
+   ]
+  }
+ ],
+ "visual": {
+  "cores": {
+   "pai": {
+    "#4FA3A5": "#24386B",
+    "#3D8587": "#1A2A52",
+    "#34466E": "#4A6FA8"
+   },
+   "bebe": {
+    "#BFA5D6": "#FFCF3A",
+    "#E9CFE0": "#FFE38A"
+   },
+   "julia": {
+    "#5FB3A1": "#B084E0",
+    "#3F8F7E": "#8A5BC4"
+   }
+  },
+  "barba": [
+   "pai"
+  ]
+ }
+}

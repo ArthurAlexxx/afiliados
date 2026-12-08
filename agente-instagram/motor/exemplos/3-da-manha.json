@@ -1,0 +1,302 @@
+{
+ "id": "2026-12-07-3-da-manha",
+ "titulo": "3 da manhã",
+ "palavra_chave": "GRUPO",
+ "ofertas": [
+  {
+   "titulo": "Naninha Ursinho Antialérgica",
+   "de": 59.9,
+   "por": 27.9,
+   "svg": "naninha",
+   "emoji": "🧸",
+   "hora": "04:12"
+  }
+ ],
+ "cenas": [
+  {
+   "tipo": "lugar",
+   "cenario": "quarto",
+   "fala": "Se o seu bebê acorda chorando às três da manhã...",
+   "legendas": [
+    "Se o seu bebê acorda *chorando*",
+    "às *3* *da* *manhã...*"
+   ],
+   "titulo": {
+    "texto": "Bebê chorando",
+    "destaque": "🕒 3 da manhã",
+    "some_na_palavra": "manhã"
+   },
+   "tremer": "chorando",
+   "personagens": [
+    {
+     "quem": "pai",
+     "pos": "esq",
+     "expressao": "dormindo",
+     "reacoes": [
+      {
+       "na_palavra": "chorando",
+       "expressao": "surpresa",
+       "forca": 1.6
+      }
+     ]
+    },
+    {
+     "quem": "bebe",
+     "pos": "dir",
+     "expressao": "chorando"
+    }
+   ]
+  },
+  {
+   "tipo": "lugar",
+   "cenario": "quarto",
+   "fala": "Primeiro, o pai canta. Uma música, duas, dez. Nada.",
+   "legendas": [
+    "Primeiro, o pai *canta.*",
+    "Uma música, duas, *dez.*",
+    "*Nada.*"
+   ],
+   "titulo": {
+    "texto": "",
+    "destaque": "Tentativa 1",
+    "some_na_palavra": "uma"
+   },
+   "carimbo": {
+    "texto": "NADA",
+    "na_palavra": "nada"
+   },
+   "personagens": [
+    {
+     "quem": "pai",
+     "pos": "esq",
+     "expressao": "feliz",
+     "olha": "dir",
+     "reacoes": [
+      {
+       "na_palavra": "canta",
+       "acao": "canta"
+      },
+      {
+       "na_palavra": "nada",
+       "expressao": "triste"
+      }
+     ]
+    },
+    {
+     "quem": "bebe",
+     "pos": "dir",
+     "expressao": "chorando"
+    }
+   ]
+  },
+  {
+   "tipo": "lugar",
+   "cenario": "sala",
+   "fala": "Depois, colo e volta pela casa. Sala, cozinha, corredor. Nada.",
+   "legendas": [
+    "Depois, *colo* e volta pela casa.",
+    "Sala, cozinha, *corredor.*",
+    "*Nada.*"
+   ],
+   "titulo": {
+    "texto": "",
+    "destaque": "Tentativa 2",
+    "some_na_palavra": "sala"
+   },
+   "carimbo": {
+    "texto": "NADA",
+    "na_palavra": "nada"
+   },
+   "personagens": [
+    {
+     "quem": "pai",
+     "pos": "esq",
+     "expressao": "neutra",
+     "colo": {
+      "expressao": "chorando"
+     },
+     "entra": {
+      "de": "esq"
+     },
+     "reacoes": [
+      {
+       "na_palavra": "sala",
+       "acao": "anda",
+       "dx": 300
+      },
+      {
+       "na_palavra": "nada",
+       "expressao": "triste",
+       "acao": "suor"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "tipo": "lugar",
+   "cenario": "quarto",
+   "fala": "Quatro da manhã, ele apela: o secador. Nada.",
+   "legendas": [
+    "*4* *da* *manhã,* ele apela:",
+    "o *secador.* *Nada.*"
+   ],
+   "titulo": {
+    "texto": "",
+    "destaque": "Tentativa 3 · 🕒 4:00",
+    "some_na_palavra": "secador"
+   },
+   "tremer": "secador",
+   "carimbo": {
+    "texto": "NADA",
+    "na_palavra": "nada"
+   },
+   "personagens": [
+    {
+     "quem": "pai",
+     "pos": "esq",
+     "expressao": "desconfiada",
+     "olha": "dir",
+     "reacoes": [
+      {
+       "na_palavra": "secador",
+       "expressao": "surpresa",
+       "forca": 1.3,
+       "acao": "secador"
+      },
+      {
+       "na_palavra": "nada",
+       "expressao": "triste",
+       "acao": "suor"
+      }
+     ]
+    },
+    {
+     "quem": "bebe",
+     "pos": "dir",
+     "expressao": "chorando"
+    }
+   ]
+  },
+  {
+   "tipo": "lugar",
+   "cenario": "sala",
+   "fala": "Aí a Mari acha no grupo",
+   "legendas": [
+    "Aí a *Mari* acha no *grupo*"
+   ],
+   "personagens": [
+    {
+     "quem": "mari",
+     "pos": "centro",
+     "expressao": "triste",
+     "reacoes": [
+      {
+       "na_palavra": "acha",
+       "expressao": "desconfiada",
+       "acao": "celular"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "tipo": "celular",
+   "membros": "Ana, Bia, Carla, Mari, você",
+   "hora": "04:12",
+   "fala": "o que todo mundo usa: uma naninha.",
+   "legendas": [
+    "o que todo mundo usa:",
+    "uma *naninha.*"
+   ]
+  },
+  {
+   "tipo": "lugar",
+   "cenario": "loja",
+   "produto": {
+    "svg": "naninha"
+   },
+   "fala": "Na loja, cinquenta e nove. No grupo, vinte e sete e noventa.",
+   "legendas": [
+    "Na loja, R$ 59.",
+    "No grupo, R$ 27,90."
+   ],
+   "personagens": [
+    {
+     "quem": "mari",
+     "pos": "esq",
+     "expressao": "desconfiada",
+     "entra": {
+      "de": "esq"
+     },
+     "reacoes": [
+      {
+       "na_palavra": "cinquenta",
+       "expressao": "surpresa"
+      },
+      {
+       "na_palavra": "grupo",
+       "expressao": "feliz",
+       "acao": "celular"
+      }
+     ]
+    }
+   ],
+   "etiquetas": [
+    {
+     "lado": "esq",
+     "rotulo": "LOJA",
+     "valor": "R$ 59,90",
+     "cor": "vermelho",
+     "na_palavra": "cinquenta"
+    },
+    {
+     "lado": "dir",
+     "rotulo": "GRUPO",
+     "valor": "R$ 27,90",
+     "cor": "verde",
+     "na_palavra": "grupo"
+    }
+   ]
+  },
+  {
+   "tipo": "lugar",
+   "cenario": "quarto",
+   "fala": "Duas noites depois, os dois dormem. O bebê nunca precisou de show. Precisava de um ursinho.",
+   "legendas": [
+    "*Duas* *noites* depois, os dois *dormem.*",
+    "O bebê nunca precisou de *show.*",
+    "Precisava de um *ursinho.*"
+   ],
+   "selo": {
+    "texto": "2 noites depois"
+   },
+   "personagens": [
+    {
+     "quem": "pai",
+     "pos": "esq",
+     "expressao": "dormindo",
+     "olha": "dir"
+    },
+    {
+     "quem": "bebe",
+     "pos": "dir",
+     "expressao": "dormindo",
+     "segura": "naninha"
+    }
+   ]
+  },
+  {
+   "tipo": "chamada",
+   "personagens": [
+    "mari",
+    "pai"
+   ],
+   "marca_na_palavra": "marca",
+   "fala": "Comenta GRUPO que eu te mando o link.",
+   "legendas": [
+    "Comenta *GRUPO* que eu te mando o link."
+   ]
+  }
+ ]
+}

@@ -1,0 +1,13 @@
+<svg class="pr" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300"><g stroke="#4A2333" stroke-width="7" stroke-linejoin="round" stroke-linecap="round">
+<rect x="22" y="28" width="256" height="250" rx="26" fill="#FFF4E0"/>
+<rect x="22" y="28" width="256" height="58" rx="26" fill="#F4A3A8"/>
+<g fill="#FFFFFF">
+<rect x="52" y="104" width="44" height="150" rx="16"/><rect x="118" y="104" width="44" height="150" rx="16"/>
+<rect x="184" y="104" width="44" height="150" rx="16"/>
+</g>
+<g fill="#FF5A6E" stroke-width="5"><circle cx="74" cy="179" r="11"/><circle cx="140" cy="179" r="11"/><circle cx="206" cy="179" r="11"/></g>
+<g fill="#E9E2F5" stroke-width="5"><rect x="44" y="104" width="60" height="26" rx="10"/><rect x="44" y="228" width="60" height="26" rx="10"/><rect x="110" y="104" width="60" height="26" rx="10"/><rect x="110" y="228" width="60" height="26" rx="10"/><rect x="176" y="104" width="60" height="26" rx="10"/><rect x="176" y="228" width="60" height="26" rx="10"/></g>
+<path d="M246 130 l18 0 l0 100 l-18 0" fill="#FFFFFF" stroke-width="6"/>
+</g>
+<text x="150" y="68" text-anchor="middle" font-family="Nunito, Arial" font-weight="900" font-size="34" fill="#4A2333">KIT 4 TRAVAS</text>
+</svg>

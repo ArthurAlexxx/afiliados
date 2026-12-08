@@ -42,11 +42,13 @@ for t,k in EV:
     elif k=="ding_alto": P(ding(1567.98),t,0.35)
     elif k=="thud": P(thud(),t,0.6)
     elif k=="pop": P(pop(600,1300,0.08),t,0.3)
+    elif k=="whoosh": P(whoosh(0.6),t,0.35)
     elif k=="passos":
         for n in range(3): P(tick(),t+n*0.16,0.2)
 for k,(t,tp) in enumerate(zip(ST,TP)):
     if k==0: P(pop(500,1100,0.09),0.4,0.3); continue
-    if tp=="lugar": P(whoosh(0.45),t-0.3,0.4)
+    if tp=="lugar" and k and TP[k-1]=="lugar": P(whoosh(0.3),t-0.12,0.3)
+    elif tp=="lugar": P(whoosh(0.45),t-0.3,0.4)
     else: P(whoosh(0.55),t-0.45,0.45)
     if tp=="celular":
         for d in (0.25,1.1,1.95): P(pop(380,900,0.1),t+d,0.35); P(ding(1318.5),t+d+0.05,0.15)
