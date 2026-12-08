@@ -215,9 +215,14 @@ function iniciarAutoUpdater() {
 }
 
 app.on("second-instance", () => {
-  if (!win) return;
-  if (win.isMinimized()) win.restore();
-  win.focus();
+  // abrir o app de novo: se a janela principal foi fechada, cria outra; e confere o ML (mostra a janela do robô se pedir login/verificação)
+  if (!win || win.isDestroyed()) createWindow();
+  else {
+    if (win.isMinimized()) win.restore();
+    win.show();
+    win.focus();
+  }
+  ofertas.verificar().catch(() => {});
 });
 
 app.whenReady().then(() => {
