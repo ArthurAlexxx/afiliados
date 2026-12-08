@@ -267,8 +267,9 @@ async function candidatosNota(jid: string, day: string) {
   const vered = nicho ? await verificarNicho(nicho, base.map((i) => ({ key: i.id, titulo: i.titulo, categoria: i.sub }))) : null;
   const nicho2 = vered ? base.filter((i) => vered.get(i.id)?.ok !== false) : base;
   // mesmo produto em outra cor/tamanho: fica só a variação de melhor nota, e nada do que já está no dia
+  // (nem o que foi tirado hoje à mão, pelo agente do nicho ou pela checagem de preço)
   const vistas = new Set(
-    (db().prepare("SELECT title FROM grade WHERE jid = ? AND day = ? AND status IN ('queued','sent','sending')").all(jid, day) as { title: string }[]).map((r) => chaveProduto(r.title)),
+    (db().prepare("SELECT title FROM grade WHERE jid = ? AND day = ? AND (status IN ('queued','sent','sending') OR (status = 'removed' AND COALESCE(error, '') NOT LIKE 'Trocado%')))").all(jid, day) as { title: string }[]).map((r) => chaveProduto(r.title)),
   );
   const dentro = [...nicho2]
     .sort((a, b) => b.nota - a.nota)
