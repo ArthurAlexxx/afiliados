@@ -79,3 +79,8 @@ export function detalhesDe(ids: string[]): Map<string, Detalhe> {
 export function resumoDetalhes() {
   return t().prepare("SELECT status, COUNT(*) n, MAX(lido_at) ultimo FROM produto_detalhes GROUP BY status").all();
 }
+
+/** Esvazia a fila (Arthur, 07/dez: não precisa mais de loja e comissão pelo robô). */
+export function limparPendentes(): number {
+  return Number(t().prepare("DELETE FROM produto_detalhes WHERE status = 'pendente'").run().changes);
+}
