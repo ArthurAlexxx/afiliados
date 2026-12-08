@@ -13,6 +13,7 @@ import { codigoDoProduto, comCupom, comSelo } from "./cuponsrobo.ts";
 import { db, log } from "./db.ts";
 import { estrategia, estrategiaLigada, tipoProduto } from "./estrategia.ts";
 import { tituloDoPost } from "./nomescurtos.ts";
+import { extrasDoProduto } from "./ofertas.ts";
 import { getSettings, getState, setState } from "./settings.ts";
 import { formatPrice, manchete, renderTemplate } from "./parser.ts";
 import { coverFor, saveGallery } from "./gradephotos.ts";
@@ -235,7 +236,7 @@ const CAT_EMOJI: Record<string, string> = {
  * Post da grade no mesmo formato dos outros posts (Arthur, 05/dez: "quero que seja nesse estilo"):
  * o template do painel (Template e teste), com "📉 Baixou X%", DE/POR, LOJA e "LINK DO PRODUTO".
  */
-export function buildText(i: GradeInput, cupom = ""): string {
+export function buildText(i: GradeInput, cupom = "", extras: { frete?: boolean; parcelas?: string | null } = {}): string {
   const pct = i.pct ?? (i.de && i.por && i.de > i.por ? Math.round((1 - i.por / i.de) * 100) : null);
   const d: Record<string, string> = {
     titulo: i.title.trim(),
@@ -248,9 +249,15 @@ export function buildText(i: GradeInput, cupom = ""): string {
     links: (i.link || "").trim(),
     historico: "",
     cupom,
+    // só o que o card do ML mostrou (nada inventado)
+    frete_tag: extras.frete ? "(frete grátis)" : "",
+    parcelamento: extras.parcelas ? `PARCELADO SEM JUROS (${extras.parcelas.replace(/\s*sem juros\s*/i, "").trim()})` : "",
   };
   d.manchete = manchete(d);
-  return renderTemplate(getSettings().template, d);
+  let tpl = getSettings().template;
+  // o modelo não tem linha de parcelamento: entra logo abaixo do POR
+  if (d.parcelamento && !/\{parcelamento\??\}/.test(tpl)) tpl = tpl.replace(/^(.*\{preco\}.*)$/m, "$1\n💳 {parcelamento}");
+  return renderTemplate(tpl, d);
 }
 
 /** Texto do post na hora de enviar: com título, preço e link, monta no formato padrão (espaçado); senão, a legenda pronta. */
@@ -260,7 +267,12 @@ export function rowText(r: GradeRow): string {
   // Código de site de cupons (Promobit, Cuponomia, Méliuz) nunca entra sozinho no post de um produto.
   const codigo = codigoDoProduto(r.pkey);
   // nome curto do produto (agente de nomes, guardado por produto; sem ele, regra)
-  const texto = r.title && r.por && r.link ? buildText({ ...r, title: tituloDoPost(r.pkey, r.title), image: r.image_url }, codigo) : r.text;
+  // frete grátis, parcelas sem juros e loja: só quando o card das Ofertas do dia mostrou (Arthur, 08/dez)
+  const ex = extrasDoProduto(r.pkey);
+  const texto =
+    r.title && r.por && r.link
+      ? buildText({ ...r, title: tituloDoPost(r.pkey, r.title), image: r.image_url, store: r.store || ex?.loja || null }, codigo, { frete: ex?.frete, parcelas: ex?.parcelas })
+      : r.text;
   return comSelo(comCupom(texto, r.pkey), r.pkey);
 }
 
