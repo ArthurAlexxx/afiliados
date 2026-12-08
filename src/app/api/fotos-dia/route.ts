@@ -69,6 +69,7 @@ export async function GET(req: Request) {
  * - clear {pkey}: volta para a capa do anúncio
  * - galleries {items: [{key, images: [...]}]}: importa as galerias da mineração do ML
  * - agente-ligar / agente-desligar: liga ou desliga o agente de fotos nos próximos posts
+ * - avaliar {url: título, items: [fotos]}: só avalia (com nitidez e resolução de cada foto), sem gravar
  * - agente {jid?, day?, horas?, limite?, aplicar?, pkeys?}: roda o agente de fotos (aplicar=false só avalia)
  */
 export async function POST(req: Request) {
@@ -94,6 +95,14 @@ export async function POST(req: Request) {
       const { setState } = await import("@/lib/settings");
       setState("fotoAgenteLigado", b.action === "agente-ligar" ? "1" : "0");
       return Response.json({ ok: true, ligado: b.action === "agente-ligar" });
+    }
+    if (b.action === "avaliar") {
+      // avalia uma lista de fotos sem gravar nada (conferência): {titulo, fotos: [...]}
+      const { avaliarFotos } = await import("@/lib/fotoagente");
+      const fotos = (b.items || []).filter((u): u is string => typeof u === "string");
+      const r = await avaliarFotos(String(b.url || ""), fotos);
+      const { ultimasMedidas } = await import("@/lib/fotoagente");
+      return Response.json({ ok: true, result: r, medidas: ultimasMedidas });
     }
     if (b.action === "agente") {
       const { escolherFotosDaFila } = await import("@/lib/fotoagente");
