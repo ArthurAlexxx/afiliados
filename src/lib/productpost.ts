@@ -31,6 +31,14 @@ export async function fetchMlPhoto(imageUrl: string): Promise<Buffer> {
   }
 }
 
+/** Foto do post com as etiquetas do grupo (a mesma que vai para o WhatsApp). */
+export async function brandedPostPhoto(jid: string, raw: Buffer, pct: number | null, s: Settings = getSettings()): Promise<Buffer> {
+  const g = db().prepare("SELECT role, name FROM groups WHERE jid = ?").get(jid) as { role: string; name: string } | undefined;
+  const baby = g?.role === "baby" || /beb[êe]/i.test(g?.name || "");
+  const { brand } = await import("./curation.ts");
+  return brand(raw, pct, s, "bold", null, baby ? babyLogo() : null, baby ? BABY_BRAND : null);
+}
+
 export async function sendProductPost(
   jid: string,
   text: string,
@@ -42,13 +50,7 @@ export async function sendProductPost(
   const caption = withBaixou(text, pct);
   if (opts.imageUrl) {
     const raw = await fetchMlPhoto(opts.imageUrl);
-    let sq: Buffer;
-    if (opts.brand !== false) {
-      const g = db().prepare("SELECT role, name FROM groups WHERE jid = ?").get(jid) as { role: string; name: string } | undefined;
-      const baby = g?.role === "baby" || /beb[êe]/i.test(g?.name || "");
-      const { brand } = await import("./curation.ts");
-      sq = await brand(raw, pct, s, "bold", null, baby ? babyLogo() : null, baby ? BABY_BRAND : null);
-    } else sq = await sharp(await squareCanvas(raw, 1080)).jpeg({ quality: 88 }).toBuffer();
+    const sq = opts.brand !== false ? await brandedPostPhoto(jid, raw, pct, s) : await sharp(await squareCanvas(raw, 1080)).jpeg({ quality: 88 }).toBuffer();
     await evo.sendImage(jid, sq.toString("base64"), "image/jpeg", caption || "");
     return { image: true };
   }
