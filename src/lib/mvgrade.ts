@@ -370,13 +370,6 @@ export async function montarGradeNota(jid: string, opts: { day?: string; simular
   }
   const resultado = await importGrade(jid, itens, { day, replace: false, repeatOk: new Set(itens.map((i) => i.key!)), cap: e.porDia });
   setState(`mvgFeita:${jid}:${day}`, new Date().toISOString());
-  // loja e comissão: o robô da VPS abre a página de cada produto escolhido
-  try {
-    const { pedirDetalhes } = await import("./detalhes.ts");
-    pedirDetalhes(escolhidos.slice(0, meta).map((c) => ({ id: c.id, url: urlDo(c) })));
-  } catch (err) {
-    log("warn", `Detalhes dos produtos: ${(err as Error).message}`);
-  }
   log("info", `Grade pela nota de ${day}: ${resultado.added} posts (meta ${meta}; ${JSON.stringify(mix.porFonte)}; ${base.semLink} sem link, ${fora} fora do nicho)`);
   return { ...base, resultado: { ...resultado, mix } };
 }
