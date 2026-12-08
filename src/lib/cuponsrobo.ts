@@ -87,22 +87,23 @@ export const setCuponsNosPosts = (on: boolean) => setState("cuponsRoboPostsOff",
 const ENDERECO = (pkey: string, catalogo: string | null) =>
   catalogo ? `https://www.mercadolivre.com.br/p/${catalogo}?pdp_filters=item_id%3A${pkey}` : `https://produto.mercadolivre.com.br/MLB-${pkey.replace(/^MLB/, "")}`;
 
-/** Produtos da grade de hoje/amanhã (ainda na fila) sem conferência de cupom nas últimas `horas`. */
-export function pendentes(limite = 30, horas = 6): { pkey: string; url: string }[] {
-  const dia = (ms: number) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date(ms));
-  const hoje = dia(Date.now());
-  const amanha = dia(Date.now() + 86400e3);
+/**
+ * Produtos que saem nas próximas 3 horas (ainda na fila) sem conferência de cupom na última hora:
+ * o cupom é visto perto do envio, porque cupom esgota (Arthur, 08/dez).
+ */
+export function pendentes(limite = 30, horas = 1): { pkey: string; url: string }[] {
   const rows = t()
     .prepare(
-      `SELECT g.pkey, MIN(COALESCE(g.slot_at, '9999')) ord,
+      `SELECT g.pkey, MIN(g.slot_at) ord,
               (SELECT catalogo FROM mv_items m WHERE m.id = g.pkey AND m.catalogo IS NOT NULL LIMIT 1) catalogo
        FROM grade g
        LEFT JOIN product_coupons p ON p.pkey = g.pkey
-       WHERE g.day IN (?, ?) AND g.status = 'queued' AND g.pkey LIKE 'MLB%'
+       WHERE g.status = 'queued' AND g.pkey LIKE 'MLB%' AND g.slot_at IS NOT NULL
+         AND g.slot_at <= strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '+3 hours')
          AND (p.checked_at IS NULL OR p.checked_at < datetime('now', ?))
-       GROUP BY g.pkey ORDER BY g.day, ord LIMIT ?`,
+       GROUP BY g.pkey ORDER BY ord LIMIT ?`,
     )
-    .all(hoje, amanha, `-${horas} hours`, limite) as { pkey: string; catalogo: string | null }[];
+    .all(`-${horas} hours`, limite) as { pkey: string; catalogo: string | null }[];
   return rows.map((r) => ({ pkey: r.pkey, url: ENDERECO(r.pkey, r.catalogo) }));
 }
 
@@ -118,6 +119,9 @@ export function interpretar(linhas: string[], campanhas: string[]) {
   let codigo: string | null = null;
   let minimo: number | null = null;
   let texto: string | null = null;
+  // "Cupom esgotado", "acabou", "indisponível": a página diz que não vale mais
+  if (linhas.some((l) => /cupo[mn]/i.test(l) && /esgot|acab|indispon[íi]vel|expirad|encerrad|n[ãa]o est[áa] mais/i.test(l)))
+    return { pct: null, valor: null, codigo: null, minimo: null, texto: null };
   for (const l of linhas) {
     if (!/cupo[mn]/i.test(l)) continue;
     const p = l.match(/(\d{1,2})\s*%\s*(?:OFF|de desconto)/i);
@@ -243,11 +247,11 @@ export function roboStatus(): RoboStatus | null {
   }
 }
 
-/** Cupom que vale para o produto, se foi visto há menos de 12h. */
+/** Cupom que vale para o produto, se foi visto há menos de 2h (o robô confere de novo o que sai nas próximas horas). */
 export function cupomDoProduto(pkey: string): CupomProduto | null {
   if (!pkey) return null;
   const r = t()
-    .prepare(`SELECT * FROM product_coupons WHERE pkey = ? AND checked_at > datetime('now','-12 hours')`)
+    .prepare(`SELECT * FROM product_coupons WHERE pkey = ? AND checked_at > datetime('now','-2 hours')`)
     .get(pkey.toUpperCase()) as CupomProduto | undefined;
   return r && (r.pct || r.valor || r.codigo) ? r : null;
 }

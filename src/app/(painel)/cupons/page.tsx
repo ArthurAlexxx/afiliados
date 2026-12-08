@@ -287,7 +287,7 @@ function RoboCard({ r, onTogglePosts, reload, d }: { r: Robo | null; onTogglePos
       >
         <span>
           <span className="block font-semibold">Cupom nos posts da grade</span>
-          <span className="block text-[11.5px] text-muted-foreground">Entra uma linha com o cupom quando o produto tem</span>
+          <span className="block text-[11.5px] text-muted-foreground">Só o cupom que o robô viu na página do produto até 2h antes do envio</span>
         </span>
         <span className={cn("relative h-6 w-11 shrink-0 rounded-full transition-colors", r?.nosPosts ? "bg-primary" : "bg-muted-foreground/30")}>
           <span className={cn("absolute top-0.5 size-5 rounded-full bg-white shadow transition-[left]", r?.nosPosts ? "left-[22px]" : "left-0.5")} />
@@ -425,7 +425,7 @@ function SitesCupons() {
       <Head
         icon={Globe}
         title="Códigos dos sites de cupons"
-        sub={data ? `${data.cupons.length} códigos do ML valendo · lidos ${when(data.coleta.at)} · a cada 2h, pelo servidor` : <Skel w={240} h={10} />}
+        sub={data ? `${data.cupons.length} códigos do ML · lidos ${when(data.coleta.at)} · só consulta: não entram sozinhos nos posts (podem estar esgotados)` : <Skel w={240} h={10} />}
         right={
           <button onClick={ler} disabled={lendo || !data} className="inline-flex h-10 items-center gap-2 rounded-full border border-border px-4 text-[13px] font-semibold hover:border-primary hover:text-primary disabled:opacity-60">
             <RefreshCw className={cn("size-4", lendo && "animate-spin")} /> {lendo ? "Lendo…" : "Ler agora"}
@@ -446,7 +446,7 @@ function SitesCupons() {
         <div className="ml-auto flex rounded-full bg-muted p-1 text-[12px] font-semibold">
           {(["posts", "todos"] as const).map((k) => (
             <button key={k} onClick={() => setFiltro(k)} className={cn("h-7 rounded-full px-3", filtro === k ? "bg-card text-foreground shadow-sm" : "text-muted-foreground")}>
-              {k === "posts" ? "Entram nos posts" : "Todos"}
+              {k === "posts" ? "De categoria" : "Todos"}
             </button>
           ))}
         </div>
@@ -506,7 +506,7 @@ function SitesCupons() {
                 ))}
           </tbody>
         </table>
-        {data && !rows.length ? <p className="py-8 text-center text-[13px] text-muted-foreground">{filtro === "posts" ? "Nenhum código de categoria com mínimo conhecido agora." : "Nenhum código lido ainda."}</p> : null}
+        {data && !rows.length ? <p className="py-8 text-center text-[13px] text-muted-foreground">{filtro === "posts" ? "Nenhum código de categoria agora." : "Nenhum código lido ainda."}</p> : null}
       </div>
     </Card>
   );
