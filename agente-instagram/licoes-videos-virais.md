@@ -56,3 +56,9 @@ Vale para os próximos roteiros (primeiro vídeo: "Você tá grávida", 09/12 12
 - Os vídeos ficam por volta de **40 s** (com a voz da Bea). No roteiro, isso dá cerca de 100 a 110 palavras, incluindo a chamada.
   A prévia sem voz sai uns 15% mais longa que o final, porque o motor estima a fala devagar.
 - O grupo não tem tela própria: passa de leve no meio (notificação, celular de alguém) e volta no fim.
+
+## Grupo só no final (Arthur, 08/12, noite) · substitui "grupo no meio"
+- O grupo Achadinhos **sai do meio do roteiro**: nada de notificação, celular do grupo ou amiga mandando link durante a história.
+- Ele entra **só no final**, como chamada com o link ("Comenta GRUPO que eu te mando o link"), igual ao @amaternidadecuriosa.
+- A história inteira fica no tema (gancho de baque → situação → piada que volta ao gancho). Os produtos podem aparecer na história, sem falar do grupo.
+- Vale para os próximos roteiros. Os já agendados não mudam sem perguntar ao Arthur.
