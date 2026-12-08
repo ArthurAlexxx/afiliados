@@ -169,7 +169,7 @@ export function randomSlots(
   if (n <= 0 || end <= start) return [];
   const maxN = Math.floor((end - start) / gapMs) + 1;
   if (n > maxN) n = maxN;
-  const { peaks = [], peakBoost = 4, peakSigmaMs = 50 * 60e3, pinStart = true, pinEnd = true } = opts;
+  const { peaks = [], peakBoost = 1.5, peakSigmaMs = 50 * 60e3, pinStart = true, pinEnd = true } = opts;
   // curva de densidade num grid de 1 min e a CDF dela
   const step = 60e3;
   const cells = Math.max(1, Math.ceil((end - start) / step));
@@ -205,7 +205,7 @@ export function randomSlots(
 }
 
 /** Assinatura do jeito de sortear: se mudar (ex.: novos picos), a grade do dia é sorteada de novo uma vez. */
-const SHAPE_VERSION = "picos-1";
+const SHAPE_VERSION = "picos-2"; // picos mais suaves (08/dez): com 4x o vale da tarde ficou 1h sem post
 const shapeSig = () => `${SHAPE_VERSION}:${gradeConfig().peakHours.join(",")}`;
 const shapeKey = (jid: string, day: string) => `gradeShape:${jid}:${day}`;
 
