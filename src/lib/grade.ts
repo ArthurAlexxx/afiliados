@@ -498,15 +498,27 @@ export async function gradeTick(): Promise<string> {
       const missed = d.prepare("UPDATE grade SET status = 'missed', error = 'Passou do horário (painel fora do ar ou robô desligado)' WHERE day = ? AND jid = ? AND status = 'queued' AND slot_at < ?").run(day, jid, lateCut);
       if (missed.changes) log("warn", `Grade: ${missed.changes} post(s) pularam o horário em ${groupName(jid)}`);
       if (!groupOpen(jid)) continue;
-      const row = d.prepare("SELECT * FROM grade WHERE day = ? AND jid = ? AND status = 'queued' AND slot_at <= ? ORDER BY slot_at LIMIT 1").get(day, jid, new Date().toISOString()) as GradeRow | undefined;
-      if (!row) continue;
-      const motivo = precoMudou(row);
-      if (motivo) {
-        d.prepare("UPDATE grade SET status = 'removed', error = ? WHERE id = ?").run(motivo, row.id);
-        log("info", `Grade: pulado em ${groupName(jid)} · ${row.title.slice(0, 60)}: ${motivo}`);
-        continue;
+      let row = d.prepare("SELECT * FROM grade WHERE day = ? AND jid = ? AND status = 'queued' AND slot_at <= ? ORDER BY slot_at LIMIT 1").get(day, jid, new Date().toISOString()) as GradeRow | undefined;
+      // Arthur, 08/dez: post pulado (oferta acabou, preço subiu, sem foto) não pode deixar buraco no grupo:
+      // o próximo da fila (até 30 min à frente) sai no lugar dele, na mesma hora. No máximo 4 tentativas por rodada.
+      for (let tent = 0; row && tent < 4; tent++) {
+        const motivo = precoMudou(row);
+        if (motivo) {
+          d.prepare("UPDATE grade SET status = 'removed', error = ? WHERE id = ?").run(motivo, row.id);
+          log("info", `Grade: pulado em ${groupName(jid)} · ${row.title.slice(0, 60)}: ${motivo}`);
+        } else {
+          await sendRow(row);
+          const st = (d.prepare("SELECT status FROM grade WHERE id = ?").get(row.id) as { status: string } | undefined)?.status;
+          if (st !== "removed") break; // enviado ou falhou no WhatsApp: não puxa outro
+        }
+        const ate = new Date(Date.now() + 30 * 60e3).toISOString();
+        row = d.prepare("SELECT * FROM grade WHERE day = ? AND jid = ? AND status = 'queued' AND slot_at <= ? ORDER BY slot_at LIMIT 1").get(day, jid, ate) as GradeRow | undefined;
+        if (row) {
+          const agora = new Date().toISOString();
+          d.prepare("UPDATE grade SET slot_at = ? WHERE id = ?").run(agora, row.id);
+          row = { ...row, slot_at: agora };
+        }
       }
-      await sendRow(row);
     }
     return "ok";
   } finally {
