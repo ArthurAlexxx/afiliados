@@ -247,19 +247,55 @@ export function roboStatus(): RoboStatus | null {
   }
 }
 
-/** Cupom que vale para o produto, se foi visto há menos de 2h (o robô confere de novo o que sai nas próximas horas). */
+/**
+ * Cupom que vale para o produto, visto perto do envio:
+ * 1. o robô do app do PC viu na página do produto há menos de 2h;
+ * 2. senão, o selo do card nas Ofertas do dia ("R$5,20 OFF com Cupom", "8% OFF com Cupom"), lido há menos de 3h30
+ *    (a leitura das Ofertas do dia roda a cada 3h). Esse cupom do ML não tem código: é tocar em Aplicar.
+ */
 export function cupomDoProduto(pkey: string): CupomProduto | null {
   if (!pkey) return null;
   const r = t()
     .prepare(`SELECT * FROM product_coupons WHERE pkey = ? AND checked_at > datetime('now','-2 hours')`)
     .get(pkey.toUpperCase()) as CupomProduto | undefined;
-  return r && (r.pct || r.valor || r.codigo) ? r : null;
+  if (r) return r.pct || r.valor || r.codigo ? r : null; // o robô viu a página: vale o que ele viu, mesmo "sem cupom"
+  return seloOfertas(pkey.toUpperCase());
+}
+
+/** Selo de cupom do card das Ofertas do dia (conversa "Ofertas do dia no servidor"). */
+export function seloOfertas(pkey: string): CupomProduto | null {
+  let o: { cupom: string; url: string | null; last_seen: string } | undefined;
+  try {
+    o = t()
+      .prepare(`SELECT cupom, url, last_seen FROM ofertas_dia WHERE id = ? AND cupom IS NOT NULL AND cupom != '' AND last_seen > datetime('now','-210 minutes') ORDER BY last_seen DESC LIMIT 1`)
+      .get(pkey) as typeof o;
+  } catch {
+    return null; // tabela das Ofertas do dia ainda não existe
+  }
+  if (!o) return null;
+  const pct = o.cupom.match(/(\d{1,2})\s*%\s*OFF/i);
+  const off = o.cupom.match(/R\$\s*([\d.]+(?:,\d{1,2})?)\s*OFF/i);
+  const final = !pct && !off ? o.cupom.match(/R\$\s*([\d.]+(?:,\d{1,2})?)\s*com cupom/i) : null;
+  if (!pct && !off && !final) return null;
+  return {
+    pkey,
+    url: o.url || "",
+    pct: pct ? Number(pct[1]) : null,
+    valor: off ? num(off[1]) : null,
+    codigo: null,
+    minimo: null,
+    texto: final ? `R$ ${final[1]} com cupom` : o.cupom,
+    campanhas: "",
+    raw: null,
+    checked_at: o.last_seen,
+  };
 }
 
 const brl = (n: number) => n.toLocaleString("pt-BR", { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
 
 /** Linha do post: com código, o código; sem código, onde tocar. */
 export function linhaCupom(c: CupomProduto): string {
+  if (!c.pct && !c.valor && !c.codigo && c.texto) return `🎟️ *${c.texto}*: toque em _Aplicar_ na página do produto`;
   const off = c.pct ? `${c.pct}% OFF` : c.valor ? `R$ ${brl(c.valor)} OFF` : "";
   const min = c.minimo ? ` em compras acima de R$ ${brl(c.minimo)}` : "";
   if (c.codigo) return `🎟️ Cupom: *${c.codigo}*${off ? ` (${off}${min})` : ""}`;
