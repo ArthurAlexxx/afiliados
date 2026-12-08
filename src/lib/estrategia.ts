@@ -5,7 +5,7 @@
  * escolhidos por uma nota única e com cotas:
  * - por categoria (relatório do Arthur): fraldas/higiene 35%, brinquedos 25%, alimentação 15%,
  *   mamãe 10%, roupas 5%, passeio/quarto 5%, outros 5%;
- * - por fonte: Ofertas do dia 40%, Mais vendidos 20%, Ganhos extras 20%, Hub 20%.
+ * - por fonte: Ofertas do dia 60%, Mais vendidos 40%; Hub (Ganhos extras e busca) só quando faltar produto.
  * Cada nicho terá o seu perfil; por enquanto só existe o de bebê, salvo no estado "estrategia:bebe"
  * (valores padrão abaixo) e desligável em "estrategiaOff" (volta a grade antiga).
  */
@@ -44,7 +44,8 @@ export type Temporada = { nome: string; de: string; ate: string; cotasCategoria?
 export const ESTRATEGIA_PADRAO: Estrategia = {
   porDia: 150,
   cotasCategoria: { higiene: 0.35, brinquedos: 0.25, alimentacao: 0.15, mamae: 0.1, roupas: 0.05, passeio: 0.05, outros: 0.05 },
-  cotasFonte: { ofertas: 0.4, vendidos: 0.2, extra: 0.2, hub: 0.2 },
+  // Arthur, 07/dez: o grupo é Ofertas do dia + Mais vendidos; o Hub (Ganhos extras e busca) só entra como reserva
+  cotasFonte: { ofertas: 0.6, vendidos: 0.4, extra: 0, hub: 0 },
   minPct: 20,
   minPctTop: 15,
   precoMin: 15,
