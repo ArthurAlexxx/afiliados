@@ -1,5 +1,6 @@
 # Gerar UM item da pauta (sessão disparada pelo painel)
 
+Esta sessão vem do disparo do painel (com o id) ou da tarefa agendada "Fila de vídeos do Instagram" (de hora em hora, sem id: fazer `claim` sem id e, se voltar null, terminar sem mensagem).
 O painel disparou esta sessão com o id do item e a etapa no texto ("id=...", "etapa=previa" ou "etapa=final").
 Faça só este item e só esta etapa, e termine. No máximo 2 sessões destas rodam ao mesmo tempo; o painel controla a fila.
 
