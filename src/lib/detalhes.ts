@@ -42,12 +42,12 @@ function t() {
 
 export type Detalhe = { id: string; loja: string | null; loja_oficial: number | null; comissao: number | null; nota: number | null; vendidos: string | null; frete: number | null; parcelas: string | null; status: string; lido_at: string | null; erro: string | null };
 
-/** Põe produtos na fila do robô (os lidos nos últimos 3 dias não voltam). Devolve quantos entraram. */
+/** Põe produtos na fila do robô (os lidos nas últimas 6h não voltam: frete, parcela e loja mudam de um dia para o outro (Arthur, 08/dez)). Devolve quantos entraram. */
 export function pedirDetalhes(itens: { id: string; url: string }[]): number {
   const d = t();
   const up = d.prepare(`INSERT INTO produto_detalhes (id, url) VALUES (?, ?)
     ON CONFLICT(id) DO UPDATE SET url = excluded.url, status = 'pendente', pedido_at = datetime('now'), erro = NULL
-    WHERE produto_detalhes.status != 'pendente' AND (produto_detalhes.lido_at IS NULL OR produto_detalhes.lido_at < datetime('now','-3 days'))`);
+    WHERE produto_detalhes.status != 'pendente' AND (produto_detalhes.lido_at IS NULL OR produto_detalhes.lido_at < datetime('now','-6 hours'))`);
   let n = 0;
   for (const i of itens) if (i.id && i.url) n += Number(up.run(i.id, i.url).changes);
   return n;
@@ -112,7 +112,7 @@ export function limparPendentes(): number {
   return Number(t().prepare("DELETE FROM produto_detalhes WHERE status = 'pendente'").run().changes);
 }
 
-/** Pede a página dos posts que saem nas próximas `horas` (o que já foi lido nos últimos 3 dias não volta). */
+/** Pede a página dos posts que saem nas próximas `horas` (o que foi lido nas últimas 6h não volta). */
 export function pedirProximos(jid: string, day: string, horas = 3): number {
   const ate = new Date(Date.now() + horas * 3600e3).toISOString();
   const rows = db()
@@ -123,11 +123,11 @@ export function pedirProximos(jid: string, day: string, horas = 3): number {
   return pedirDetalhes(rows.filter((r) => /^MLB\d+$/.test(r.pkey) && !extrasDoProduto(r.pkey)).map((r) => ({ id: r.pkey, url: url(r.pkey) })));
 }
 
-/** O que a página do produto mostrou (lida há até 3 dias): loja, frete grátis e parcelas sem juros. */
+/** O que a página do produto mostrou (lida há até 6h; mais velha, o post sai sem essas linhas): loja, frete grátis e parcelas sem juros. */
 export function extrasDaPagina(pkey: string): { loja: string | null; frete: boolean | null; parcelas: string | null } | null {
   try {
     const r = t()
-      .prepare("SELECT loja, frete, parcelas FROM produto_detalhes WHERE id = ? AND status = 'ok' AND lido_at > datetime('now','-3 days')")
+      .prepare("SELECT loja, frete, parcelas FROM produto_detalhes WHERE id = ? AND status = 'ok' AND lido_at > datetime('now','-6 hours')")
       .get(pkey) as { loja: string | null; frete: number | null; parcelas: string | null } | undefined;
     return r ? { loja: r.loja, frete: r.frete == null ? null : r.frete === 1, parcelas: r.parcelas } : null;
   } catch {
