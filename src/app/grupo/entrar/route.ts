@@ -1,3 +1,4 @@
+import { enviarLeadCapi } from "@/lib/capi";
 import { getSettings, getState, setState } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
@@ -9,6 +10,7 @@ export const dynamic = "force-dynamic";
  * E cada clique fica contado, para comparar com os cliques do anúncio.
  */
 export function GET(req: Request) {
+  enviarLeadCapi(req, "grupo-whatsapp");
   const url = getSettings().groupInviteUrl.trim();
   try {
     const n = Number(getState("lpCliques") || 0) + 1;

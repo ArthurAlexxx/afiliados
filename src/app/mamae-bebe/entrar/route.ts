@@ -1,3 +1,4 @@
+import { enviarLeadCapi } from "@/lib/capi";
 import { getSettings, getState, setState } from "@/lib/settings";
 import { Evolution } from "@/lib/evolution";
 import { db } from "@/lib/db";
@@ -41,6 +42,7 @@ async function convite(): Promise<string | null> {
 }
 
 export async function GET(req: Request) {
+  enviarLeadCapi(req, "mamae-bebe");
   try {
     setState("lpBebeCliques", String(Number(getState("lpBebeCliques") || 0) + 1));
   } catch {}
