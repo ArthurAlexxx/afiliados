@@ -23,6 +23,7 @@ A fala de cada cena é alinhada com o Whisper. Números por extenso ("cento e no
 ## Campos de cada cena
 | campo | valores |
 |---|---|
+| `segura` | número de segundos de silêncio depois da última palavra da cena: a imagem fica no ar (ex.: 1,6 s no close do marido em choque). Vale na prévia e no final (o motor corta a voz e põe o silêncio) |
 | `tipo` | `lugar` · `celular` · `placar` · `lista` · `chamada` |
 | `fala` | trecho da narração dito nessa cena (obrigatório; a soma das falas = narração inteira) |
 | `legendas` | opcional; `false` = cena sem legenda (padrão do molde de 08/12: texto na tela só com números). Linhas da legenda: `*palavra*` destaca em amarelo, e números e R$ já destacam sozinhos. Sem esse campo, a fala é cortada por frase |

@@ -484,6 +484,43 @@ def tempos_estimados(reg):
         t += 0.25
     return {"motor": "estimado (sem voz)", "duracao_s": round(t, 2), "palavras": ws}
 
+def aplicar_seguras(reg, W, voz, out):
+    """cena com "segura": N -> N segundos de silêncio depois da última palavra da cena (a imagem fica no ar, ex.: close no choque)."""
+    cenas = reg["cenas"]
+    if not any(c.get("segura") for c in cenas):
+        return W, voz
+    ws = W.get("palavras") or W.get("words")
+    idx_ok = [k for k, x in enumerate(ws) if norm(str(x.get("palavra", x.get("word", ""))).replace("R$", ""))]
+    cortes, n = [], 0
+    for c in cenas:
+        n += sum(1 for w in c.get("fala", "").split() if norm(w.replace("R$", "")))
+        if c.get("segura") and n:
+            x = ws[idx_ok[n - 1]]
+            cortes.append((float(x.get("fim", x.get("end"))) + 0.05, float(c["segura"])))
+    desl = 0.0
+    for t, d in cortes:
+        for x in ws:
+            k = "inicio" if "inicio" in x else "start"
+            if float(x[k]) >= t + desl:
+                x[k] = round(float(x[k]) + d, 3)
+                k2 = "fim" if "fim" in x else "end"
+                x[k2] = round(float(x[k2]) + d, 3)
+        desl += d
+    # áudio: corta nos pontos e põe silêncio
+    fil, partes, ant = [], [], 0.0
+    for j, (t, d) in enumerate(cortes):
+        fil.append(f"[0]atrim={ant}:{t},asetpts=PTS-STARTPTS,aformat=sample_rates=44100:channel_layouts=mono[p{j}]")
+        fil.append(f"anullsrc=r=44100:cl=mono,atrim=0:{d}[s{j}]")
+        partes += [f"[p{j}]", f"[s{j}]"]; ant = t
+    fil.append(f"[0]atrim=start={ant},asetpts=PTS-STARTPTS,aformat=sample_rates=44100:channel_layouts=mono[fim]")
+    partes.append("[fim]")
+    fil.append("".join(partes) + f"concat=n={len(partes)}:v=0:a=1[a]")
+    nova = str(out / "voz-com-pausas.wav")
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", voz, "-filter_complex", ";".join(fil), "-map", "[a]", nova], check=True)
+    if "duracao_s" in W:
+        W["duracao_s"] = round(W["duracao_s"] + desl, 2)
+    return W, nova
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("registro"); ap.add_argument("args", nargs="+", help="VOZ TEMPOS SAIDA  ou  SAIDA com --previa")
@@ -504,6 +541,7 @@ def main():
         json.dump(W, open(out / "tempos-estimados.json", "w"), ensure_ascii=False, indent=1)
     else:
         W = json.loads(open(a.tempos).read())
+    W, a.voz = aplicar_seguras(reg, W, a.voz, out)
     dur_voz = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", a.voz], capture_output=True, text=True).stdout.strip() or 0)
     cenas_html, caps_html, js, DUR, info = montar(reg, W, dur_voz)
     tpl = (AQUI / "template.html").read_text()

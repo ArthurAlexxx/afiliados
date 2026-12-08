@@ -65,6 +65,11 @@
        "expressao": "surpresa",
        "acao": "suor",
        "forca": 2
+      },
+      {
+       "na_palavra": "dois",
+       "expressao": "triste",
+       "forca": 1.2
       }
      ]
     }
@@ -89,7 +94,8 @@
      "duracao": 0
     }
    ],
-   "tremer": "dois"
+   "tremer": "dois",
+   "segura": 1.6
   },
   {
    "tipo": "lista",
@@ -154,8 +160,7 @@
      "rotulo": "x2",
      "valor": "R$ 119,80",
      "cor": "vermelho",
-     "na_palavra": "vezes",
-     "conta": true
+     "na_palavra": "vezes"
     }
    ],
    "tremer": "dois"
