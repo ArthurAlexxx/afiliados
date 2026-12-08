@@ -477,3 +477,7 @@ body:has(.mb) { background: #fff6ec; }
 .mb-sk--balao { width: 100%; height: 420px; border-radius: 16px; }
 .mb-sec .mb-sk--linha { margin-inline: auto; }
 @media (prefers-reduced-motion: reduce) { .mb-sk { animation: none; } }
+
+/* links pra vitrine indexável (/ofertas) */
+.mb-link-ofertas { color: var(--rosa-2); font-weight: 900; text-decoration: underline; text-underline-offset: 3px; }
+.mb-rodape a { color: inherit; font-weight: 800; }

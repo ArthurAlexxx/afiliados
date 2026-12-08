@@ -33,9 +33,10 @@ export async function proxy(req: NextRequest) {
   const nicho = nichoDoHost(host);
   if (nicho) {
     const base = `/${nicho.slug}`;
-    if (pathname === "/" || pathname === "/entrar") {
+    // "/" é a landing; "/entrar" o botão; "/ofertas" e "/produto/..." a vitrine indexável (SEO)
+    if (pathname === "/" || pathname === "/entrar" || pathname === "/ofertas" || pathname.startsWith("/ofertas/") || pathname.startsWith("/produto/")) {
       const url = req.nextUrl.clone();
-      url.pathname = pathname === "/" ? base : `${base}/entrar`;
+      url.pathname = pathname === "/" ? base : `${base}${pathname}`;
       return NextResponse.rewrite(url);
     }
     if (pathname === base || pathname.startsWith(`${base}/`) || LP_ARQUIVOS.some((p) => pathname.startsWith(p))) return NextResponse.next();
