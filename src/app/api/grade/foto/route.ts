@@ -3,10 +3,16 @@ import { brandedPostPhoto, fetchMlPhoto } from "@/lib/productpost";
 
 export const dynamic = "force-dynamic";
 
-/** GET ?id=<linha da grade> → prévia da foto do post, com as etiquetas, igual à que vai para o grupo. */
+/**
+ * GET ?id=<linha da grade> → prévia da foto do post, com as etiquetas, igual à que vai para o grupo.
+ * &url=<foto do mlstatic> → a mesma prévia com outra foto (ex.: antes/depois do agente de fotos).
+ */
 export async function GET(req: Request) {
-  const id = Number(new URL(req.url).searchParams.get("id") || 0);
+  const q = new URL(req.url).searchParams;
+  const id = Number(q.get("id") || 0);
   const row = db().prepare("SELECT jid, image_url, pct FROM grade WHERE id = ?").get(id) as { jid: string; image_url: string | null; pct: number | null } | undefined;
+  const outra = q.get("url");
+  if (row && outra && /^https:\/\/http2\.mlstatic\.com\//.test(outra)) row.image_url = outra;
   if (!row?.image_url) return new Response("not found", { status: 404 });
   try {
     const out = await brandedPostPhoto(row.jid, await fetchMlPhoto(row.image_url), row.pct);

@@ -10,6 +10,7 @@
  */
 import { db } from "./db.ts";
 import { extrasDoProduto } from "./ofertas.ts";
+import { saveGallery } from "./gradephotos.ts";
 
 let pronto = false;
 function t() {
@@ -77,6 +78,8 @@ export type Leitura = {
   /** parcelamento da página, ex. "10x R$ 4,51 sem juros" (só guarda se for sem juros) */
   parcelas?: string | null;
   erro?: string | null;
+  /** galeria de fotos do anúncio (URLs do mlstatic), para o agente de fotos */
+  fotos?: string[] | null;
 };
 
 export function salvarDetalhes(lista: Leitura[]): number {
@@ -88,6 +91,14 @@ export function salvarDetalhes(lista: Leitura[]): number {
   let n = 0;
   for (const x of lista.slice(0, 200)) {
     if (!x?.id) continue;
+    // galeria da página do produto: só fotos do mlstatic, a partir de 2 (uma só não dá escolha)
+    const fotos = Array.isArray(x.fotos) ? x.fotos.filter((u) => typeof u === "string" && /^https:\/\/http2\.mlstatic\.com\//.test(u)).slice(0, 12) : [];
+    if (fotos.length >= 2)
+      try {
+        saveGallery(String(x.id), fotos);
+      } catch {
+        /* galeria é bônus: não atrapalha a leitura */
+      }
     n += Number(up.run(
       x.erro ? "erro" : "ok",
       x.loja ? String(x.loja).slice(0, 120) : null,

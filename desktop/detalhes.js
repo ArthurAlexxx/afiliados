@@ -112,6 +112,7 @@ function ler(html) {
   const nota = nm ? numero(nm[1]) : null;
   const vm = topo.match(/(\+?\s*[\d.]+\s*(?:mil)?)\s+vendidos?/i);
   return {
+    fotos: fotosDe(html),
     loja,
     lojaOficial,
     frete,
@@ -119,6 +120,32 @@ function ler(html) {
     nota: nota != null && nota > 0 && nota <= 5 ? nota : null,
     vendidos: vm ? vm[1].replace(/\s+/g, " ").trim() : null,
   };
+}
+
+/**
+ * Galeria de fotos do anúncio (agente de fotos, 08/dez): os ids das fotos do produto principal, na ordem do vendedor.
+ * Primeiro o JSON da página ("pictures":[{"id":"868454-MLB111053855207_042026",...}]); senão a galeria do topo
+ * (ui-pdp-gallery). Não pega fotos das recomendações. Mesma página que já é lida: nenhum acesso a mais ao ML.
+ */
+function fotosDe(html) {
+  const ID = /(?<!\d)(\d{5,7}-ML[A-Z]\d{6,}_\d{6})(?!\d)/g;
+  let ids = [];
+  const pj = html.indexOf('"pictures":[');
+  if (pj >= 0) {
+    const fim = html.indexOf("]", pj);
+    const bloco = html.slice(pj, fim > pj ? Math.min(fim + 1, pj + 20000) : pj + 6000);
+    for (const m of bloco.matchAll(/"id"\s*:\s*"(\d{5,7}-ML[A-Z]\d{6,}_\d{6})"/g)) ids.push(m[1]);
+  }
+  if (ids.length < 2) {
+    const g = html.search(/ui-pdp-gallery/);
+    if (g >= 0) {
+      ids = [];
+      const regiao = html.slice(g, g + 40000);
+      const corte = regiao.search(/ui-pdp-(?:header|price|container__row--price|short-description)|ui-vpp-highlighted/);
+      for (const m of (corte > 0 ? regiao.slice(0, corte) : regiao).matchAll(ID)) ids.push(m[1]);
+    }
+  }
+  return [...new Set(ids)].slice(0, 12).map((id) => `https://http2.mlstatic.com/D_NQ_NP_2X_${id}-F.jpg`);
 }
 
 async function painel(metodo, corpo, busca = "") {
@@ -173,7 +200,7 @@ async function rodar() {
       if (!diag) {
         // amostra para achar a comissão de afiliado na página (só a primeira da rodada, vai para o painel)
         const i = pg.html.search(/comiss|commission|affiliat|afiliad/i);
-        diag = `${it.id} http ${pg.status} ${pg.html.length}b: ` + (i >= 0 ? pg.html.slice(Math.max(0, i - 600), i + 300) : "sem comissão/afiliado no HTML");
+        diag = `${it.id} http ${pg.status} ${pg.html.length}b fotos:${r.fotos.length}: ` + (i >= 0 ? pg.html.slice(Math.max(0, i - 600), i + 300) : "sem comissão/afiliado no HTML");
       }
       lidos.push({ id: it.id, ...r, ...(r.loja || r.frete || r.parcelas ? {} : { erro: `página sem loja, frete nem parcelas (http ${pg.status})` }) });
       // devagar, como uma pessoa: 20 a 60 s entre um produto e outro
