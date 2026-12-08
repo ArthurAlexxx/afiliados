@@ -21,6 +21,8 @@ import { getSettings } from "./settings.ts";
 
 const MODELO = "claude-haiku-5-5";
 const MAX_FOTOS = 8;
+/** menor lado (px) para uma alternativa entrar: abaixo disso a foto fica pixelada no post de 1080 */
+const LADO_MINIMO = 900;
 /** quanto a melhor precisa passar a principal (nota 0–10) para trocar */
 const MARGEM = 1; // Arthur, 08/dez: trocar também quando a foto com o bebê usando é só um pouco melhor
 
@@ -50,14 +52,14 @@ export type Avaliacao = { escolha: number; notas: number[]; motivo: string; foto
  * `quadrada`: a foto já vem no formato do ML (1:1). As outras são recortadas ou ganham borda borrada
  * no post e ficam ruins no grupo (Arthur, 08/dez), então não entram como alternativa.
  */
-async function miniatura(url: string): Promise<{ b64: string; quadrada: boolean }> {
+async function miniatura(url: string): Promise<{ b64: string; quadrada: boolean; lado: number }> {
   const raw = await fetchMlPhoto(url);
   const img = sharp(raw, { failOn: "none" }).rotate();
   const m = await img.metadata();
   const w = (m.autoOrient?.width ?? m.width) || 1;
   const h = (m.autoOrient?.height ?? m.height) || 1;
   const buf = await img.flatten({ background: "#ffffff" }).resize(400, 400, { fit: "inside" }).jpeg({ quality: 70 }).toBuffer();
-  return { b64: buf.toString("base64"), quadrada: w / h >= 0.96 && w / h <= 1.04 };
+  return { b64: buf.toString("base64"), quadrada: w / h >= 0.96 && w / h <= 1.04, lado: Math.min(w, h) };
 }
 
 const PROMPT = (n: number, titulo: string) => `Você escolhe a foto de capa de um post de oferta num grupo de WhatsApp de mães ("Achadinhos 2R · Mamãe & Bebê").
@@ -72,7 +74,7 @@ Dê uma nota de 0 a 10 para cada foto como capa do post. Critérios:
 - Produto sozinho em fundo branco é aceitável, mas fica abaixo de uma boa foto ambientada do mesmo produto.
 - Foto poluída perde muitos pontos, MESMO com bebê usando: muito texto, vários selos/ícones, setas, listas de benefícios, banner grande, collage. Um título curto ou uma frase pequena tudo bem.
 - Produto pequeno demais na cena, cortado ou escondido pelo cenário perde pontos (no quadrado pequeno do celular ele some).
-- RUIM (nota baixa): tabela de medidas, collage/mosaico de várias fotos pequenas, muito texto ou banner por cima, infográfico, foto de detalhe/close que não mostra o produto, embalagem só por trás, foto escura ou borrada, outro produto em destaque.
+- RUIM (nota baixa): tabela de medidas, collage/mosaico de várias fotos pequenas, muito texto ou banner por cima, infográfico, foto de detalhe ou close que mostra só um pedaço do produto (ex.: só a barriga de uma pelúcia; o produto tem que aparecer INTEIRO), foto que parece ampliada ou com pouca nitidez, embalagem só por trás, foto escura ou borrada, outro produto em destaque.
 - Foto com bebê ou pessoa só vale se o produto for o destaque.
 
 Responda APENAS um JSON: {"notas":[n1,n2,...],"melhor":<número da foto 1..${n}>,"motivo":"<até 12 palavras>"}`;
@@ -89,7 +91,8 @@ export async function avaliarFotos(titulo: string, fotos: string[]): Promise<Ava
       const m = await miniatura(url);
       // a principal (i = 0) entra sempre, como referência; alternativa só se já for quadrada
       if (i === 0) principalQuadrada = m.quadrada;
-      if (i === 0 || m.quadrada) lista.push({ url, b64: m.b64 });
+      // e em alta resolução: foto pequena fica pixelada no post (Arthur, 08/dez: "parece um zoom gigante")
+      if (i === 0 || (m.quadrada && m.lado >= LADO_MINIMO)) lista.push({ url, b64: m.b64 });
     } catch {
       /* foto que não baixa fica de fora */
     }
@@ -142,7 +145,7 @@ function candidatas(row: Linha): string[] {
  * Passa o agente nos posts da fila de um dia que ainda não têm capa escolhida (nem pelo Arthur nem pelo agente).
  * `horas`: só os que saem nas próximas N horas (null = o dia todo). `aplicar = false` só avalia (prévia).
  */
-export async function escolherFotosDaFila(jid: string, day: string, opts: { horas?: number | null; limite?: number; aplicar?: boolean; pkeys?: string[] } = {}) {
+export async function escolherFotosDaFila(jid: string, day: string, opts: { horas?: number | null; limite?: number; aplicar?: boolean; pkeys?: string[]; refazer?: boolean } = {}) {
   const d = t();
   const limite = opts.limite ?? 8;
   const aplicar = opts.aplicar !== false;
@@ -165,7 +168,18 @@ export async function escolherFotosDaFila(jid: string, day: string, opts: { hora
   for (const row of rows) {
     if (out.length >= limite) break;
     if (opts.pkeys && !opts.pkeys.includes(row.pkey)) continue;
-    if ((manual.get(row.pkey) as { by: string } | undefined)?.by === "arthur") continue;
+    const capa = (manual.get(row.pkey) as { by: string } | undefined)?.by;
+    if (capa === "arthur") continue;
+    // refazer com as regras novas: volta para a foto principal do anúncio antes de avaliar de novo
+    if (opts.refazer && capa === "agente" && aplicar) {
+      const antes = (d.prepare("SELECT antes FROM foto_agente WHERE pkey = ?").get(row.pkey) as { antes: string | null } | undefined)?.antes;
+      d.prepare("DELETE FROM grade_cover WHERE pkey = ?").run(row.pkey);
+      d.prepare("DELETE FROM foto_agente WHERE pkey = ?").run(row.pkey);
+      if (antes) {
+        d.prepare("UPDATE grade SET image_url = ? WHERE pkey = ? AND status IN ('queued','extra','failed','missed')").run(antes, row.pkey);
+        row.image_url = antes;
+      }
+    }
     const fotos = candidatas(row);
     if (fotos.length < 2) continue;
     const ja = feitos.get(row.pkey) as { n: number } | undefined;
