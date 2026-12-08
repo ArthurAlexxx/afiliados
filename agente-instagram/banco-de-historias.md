@@ -1,6 +1,6 @@
 # Banco de histórias · Instagram Achadinhos 2R · Mamãe & Bebê
 
-Regra: cada vídeo tem uma história diferente, com lugar, personagens e virada próprios. Todas terminam no grupo (comenta GRUPO + marca alguém). Preços sempre tirados da grade do dia (lista-produtos/grade-*.json) e conferidos antes de postar.
+Regra: cada vídeo tem uma história diferente, com lugar, personagens e virada próprios. O nosso grupo entra como um momento no meio da história (nunca a peça principal) e o vídeo não termina com chamada: o "comenta GRUPO" vai só na legenda do post (regra do Arthur, 08/12). Personagem fixa: Júlia. Preços sempre tirados da grade do dia (lista-produtos/grade-*.json) e conferidos antes de postar.
 
 ## Produtos da semana 06 a 12/12 (mais vendidos com maior desconto, grade de 06/12)
 - Bomba Tira Leite Elétrica Portátil (#5): R$ 115,99 → R$ 58,10 (50%)
