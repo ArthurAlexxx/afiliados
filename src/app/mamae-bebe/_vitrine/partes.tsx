@@ -77,10 +77,6 @@ export function Moldura({ c, children }: { c: Caminhos; children: React.ReactNod
       <main className="mb-col vt-col">{children}</main>
       <footer className="mb-rodape">
         <p>
-          Participamos do Programa de Afiliados do Mercado Livre: quando você compra pelo nosso link, recebemos uma comissão e o preço pra você é o
-          mesmo. Não somos o Mercado Livre. Preço e estoque podem mudar a qualquer momento; o preço mostrado é o de quando a oferta saiu no grupo.
-        </p>
-        <p>
           <Link href={c.inicio}>Grupo Mamãe &amp; Bebê</Link> · <Link href={c.ofertas}>Todas as ofertas</Link> ·{" "}
           <a href="https://achadinhos2r.com.br/privacidade">Privacidade</a>
         </p>

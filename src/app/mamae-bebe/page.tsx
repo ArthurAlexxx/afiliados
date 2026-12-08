@@ -252,10 +252,6 @@ export default async function MamaeBebePage() {
       </main>
 
       <footer className="mb-rodape">
-        <p>
-          Participamos do Programa de Afiliados do Mercado Livre: quando você compra pelo nosso link, recebemos uma
-          comissão e o preço pra você é o mesmo. Não somos o Mercado Livre. Preço e estoque podem mudar a qualquer momento.
-        </p>
         <p>© {new Date().getFullYear()} Achadinhos 2R</p>
       </footer>
 
