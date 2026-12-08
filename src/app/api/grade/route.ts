@@ -1,3 +1,4 @@
+import { nomeCurto } from "@/lib/nomescurtos";
 import { ourGroups } from "@/lib/daily";
 import { db } from "@/lib/db";
 import { capDoGrupo, estrategia, estrategiaLigada, salvarEstrategia, setEstrategiaLigada, type Estrategia } from "@/lib/estrategia";
@@ -38,7 +39,8 @@ export async function GET(req: Request) {
     estrategia: { ligada: estrategiaLigada(), ...estrategia() },
     stats: { total: rows.length, queued: count("queued"), sent: count("sent"), failed: count("failed"), missed: count("missed"), extra: count("extra") },
     next: next ? { id: next.id, slot_at: next.slot_at, title: next.title } : null,
-    rows,
+    // nome que vai no post (curto, do agente de nomes)
+    rows: rows.map((r) => ({ ...r, curto: nomeCurto(r.pkey) })),
   });
 }
 
