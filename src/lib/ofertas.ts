@@ -341,7 +341,8 @@ export const PALAVRAS_BEBE = [
 ];
 export const hubMinPct = () => Number(getState("ofertasHubMin") || 20);
 export const hubLigado = () => getState("ofertasHubOff") !== "1";
-const HUB = { paginasPorPalavra: 2, pausaMs: [1500, 3500] as const, intervaloH: 6, janela: [6, 22] as const };
+// busca do hub (fralda, lenço...): 2x por dia, ~6h e ~15h (Arthur, 08/dez: menos mineração)
+const HUB = { paginasPorPalavra: 2, pausaMs: [1500, 3500] as const, intervaloH: 9, janela: [6, 22] as const };
 
 type J = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
@@ -438,7 +439,7 @@ function horaLocal(): number {
   return Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hour12: false, timeZone: tz }).format(new Date()));
 }
 
-/** Relógio do hub: a cada 6h, dentro da janela. */
+/** Relógio do hub: a cada 9h, dentro da janela (2x por dia). */
 export function startOfertas() {
   const g = globalThis as { __ofertasTimer?: NodeJS.Timeout };
   if (g.__ofertasTimer) return;
