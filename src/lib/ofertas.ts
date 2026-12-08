@@ -15,7 +15,8 @@
  */
 import { db, log } from "./db.ts";
 import { getSettings, getState, setState } from "./settings.ts";
-import { hubSession } from "./maisvendidos.ts";
+import { avalDoCard, hubSession } from "./maisvendidos.ts";
+import { ehFraldaLenco } from "./estrategia.ts";
 import { UA } from "./links.ts";
 
 export type Oferta = {
@@ -31,6 +32,8 @@ export type Oferta = {
   foto?: string | null;
   url?: string | null;
   pos?: number;
+  /** nota de avaliação do ML (0–5), quando o card traz */
+  aval?: number | null;
 };
 
 export const CAT_PAGINA = "OFERTAS";
@@ -103,6 +106,7 @@ function limpar(o: Oferta, pos: number): Required<Oferta> | null {
     foto: fotoId(o.foto),
     url: o.url ? String(o.url).slice(0, 500) : null,
     pos: o.pos ?? pos,
+    aval: num(o.aval) && num(o.aval)! > 0 && num(o.aval)! <= 5 ? num(o.aval) : null,
   };
 }
 
@@ -116,10 +120,10 @@ export function salvarOfertas(fonte: "pagina" | "hub", cat: string, lista: Ofert
       por = excluded.por, pct = excluded.pct, selo = excluded.selo, selo_fim = excluded.selo_fim, cupom = excluded.cupom, foto = COALESCE(excluded.foto, foto),
       url = COALESCE(excluded.url, url), pos = excluded.pos, last_seen = datetime('now')`);
   // espelho para a grade (só Bebês): a página entra como OFERTAS; do hub, só 20% ou mais
-  const mv = d.prepare(`INSERT INTO mv_items (cat, id, catalogo, titulo, de, por, off, ganhos, foto, pos)
-    VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)
+  const mv = d.prepare(`INSERT INTO mv_items (cat, id, catalogo, titulo, de, por, off, ganhos, foto, pos, aval)
+    VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?)
     ON CONFLICT(cat, id) DO UPDATE SET catalogo = COALESCE(excluded.catalogo, catalogo), titulo = excluded.titulo, de = excluded.de,
-      por = excluded.por, off = excluded.off, foto = COALESCE(excluded.foto, foto), pos = excluded.pos, last_seen = datetime('now')`);
+      por = excluded.por, off = excluded.off, foto = COALESCE(excluded.foto, foto), pos = excluded.pos, aval = COALESCE(excluded.aval, aval), last_seen = datetime('now')`);
   let novos = 0;
   let validos = 0;
   d.exec("BEGIN");
@@ -130,8 +134,10 @@ export function salvarOfertas(fonte: "pagina" | "hub", cat: string, lista: Ofert
       validos++;
       if (!existe.get(fonte, cat, o.id)) novos++;
       up.run(fonte, cat, o.id, o.catalogo, o.titulo, o.de, o.por, o.pct, o.selo, o.selo_fim, o.cupom, o.foto, o.url, o.pos);
-      const espelho = fonte === "pagina" ? (destinoDaCategoria(cat) === "baby" ? CAT_PAGINA : null) : (o.pct || 0) >= hubMinPct() ? CAT_HUB : null;
-      if (espelho && o.de && o.por) mv.run(espelho, o.id, o.catalogo, o.titulo, o.de, o.por, o.pct ? `${o.pct}% OFF` : null, o.foto, o.pos);
+      // do hub: 20%+; fralda e lenço umedecido entram com 10%+ (Arthur, 08/dez)
+      const minHub = ehFraldaLenco(o.titulo) ? Math.min(10, hubMinPct()) : hubMinPct();
+      const espelho = fonte === "pagina" ? (destinoDaCategoria(cat) === "baby" ? CAT_PAGINA : null) : (o.pct || 0) >= minHub ? CAT_HUB : null;
+      if (espelho && o.de && o.por) mv.run(espelho, o.id, o.catalogo, o.titulo, o.de, o.por, o.pct ? `${o.pct}% OFF` : null, o.foto, o.pos, o.aval);
     });
     d.exec("COMMIT");
   } catch (e) {
@@ -302,7 +308,8 @@ export function planoRobo() {
 // ───────────────────────── fonte pelo hub (reserva 24h) ─────────────────────────
 
 export const PALAVRAS_BEBE = [
-  "fralda", "fralda pants", "lenco umedecido", "pomada assadura", "shampoo bebe", "sabonete bebe", "hidratante bebe",
+  "fralda", "fralda pants", "fralda pampers", "fralda huggies", "fralda pompom", "fralda babysec", "fralda mamypoko", "fralda personal",
+  "lenco umedecido", "lenco umedecido huggies", "lenco umedecido pampers", "pomada assadura", "shampoo bebe", "sabonete bebe", "hidratante bebe",
   "mamadeira", "chupeta", "mordedor", "bomba tira leite", "almofada amamentacao", "pratinho bebe", "copo transicao",
   "babador", "body bebe", "macacao bebe", "kit enxoval", "manta bebe", "saco de dormir bebe", "toalha bebe",
   "banheira bebe", "trocador", "berco", "carrinho de bebe", "bebe conforto", "cadeirinha carro", "assento elevacao",
@@ -355,6 +362,7 @@ async function buscarHub(cookie: string, csrf: string, q: string, paginas: numbe
         pct,
         selo: c.highlight?.highlight?.text || null,
         foto: card.pictures?.pictures?.[0]?.id || null,
+        aval: avalDoCard(c),
       });
     }
     offset = typeof j.next_offset === "number" ? j.next_offset : null;
