@@ -456,6 +456,15 @@ export async function gradeDiariaTick() {
   const grupos = db().prepare("SELECT jid FROM groups WHERE role = 'baby'").all() as { jid: string }[];
   // fila montada antes do agente do nicho existir: passa o agente nela uma vez no dia (a qualquer hora)
   for (const g of grupos) {
+    // página do produto (frete, parcelas, loja) dos posts das próximas 3h: o robô da VPS lê devagar
+    if (getState(`mvgFeita:${g.jid}:${day}`)) {
+      try {
+        const { pedirProximos } = await import("./detalhes.ts");
+        pedirProximos(g.jid, day, 3);
+      } catch {
+        /* tabela ainda não criada */
+      }
+    }
     // nome curto do que entrou na fila por outro caminho (só o que ainda não tem; cada produto uma vez)
     if (getState(`mvgFeita:${g.jid}:${day}`)) await encurtarFila(g.jid, day).catch(() => {});
     if (getState(`mvgFeita:${g.jid}:${day}`) && !getState(`nichoLimpo3:${g.jid}:${day}`)) {
