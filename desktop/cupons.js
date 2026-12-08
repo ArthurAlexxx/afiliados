@@ -124,8 +124,16 @@ async function rodar(motivo = "hora") {
   if (rodando || !PAINEL) return ultimo;
   rodando = true;
   try {
+    // O painel decide o que ler: a página de Cupons no máximo a cada 3h e produtos só com a chave ligada.
+    const plano = await painel("GET").catch(() => ({}));
+    const { pendentes = [] } = plano;
+    const lerPagina = motivo !== "hora" || plano.lerPagina !== false;
+    if (!lerPagina && !pendentes.length) return ultimo;
     await status("rodando", motivo);
     const w = janela();
+    const c = { cupons: [] };
+    const m = { cupons: [] };
+    if (lerPagina) {
     const url = await abrir(`${ML}/cupons`);
     const b = bloqueio(url);
     if (b) {
@@ -134,17 +142,19 @@ async function rodar(motivo = "hora") {
     }
 
     // 1. Cupons liberados e Meus cupons
-    const c = await w.webContents.executeJavaScript(JS_CUPONS).catch((e) => ({ bloq: null, erro: e.message, cupons: [] }));
-    if (c.bloq) {
-      await status(c.bloq, "A página de Cupons não abriu");
+    const lidos = await w.webContents.executeJavaScript(JS_CUPONS).catch((e) => ({ bloq: null, erro: e.message, cupons: [] }));
+    if (lidos.bloq) {
+      await status(lidos.bloq, "A página de Cupons não abriu");
       return ultimo;
     }
+    c.cupons = lidos.cupons || [];
     if (c.cupons.length) await painel("POST", { acao: "pagina", cupons: c.cupons }).catch(() => {});
-    const m = await w.webContents.executeJavaScript(JS_MEUS).catch(() => ({ cupons: [] }));
+    const meus = await w.webContents.executeJavaScript(JS_MEUS).catch(() => ({ cupons: [] }));
+    m.cupons = meus.cupons || [];
     if (m.cupons.length) await painel("POST", { acao: "meus", cupons: m.cupons }).catch(() => {});
+    }
 
-    // 2. Produtos da grade
-    const { pendentes = [] } = await painel("GET");
+    // 2. Produtos da grade (só com a chave "Cupom nos posts" ligada)
     let feitos = 0;
     let lote = [];
     for (const p of pendentes) {
