@@ -384,6 +384,7 @@ function migrate(db: DatabaseSync) {
   for (const sql of [
     "ALTER TABLE groups ADD COLUMN watermark INTEGER NOT NULL DEFAULT 0",
     "ALTER TABLE grade ADD COLUMN ganhos REAL",
+    "ALTER TABLE grade ADD COLUMN score REAL",
     "ALTER TABLE posts ADD COLUMN product_id INTEGER",
     "ALTER TABLE posts ADD COLUMN origin TEXT NOT NULL DEFAULT 'repost'",
     "ALTER TABLE groups ADD COLUMN wm_corner TEXT NOT NULL DEFAULT 'top-right'",
