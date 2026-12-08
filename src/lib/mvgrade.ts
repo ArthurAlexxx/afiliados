@@ -216,16 +216,12 @@ function historico(jid: string, day: string, dias: number) {
   return { porKey: new Map(rows.map((r) => [r.pkey, r])), hoje };
 }
 
-/** Pode voltar? Regra da estratégia: 7 dias sem repetir; top 50 até 3x na semana; baixou 10%+ volta antes. */
-function podeRepetir(c: { id: string; por: number; pos: number; fonte?: FonteId }, h: ReturnType<typeof historico>, e = estrategia()) {
-  if (h.hoje.has(c.id)) return false;
-  const r = h.porKey.get(c.id);
-  if (!r) return true;
-  const horas = (Date.now() - Date.parse(r.ult.replace(" ", "T") + "Z")) / 3600e3;
-  if (horas < 20) return false;
-  if (r.por && c.por <= r.por * (1 - e.baixouPct / 100)) return true;
-  if (c.pos <= MVG.top) return r.n < e.topPorSemana;
-  return horas >= (c.fonte === "vendidos" ? e.repeatDiasVendidos : e.repeatDias) * 24;
+/**
+ * Pode voltar? Arthur, 08/dez: só não repete no mesmo dia; no dia seguinte pode
+ * (produto que vende, com boa comissão e bom desconto tem que ser postado).
+ */
+function podeRepetir(c: { id: string }, h: ReturnType<typeof historico>) {
+  return !h.hoje.has(c.id);
 }
 
 /** Candidatos de hoje com nota (filtros da estratégia + agente do nicho), sem os que não podem repetir. */
@@ -266,7 +262,7 @@ async function candidatosNota(jid: string, day: string) {
       c.nota = nota(c, e);
       return c;
     })
-    .filter((c) => c.por >= e.precoMin && (e.qualquerDesconto.includes(c.fonte) ? pctDe(c) >= 1 : pctDe(c) >= (c.pos <= MVG.top ? e.minPctTop : e.minPct)) && podeRepetir(c, h, e));
+    .filter((c) => c.por >= e.precoMin && (e.qualquerDesconto.includes(c.fonte) ? pctDe(c) >= 1 : pctDe(c) >= (c.pos <= MVG.top ? e.minPctTop : e.minPct)) && podeRepetir(c, h));
   const nicho = nichoDoGrupo(jid);
   const vered = nicho ? await verificarNicho(nicho, base.map((i) => ({ key: i.id, titulo: i.titulo, categoria: i.sub }))) : null;
   const dentro = vered ? base.filter((i) => vered.get(i.id)?.ok !== false) : base;
