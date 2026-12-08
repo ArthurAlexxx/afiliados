@@ -291,6 +291,25 @@ export function seloOfertas(pkey: string): CupomProduto | null {
   };
 }
 
+/** Selo "Oferta relâmpago" do card das Ofertas do dia, visto há até 3h30. */
+export function eRelampago(pkey: string): boolean {
+  if (!pkey) return false;
+  try {
+    const o = t()
+      .prepare(`SELECT 1 FROM ofertas_dia WHERE id = ? AND selo LIKE '%REL%MPAGO%' AND last_seen > datetime('now','-210 minutes') LIMIT 1`)
+      .get(pkey.toUpperCase());
+    return !!o;
+  } catch {
+    return false;
+  }
+}
+
+/** Abre o post com o selo chamativo quando o ML marca o produto como Oferta relâmpago. */
+export function comRelampago(texto: string, pkey: string): string {
+  if (!eRelampago(pkey) || /REL[ÂA]MPAGO/i.test(texto)) return texto;
+  return `⚡⏰ *OFERTA RELÂMPAGO* ⏰⚡\n_Corre que acaba em poucas horas!_\n\n${texto}`;
+}
+
 const brl = (n: number) => n.toLocaleString("pt-BR", { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
 
 /** Linha do post: com código, o código; sem código, onde tocar. */
