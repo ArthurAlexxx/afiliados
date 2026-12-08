@@ -313,6 +313,35 @@ function contagemPorCategoria() {
 }
 
 /** O que o app lê: cada categoria ativa, no seu intervalo (o app guarda quando leu cada uma). */
+/**
+ * Horários fixos de leitura (Arthur, 08/dez: menos coleta e sem leitura dobrada quando o app reinicia):
+ * a partir das 6h50, a cada `cadaHoras` (6 → 6h50, 12h50, 18h50). O servidor decide pela última leitura ok
+ * gravada aqui, então reiniciar o app na VPS não faz ler de novo. Lê se o último horário já passou há menos de 3h
+ * e ainda não houve leitura ok depois dele.
+ */
+export function leituraDevida(cat: string, cadaHoras: number): { devido: boolean; horarios: string[]; ultimaOk: string | null } {
+  const tz = getSettings().timezone || "America/Sao_Paulo";
+  const passo = Math.max(1, Math.min(12, Number(cadaHoras) || 6));
+  const horarios: string[] = [];
+  for (let m = 6 * 60 + 50; m < 23 * 60; m += passo * 60) horarios.push(`${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`);
+  let ultimaOk: string | null = null;
+  try {
+    const r = t().prepare("SELECT MAX(at) at FROM ofertas_runs WHERE fonte = 'pagina' AND cat = ? AND status = 'ok'").get(cat) as { at: string | null } | undefined;
+    ultimaOk = r?.at ? new Date(r.at.replace(" ", "T") + "Z").toISOString() : null;
+  } catch {}
+  // minutos de agora no fuso do painel
+  const p = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: tz }).formatToParts(new Date());
+  const agoraMin = Number(p.find((x) => x.type === "hour")?.value) * 60 + Number(p.find((x) => x.type === "minute")?.value);
+  const ultimoHorario = horarios
+    .map((h) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3)))
+    .filter((m) => m <= agoraMin)
+    .pop();
+  if (ultimoHorario == null || agoraMin - ultimoHorario > 180) return { devido: false, horarios, ultimaOk };
+  const marco = Date.now() - (agoraMin - ultimoHorario) * 60e3; // instante do último horário
+  const devido = !ultimaOk || Date.parse(ultimaOk) < marco - 60e3;
+  return { devido, horarios, ultimaOk };
+}
+
 export function planoRobo() {
   return {
     paginas: categoriasOfertas()
@@ -323,6 +352,7 @@ export function planoRobo() {
         url: c.cat === "todas" ? "https://www.mercadolivre.com.br/ofertas" : `https://www.mercadolivre.com.br/ofertas?category=${c.cat}`,
         maxPaginas: c.maxPaginas,
         cadaHoras: c.cadaHoras,
+        ...leituraDevida(c.cat, c.cadaHoras),
       })),
     pedido: pedidoOfertas(),
   };
