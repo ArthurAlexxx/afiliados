@@ -386,7 +386,12 @@ export default async function SitePage() {
               ))}
             </Carrossel>
             <div className="s-wrap">
-              <p className="s-nota">Preço e estoque mudam rápido. No grupo, a oferta chega na hora.</p>
+              <p className="s-nota">
+                Preço e estoque mudam rápido. No grupo, a oferta chega na hora.{" "}
+                <a href={`${bebe}/ofertas`} className="s-verde">
+                  Ver todas as ofertas de bebê →
+                </a>
+              </p>
             </div>
           </section>
         ) : null}
