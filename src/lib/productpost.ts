@@ -31,8 +31,8 @@ export async function fetchMlPhoto(imageUrl: string): Promise<Buffer> {
 }
 
 /**
- * Foto quadrada cheia para o grupo (Arthur, 08/dez: "tem que ser quadradinha, igual a foto do Mercado Livre";
- * nada de faixas borradas em cima e embaixo). Quadrada já: passa igual. Comprida ou alta:
+ * Foto no formato do grupo (Arthur, 08/dez: "tem que ser quadradinha, igual a foto do Mercado Livre";
+ * nada de faixas borradas em cima e embaixo). Quadrada já: passa igual. De 3:4 a 4:3: vai inteira, sem preencher. Mais comprida ou alta:
  * - se as bordas que vão crescer são lisas (fundo branco de estúdio, o caso comum no ML), completa com a mesma cor,
  *   produto inteiro no centro: fica igual a uma foto quadrada do ML;
  * - senão (cenário), foto inteira no centro e o resto com a cor média das bordas. Nunca zoom, recorte nem borrado.
@@ -43,6 +43,8 @@ export async function quadradoDoGrupo(raw: Buffer, size = 1080): Promise<Buffer>
   const W = m.width || size, H = m.height || size;
   const r = W / H;
   if (r >= 0.97 && r <= 1.03) return sharp(src).resize(size, size, { fit: "fill" }).png().toBuffer();
+  // Arthur, 08/dez ("essa daria pra postar por inteira"): de 3:4 a 4:3 o WhatsApp mostra bem; vai inteira, no formato do ML
+  if (r >= 0.75 && r <= 1.34) return sharp(src).resize(size, size, { fit: "inside" }).png().toBuffer();
   // bordas que vão ser estendidas: em cima/embaixo (foto larga) ou dos lados (foto alta)
   const n = 240;
   const larga = r > 1;
@@ -84,7 +86,7 @@ export async function brandedPostPhoto(jid: string, raw: Buffer, pct: number | n
   const baby = g?.role === "baby" || /beb[êe]/i.test(g?.name || "");
   raw = await quadradoDoGrupo(raw); // sempre quadrada cheia antes das etiquetas (sem faixas borradas)
   const { brand } = await import("./curation.ts");
-  return brand(raw, pct, s, "bold", null, baby ? babyLogo() : null, baby ? BABY_BRAND : null);
+  return brand(raw, pct, s, "bold", null, baby ? babyLogo() : null, baby ? BABY_BRAND : null, true);
 }
 
 export async function sendProductPost(

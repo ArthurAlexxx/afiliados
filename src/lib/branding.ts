@@ -13,6 +13,8 @@ export type BrandOptions = {
   card?: { top: string; main: string } | null;
   /** lado da imagem final quadrada (px). Todos os posts saem do mesmo tamanho. */
   maxSize?: number;
+  /** mantém o formato da foto (já preparada pelo chamador, ex.: vertical 3:4 inteira) em vez de forçar o quadrado */
+  keepAspect?: boolean;
 };
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -216,7 +218,9 @@ export async function standardImage(input: Buffer, size = 1080) {
 export async function brandImage(input: Buffer, o: BrandOptions): Promise<Buffer> {
   const maxSize = o.maxSize || 1080;
   // formato padrão: quadrado com a foto inteira (nada do perfume é cortado)
-  const base = await squareCanvas(input, maxSize);
+  const base = o.keepAspect
+    ? await sharp(input, { failOn: "none" }).rotate().flatten({ background: "#ffffff" }).resize(maxSize, maxSize, { fit: "inside" }).png().toBuffer()
+    : await squareCanvas(input, maxSize);
   const { width: W = 1080, height: H = 1080 } = await sharp(base).metadata();
   const s = Math.min(W, H) / 1080; // escala relativa a uma imagem de 1080px
   const margin = Math.round(36 * s);
