@@ -39,7 +39,6 @@ const SIDE: Item[][] = [
     { href: "/fila", label: "Fila de posts", icon: ListOrdered, ready: true },
     { href: "/grade", label: "Grade do dia", icon: CalendarRange, ready: true },
     { href: "/mensagens", label: "Mensagens do dia", icon: MessagesSquare, ready: true },
-    { href: "/ofertas", label: "Ofertas do dia", icon: Flame, ready: true },
     { href: "/cupons", label: "Cupons", icon: Ticket, ready: true },
     { href: "/grupos", label: "Grupos", icon: UsersRound, ready: true },
     { href: "/atendimento", label: "Mensagens no privado", icon: MessageCircle, ready: true, badge: "msgs" },
@@ -179,13 +178,13 @@ function Header() {
           {open && (
             <div className="absolute top-full right-0 z-40 mt-2 w-80 max-w-[calc(100vw-24px)] rounded-2xl border bg-card p-2 shadow-lg">
               {robo ? (
-                <Link href="/ofertas" onClick={() => setOpen(false)} className="mb-2 flex items-start gap-2.5 rounded-xl bg-danger/10 px-2.5 py-2.5 hover:bg-danger/15">
+                <div className="mb-2 flex items-start gap-2.5 rounded-xl bg-danger/10 px-2.5 py-2.5">
                   <Flame className="mt-0.5 size-4 shrink-0 text-danger" />
                   <span className="min-w-0 text-[12.5px] leading-snug">
                     <span className="block font-semibold text-danger">Robô de Ofertas parado</span>
                     <span className="block text-muted-foreground">{robo}</span>
                   </span>
-                </Link>
+                </div>
               ) : null}
               <div className="px-2 pt-1 pb-2 text-[11px] font-semibold text-muted-foreground uppercase">Mensagens no privado</div>
               {chats.length ? (
