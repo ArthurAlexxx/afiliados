@@ -40,6 +40,10 @@ export type Oferta = {
   parcelas?: string | null;
   /** loja/vendedor do card ("Por Natura", loja oficial) */
   loja?: string | null;
+  /** compra internacional (o robô manda true, ou o selo/loja/envio do card diz "internacional") */
+  internacional?: boolean | null;
+  /** texto de envio do card, se o robô mandar */
+  envio?: string | null;
 };
 
 export const CAT_PAGINA = "OFERTAS";
@@ -100,7 +104,7 @@ const PIC = /(\d+-ML[A-Z]\d+_\d{6})/;
 export const fotoId = (s: string | null | undefined) => (s ? s.match(PIC)?.[1] || null : null);
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? v : null);
 
-function limpar(o: Oferta, pos: number): Required<Oferta> | null {
+function limpar(o: Oferta, pos: number): Required<Omit<Oferta, "envio">> | null {
   const id = String(o.id || "").toUpperCase().replace(/^MLB-?/, "MLB");
   if (!/^MLB\d{6,}$/.test(id) || !o.titulo) return null;
   const de = num(o.de);
@@ -123,6 +127,8 @@ function limpar(o: Oferta, pos: number): Required<Oferta> | null {
     frete: o.frete === true ? true : o.frete === false ? false : null,
     parcelas: o.parcelas && /sem juros/i.test(String(o.parcelas)) ? String(o.parcelas).replace(/\s+/g, " ").trim().slice(0, 60) : null,
     loja: o.loja ? String(o.loja).replace(/^\s*(por|vendido por)\s+/i, "").replace(/\s+/g, " ").trim().slice(0, 60) || null : null,
+    // compra internacional: prazo longo e taxa, não vai para a grade (Arthur, 08/dez)
+    internacional: o.internacional === true || /internacional|\bcbt\b/i.test(`${o.selo || ""} ${o.loja || ""} ${o.envio || ""}`),
   };
 }
 
@@ -154,7 +160,7 @@ export function salvarOfertas(fonte: "pagina" | "hub", cat: string, lista: Ofert
       // do hub: 20%+; fralda e lenço umedecido entram com 10%+ (Arthur, 08/dez)
       const minHub = ehFraldaLenco(o.titulo) ? Math.min(10, hubMinPct()) : hubMinPct();
       const espelho = fonte === "pagina" ? (destinoDaCategoria(cat) === "baby" ? CAT_PAGINA : null) : (o.pct || 0) >= minHub ? CAT_HUB : null;
-      if (espelho && o.de && o.por) mv.run(espelho, o.id, o.catalogo, o.titulo, o.de, o.por, o.pct ? `${o.pct}% OFF` : null, o.foto, o.pos, o.aval);
+      if (espelho && o.de && o.por && o.foto && !o.internacional) mv.run(espelho, o.id, o.catalogo, o.titulo, o.de, o.por, o.pct ? `${o.pct}% OFF` : null, o.foto, o.pos, o.aval);
     });
     d.exec("COMMIT");
   } catch (e) {
