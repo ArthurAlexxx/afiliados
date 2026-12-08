@@ -9,6 +9,7 @@
  * sair nas próximas horas (perto do envio), e o robô lê devagar.
  */
 import { db } from "./db.ts";
+import { extrasDoProduto } from "./ofertas.ts";
 
 let pronto = false;
 function t() {
@@ -118,7 +119,8 @@ export function pedirProximos(jid: string, day: string, horas = 3): number {
     .prepare("SELECT pkey, link FROM grade WHERE day = ? AND jid = ? AND status = 'queued' AND slot_at <= ? ORDER BY slot_at")
     .all(day, jid, ate) as { pkey: string; link: string | null }[];
   const url = (id: string) => `https://produto.mercadolivre.com.br/${id.replace(/^MLB/, "MLB-")}`;
-  return pedirDetalhes(rows.filter((r) => /^MLB\d+$/.test(r.pkey)).map((r) => ({ id: r.pkey, url: url(r.pkey) })));
+  // menos acessos ao ML: o que o card das Ofertas do dia já mostrou (frete, parcelas, loja) não precisa da página
+  return pedirDetalhes(rows.filter((r) => /^MLB\d+$/.test(r.pkey) && !extrasDoProduto(r.pkey)).map((r) => ({ id: r.pkey, url: url(r.pkey) })));
 }
 
 /** O que a página do produto mostrou (lida há até 3 dias): loja, frete grátis e parcelas sem juros. */

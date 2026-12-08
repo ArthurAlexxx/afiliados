@@ -11,7 +11,7 @@ export function GET() {
 export async function POST(req: Request) {
   const b = (await req.json()) as { subscription?: { endpoint: string }; test?: boolean };
   if (b.subscription?.endpoint) saveSubscription(b.subscription, req.headers.get("user-agent") || "");
-  if (b.test) await sendPush({ title: "Avisos ligados ✅", body: "Você vai receber aqui os perfumes para aprovar e as fotos que chegarem.", url: "/fila", tag: "teste" });
+  if (b.test) await sendPush({ title: "Avisos ligados ✅", body: "Você vai receber aqui quando uma coleta travar ou o ML pedir verificação.", url: "/", tag: "teste" });
   return Response.json({ ok: true, devices: subscriptionCount() });
 }
 

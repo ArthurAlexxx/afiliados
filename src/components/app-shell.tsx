@@ -24,6 +24,7 @@ import {
   Wallet,
   Clapperboard,
   Flame,
+  BellRing,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { WindowControls } from "@/components/window-controls";
@@ -126,19 +127,53 @@ function useWaiting() {
 }
 
 /** Robô de Ofertas da VPS parado ou deslogado (vai para o sininho). */
+type AlertaColeta = { chave: string; titulo: string; motivo: string };
 function useSaudeRobo() {
-  const [motivo, setMotivo] = React.useState<string | null>(null);
+  const [alertas, setAlertas] = React.useState<AlertaColeta[]>([]);
   React.useEffect(() => {
     const ver = () =>
       fetch("/api/ofertas?saude=1", { cache: "no-store" })
         .then((r) => (r.ok ? r.json() : null))
-        .then((j: { motivo?: string | null } | null) => setMotivo(j?.motivo || null))
+        .then((j: { alertas?: AlertaColeta[] } | null) => setAlertas(j?.alertas || []))
         .catch(() => {});
     ver();
     const t = setInterval(ver, 5 * 60 * 1000);
     return () => clearInterval(t);
   }, []);
-  return motivo;
+  return alertas;
+}
+
+/** Avisos no celular/navegador (Web Push): coleta parada, verificação do ML etc. */
+function useAvisos() {
+  const [estado, setEstado] = React.useState<"carregando" | "off" | "on" | "negado" | "sem">("carregando");
+  const [ocupado, setOcupado] = React.useState(false);
+  React.useEffect(() => {
+    (async () => {
+      if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return setEstado("sem");
+      if (Notification.permission === "denied") return setEstado("negado");
+      const reg = await navigator.serviceWorker.ready;
+      setEstado((await reg.pushManager.getSubscription()) ? "on" : "off");
+    })().catch(() => setEstado("sem"));
+  }, []);
+  async function ligar() {
+    setOcupado(true);
+    try {
+      const perm = await Notification.requestPermission();
+      if (perm !== "granted") return setEstado(perm === "denied" ? "negado" : "off");
+      const { publicKey } = await fetch("/api/push").then((r) => r.json());
+      const pad = "=".repeat((4 - (publicKey.length % 4)) % 4);
+      const raw = atob((publicKey + pad).replace(/-/g, "+").replace(/_/g, "/"));
+      const reg = await navigator.serviceWorker.ready;
+      const sub = (await reg.pushManager.getSubscription()) || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(raw, (c) => c.charCodeAt(0)) }));
+      await fetch("/api/push", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ subscription: sub.toJSON(), test: true }) });
+      setEstado("on");
+    } catch {
+      setEstado("off");
+    } finally {
+      setOcupado(false);
+    }
+  }
+  return { estado, ocupado, ligar };
 }
 
 const ROUND = "flex size-10 items-center justify-center rounded-full border border-border bg-card text-foreground/80 transition-colors hover:bg-muted";
@@ -146,8 +181,9 @@ const ROUND = "flex size-10 items-center justify-center rounded-full border bord
 function Header() {
   const waiting = useWaiting();
   const { chats } = useUnread();
-  const robo = useSaudeRobo();
-  const bellN = waiting.length + chats.length + (robo ? 1 : 0);
+  const alertas = useSaudeRobo();
+  const avisos = useAvisos();
+  const bellN = waiting.length + chats.length + alertas.length;
   const [open, setOpen] = React.useState(false);
   const box = React.useRef<HTMLDivElement>(null);
   React.useEffect(() => {
@@ -167,7 +203,6 @@ function Header() {
           <button
             onClick={() => {
               setOpen(!open);
-              if (typeof Notification !== "undefined" && Notification.permission === "default") Notification.requestPermission().catch(() => {});
             }}
             className={cn(ROUND, "relative")}
             aria-label="Notificações"
@@ -177,14 +212,29 @@ function Header() {
           </button>
           {open && (
             <div className="absolute top-full right-0 z-40 mt-2 w-80 max-w-[calc(100vw-24px)] rounded-2xl border bg-card p-2 shadow-lg">
-              {robo ? (
-                <div className="mb-2 flex items-start gap-2.5 rounded-xl bg-danger/10 px-2.5 py-2.5">
+              {alertas.map((a) => (
+                <div key={a.chave} className="mb-2 flex items-start gap-2.5 rounded-xl bg-danger/10 px-2.5 py-2.5">
                   <Flame className="mt-0.5 size-4 shrink-0 text-danger" />
                   <span className="min-w-0 text-[12.5px] leading-snug">
-                    <span className="block font-semibold text-danger">Robô de Ofertas parado</span>
-                    <span className="block text-muted-foreground">{robo}</span>
+                    <span className="block font-semibold text-danger">{a.titulo}</span>
+                    <span className="block text-muted-foreground">{a.motivo}</span>
                   </span>
                 </div>
+              ))}
+              {avisos.estado === "off" ? (
+                <button
+                  disabled={avisos.ocupado}
+                  onClick={() => void avisos.ligar()}
+                  className="mb-2 flex w-full items-center gap-2.5 rounded-xl border border-border px-2.5 py-2.5 text-left text-[12.5px] leading-snug hover:bg-muted"
+                >
+                  <BellRing className="size-4 shrink-0 text-violet-500" />
+                  <span className="min-w-0">
+                    <span className="block font-semibold">{avisos.ocupado ? "Ligando…" : "Ligar avisos neste aparelho"}</span>
+                    <span className="block text-muted-foreground">Aviso no celular quando uma coleta travar ou o ML pedir verificação</span>
+                  </span>
+                </button>
+              ) : avisos.estado === "negado" ? (
+                <div className="mb-2 rounded-xl px-2.5 py-2 text-[12px] text-muted-foreground">Avisos bloqueados neste aparelho: libere as notificações do site nas configurações do navegador.</div>
               ) : null}
               <div className="px-2 pt-1 pb-2 text-[11px] font-semibold text-muted-foreground uppercase">Mensagens no privado</div>
               {chats.length ? (

@@ -141,6 +141,7 @@ async function rodar() {
       if (b) {
         if (b === "captcha") parado = Date.now() + PAUSA_CAPTCHA;
         ultimo = { estado: b, detalhe: b === "captcha" ? "O ML pediu verificação na página do produto: parado por 3h" : "Sem login na conta de afiliado", at: new Date().toISOString() };
+        await painel("POST", { acao: "estado", estado: b, detalhe: ultimo.detalhe }).catch(() => {}); // sininho + aviso no celular
         break; // não marca como erro: tenta de novo depois
       }
       const r = ler(pg.html);
@@ -149,7 +150,10 @@ async function rodar() {
       await espera(acaso(20000, 60000));
     }
     if (lidos.length) await painel("POST", { acao: "ler", itens: lidos }).catch(() => {});
-    if (ultimo.estado === "rodando") ultimo = { estado: "ok", detalhe: `${lidos.length} produto(s) lidos`, at: new Date().toISOString() };
+    if (ultimo.estado === "rodando") {
+      ultimo = { estado: "ok", detalhe: `${lidos.length} produto(s) lidos`, at: new Date().toISOString() };
+      await painel("POST", { acao: "estado", estado: "ok", detalhe: ultimo.detalhe }).catch(() => {});
+    }
   } catch (e) {
     if (lidos.length) await painel("POST", { acao: "ler", itens: lidos }).catch(() => {});
     ultimo = { estado: "erro", detalhe: String((e && e.message) || e).slice(0, 200), at: new Date().toISOString() };
