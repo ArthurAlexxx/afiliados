@@ -81,15 +81,16 @@ async function status(estado, detalhe = "") {
 const JS_LER = `(()=>{
 const at=(h,st)=>{let d=0,s=false;for(let e=st;e<h.length;e++){const c=h[e];if(s){if(c==='\\\\')e++;else if(c==='"')s=false}else if(c==='"')s=true;else if(c==='{')d++;else if(c==='}'&&--d===0){try{return JSON.parse(h.slice(st,e+1))}catch(x){return null}}}return null};
 const out=new Map();
-const tipoSelo=(txt,hl)=>/rel[aâ]mpago|lightning/i.test(txt)?'OFERTA RELÂMPAGO':/oferta do dia|deal_of_the_day/i.test(txt)?'OFERTA DO DIA':(hl||null);
+const tipoSelo=(txt,hl)=>{const h=String(hl||'').replace(/\\{[^}]*\\}/g,' ').replace(/\\s+/g,' ').trim();return /icon_thunder|rel[aâ]mpago|lightning/i.test(txt+' '+(hl||''))?'OFERTA RELÂMPAGO':h?h:/oferta do dia|deal_of_the_day/i.test(txt)?'OFERTA DO DIA':null};
+const rotulo=(c)=>{const w=(c.widget_components||[]).find(x=>x&&x.type==='poly_label_component'&&x.id==='highlight')||((c.components||[]).find(x=>x&&x.type==='highlight')||{}).highlight||null;if(!w)return {txt:null,fim:null};const l=(w.labels||[])[0]||{};return {txt:l.text||w.text||null,fim:(w.countdown||{}).period_end||null}};
 const html=document.documentElement.innerHTML;
 let p=-1;
 while((p=html.indexOf('{"metadata":{"id":"MLB',p+1))>=0){const c=at(html,p);if(!c||!c.metadata)continue;const id=c.metadata.id;if(out.has(id))continue;
 const comp={};for(const x of (c.components||[]))comp[x.type]=x;const pr=(comp.price&&comp.price.price)||{};
 const lab=((pr.discount_label||{}).text)||'';const m=lab.match(/(\\d{1,2})\\s*%/);
-const cup=comp.coupon||comp.coupons;const pic=((c.pictures||{}).pictures||[])[0];
+const rt=rotulo(c),sj=JSON.stringify(c),sl=tipoSelo(sj,rt.txt);const cup=comp.coupon||comp.coupons;const pic=((c.pictures||{}).pictures||[])[0];
 out.set(id,{id,catalogo:c.metadata.product_id||null,titulo:((comp.title||{}).title||{}).text||'',de:(pr.previous_price||{}).value||null,por:(pr.current_price||{}).value||null,
-pct:m?Number(m[1]):null,selo:tipoSelo(JSON.stringify(c),((comp.highlight||{}).highlight||{}).text||null),cupom:cup?JSON.stringify(cup).match(/"text":"([^"]{2,80})"/)?.[1]||null:null,
+pct:m?Number(m[1]):null,selo:sl,selo_fim:sl==='OFERTA RELÂMPAGO'?(rt.fim||(sj.match(/"period_end":"([^"]+)"/)||[])[1]||null):null,cupom:cup?JSON.stringify(cup).match(/"text":"([^"]{2,80})"/)?.[1]||null:null,
 foto:pic?pic.id:null,url:c.metadata.url?('https://'+String(c.metadata.url).replace(/^https?:\\/\\//,'')):null})}
 const via=out.size?'json':'html';
 if(!out.size){
