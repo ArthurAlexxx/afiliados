@@ -11,7 +11,7 @@
   "arquivo": null,
   "molde": "gancho que fala direto com quem assiste ('Você tá grávida… sim, você mesma'), visto pelo Arthur em vários Reels virais; grupo no meio; trocadilho no fim que volta ao gancho"
  },
- "estrutura": "gancho em 2ª pessoa direto em quem assiste (close na mãe desesperada) → aperto do enxoval → amiga manda o grupo no meio → virada → trocadilho que volta ao gancho ('só falta contar pro seu marido… ah, ele não sabia?', close no marido em choque) → chamada",
+ "estrutura": "gancho em 2ª pessoa direto em quem assiste (close na mãe desesperada) → descobriu hoje e já abriu a lista do enxoval → amiga manda o grupo no meio → virada → trocadilho que volta ao gancho ('só falta contar pro seu marido… ah, ele não sabia?', close no marido em choque) → chamada",
  "narrador": "2ª pessoa do começo ao fim, falando com a grávida que assiste",
  "ofertas": [
   {
@@ -49,9 +49,9 @@
   {
    "tipo": "lugar",
    "cenario": "quarto",
-   "fala": "Você tá grávida de oito meses. Sim, você mesma que tá vendo esse vídeo.",
+   "fala": "Você tá grávida. Sim, você mesma que tá vendo esse vídeo.",
    "legendas": [
-    "Você tá *grávida* de 8 meses.",
+    "Você tá *grávida.*",
     "Sim, você *mesma* 👀"
    ],
    "personagens": [
@@ -91,9 +91,9 @@
   {
    "tipo": "lugar",
    "cenario": "quarto",
-   "fala": "E faltam quatro semanas. O quarto tá pela metade, a lista do enxoval tem quarenta e sete itens... e você acabou de ver quanto custa um pacote de fralda.",
+   "fala": "Descobriu hoje cedo... e já abriu a lista do enxoval. Quarenta e sete itens. E você acabou de ver quanto custa um pacote de fralda.",
    "legendas": [
-    "Faltam *4* semanas.",
+    "Descobriu *hoje* cedo...",
     "Lista do enxoval: *47* itens",
     "1 pacote de *fralda*"
    ],
@@ -118,13 +118,13 @@
     }
    ],
    "selo": {
-    "texto": "faltam 4 semanas",
-    "na_palavra": "semanas"
+    "texto": "descobriu hoje",
+    "na_palavra": "hoje"
    },
    "produtos": [
     {
      "svg": "body",
-     "na_palavra": "quarto",
+     "na_palavra": "lista",
      "x": 560,
      "y": 1080,
      "tam": 200
@@ -152,7 +152,7 @@
      "foco": "esq"
     },
     {
-     "na_palavra": "quarto",
+     "na_palavra": "lista",
      "escala": 1,
      "foco": "centro",
      "duracao": 0.7
@@ -492,9 +492,9 @@
    ]
   }
  ],
- "narracao": "Você tá grávida de oito meses. Sim, você mesma que tá vendo esse vídeo. E faltam quatro semanas. O quarto tá pela metade, a lista do enxoval tem quarenta e sete itens... e você acabou de ver quanto custa um pacote de fralda. Fralda, lenço, pomada, bomba tira leite... Só o básico do primeiro mês já passa de mil reais. Aí uma amiga te manda o link de um grupo de mães no WhatsApp. Todo dia cai promoção de fralda, lenço e enxoval. É a mesma marca e a mesma loja, com até metade do preço. Você compra a fralda pela metade, sobra dinheiro pro carrinho... Pronto: o enxoval tá resolvido. Agora só falta contar pro seu marido que você tá grávida. Ah, ele não sabia? Comenta GRUPO que eu te mando o link. E se você não tá grávida... manda pra quem tá.",
- "gancho_tela": "Você tá grávida de 8 meses. Sim, você mesma 👀",
- "legenda_post": "Você tá grávida de 8 meses? Sim, você mesma 👀🤰\nO enxoval dá pra resolver por bem menos: fralda, lenço e bomba tira leite caem em promoção todo dia no grupo. Comenta GRUPO que eu te mando o link do Achadinhos 2R · Mamãe & Bebê 💗\nE se você não tá grávida… manda pra quem tá 😅\n#gravidez #enxovaldebebe #maternidade #achadinhos",
+ "narracao": "Você tá grávida. Sim, você mesma que tá vendo esse vídeo. Descobriu hoje cedo... e já abriu a lista do enxoval. Quarenta e sete itens. E você acabou de ver quanto custa um pacote de fralda. Fralda, lenço, pomada, bomba tira leite... Só o básico do primeiro mês já passa de mil reais. Aí uma amiga te manda o link de um grupo de mães no WhatsApp. Todo dia cai promoção de fralda, lenço e enxoval. É a mesma marca e a mesma loja, com até metade do preço. Você compra a fralda pela metade, sobra dinheiro pro carrinho... Pronto: o enxoval tá resolvido. Agora só falta contar pro seu marido que você tá grávida. Ah, ele não sabia? Comenta GRUPO que eu te mando o link. E se você não tá grávida... manda pra quem tá.",
+ "gancho_tela": "Você tá grávida. Sim, você mesma 👀",
+ "legenda_post": "Você tá grávida? Sim, você mesma 👀🤰\nO enxoval dá pra resolver por bem menos: fralda, lenço e bomba tira leite caem em promoção todo dia no grupo. Comenta GRUPO que eu te mando o link do Achadinhos 2R · Mamãe & Bebê 💗\nE se você não tá grávida… manda pra quem tá 😅\n#gravidez #enxovaldebebe #maternidade #achadinhos",
  "hashtags": [
   "#gravidez",
   "#enxovaldebebe",
