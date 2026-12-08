@@ -288,7 +288,7 @@ function Table({ a, brand, setBrand }: { a: Analysis; brand: string; setBrand: (
                   {isOpen && (
                     <tr className="bg-muted/30">
                       <td colSpan={7 + (a.compare ? 1 : 0) + (days.length ? 1 : 0)} className="px-4 py-3">
-                        <div className="grid gap-4 md:grid-cols-[1fr_260px]">
+                        <div className="grid grid-cols-1 gap-4 md:grid-cols-[1fr_260px]">
                           {r.series && days.length ? <SeriesChart values={r.series} days={days} label="faturamento por dia" /> : <History snap={a.meta} term={r.name} />}
                           <div className="text-[12px] leading-relaxed text-muted-foreground">
                             {r.ours ? <>Na nossa base: <b className="text-foreground">{r.ours.product}</b>, {r.ours.offers} ofertas nos grupos em 30 dias{r.ours.minPrice ? `, menor ${brl(r.ours.minPrice, 2)}` : ""}{r.ours.lastPosted ? `, último post ${timeAgo(r.ours.lastPosted)}` : ", nunca postado"}.</> : "Ainda não apareceu em nenhum grupo que a gente lê."}
@@ -655,7 +655,7 @@ export default function MercadoPage() {
               <>
                 <Insights a={a} />
                 {(a.days.length > 1 || a.shops.length > 0) && (
-                  <div className="grid gap-4 lg:grid-cols-3">
+                  <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
                     {a.days.length > 1 && <div className="lg:col-span-2"><DailyChart days={a.days} /></div>}
                     {a.shops.length > 0 && (
                       <Card>
@@ -667,7 +667,7 @@ export default function MercadoPage() {
                     )}
                   </div>
                 )}
-                <div className="grid gap-4 lg:grid-cols-3">
+                <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
                   <Card>
                     <CardHeader title="Faixa de preço" description="Pelo preço mediano de cada produto" />
                     <CardContent><Bars mode={mode} rows={groupBars(a.bands, mode)} /></CardContent>
@@ -690,7 +690,7 @@ export default function MercadoPage() {
 
             {tab === "marcas" && (
               <>
-                <div className="grid gap-4 lg:grid-cols-2">
+                <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                   <Card>
                     <CardHeader title="Marcas subindo" description="Só marcas com 0,2% ou mais da categoria" />
                     <CardContent><BrandList rows={a.brandRisers} empty="Essa lista não traz tendência." onPick={pickBrand} /></CardContent>
@@ -720,7 +720,7 @@ export default function MercadoPage() {
 
             {tab === "produtos" && (
               <>
-                <div className="grid gap-4 lg:grid-cols-2">
+                <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                   <Card>
                     <CardHeader title="Produtos subindo" description="Só produtos com 0,1% ou mais da categoria" />
                     <CardContent><MiniList rows={a.risers} empty="Essa lista não traz tendência." right={(r) => <Growth g={r.growth} />} /></CardContent>

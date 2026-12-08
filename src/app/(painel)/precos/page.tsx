@@ -102,7 +102,7 @@ export default function PrecosPage() {
         title="Preços"
         description={'Preço real de cada perfume: a mediana do que os grupos cobram ("POR") nos últimos 30 dias. O "DE" dos grupos não entra. Oferta boa = 8% ou mais abaixo do preço real; ótima = 20% ou mais.'}
       />
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <Card className="overflow-hidden lg:col-span-2">
           <div className="border-b p-3">
             <div className="relative">
