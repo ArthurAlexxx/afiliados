@@ -137,7 +137,7 @@ function NextPost({ g, now, onSend, busy }: { g: Grade | null; now: number; onSe
             <div className="relative min-w-0 flex-1">
               <span className="inline-flex rounded-full bg-accent px-2.5 py-1 text-[11px] font-bold text-accent-foreground">{inMinutes(row.slot_at, now)}</span>
               <div className="mt-1.5 line-clamp-2 text-[14px] leading-snug font-bold">{row.title}</div>
-              <div className="mt-1 flex items-center gap-2 text-[12.5px]">
+              <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px]">
                 <span className="font-bold tabular-nums">{brl(row.por)}</span>
                 {row.de ? <span className="text-white/65 line-through tabular-nums">{brl(row.de)}</span> : null}
                 {row.ganhos ? <span className="rounded-full bg-accent px-2 py-0.5 text-[10.5px] font-bold text-accent-foreground">{Math.round(row.ganhos)}% comissão</span> : null}
@@ -235,8 +235,8 @@ function QueueRow({ r, now, busy, onSend, onRemove, onRestore }: { r: Row; now: 
   const time = r.status === "sent" ? hhmm(r.sent_at) : hhmm(r.slot_at);
   const canAct = r.status === "queued" || r.status === "failed" || r.status === "missed" || r.status === "extra";
   return (
-    <li className="flex items-center gap-4 rounded-[20px] px-3 py-2.5 transition-colors odd:bg-muted/70 hover:bg-primary-soft/60">
-      <div className="w-[64px] shrink-0 text-center">
+    <li className="flex items-center gap-2.5 rounded-[20px] px-2.5 py-2.5 transition-colors sm:gap-4 sm:px-3 odd:bg-muted/70 hover:bg-primary-soft/60">
+      <div className="w-[52px] shrink-0 text-center sm:w-[64px]">
         <div className="text-[16px] font-extrabold tabular-nums">{time}</div>
         <div className="text-[11px] text-muted-foreground">{r.status === "queued" ? inMinutes(r.slot_at, now) : r.status === "sent" ? "saiu" : "—"}</div>
       </div>
@@ -247,7 +247,7 @@ function QueueRow({ r, now, busy, onSend, onRemove, onRestore }: { r: Row; now: 
         <a href={mlUrl(r.pkey, r.link) || undefined} target="_blank" rel="noreferrer" className="block truncate text-[13.5px] font-semibold hover:text-primary hover:underline" title={`${r.title} · abrir no Mercado Livre`}>
           {r.title}
         </a>
-        <div className="mt-0.5 flex items-center gap-2 text-[12px]">
+        <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px]">
           <span className="font-semibold tabular-nums">{brl(r.por)}</span>
           {r.de ? <span className="text-muted-foreground line-through tabular-nums">{brl(r.de)}</span> : null}
           {r.pct ? <span className="rounded-full bg-accent px-2 py-0.5 text-[10.5px] font-bold text-accent-foreground">-{r.pct}%</span> : null}
@@ -256,13 +256,13 @@ function QueueRow({ r, now, busy, onSend, onRemove, onRestore }: { r: Row; now: 
               {Math.round(r.ganhos)}% comissão
             </span>
           ) : null}
-          <span className="truncate text-muted-foreground">{[r.source, r.category, r.store].filter(Boolean).join(" · ")}</span>
+          <span className="hidden min-w-0 truncate text-muted-foreground sm:inline">{[r.source, r.category, r.store].filter(Boolean).join(" · ")}</span>
         </div>
       </div>
       <span className={cn("hidden shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold sm:inline-flex", st.cls)} title={r.error || undefined}>
         {st.label}
       </span>
-      <div className="flex w-[84px] shrink-0 justify-end gap-1.5">
+      <div className="flex shrink-0 justify-end gap-1.5 sm:w-[84px]">
         {canAct && (
           <button onClick={onSend} disabled={busy} title="Enviar agora" aria-label="Enviar agora" className="flex size-9 items-center justify-center rounded-full bg-primary text-white transition-colors hover:bg-primary-strong disabled:opacity-60">
             <Send className="size-4" />
@@ -285,8 +285,8 @@ function QueueRow({ r, now, busy, onSend, onRemove, onRestore }: { r: Row; now: 
 
 function RowSkeleton({ i }: { i: number }) {
   return (
-    <li className="flex items-center gap-4 rounded-[20px] px-3 py-2.5 odd:bg-muted/70">
-      <div className="flex w-[64px] shrink-0 flex-col items-center gap-1.5 py-[3px]">
+    <li className="flex items-center gap-2.5 rounded-[20px] px-2.5 py-2.5 odd:bg-muted/70 sm:gap-4 sm:px-3">
+      <div className="flex w-[52px] shrink-0 flex-col items-center gap-1.5 py-[3px] sm:w-[64px]">
         <Skel w={46} h={15} />
         <Skel w={40} h={9} />
       </div>
