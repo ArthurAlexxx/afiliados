@@ -16,6 +16,10 @@ tudo o que importa está nesta pasta (manual, lições, banco, referências, des
    "Gerador de vídeo do Instagram" (`GERAR-VIDEO.md`) que faz a **prévia em motion, sem áudio**.
 3. O Arthur aprova a prévia ("Aprovar vídeo"). Só então a **voz da Bea (ElevenLabs)** e o vídeo final entram na fila.
    O vídeo final sobe e o post já fica agendado no horário da pauta.
+**Disparo (08/12):** o disparo instantâneo do painel (API do claude.ai) responde 403 "this project is paused" desde 06/12.
+Enquanto isso, quem anda a fila é a tarefa agendada **"Fila de vídeos do Instagram (de hora em hora)"**: roda às :07, das 7h às 23h
+de Brasília, faz `claim` sem id e gera o que estiver na fila (prévia ou final). Ou seja, a prévia sai em até 1 h depois da aprovação.
+Se o disparo do painel voltar a funcionar, as duas convivem (o `claim` impede que o mesmo item seja gerado duas vezes).
 **No máximo 2 gerando ao mesmo tempo** (prévias e finais juntos); os outros esperam, na ordem em que foram aprovados.
 Status: `roteiro` → `aprovado` → `gerando` → `previa` → `previa_aprovada` → `gerando` → `agendado` → `publicado`.
 Prévia recusada volta para a fila com "refazer prévia: motivo". Geração que falhou: `erro` com "geração falhou: motivo".
