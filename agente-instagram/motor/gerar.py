@@ -446,6 +446,8 @@ def montar(reg, W, dur_voz):
                 H.append(f'<div id="{cid}" class="chr" style="left:{x0 + j * (w + gap)}px;top:900px;width:{w}px;height:420px">{svg_personagem(quem)}</div>')
                 js(f'face("#{cid}", 0, "{quem}", "feliz");')
                 js(f'tl.fromTo("#{cid}", {{opacity: 0, scale: 0.4}}, {{opacity: 1, scale: 1, transformOrigin: "50% 100%", duration: 0.5, ease: IN, immediateRender: false}}, {s + 0.4 + j * 0.15});')
+                js(f'tl.set("#{cid}", {{opacity: 0}}, 0);')  # sem isso o boneco aparece na entrada da cena e "reaparece" na animação
+            js(f'tl.set(["#{sid}-logo", "#{sid}-cmt"], {{opacity: 0}}, 0);')
             js(f'tl.fromTo("#{sid}-logo", {{opacity: 0, scale: 0.6}}, {{opacity: 1, scale: 1, duration: 0.5, ease: IN, immediateRender: false}}, {s});')
             js(f'tl.fromTo("#{sid}-cmt", {{opacity: 0, scale: 0.7}}, {{opacity: 1, scale: 1, duration: 0.45, ease: IN, immediateRender: false}}, {s + 0.3});')
             js(f'gsap.utils.toArray("#{sid}-cmt .tx span").forEach((el, k) => tl.set(el, {{opacity: 1}}, {s + 0.75} + k * 0.12));')
