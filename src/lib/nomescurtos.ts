@@ -3,7 +3,8 @@
  *
  * O título do ML vem cheio de palavras de busca ("Assento Redutor Sanitário Infantil Menino Almofadado
  * Anatômico Confortável Antiderrapante Higiênico Ajustável Universal..."). Um agente barato (Haiku)
- * reescreve em 4 a 8 palavras mantendo o que é, a marca e o diferencial; a resposta fica guardada por
+ * reescreve em 6 a 12 palavras mantendo o que é, a marca e os detalhes úteis (Arthur, 08/dez: "não precisa deixar
+ * tão resumido, alguns detalhes podem entrar"); a resposta fica guardada por
  * produto (tabela nome_curto), então cada produto custa uma vez só. Se a IA falhar, vale uma regra.
  */
 import { trackClaude } from "./costs.ts";
@@ -33,7 +34,7 @@ const ENCHIMENTO = new Set(
 );
 const semAcento = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
-/** Sem IA: tira palavras de enchimento e corta em ~7 palavras / 55 letras. */
+/** Sem IA: tira palavras de enchimento e corta em ~11 palavras / 80 letras. */
 export function curtoPorRegra(titulo: string): string {
   const w = titulo
     .replace(/\s*[-|–]\s*/g, " ")
@@ -41,10 +42,10 @@ export function curtoPorRegra(titulo: string): string {
     .filter((x) => x && !ENCHIMENTO.has(semAcento(x).replace(/[^a-z]/g, "")));
   const out: string[] = [];
   for (const x of w) {
-    if (out.length >= 7 || [...out, x].join(" ").length > 55) break;
+    if (out.length >= 11 || [...out, x].join(" ").length > 80) break;
     out.push(x);
   }
-  return out.join(" ").replace(/[,;:+/]+$/, "") || titulo.slice(0, 55);
+  return out.join(" ").replace(/[,;:+/]+$/, "") || titulo.slice(0, 80);
 }
 
 /** Nome curto guardado (Claude ou regra); null se ainda não foi feito. */
@@ -58,17 +59,20 @@ export function nomeCurto(pkey: string): string | null {
 
 /** Título para o post: o curto guardado; se não tiver, a regra (o título longo passa de 60 letras). */
 export function tituloDoPost(pkey: string, titulo: string): string {
-  return nomeCurto(pkey) || (titulo.length > 60 ? curtoPorRegra(titulo) : titulo);
+  return nomeCurto(pkey) || (titulo.length > 85 ? curtoPorRegra(titulo) : titulo);
 }
 
 async function lote(itens: { pkey: string; titulo: string }[], key: string, model: string) {
   const linhas = itens.map((i, k) => `${k + 1}. ${i.titulo.replace(/\s+/g, " ").slice(0, 200)}`).join("\n");
   const prompt = `Você escreve o nome do produto para posts de ofertas num grupo de WhatsApp de mães (produtos de bebê).
-Reescreva cada título do Mercado Livre em um nome curto de 3 a 8 palavras (no máximo 55 letras), em português, com:
+Reescreva cada título do Mercado Livre num nome de 6 a 12 palavras (no máximo 80 letras), em português, com:
 - o que é o produto (sempre primeiro);
-- a marca, se o título tiver uma marca conhecida;
-- no máximo um diferencial que ajuda a decidir (ex.: tamanho da fralda, quantidade do kit, "elétrica", "3 em 1", idade).
-Tire palavras de busca e enchimento (confortável, antiderrapante, universal, premium, menino menina, cores...).
+- a marca, se o título tiver uma;
+- os detalhes que ajudam a mãe a decidir, quando o título tiver: tamanho/numeração, quantidade do kit ou de unidades,
+  material, modelo (manga curta, 3 em 1, elétrica...), idade, e a cor quando o título fala de uma cor só.
+Ex.: "Blusa Amamentação Premium Camiseta T-shirt Gestante Manga Curta Viscose Azul Marinho G" → "Blusa de Amamentação Manga Curta Viscose Azul-Marinho G".
+Tire só as palavras de busca repetidas e o enchimento (confortável, antiderrapante, universal, premium, menino menina, lista de cores...).
+Se o título já for curto e claro, pode manter quase igual.
 Não invente nada que não esteja no título. Primeira letra maiúscula e o resto como num nome normal (sem TUDO MAIÚSCULO).
 
 Títulos:
@@ -90,7 +94,7 @@ Responda APENAS um JSON, na mesma ordem: [{"n":1,"nome":"..."}, ...]`;
   for (const x of JSON.parse(m[0]) as { n?: number; nome?: string }[]) {
     const i = itens[(x.n || 0) - 1];
     const nome = String(x.nome || "").replace(/\s+/g, " ").trim();
-    if (i && nome && nome.length <= 70) out.set(i.pkey, nome);
+    if (i && nome && nome.length <= 100) out.set(i.pkey, nome);
   }
   return out;
 }
@@ -99,7 +103,8 @@ Responda APENAS um JSON, na mesma ordem: [{"n":1,"nome":"..."}, ...]`;
 export async function encurtar(itens: { pkey: string; titulo: string }[]) {
   const d = t();
   // o que ficou pela regra tenta o Claude de novo depois de 30 min
-  const ler = d.prepare("SELECT 1 FROM nome_curto WHERE pkey = ? AND (por = 'claude' OR at > datetime('now','-30 minutes'))");
+  // 'claude2' = nomes com mais detalhe (08/dez); os 'claude' antigos, curtos demais, são refeitos
+  const ler = d.prepare("SELECT 1 FROM nome_curto WHERE pkey = ? AND (por = 'claude2' OR (por = 'regra' AND at > datetime('now','-30 minutes')))");
   const vistos = new Set<string>();
   const novos = itens.filter((i) => i.pkey && i.titulo && !vistos.has(i.pkey) && vistos.add(i.pkey) && !ler.get(i.pkey));
   if (!novos.length) return { novos: 0, claude: 0 };
@@ -122,7 +127,7 @@ export async function encurtar(itens: { pkey: string; titulo: string }[]) {
     for (const i of parte) {
       const nome = r?.get(i.pkey);
       if (nome) claude++;
-      salvar.run(i.pkey, i.titulo, nome || curtoPorRegra(i.titulo), nome ? "claude" : "regra");
+      salvar.run(i.pkey, i.titulo, nome || curtoPorRegra(i.titulo), nome ? "claude2" : "regra");
     }
   }
   log("info", `Nomes curtos: ${novos.length} produtos (${claude} pelo Claude, ${novos.length - claude} pela regra)`);
