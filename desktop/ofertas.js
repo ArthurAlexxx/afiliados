@@ -4,7 +4,7 @@
 // lê a página com o IP de casa, numa janela escondida com a conta de afiliado (Radar Ofertas), na mesma sessão
 // do robô de cupons ("persist:ml-afiliado"). Navega como uma pessoa: uma página por vez, com pausas.
 //
-// A cada hora (6h–23h): Ofertas do dia de Bebês (todas as páginas, até o teto); a cada 3h, também a geral.
+// A cada hora (6h–23h): lê as categorias ativas da lista do painel (Bebês toda hora, a geral a cada 3h, e o que mais for cadastrado).
 // Cada página lida vai para o painel (/api/ofertas), que guarda, monta a grade e põe as novas na fila do dia.
 const { BrowserWindow, session } = require("electron");
 
@@ -153,7 +153,7 @@ async function rodar(motivo = "hora", forcarTodas = false) {
         return ultimo;
       }
       ultimaVez[pag.cat] = Date.now();
-      partes.push(`${pag.cat === "MLB1384" ? "Bebês" : "geral"}: ${r.produtos} produtos`);
+      partes.push(`${pag.nome || pag.cat}: ${r.produtos} produtos`);
     }
     await abrir("about:blank", 0);
     await status("ok", partes.length ? partes.join(" · ") : "Nada a ler nesta hora");

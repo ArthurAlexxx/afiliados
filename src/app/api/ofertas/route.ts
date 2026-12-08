@@ -1,5 +1,5 @@
 import { log } from "@/lib/db";
-import { ofertasDaCategoria, pedidoFeito, pedidoOfertas, pedirOfertas, planoRobo, registrarRodada, resumoOfertas, salvarOfertas, setRoboOfertas, varrerHub, ofertasNaFila, type Oferta } from "@/lib/ofertas";
+import { destinoDaCategoria, removerCategoria, salvarCategoria, ofertasDaCategoria, pedidoFeito, pedidoOfertas, pedirOfertas, planoRobo, registrarRodada, resumoOfertas, salvarOfertas, setRoboOfertas, varrerHub, ofertasNaFila, type Oferta } from "@/lib/ofertas";
 import { setState } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
@@ -15,6 +15,8 @@ export const maxDuration = 300;
  * POST {acao:"hubLigado", ligado}
  * POST {acao:"pedir", cat:"MLB1234"|"todas", maxPaginas}  pede ao app da VPS para ler essa categoria agora
  * POST {acao:"pedidoFeito", id}                         app terminou o pedido
+ * POST {acao:"categoria", cat, nome?, maxPaginas?, cadaHoras?, ativo?, destino?}  cria/altera uma categoria do robô
+ * POST {acao:"removerCategoria", cat}
  * GET ?pedido=1      → só o pedido pendente (o app consulta a cada minuto)
  * GET ?cat=MLB1234   → ofertas lidas dessa categoria
  */
@@ -41,8 +43,8 @@ export async function POST(req: Request) {
       const cat = String(b.cat || "todas").slice(0, 20);
       const produtos = Number(b.produtos) || 0;
       registrarRodada("pagina", cat, String(b.status || "ok").slice(0, 20), produtos, Number(b.novos) || 0, `${Number(b.paginas) || 0} página(s)`);
-      log("info", `Ofertas do dia (${cat === "MLB1384" ? "Bebês" : cat}): ${produtos} produtos lidos pelo app do PC`);
-      if (cat === "MLB1384") ofertasNaFila().catch((e) => log("warn", `Ofertas na fila: ${(e as Error).message}`));
+      log("info", `Ofertas do dia (${cat}): ${produtos} produtos lidos pelo app do PC`);
+      if (destinoDaCategoria(cat) === "baby") ofertasNaFila().catch((e) => log("warn", `Ofertas na fila: ${(e as Error).message}`));
       return Response.json({ ok: true });
     }
     case "hub":
@@ -51,6 +53,19 @@ export async function POST(req: Request) {
     case "pedir":
       try {
         return Response.json({ ok: true, pedido: pedirOfertas(String(b.cat || ""), Number(b.maxPaginas) || 3) });
+      } catch (e) {
+        return Response.json({ ok: false, error: (e as Error).message }, { status: 400 });
+      }
+    case "categoria":
+      try {
+        return Response.json({ ok: true, categoria: await salvarCategoria(b as Parameters<typeof salvarCategoria>[0]) });
+      } catch (e) {
+        return Response.json({ ok: false, error: (e as Error).message }, { status: 400 });
+      }
+    case "removerCategoria":
+      try {
+        removerCategoria(String(b.cat || ""));
+        return Response.json({ ok: true });
       } catch (e) {
         return Response.json({ ok: false, error: (e as Error).message }, { status: 400 });
       }

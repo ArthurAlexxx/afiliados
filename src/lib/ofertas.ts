@@ -124,7 +124,7 @@ export function salvarOfertas(fonte: "pagina" | "hub", cat: string, lista: Ofert
       validos++;
       if (!existe.get(fonte, cat, o.id)) novos++;
       up.run(fonte, cat, o.id, o.catalogo, o.titulo, o.de, o.por, o.pct, o.selo, o.cupom, o.foto, o.url, o.pos);
-      const espelho = fonte === "pagina" ? (cat === BEBES ? CAT_PAGINA : null) : (o.pct || 0) >= hubMinPct() ? CAT_HUB : null;
+      const espelho = fonte === "pagina" ? (destinoDaCategoria(cat) === "baby" ? CAT_PAGINA : null) : (o.pct || 0) >= hubMinPct() ? CAT_HUB : null;
       if (espelho && o.de && o.por) mv.run(espelho, o.id, o.catalogo, o.titulo, o.de, o.por, o.pct ? `${o.pct}% OFF` : null, o.foto, o.pos);
     });
     d.exec("COMMIT");
@@ -170,8 +170,7 @@ export function pedidoOfertas(): PedidoOfertas | null {
 
 /** cat: "MLB1234" (categoria do ML) ou "todas". Ler de novo agora também vale para Bebês/geral. */
 export function pedirOfertas(catRaw: string, maxPaginas = 3): PedidoOfertas {
-  const cat = String(catRaw || "").trim().toUpperCase() === "TODAS" ? "todas" : String(catRaw || "").trim().toUpperCase();
-  if (cat !== "todas" && !/^MLB\d{3,10}$/.test(cat)) throw new Error("Categoria inválida (use MLB e o número, ex.: MLB1384)");
+  const cat = normCat(catRaw);
   const p: PedidoOfertas = {
     id: Math.random().toString(36).slice(2, 10),
     cat,
@@ -204,13 +203,92 @@ export function ofertasDaCategoria(cat: string) {
   };
 }
 
-/** O que o app do PC lê: Bebês toda rodada; todas as categorias a cada 3h (teto de páginas). */
+// ───────────── categorias que o robô lê (lista editável no painel) ─────────────
+
+/** destino: grupo que recebe as ofertas na grade ("baby" = Mamãe & Bebê) ou null = só guardar. */
+export type CategoriaOfertas = { cat: string; nome: string; maxPaginas: number; cadaHoras: number; ativo: boolean; destino: string | null };
+
+const PADRAO: CategoriaOfertas[] = [
+  { cat: BEBES, nome: "Bebês", maxPaginas: 8, cadaHoras: 1, ativo: true, destino: "baby" },
+  { cat: "todas", nome: "Geral (todas)", maxPaginas: 10, cadaHoras: 3, ativo: true, destino: null },
+];
+export const DESTINOS: Record<string, string> = { baby: "Mamãe & Bebê" };
+
+export function categoriasOfertas(): CategoriaOfertas[] {
+  try {
+    const l = JSON.parse(getState("ofertasCategorias") || "null") as CategoriaOfertas[] | null;
+    return Array.isArray(l) && l.length ? l : PADRAO;
+  } catch {
+    return PADRAO;
+  }
+}
+const salvarCategorias = (l: CategoriaOfertas[]) => setState("ofertasCategorias", JSON.stringify(l));
+
+export function normCat(raw: string) {
+  const c = String(raw || "").trim().toUpperCase();
+  if (c === "TODAS") return "todas";
+  if (!/^MLB\d{3,10}$/.test(c)) throw new Error("Categoria inválida (use MLB e o número, ex.: MLB1384)");
+  return c;
+}
+
+/** Cria ou altera uma categoria. Sem nome, busca o nome na API pública do ML. */
+export async function salvarCategoria(dados: Partial<CategoriaOfertas> & { cat: string }) {
+  const cat = normCat(dados.cat);
+  const l = categoriasOfertas().slice();
+  const i = l.findIndex((c) => c.cat === cat);
+  const atual: CategoriaOfertas = i >= 0 ? l[i] : { cat, nome: "", maxPaginas: 5, cadaHoras: 3, ativo: true, destino: null };
+  let nome = dados.nome != null ? String(dados.nome).trim().slice(0, 60) : atual.nome;
+  if (!nome && cat !== "todas") {
+    nome = await fetch(`https://api.mercadolibre.com/categories/${cat}`, { signal: AbortSignal.timeout(8000) })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: { name?: string } | null) => j?.name || "")
+      .catch(() => "");
+  }
+  const novo: CategoriaOfertas = {
+    cat,
+    nome: nome || cat,
+    maxPaginas: Math.max(1, Math.min(15, Math.floor(Number(dados.maxPaginas ?? atual.maxPaginas) || 5))),
+    cadaHoras: Math.max(1, Math.min(24, Math.floor(Number(dados.cadaHoras ?? atual.cadaHoras) || 3))),
+    ativo: dados.ativo ?? atual.ativo,
+    destino: dados.destino === undefined ? atual.destino : dados.destino && DESTINOS[dados.destino] ? dados.destino : null,
+  };
+  if (i >= 0) l[i] = novo;
+  else l.push(novo);
+  salvarCategorias(l);
+  return novo;
+}
+
+export function removerCategoria(raw: string) {
+  const cat = normCat(raw);
+  salvarCategorias(categoriasOfertas().filter((c) => c.cat !== cat));
+}
+
+/** Para onde vão as ofertas lidas dessa categoria (null = só guardar). */
+export const destinoDaCategoria = (cat: string) => categoriasOfertas().find((c) => c.cat === cat)?.destino ?? null;
+
+/** Contagem por categoria (últimas 8h), para a tela. */
+function contagemPorCategoria() {
+  const rows = t()
+    .prepare(
+      `SELECT cat, COUNT(*) n, SUM(first_seen >= datetime('now','-1 day')) novos, MAX(last_seen) ultima FROM ofertas_dia
+       WHERE fonte = 'pagina' AND last_seen >= datetime('now','-8 hours') GROUP BY cat`,
+    )
+    .all() as { cat: string; n: number; novos: number | null; ultima: string }[];
+  return Object.fromEntries(rows.map((r) => [r.cat, r]));
+}
+
+/** O que o app lê: cada categoria ativa, no seu intervalo (o app guarda quando leu cada uma). */
 export function planoRobo() {
   return {
-    paginas: [
-      { cat: BEBES, url: `https://www.mercadolivre.com.br/ofertas?category=${BEBES}`, maxPaginas: 8, cadaHoras: 1 },
-      { cat: "todas", url: "https://www.mercadolivre.com.br/ofertas", maxPaginas: 10, cadaHoras: 3 },
-    ],
+    paginas: categoriasOfertas()
+      .filter((c) => c.ativo)
+      .map((c) => ({
+        cat: c.cat,
+        nome: c.nome,
+        url: c.cat === "todas" ? "https://www.mercadolivre.com.br/ofertas" : `https://www.mercadolivre.com.br/ofertas?category=${c.cat}`,
+        maxPaginas: c.maxPaginas,
+        cadaHoras: c.cadaHoras,
+      })),
     pedido: pedidoOfertas(),
   };
 }
@@ -421,5 +499,9 @@ export function resumoOfertas() {
     bebes: lista("pagina", BEBES),
     hubItens: lista("hub", null, `AND pct >= ${hubMinPct()}`),
     runs: d.prepare("SELECT * FROM ofertas_runs ORDER BY id DESC LIMIT 20").all(),
+    categorias: categoriasOfertas(),
+    porCategoria: contagemPorCategoria(),
+    destinos: DESTINOS,
+    pedido: pedidoOfertas(),
   };
 }

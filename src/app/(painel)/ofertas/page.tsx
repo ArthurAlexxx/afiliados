@@ -3,10 +3,11 @@
 import * as React from "react";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
-import { Bot, LogIn, Play, RefreshCw, Search, Sparkles, Tag } from "lucide-react";
+import { Bot, Layers, LogIn, Play, Plus, RefreshCw, Search, Sparkles, Tag, Trash2 } from "lucide-react";
 import { api, useApi } from "@/lib/client";
 import { cn } from "@/lib/utils";
 import { Skel } from "@/components/ui/skeleton";
+import { Switch } from "@/components/ui/switch";
 
 type Item = { id: string; catalogo: string | null; titulo: string; de: number | null; por: number | null; pct: number | null; selo: string | null; cupom: string | null; foto: string | null; url: string | null; first_seen: string; cat: string };
 type Conta = { n: number; novos: number | null };
@@ -17,7 +18,12 @@ type Dados = {
   bebes: Item[];
   hubItens: Item[];
   runs: { id: number; at: string; fonte: string; cat: string | null; status: string; produtos: number; detalhe: string | null }[];
+  categorias: Categoria[];
+  porCategoria: Record<string, { n: number; novos: number | null; ultima: string }>;
+  destinos: Record<string, string>;
+  pedido: { id: string; cat: string; at: string } | null;
 };
+type Categoria = { cat: string; nome: string; maxPaginas: number; cadaHoras: number; ativo: boolean; destino: string | null };
 type App2r = { ofertas?: (acao: "entrar" | "rodar" | "estado") => Promise<{ estado: string; detalhe: string; rodando: boolean }> };
 const app2r = () => (typeof window !== "undefined" ? ((window as unknown as { app2r?: App2r }).app2r ?? null) : null);
 
@@ -183,6 +189,116 @@ function ComoFunciona() {
   );
 }
 
+const SEL = "h-9 rounded-full border border-border bg-card px-3 text-[12.5px] font-medium outline-none hover:border-primary focus:border-primary";
+const HORAS = [1, 2, 3, 4, 6, 8, 12, 24];
+
+function Categorias({ d, reload }: { d: Dados | null; reload: () => void }) {
+  const [novaCat, setNovaCat] = React.useState("");
+  const [busy, setBusy] = React.useState<string | null>(null);
+  async function enviar(json: Record<string, unknown>, ok?: string) {
+    setBusy(String(json.cat));
+    try {
+      await api("/api/ofertas", { method: "POST", json });
+      if (ok) toast.success(ok);
+      reload();
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  }
+  async function adicionar(e: React.FormEvent) {
+    e.preventDefault();
+    const cat = novaCat.trim().replace(/^MLB-?/i, "MLB");
+    if (!cat) return;
+    await enviar({ acao: "categoria", cat: /^\d+$/.test(cat) ? `MLB${cat}` : cat }, "Categoria adicionada. O robô lê na próxima rodada.");
+    setNovaCat("");
+  }
+  return (
+    <Card delay={0.14} className="mt-4">
+      <Head icon={Layers} title="Categorias do robô" sub="O app da VPS lê cada categoria ativa no seu intervalo, das 6h às 23h" />
+      <div className="mt-4 flex flex-col gap-2">
+        {d
+          ? d.categorias.map((c) => {
+              const n = d.porCategoria[c.cat];
+              const pedindo = d.pedido?.cat === c.cat;
+              return (
+                <div key={c.cat} className={cn("flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[20px] border border-border px-3.5 py-2.5", !c.ativo && "opacity-60")}>
+                  <div className="min-w-[150px] flex-1">
+                    <div className="truncate text-[13.5px] font-semibold">{c.nome}</div>
+                    <div className="text-[11.5px] text-muted-foreground">
+                      {c.cat === "todas" ? "todas as categorias" : c.cat} · {n ? `${n.n} ofertas agora${n.novos ? `, ${n.novos} novas em 24h` : ""}` : "nada lido nas últimas 8h"}
+                    </div>
+                  </div>
+                  <select aria-label="Páginas" value={c.maxPaginas} onChange={(e) => enviar({ acao: "categoria", cat: c.cat, maxPaginas: Number(e.target.value) })} className={SEL}>
+                    {[1, 2, 3, 5, 8, 10, 15].map((p) => (
+                      <option key={p} value={p}>
+                        {p} pág.
+                      </option>
+                    ))}
+                  </select>
+                  <select aria-label="Intervalo" value={c.cadaHoras} onChange={(e) => enviar({ acao: "categoria", cat: c.cat, cadaHoras: Number(e.target.value) })} className={SEL}>
+                    {HORAS.map((h) => (
+                      <option key={h} value={h}>
+                        {h === 1 ? "toda hora" : `a cada ${h}h`}
+                      </option>
+                    ))}
+                  </select>
+                  <select aria-label="Destino" value={c.destino || ""} onChange={(e) => enviar({ acao: "categoria", cat: c.cat, destino: e.target.value || null })} className={SEL}>
+                    <option value="">Só guardar</option>
+                    {Object.entries(d.destinos).map(([k, v]) => (
+                      <option key={k} value={k}>
+                        Grade {v}
+                      </option>
+                    ))}
+                  </select>
+                  <div className="flex items-center gap-2">
+                    <Switch checked={c.ativo} onChange={(v) => enviar({ acao: "categoria", cat: c.cat, ativo: v })} />
+                    <button
+                      disabled={!!busy || pedindo}
+                      onClick={() => enviar({ acao: "pedir", cat: c.cat, maxPaginas: c.maxPaginas }, "Pedido enviado. O app da VPS começa em até 1 minuto.")}
+                      className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border px-3 text-[12.5px] font-semibold hover:border-primary hover:text-primary disabled:opacity-50"
+                    >
+                      <Play className="size-3.5" /> {pedindo ? "Na fila" : "Ler agora"}
+                    </button>
+                    <button
+                      aria-label="Remover"
+                      disabled={!!busy}
+                      onClick={() => enviar({ acao: "removerCategoria", cat: c.cat }, "Categoria removida")}
+                      className="inline-flex size-9 items-center justify-center rounded-full border border-border text-muted-foreground hover:border-danger hover:text-danger disabled:opacity-50"
+                    >
+                      <Trash2 className="size-3.5" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })
+          : Array.from({ length: 2 }).map((_, k) => (
+              <div key={k} className="flex items-center gap-3 rounded-[20px] border border-border px-3.5 py-3">
+                <div className="flex flex-1 flex-col gap-2">
+                  <Skel w={120} h={12} />
+                  <Skel w={200} h={10} />
+                </div>
+                <Skel w={260} h={36} />
+              </div>
+            ))}
+      </div>
+      <form onSubmit={adicionar} className="mt-3 flex flex-wrap items-center gap-2">
+        <input
+          value={novaCat}
+          onChange={(e) => setNovaCat(e.target.value)}
+          placeholder="Código da categoria no ML (ex.: MLB1132)"
+          className="h-10 min-w-0 flex-1 rounded-full border border-border bg-card px-4 text-[13px] outline-none placeholder:text-muted-foreground hover:border-primary focus:border-primary sm:max-w-[340px]"
+        />
+        <button disabled={!novaCat.trim() || !!busy} className="inline-flex h-10 items-center gap-2 rounded-full bg-primary px-4 text-[13px] font-semibold text-white hover:bg-primary-strong disabled:opacity-50">
+          <Plus className="size-4" /> Adicionar
+        </button>
+        <span className="text-[11.5px] text-muted-foreground">O código fica no link da categoria: mercadolivre.com.br/ofertas?category=<b>MLB…</b></span>
+      </form>
+    </Card>
+  );
+}
+
 function Produto({ i }: { i: Item }) {
   const f = foto(i.foto);
   return (
@@ -209,15 +325,29 @@ function Produto({ i }: { i: Item }) {
 
 function Lista({ d }: { d: Dados | null }) {
   const [aba, setAba] = React.useState<"pagina" | "hub">("pagina");
-  const itens = d ? (aba === "pagina" ? d.bebes : d.hubItens) : null;
+  const [cat, setCat] = React.useState("MLB1384");
+  const outra = aba === "pagina" && cat !== "MLB1384";
+  const { data: daCat } = useApi<{ cat: string; itens: Item[] }>(outra ? `/api/ofertas?cat=${cat}` : null, 60000);
+  const nomeCat = d?.categorias.find((c) => c.cat === cat)?.nome || cat;
+  const itens = d ? (aba === "pagina" ? (outra ? (daCat?.cat === cat ? daCat.itens : null) : d.bebes) : d.hubItens) : null;
   return (
     <Card delay={0.16} className="mt-4">
       <Head
         icon={Tag}
-        title={aba === "pagina" ? "Ofertas do dia · Bebês" : "Reserva do hub · Bebês"}
-        sub={d ? `${itens!.length} produto(s), maior desconto primeiro` : <Skel w={140} h={10} />}
+        title={aba === "pagina" ? `Ofertas do dia · ${nomeCat}` : "Reserva do hub · Bebês"}
+        sub={itens ? `${itens.length} produto(s), maior desconto primeiro` : <Skel w={140} h={10} />}
         right={
-          <div className="ml-auto flex items-center gap-1 rounded-full bg-muted/70 p-1">
+          <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+          {aba === "pagina" && d && d.categorias.length > 1 ? (
+            <select aria-label="Categoria" value={cat} onChange={(e) => setCat(e.target.value)} className={SEL}>
+              {d.categorias.map((c) => (
+                <option key={c.cat} value={c.cat}>
+                  {c.nome}
+                </option>
+              ))}
+            </select>
+          ) : null}
+          <div className="flex items-center gap-1 rounded-full bg-muted/70 p-1">
             {(
               [
                 ["pagina", "Página do ML"],
@@ -228,6 +358,7 @@ function Lista({ d }: { d: Dados | null }) {
                 {l}
               </button>
             ))}
+          </div>
           </div>
         }
       />
@@ -268,6 +399,7 @@ export default function OfertasPage() {
         <HubCard d={data} reload={reload} />
         <ComoFunciona />
       </div>
+      <Categorias d={data} reload={reload} />
       <Lista d={data} />
     </div>
   );
