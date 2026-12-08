@@ -11,6 +11,7 @@
  */
 import { codigoDoProduto, comCupom, comSelo } from "./cuponsrobo.ts";
 import { db, log } from "./db.ts";
+import { estrategia, estrategiaLigada, tipoProduto } from "./estrategia.ts";
 import { getSettings, getState, setState } from "./settings.ts";
 import { formatPrice, manchete, renderTemplate } from "./parser.ts";
 import { coverFor, saveGallery } from "./gradephotos.ts";
@@ -390,6 +391,7 @@ export async function importGrade(
     last: slots.length ? fmtTime(new Date(slots[slots.length - 1]).toISOString()) : null,
     cortados,
   };
+  if (estrategiaLigada()) espacarTipos(jid, day);
   log("info", `Grade de ${day} em ${groupName(jid)}: ${r.added} produtos de ${r.first} a ${r.last} (${repeated} repetidos e ${duplicated} duplicados ficaram de fora${cortados ? `, ${cortados} cortados pelo teto do dia` : ""})`);
   return r;
 }
@@ -406,7 +408,46 @@ export async function reshuffle(jid: string, day = todayTz()) {
   setState(shapeKey(jid, day), shapeSig());
   const up = d.prepare("UPDATE grade SET slot_at = ?, status = ? WHERE id = ?");
   rows.forEach((r, k) => up.run(slots[k] ? new Date(slots[k]).toISOString() : null, slots[k] ? "queued" : "extra", r.id));
+  if (estrategiaLigada()) espacarTipos(jid, day);
   return { scheduled: slots.length, extra: rows.length - slots.length };
+}
+
+/**
+ * Mesmo tipo de produto (bicicleta, trocador...) com pelo menos espacoTipoH horas entre os posts:
+ * troca o horário do post que está perto demais com o de outro tipo que ainda vai sair.
+ */
+export function espacarTipos(jid: string, day = todayTz()) {
+  const d = db();
+  const gap = (estrategia("bebe", day).espacoTipoH ?? 3) * 3600e3;
+  const limite = Date.now() + 5 * 60e3;
+  const rows = d
+    .prepare("SELECT id, title, slot_at, status FROM grade WHERE day = ? AND jid = ? AND status IN ('queued','sent','sending') AND slot_at IS NOT NULL ORDER BY slot_at")
+    .all(day, jid) as { id: number; title: string; slot_at: string; status: string }[];
+  const it = rows.map((r) => ({ id: r.id, tipo: tipoProduto(r.title), t: Date.parse(r.slot_at), t0: Date.parse(r.slot_at), movel: r.status === "queued" && Date.parse(r.slot_at) > limite }));
+  const ok = (x: (typeof it)[number], t: number) => !x.tipo || it.every((o) => o === x || o.tipo !== x.tipo || Math.abs(o.t - t) >= gap);
+  let trocas = 0;
+  for (let volta = 0; volta < 4; volta++) {
+    let mudou = false;
+    for (const x of it) {
+      if (!x.movel || ok(x, x.t)) continue;
+      let alvo: (typeof it)[number] | null = null;
+      for (const y of it) {
+        if (y === x || !y.movel || y.tipo === x.tipo || !ok(x, y.t)) continue;
+        if (ok(y, y.t) && !ok(y, x.t)) continue; // não cria conflito novo
+        if (!alvo || Math.abs(y.t - x.t) < Math.abs(alvo.t - x.t)) alvo = y;
+      }
+      if (!alvo) continue;
+      [x.t, alvo.t] = [alvo.t, x.t];
+      trocas++;
+      mudou = true;
+    }
+    if (!mudou) break;
+  }
+  if (trocas) {
+    const up = d.prepare("UPDATE grade SET slot_at = ? WHERE id = ?");
+    for (const x of it) if (x.t !== x.t0) up.run(new Date(x.t).toISOString(), x.id);
+  }
+  return trocas;
 }
 
 export function listGrade(jid: string, day = todayTz()): GradeRow[] {
