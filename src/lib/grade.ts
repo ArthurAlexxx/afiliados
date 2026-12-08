@@ -529,7 +529,8 @@ export async function gradeTick(): Promise<string> {
 /**
  * Conferência na hora do envio, só com o que os robôs já leram (sem chamar o ML):
  * - Oferta do dia que sumiu da página: houve leitura de Bebês na última hora e o produto não aparece há 8h+;
- * - preço subiu 5%+ numa leitura mais nova que a montagem do post.
+ * - preço subiu 15%+ (ou o desconto caiu abaixo de 10%) numa leitura mais nova que a montagem do post; abaixo disso,
+ *   atualiza o POR e o % do post com o preço novo.
  * Devolve o motivo para pular, ou null.
  */
 export function precoMudou(row: GradeRow): string | null {
@@ -544,7 +545,16 @@ export function precoMudou(row: GradeRow): string | null {
       if (of && leitura && of.last_seen < (d.prepare("SELECT datetime('now','-8 hours') t").get() as { t: string }).t) return "A oferta do dia acabou (sumiu da página do ML há 8h ou mais)";
     }
     const novo = d.prepare("SELECT por FROM mv_items WHERE id = ? AND last_seen > ? AND por IS NOT NULL ORDER BY last_seen DESC LIMIT 1").get(row.pkey, row.created_at) as { por: number } | undefined;
-    if (novo && novo.por > row.por * 1.05) return `O preço subiu de R$ ${row.por.toFixed(2)} para R$ ${novo.por.toFixed(2)}`;
+    // Arthur, 08/dez: mudança pequena de preço é normal. Só pula se subiu mais de 15% ou se o desconto ficou abaixo de 10%;
+    // fora isso, o post sai com o preço e o % de agora.
+    if (novo && novo.por > row.por) {
+      if (novo.por > row.por * 1.15) return `O preço subiu mais de 15%: de R$ ${row.por.toFixed(2)} para R$ ${novo.por.toFixed(2)}`;
+      const pct = row.de && row.de > novo.por ? Math.round((1 - novo.por / row.de) * 100) : 0;
+      if (row.de && pct < 10) return `O desconto caiu para ${pct}% (preço subiu de R$ ${row.por.toFixed(2)} para R$ ${novo.por.toFixed(2)})`;
+      d.prepare("UPDATE grade SET por = ?, pct = ? WHERE id = ?").run(novo.por, row.de ? pct : row.pct, row.id);
+      row.por = novo.por;
+      if (row.de) row.pct = pct;
+    }
   } catch {
     /* tabela das ofertas ainda não criada: manda como está */
   }

@@ -3,7 +3,7 @@
 import * as React from "react";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
-import { Clock, ImageOff, Power, RotateCcw, Send, Shuffle, Trash2, CheckCircle2, AlertTriangle, Sun, Moon } from "lucide-react";
+import { Clock, ImageOff, RotateCcw, Send, Trash2, CheckCircle2, AlertTriangle, Sun, Moon } from "lucide-react";
 import { api, useApi } from "@/lib/client";
 import { mlUrl } from "@/lib/ml";
 import { cn } from "@/lib/utils";
@@ -46,7 +46,9 @@ type Tab = "proximos" | "enviados" | "problemas" | "todos";
 
 const EASE = [0.23, 1, 0.32, 1] as const;
 const TZ = "America/Sao_Paulo";
-const hhmm = (iso: string | null) => (iso ? new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: TZ }) : "--:--");
+// sent_at vem do SQLite sem fuso ("2026-12-08 19:11:22", que é UTC): sem o Z o navegador lia como hora local
+const asUtc = (s: string) => (/[zZ]|[+-]\d\d:?\d\d$/.test(s) ? s : s.replace(" ", "T") + "Z");
+const hhmm = (iso: string | null) => (iso ? new Date(asUtc(iso)).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: TZ }) : "--:--");
 const brl = (n: number | null) => (n == null ? "" : n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }));
 
 function inMinutes(iso: string | null, now: number) {
@@ -348,12 +350,6 @@ export default function FilaPage() {
   const send = (r: Row) => act({ action: "sendNow", id: r.id }, "Enviado no grupo", r.id);
   const remove = (r: Row) => act({ action: "remove", id: r.id }, "Tirado da fila", r.id);
   const restore = (r: Row) => act({ action: "restore", id: r.id }, "Voltou para a fila", r.id);
-  async function toggleRobot() {
-    if (!g) return;
-    const on = !g.on;
-    setData({ ...g, on });
-    await act({ action: "robot", jid: g.jid, on }, on ? "Robô ligado" : "Robô desligado");
-  }
 
   const rows = (g?.rows || []).filter((r) => {
     if (tab === "proximos") return r.status === "queued";
@@ -373,25 +369,6 @@ export default function FilaPage() {
           <h1 className="text-[34px] font-semibold tracking-tight">
             Fila de <span className="text-muted-foreground">posts</span>
           </h1>
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => g && act({ action: "reshuffle", jid: g.jid }, "Horários sorteados de novo")}
-            disabled={!g}
-            className="flex items-center gap-2 rounded-full bg-card px-4 py-2.5 text-[13px] font-semibold transition-colors hover:bg-primary-soft disabled:opacity-60"
-          >
-            <Shuffle className="size-4" /> Sortear horários
-          </button>
-          <button
-            onClick={toggleRobot}
-            disabled={!g}
-            className={cn(
-              "flex items-center gap-2 rounded-full px-4 py-2.5 text-[13px] font-semibold transition-colors disabled:opacity-60",
-              g?.on ? "bg-primary text-white hover:bg-primary-strong" : "bg-card text-foreground hover:bg-primary-soft",
-            )}
-          >
-            <Power className="size-4" /> {g ? (g.on ? "Robô ligado" : "Robô desligado") : "Robô"}
-          </button>
         </div>
       </div>
 
