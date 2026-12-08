@@ -105,6 +105,8 @@ function ler(html) {
         .replace(/\s*Loja oficial.*$/i, "")
         .replace(/\s+(?:Novo|Usado|Recondicionado)\b.*$/i, "")
         .replace(/\s*\|.*$/, "")
+        .replace(/\s{2,}.*$/, "")
+        .replace(/\s*Devolu[çc][ãa]o gr[áa]tis.*$/i, "")
         .trim() || null;
   const lojaOficial = /Loja oficial/i.test(topo) || /"official_store_id"\s*:\s*\d+/.test(html);
   // nota e vendidos
@@ -170,10 +172,15 @@ async function rodar() {
         break; // não marca como erro: tenta de novo depois
       }
       const r = ler(pg.html);
-      if (!diag) {
-        // amostra para achar a comissão de afiliado na página (só a primeira da rodada, vai para o painel)
-        const i = pg.html.search(/comiss|commission|affiliat|afiliad/i);
-        diag = `${it.id} http ${pg.status} ${pg.html.length}b: ` + (i >= 0 ? pg.html.slice(Math.max(0, i - 600), i + 300) : "sem comissão/afiliado no HTML");
+      if (!diag && !r.parcelas) {
+        // amostra para ajustar a leitura das parcelas: perto de "sem juros" e de "is_free_installment":true
+        const i = pg.html.search(/sem juros/i);
+        const j = pg.html.search(/"is_free_installment"\s*:\s*true/);
+        diag =
+          `${it.id} http ${pg.status} ${pg.html.length}b | SEMJUROS: ` +
+          (i >= 0 ? pg.html.slice(Math.max(0, i - 500), i + 100) : "nenhum") +
+          " | FREE: " +
+          (j >= 0 ? pg.html.slice(Math.max(0, j - 400), j + 60) : "nenhum");
       }
       lidos.push({ id: it.id, ...r, ...(r.loja || r.frete || r.parcelas ? {} : { erro: `página sem loja, frete nem parcelas (http ${pg.status})` }) });
       // devagar, como uma pessoa: 20 a 60 s entre um produto e outro
