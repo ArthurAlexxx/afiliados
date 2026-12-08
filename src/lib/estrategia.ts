@@ -1,0 +1,234 @@
+/**
+ * Estratégia da grade por nota (Arthur, 07/dez: "vamos virar 150 posts por dia").
+ *
+ * Em vez de "mais vendidos + tudo que couber" (~300 posts), o grupo recebe ~150 por dia,
+ * escolhidos por uma nota única e com cotas:
+ * - por categoria (relatório do Arthur): fraldas/higiene 35%, brinquedos 25%, alimentação 15%,
+ *   mamãe 10%, roupas 5%, passeio/quarto 5%, outros 5%;
+ * - por fonte: Ofertas do dia 40%, Mais vendidos 20%, Ganhos extras 20%, Hub 20%.
+ * Cada nicho terá o seu perfil; por enquanto só existe o de bebê, salvo no estado "estrategia:bebe"
+ * (valores padrão abaixo) e desligável em "estrategiaOff" (volta a grade antiga).
+ */
+import { db } from "./db.ts";
+import { getState, setState } from "./settings.ts";
+
+export type CatId = "higiene" | "brinquedos" | "alimentacao" | "mamae" | "roupas" | "passeio" | "outros";
+export type FonteId = "ofertas" | "vendidos" | "extra" | "hub";
+
+export type Estrategia = {
+  /** posts por dia no grupo (o que entra durante o dia conta junto) */
+  porDia: number;
+  cotasCategoria: Record<CatId, number>;
+  cotasFonte: Record<FonteId, number>;
+  /** desconto mínimo (%) para quem não é top 50 / para os top 50 */
+  minPct: number;
+  minPctTop: number;
+  precoMin: number;
+  /** faixa de preço que mais converte (ganha pontos) */
+  precoDoce: [number, number];
+  /** acima disso é "caro": no máximo caroMax do dia */
+  caro: number;
+  caroMax: number;
+  /** produto comum não volta por tantos dias; top 50 sai no máximo topPorSemana vezes em 7 dias */
+  repeatDias: number;
+  topPorSemana: number;
+  /** volta antes se o preço caiu tanto (%) desde o último post */
+  baixouPct: number;
+  pesos: { desconto: number; vendas: number; comissao: number; preco: number; cupom: number; novidade: number };
+};
+
+export const ESTRATEGIA_PADRAO: Estrategia = {
+  porDia: 150,
+  cotasCategoria: { higiene: 0.35, brinquedos: 0.25, alimentacao: 0.15, mamae: 0.1, roupas: 0.05, passeio: 0.05, outros: 0.05 },
+  cotasFonte: { ofertas: 0.4, vendidos: 0.2, extra: 0.2, hub: 0.2 },
+  minPct: 20,
+  minPctTop: 15,
+  precoMin: 15,
+  precoDoce: [29, 89],
+  caro: 150,
+  caroMax: 0.1,
+  repeatDias: 7,
+  topPorSemana: 3,
+  baixouPct: 10,
+  pesos: { desconto: 40, vendas: 20, comissao: 15, preco: 10, cupom: 5, novidade: 10 },
+};
+
+export const NOME_CAT: Record<CatId, string> = {
+  higiene: "Fraldas e higiene",
+  brinquedos: "Brinquedos",
+  alimentacao: "Alimentação e amamentação",
+  mamae: "Mamãe",
+  roupas: "Roupinhas",
+  passeio: "Passeio e quarto",
+  outros: "Outros",
+};
+
+/** Ordem de intercalar ao longo do dia (relatório: fralda → brinquedo → alimentação → fralda → mamãe...). */
+export const ORDEM_CAT: CatId[] = ["higiene", "brinquedos", "alimentacao", "mamae", "roupas", "passeio", "outros"];
+
+export const estrategiaLigada = () => getState("estrategiaOff") !== "1";
+export const setEstrategiaLigada = (on: boolean) => setState("estrategiaOff", on ? "0" : "1");
+
+/** Teto de posts do dia do grupo (só grupos com estratégia: hoje, os de bebê). undefined = sem teto. */
+export function capDoGrupo(jid: string): number | undefined {
+  if (!estrategiaLigada()) return undefined;
+  const g = db().prepare("SELECT role FROM groups WHERE jid = ?").get(jid) as { role: string } | undefined;
+  return g?.role === "baby" ? estrategia().porDia : undefined;
+}
+
+export function estrategia(nicho = "bebe"): Estrategia {
+  try {
+    const salvo = JSON.parse(getState(`estrategia:${nicho}`) || "{}") as Partial<Estrategia>;
+    return {
+      ...ESTRATEGIA_PADRAO,
+      ...salvo,
+      cotasCategoria: { ...ESTRATEGIA_PADRAO.cotasCategoria, ...(salvo.cotasCategoria || {}) },
+      cotasFonte: { ...ESTRATEGIA_PADRAO.cotasFonte, ...(salvo.cotasFonte || {}) },
+      pesos: { ...ESTRATEGIA_PADRAO.pesos, ...(salvo.pesos || {}) },
+    };
+  } catch {
+    return ESTRATEGIA_PADRAO;
+  }
+}
+
+export function salvarEstrategia(p: Partial<Estrategia>, nicho = "bebe") {
+  const atual = estrategia(nicho);
+  const next = { ...atual, ...p, cotasCategoria: { ...atual.cotasCategoria, ...(p.cotasCategoria || {}) }, cotasFonte: { ...atual.cotasFonte, ...(p.cotasFonte || {}) }, pesos: { ...atual.pesos, ...(p.pesos || {}) } };
+  setState(`estrategia:${nicho}`, JSON.stringify(next));
+  return next;
+}
+
+// ───────────── categoria pelo título (com a subcategoria do ML de reserva) ─────────────
+
+const RE: [CatId, RegExp][] = [
+  ["mamae", /gestante|gr[áa]vida|p[óo]s.?parto|cinta|suti[ãa]|almofada (de |para )?amamenta|bolsa (de )?maternidade|(mochila|bolsa)[^,]{0,30}maternidade|frasqueira|mala (de )?maternidade|absorvente (de )?seio|concha (de )?seio|protetor de mamilo|lanolina|camisola|travesseiro de gestante/i],
+  ["alimentacao", /leite materno|mamadeira|bico|chupeta|mordedor|prat(o|inho)|colher|copo|talher|papinha|babador|cadeira (de )?alimenta|aquecedor|esterilizador|tira.?leite|amamenta|silicone|garrafinha|squeeze|pote|lancheira|alimenta[çc][ãa]o|porta.?leite|mixer|processador|marmita|cumbuca|tigela/i],
+  ["higiene", /fralda|len[çc]o|toalhinha umedecida|pomada|assadura|shampoo|xampu|sabonete|hidratante|cotonete|condicionador|col[ôo]nia|talco|[óo]leo|creme|higiene|banho|banheira|escova|pente|cortador de unha|tesourinha|aspirador nasal|soro|term[ôo]metro|repelente|protetor solar|algod[ãa]o|trocador|penico|troninho|desfralde|mict[óo]rio|redutor de assento|kit (de )?higiene/i],
+  ["brinquedos", /brinquedo|tapete|tatame|bicicleta|mesa (did[áa]tica|educativa|de atividade)|mesinha|centros? de atividade|tablet|pel[úu]cia|chocalho|tapete (de )?atividade|andador|m[óo]bile|boneca|reborn|blocos|educativo|musical|piano|cubo|patinete|triciclo|velotrol|bola|livro|quebra.?cabe|montar|carrinho de (empurrar|brinquedo)|ginásio|gin[áa]sio|pula.?pula|balan[çc]o|piscina|bichinho|fantoche|massinha|cozinha infantil|teclado|xil[óo]fone|primeiros passos|jumper|cavalinho|motoca|mini ve[íi]culo|ursinho/i],
+  ["roupas", /sa[íi]da (de )?maternidade|\bbody\b|bodies|macac[ãa]o|roupa|conjunto|meia|sapat|t[êe]nis|pijama|vestido|cal[çc]a|touca|luva|mij[ãa]o|camiseta|short|jardineira|saia|sand[áa]lia|chinelo|bon[ée]|culote|cueiro|saida de maternidade|sa[íi]da maternidade/i],
+  ["passeio", /travel system|booster|grade de (seguran|cama|prote)|tela de prote|protetor|coberdrom|cobertor|carrinho|ber[çc]o|beb[êe] conforto|cadeirinha|assento|c[ôo]moda|guarda.?roupa|ninho|colch[ãa]o|bab[áa] eletr[ôo]nica|c[âa]mera|cercadinho|chiqueirinho|port[ãa]o|canguru|sling|moises|mois[ée]s|cadeira de descanso|bouncer|travesseiro|len[çc]ol|manta|edredom|kit ber[çc]o|protetor de (ber[çc]o|tomada|quina)|trava|organizador|mosquiteiro|lumin[áa]ria|abajur|umidificador|cadeira (para )?(auto|carro)|base isofix/i],
+];
+
+const POR_SUB: Record<string, CatId> = {
+  "Quarto do Bebê": "passeio",
+  "Banho do Bebê": "higiene",
+  "Brinquedos para Bebês": "brinquedos",
+  "Andadores e Mini Veículos": "brinquedos",
+  "Segurança para Bebê": "passeio",
+  "Alimentação e Amamentação": "alimentacao",
+  "Chupetas e Mordedores": "alimentacao",
+  "Saúde do Bebê": "higiene",
+  "Passeio do Bebê": "passeio",
+  "Higiene e Cuidados": "higiene",
+  "Roupas de Bebê": "roupas",
+  Maternidade: "mamae",
+};
+
+export function categoriaDo(titulo: string, sub?: string | null): CatId {
+  for (const [c, re] of RE) if (re.test(titulo || "")) return c;
+  return (sub && POR_SUB[sub]) || "outros";
+}
+
+// ───────────── nota ─────────────
+
+export type Candidato = {
+  id: string;
+  titulo: string;
+  de: number;
+  por: number;
+  /** posição na lista geral dos Mais vendidos (9999 = fora) */
+  pos: number;
+  ganhos: number | null;
+  fonte: FonteId;
+  cat: CatId;
+  cupom: boolean;
+  novo: boolean;
+};
+
+const clamp = (x: number) => Math.max(0, Math.min(1, x));
+export const pctDe = (c: { de: number; por: number }) => Math.round((1 - c.por / c.de) * 100);
+
+/** Nota de 0 a 100 (sem penalidades: repetição e cotas ficam na escolha). */
+export function nota(c: Candidato, e: Estrategia = estrategia()): number {
+  const p = e.pesos;
+  const D = clamp((pctDe(c) - 15) / 45);
+  const V = c.pos <= 50 ? 1 - ((c.pos - 1) / 49) * 0.7 : c.pos < 9999 ? 0.15 : 0;
+  const C = clamp((c.ganhos || 0) / 20);
+  const [lo, hi] = e.precoDoce;
+  const P = c.por >= lo && c.por <= hi ? 1 : c.por < lo ? 0.5 : c.por <= e.caro ? 0.5 : 0.2;
+  return Math.round((p.desconto * D + p.vendas * V + p.comissao * C + p.preco * P + p.cupom * (c.cupom ? 1 : 0) + p.novidade * (c.novo ? 1 : 0)) * 10) / 10;
+}
+
+/**
+ * Escolhe n candidatos respeitando as cotas de categoria e de fonte (com folga de 25%)
+ * e o teto de produtos caros; dentro disso, ganha a maior nota. Se faltar produto numa cota,
+ * a vaga vai para a melhor nota que sobrou.
+ */
+export function escolher<T extends Candidato & { nota: number }>(cands: T[], n: number, e: Estrategia = estrategia(), jaNoDia: { cat: CatId; fonte: FonteId; caro: boolean }[] = []) {
+  const total = n + jaNoDia.length;
+  const alvoCat = Object.fromEntries(Object.entries(e.cotasCategoria).map(([k, v]) => [k, v * total])) as Record<CatId, number>;
+  const alvoFonte = Object.fromEntries(Object.entries(e.cotasFonte).map(([k, v]) => [k, v * total])) as Record<FonteId, number>;
+  const nCat = {} as Record<string, number>;
+  const nFonte = {} as Record<string, number>;
+  let caros = 0;
+  for (const j of jaNoDia) {
+    nCat[j.cat] = (nCat[j.cat] || 0) + 1;
+    nFonte[j.fonte] = (nFonte[j.fonte] || 0) + 1;
+    if (j.caro) caros++;
+  }
+  const resto = [...cands].sort((a, b) => b.nota - a.nota);
+  const out: T[] = [];
+  while (out.length < n && resto.length) {
+    // 1º respeita categoria e fonte; se não achar, solta a fonte; por fim, a melhor nota que sobrou
+    let melhor = -1;
+    for (let nivel = 0; nivel < 2 && melhor < 0; nivel++) {
+      let melhorV = -Infinity;
+      for (let k = 0; k < resto.length; k++) {
+        const c = resto[k];
+        const ac = alvoCat[c.cat] || 0;
+        const af = alvoFonte[c.fonte] || 0;
+        const cc = nCat[c.cat] || 0;
+        const cf = nFonte[c.fonte] || 0;
+        if (cc >= Math.ceil(ac * 1.25)) continue;
+        if (nivel === 0 && cf >= Math.ceil(af * 1.25)) continue;
+        if (c.por > e.caro && caros >= Math.ceil(e.caroMax * total)) continue;
+        const v = c.nota + 30 * Math.max(0, 1 - cc / Math.max(ac, 0.5)) + 20 * Math.max(0, 1 - cf / Math.max(af, 0.5));
+        if (v > melhorV) {
+          melhorV = v;
+          melhor = k;
+        }
+      }
+    }
+    if (melhor < 0) melhor = 0;
+    const [c] = resto.splice(melhor, 1);
+    out.push(c);
+    nCat[c.cat] = (nCat[c.cat] || 0) + 1;
+    nFonte[c.fonte] = (nFonte[c.fonte] || 0) + 1;
+    if (c.por > e.caro) caros++;
+  }
+  return out;
+}
+
+/**
+ * Ordem do dia: intercala as categorias na proporção das cotas (round-robin ponderado),
+ * sem duas seguidas da mesma quando dá; dentro da categoria, a maior nota primeiro.
+ */
+export function intercalar<T extends { cat: CatId; nota: number }>(itens: T[]): T[] {
+  const filas = new Map<CatId, T[]>();
+  for (const i of [...itens].sort((a, b) => b.nota - a.nota)) filas.set(i.cat, [...(filas.get(i.cat) || []), i]);
+  const peso = (c: CatId) => (filas.get(c)?.length || 0);
+  const credito = new Map<CatId, number>();
+  const out: T[] = [];
+  let ultima: CatId | null = null;
+  while (out.length < itens.length) {
+    const vivas = ORDEM_CAT.filter((c) => filas.get(c)?.length);
+    const soma = vivas.reduce((s, c) => s + peso(c), 0);
+    for (const c of vivas) credito.set(c, (credito.get(c) || 0) + peso(c) / soma);
+    const ordem = vivas.sort((a, b) => (credito.get(b) || 0) - (credito.get(a) || 0));
+    const c = ordem.find((x) => x !== ultima) || ordem[0];
+    credito.set(c, (credito.get(c) || 0) - 1);
+    out.push(filas.get(c)!.shift()!);
+    ultima = c;
+  }
+  return out;
+}

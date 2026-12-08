@@ -429,8 +429,14 @@ export async function ofertasNaFila() {
   const { FORMULA_INFANTIL, nichoDoGrupo, verificarNicho } = await import("./nichofiltro.ts");
   const day = todayTz();
   const grupos = db().prepare("SELECT jid FROM groups WHERE role = 'baby'").all() as { jid: string }[];
+  const { estrategiaLigada } = await import("./estrategia.ts");
   for (const g of grupos) {
     if (!getState(`mvgFeita:${g.jid}:${day}`)) continue; // a grade de hoje ainda vai ser montada e já pega as ofertas
+    if (estrategiaLigada()) {
+      const { ofertasNovasNaGrade } = await import("./mvgrade.ts");
+      await ofertasNovasNaGrade(g.jid, day);
+      continue;
+    }
     const k = `ofertasFila:${g.jid}:${day}`;
     const feitos = Number(getState(k) || 0);
     if (feitos >= 80) continue;

@@ -34,6 +34,8 @@ export type GradeInput = {
   ganhos?: number | null;
   /** legenda pronta; sem ela, o painel monta no formato padrão */
   text?: string | null;
+  /** nota da estratégia (0 a 100), para trocar os piores por ofertas novas durante o dia */
+  score?: number | null;
 };
 
 export type GradeRow = {
@@ -72,7 +74,7 @@ export type GradeConfig = {
   peakHours: string[];
 };
 
-export const DEFAULT_GRADE_CONFIG: GradeConfig = { minGapSec: 45, marginMin: 2, repeatDays: 3, lateMaxMin: 10, peakHours: ["12:00", "17:00"] };
+export const DEFAULT_GRADE_CONFIG: GradeConfig = { minGapSec: 45, marginMin: 2, repeatDays: 3, lateMaxMin: 10, peakHours: ["12:00", "17:00", "21:00"] };
 
 export function gradeConfig(): GradeConfig {
   try {
@@ -281,7 +283,7 @@ function keyOf(i: GradeInput) {
 
 /* ---------------- montar a grade ---------------- */
 
-export type ImportResult = { day: string; received: number; added: number; repeated: number; duplicated: number; invalid: number; extra: number; first: string | null; last: string | null };
+export type ImportResult = { day: string; received: number; added: number; repeated: number; duplicated: number; invalid: number; extra: number; first: string | null; last: string | null; /** cortados pelo teto de posts do dia */ cortados?: number };
 
 /**
  * Monta (ou remonta) a grade do dia de um grupo com a lista recebida, na ordem dela.
@@ -290,7 +292,14 @@ export type ImportResult = { day: string; received: number; added: number; repea
 export async function importGrade(
   jid: string,
   items: GradeInput[],
-  opts: { day?: string; replace?: boolean; /** produtos que podem voltar antes de repeatDays (ex.: os mais vendidos) */ repeatOk?: Set<string> } = {},
+  opts: {
+    day?: string;
+    replace?: boolean;
+    /** produtos que podem voltar antes de repeatDays (ex.: os mais vendidos) */
+    repeatOk?: Set<string>;
+    /** teto de posts do dia no grupo (estratégia): o que passar disso fica de fora */
+    cap?: number;
+  } = {},
 ): Promise<ImportResult> {
   const day = opts.day || todayTz();
   const c = gradeConfig();
@@ -329,6 +338,17 @@ export async function importGrade(
     if (raw.images?.length) saveGallery(pkey, raw.images);
   }
 
+  // teto do dia: conta o que já saiu e o que está na fila
+  let cortados = 0;
+  if (opts.cap != null) {
+    const ja = (d.prepare("SELECT COUNT(*) n FROM grade WHERE day = ? AND jid = ? AND status IN ('queued','sent','sending')").get(day, jid) as { n: number }).n;
+    const cabe = Math.max(0, opts.cap - ja);
+    if (keep.length > cabe) {
+      cortados = keep.length - cabe;
+      keep.splice(cabe);
+    }
+  }
+
   // horários: da janela do grupo (ou de agora + margem, se o dia já começou)
   const w = await groupWindow(jid, day);
   const start = Math.max(w.start.getTime(), Date.now() + c.marginMin * 60e3);
@@ -339,8 +359,8 @@ export async function importGrade(
 
   const posBase = (d.prepare("SELECT COALESCE(MAX(pos), -1) + 1 p FROM grade WHERE day = ? AND jid = ?").get(day, jid) as { p: number }).p;
   const ins = d.prepare(
-    `INSERT INTO grade (day, jid, pos, slot_at, pkey, title, category, source, store, de, por, pct, link, image_url, text, status, ganhos)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO grade (day, jid, pos, slot_at, pkey, title, category, source, store, de, por, pct, link, image_url, text, status, ganhos, score)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   );
   d.exec("BEGIN");
   try {
@@ -365,6 +385,7 @@ export async function importGrade(
         (i.text || "").trim() || buildText(i),
         slot ? "queued" : "extra",
         i.ganhos ?? null,
+        i.score ?? null,
       );
     });
     d.exec("COMMIT");
@@ -382,8 +403,9 @@ export async function importGrade(
     extra: keep.length - slots.length,
     first: slots.length ? fmtTime(new Date(slots[0]).toISOString()) : null,
     last: slots.length ? fmtTime(new Date(slots[slots.length - 1]).toISOString()) : null,
+    cortados,
   };
-  log("info", `Grade de ${day} em ${groupName(jid)}: ${r.added} produtos de ${r.first} a ${r.last} (${repeated} repetidos e ${duplicated} duplicados ficaram de fora)`);
+  log("info", `Grade de ${day} em ${groupName(jid)}: ${r.added} produtos de ${r.first} a ${r.last} (${repeated} repetidos e ${duplicated} duplicados ficaram de fora${cortados ? `, ${cortados} cortados pelo teto do dia` : ""})`);
   return r;
 }
 

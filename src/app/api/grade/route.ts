@@ -1,5 +1,6 @@
 import { ourGroups } from "@/lib/daily";
 import { db } from "@/lib/db";
+import { capDoGrupo, estrategia, estrategiaLigada, salvarEstrategia, setEstrategiaLigada, type Estrategia } from "@/lib/estrategia";
 import {
   gradeConfig,
   groupWindow,
@@ -34,6 +35,7 @@ export async function GET(req: Request) {
     on: jid ? robotOn(jid) : false,
     window: w ? { morning: w.morning, night: w.night, start: w.start.toISOString(), end: w.end.toISOString() } : null,
     config: gradeConfig(),
+    estrategia: { ligada: estrategiaLigada(), ...estrategia() },
     stats: { total: rows.length, queued: count("queued"), sent: count("sent"), failed: count("failed"), missed: count("missed"), extra: count("extra") },
     next: next ? { id: next.id, slot_at: next.slot_at, title: next.title } : null,
     rows,
@@ -68,7 +70,15 @@ export async function POST(req: Request) {
     if (b.action === "import") {
       const jid = needJid();
       if (!Array.isArray(b.items) || !b.items.length) throw new Error("lista vazia");
-      return Response.json({ ok: true, result: await importGrade(jid, b.items, { day: b.day, replace: b.replace }) });
+      // grupo com estratégia: lista de fora não apaga a fila montada pela nota e respeita o teto do dia
+      const cap = capDoGrupo(jid);
+      return Response.json({ ok: true, result: await importGrade(jid, b.items, { day: b.day, replace: cap != null ? false : b.replace, cap }) });
+    }
+    if (b.action === "estrategia") {
+      const x = b as { on?: boolean; estrategia?: Partial<Estrategia> };
+      if (typeof x.on === "boolean") setEstrategiaLigada(x.on);
+      const e = x.estrategia ? salvarEstrategia(x.estrategia) : estrategia();
+      return Response.json({ ok: true, estrategia: { ligada: estrategiaLigada(), ...e } });
     }
     if (b.action === "robot") {
       setRobot(needJid(), Boolean(b.on));
