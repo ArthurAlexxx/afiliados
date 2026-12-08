@@ -1,5 +1,5 @@
 import { log } from "@/lib/db";
-import { planoRobo, registrarRodada, resumoOfertas, salvarOfertas, setRoboOfertas, varrerHub, ofertasNaFila, type Oferta } from "@/lib/ofertas";
+import { ofertasDaCategoria, pedidoFeito, pedidoOfertas, pedirOfertas, planoRobo, registrarRodada, resumoOfertas, salvarOfertas, setRoboOfertas, varrerHub, ofertasNaFila, type Oferta } from "@/lib/ofertas";
 import { setState } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
@@ -13,8 +13,16 @@ export const maxDuration = 300;
  * POST {acao:"fim", cat, paginas, produtos}             fim da leitura de uma categoria (robô do PC)
  * POST {acao:"hub"}                                     varre o hub agora (em segundo plano)
  * POST {acao:"hubLigado", ligado}
+ * POST {acao:"pedir", cat:"MLB1234"|"todas", maxPaginas}  pede ao app da VPS para ler essa categoria agora
+ * POST {acao:"pedidoFeito", id}                         app terminou o pedido
+ * GET ?pedido=1      → só o pedido pendente (o app consulta a cada minuto)
+ * GET ?cat=MLB1234   → ofertas lidas dessa categoria
  */
-export function GET() {
+export function GET(req: Request) {
+  const q = new URL(req.url).searchParams;
+  if (q.get("pedido")) return Response.json({ pedido: pedidoOfertas() });
+  const cat = q.get("cat");
+  if (cat) return Response.json(ofertasDaCategoria(cat === "todas" ? cat : cat.toUpperCase()));
   return Response.json({ ...resumoOfertas(), plano: planoRobo() });
 }
 
@@ -39,6 +47,15 @@ export async function POST(req: Request) {
     }
     case "hub":
       varrerHub().catch((e) => log("warn", `Ofertas pelo hub: ${(e as Error).message}`));
+      return Response.json({ ok: true });
+    case "pedir":
+      try {
+        return Response.json({ ok: true, pedido: pedirOfertas(String(b.cat || ""), Number(b.maxPaginas) || 3) });
+      } catch (e) {
+        return Response.json({ ok: false, error: (e as Error).message }, { status: 400 });
+      }
+    case "pedidoFeito":
+      pedidoFeito(String(b.id || ""));
       return Response.json({ ok: true });
     case "hubLigado":
       setState("ofertasHubOff", b.ligado ? "0" : "1");

@@ -60,8 +60,8 @@ async function abrir(url, respiro = 3000) {
 
 const bloqueio = (url) => (/captcha|web-risk|account-verification|security\/challenge/i.test(url) ? "captcha" : /login|identification|registration/i.test(url) ? "sem_login" : null);
 
-async function painel(metodo, corpo) {
-  const r = await session.defaultSession.fetch(`${PAINEL}/api/ofertas`, {
+async function painel(metodo, corpo, busca = "") {
+  const r = await session.defaultSession.fetch(`${PAINEL}/api/ofertas${busca}`, {
     method: metodo,
     headers: { "content-type": "application/json" },
     body: corpo ? JSON.stringify(corpo) : undefined,
@@ -165,6 +165,29 @@ async function rodar(motivo = "hora", forcarTodas = false) {
   return ultimo;
 }
 
+/** Pedido avulso feito pelo painel (ler uma categoria qualquer agora), a qualquer hora. */
+async function rodarPedido() {
+  if (rodando || !PAINEL) return;
+  const { pedido } = await painel("GET", null, "?pedido=1").catch(() => ({ pedido: null }));
+  if (!pedido || rodando) return;
+  rodando = true;
+  try {
+    const cupons = require("./cupons");
+    for (let i = 0; i < 90 && cupons.estado().rodando; i++) await espera(10000);
+    await status("rodando", `pedido: ${pedido.cat}`);
+    const r = await lerCategoria(pedido);
+    await painel("POST", { acao: "fim", cat: pedido.cat, status: r.status, produtos: r.produtos, paginas: r.paginas }).catch(() => {});
+    await painel("POST", { acao: "pedidoFeito", id: pedido.id }).catch(() => {});
+    await abrir("about:blank", 0);
+    if (r.status !== "ok") await status(r.status, r.status === "captcha" ? "O ML pediu verificação: abra a janela do robô e resolva" : "Entre na conta de afiliado (Radar Ofertas) na janela do robô");
+    else await status("ok", `pedido ${pedido.cat}: ${r.produtos} produtos`);
+  } catch (e) {
+    await status("erro", String((e && e.message) || e).slice(0, 200));
+  } finally {
+    rodando = false;
+  }
+}
+
 async function mostrar() {
   const w = janela();
   const atual = w.webContents.getURL();
@@ -183,10 +206,13 @@ function iniciar(painelUrl, versao) {
   // começa 2 min depois de abrir o app; o robô de cupons começa em 3 min e os dois revezam pela fila de eventos
   setTimeout(tick, 2 * 60 * 1000);
   setInterval(tick, UMA_HORA);
+  // pedidos do painel ("ler a categoria X agora"): confere a cada minuto
+  setInterval(() => rodarPedido().catch(() => {}), 60 * 1000);
 }
 
 module.exports = {
   iniciar,
+  ocupado: () => rodando,
   rodar,
   mostrar,
   estado: () => ({ ...ultimo, rodando }),

@@ -188,6 +188,15 @@ function iniciarAutoUpdater() {
   autoUpdater.autoDownload = true;
   autoUpdater.autoInstallOnAppQuit = true;
   autoUpdater.on("update-downloaded", (info) => {
+    // Na VPS Linux ninguém fecha o app: instala e reabre sozinho assim que os robôs estiverem parados.
+    if (process.platform === "linux") {
+      const tentar = () => {
+        const ocupado = require("./ofertas").ocupado() || require("./cupons").estado().rodando;
+        if (ocupado) return setTimeout(tentar, 60 * 1000);
+        autoUpdater.quitAndInstall(true, true);
+      };
+      return setTimeout(tentar, 10 * 1000);
+    }
     if (Notification.isSupported()) {
       new Notification({
         title: "Achadinhos 2R",
