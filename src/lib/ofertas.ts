@@ -152,6 +152,58 @@ export function roboOfertas(): { estado: string; detalhe?: string; versao?: stri
   }
 }
 
+// ───────────── pedido avulso: ler uma categoria qualquer agora (painel → app da VPS) ─────────────
+
+export type PedidoOfertas = { id: string; cat: string; url: string; maxPaginas: number; at: string };
+
+/** Pedido pendente para o app ler (o app consulta a cada minuto). */
+export function pedidoOfertas(): PedidoOfertas | null {
+  try {
+    const p = JSON.parse(getState("ofertasPedido") || "null") as PedidoOfertas | null;
+    // pedido esquecido (app desligado) não fica valendo para sempre
+    if (p && Date.now() - Date.parse(p.at) > 6 * 60 * 60 * 1000) return null;
+    return p;
+  } catch {
+    return null;
+  }
+}
+
+/** cat: "MLB1234" (categoria do ML) ou "todas". Ler de novo agora também vale para Bebês/geral. */
+export function pedirOfertas(catRaw: string, maxPaginas = 3): PedidoOfertas {
+  const cat = String(catRaw || "").trim().toUpperCase() === "TODAS" ? "todas" : String(catRaw || "").trim().toUpperCase();
+  if (cat !== "todas" && !/^MLB\d{3,10}$/.test(cat)) throw new Error("Categoria inválida (use MLB e o número, ex.: MLB1384)");
+  const p: PedidoOfertas = {
+    id: Math.random().toString(36).slice(2, 10),
+    cat,
+    url: cat === "todas" ? "https://www.mercadolivre.com.br/ofertas" : `https://www.mercadolivre.com.br/ofertas?category=${cat}`,
+    maxPaginas: Math.max(1, Math.min(10, Math.floor(Number(maxPaginas) || 3))),
+    at: new Date().toISOString(),
+  };
+  setState("ofertasPedido", JSON.stringify(p));
+  return p;
+}
+
+export function pedidoFeito(id: string) {
+  const p = pedidoOfertas();
+  if (p && p.id === id) setState("ofertasPedido", "");
+}
+
+/** Ofertas lidas de uma categoria (página do ML), da mais recente leitura. */
+export function ofertasDaCategoria(cat: string) {
+  const d = t();
+  return {
+    cat,
+    pedido: pedidoOfertas(),
+    runs: d.prepare("SELECT * FROM ofertas_runs WHERE cat = ? ORDER BY id DESC LIMIT 5").all(cat),
+    itens: d
+      .prepare(
+        `SELECT id, titulo, de, por, pct, selo, cupom, url, pos, first_seen, last_seen FROM ofertas_dia
+         WHERE fonte = 'pagina' AND cat = ? AND last_seen >= datetime('now','-8 hours') ORDER BY pct DESC, pos LIMIT 200`,
+      )
+      .all(cat),
+  };
+}
+
 /** O que o app do PC lê: Bebês toda rodada; todas as categorias a cada 3h (teto de páginas). */
 export function planoRobo() {
   return {
@@ -159,6 +211,7 @@ export function planoRobo() {
       { cat: BEBES, url: `https://www.mercadolivre.com.br/ofertas?category=${BEBES}`, maxPaginas: 8, cadaHoras: 1 },
       { cat: "todas", url: "https://www.mercadolivre.com.br/ofertas", maxPaginas: 10, cadaHoras: 3 },
     ],
+    pedido: pedidoOfertas(),
   };
 }
 
