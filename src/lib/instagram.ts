@@ -390,7 +390,8 @@ export function formatarLegenda(caption: string): string {
   // tudo numa linha só: a 1ª frase (até ? ! ou ...) vira o gancho
   if (texto.length === 1) {
     const m = texto[0].match(/^(.+?(?:\?|!|\.\.\.|…)(?:\s*\p{Extended_Pictographic}[\u{FE0F}\u{200D}\p{Extended_Pictographic}]*)*)\s+(\S.*)$/u);
-    if (m) texto.splice(0, 1, m[1], m[2]);
+    // só separa se o resto tiver texto (não um emoji solto do fim da frase)
+    if (m && /\p{L}/u.test(m[2])) texto.splice(0, 1, m[1], m[2]);
   }
   const blocos = [...texto];
   if (tags.length) blocos.push(tags.join(" "));
