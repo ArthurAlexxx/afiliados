@@ -34,13 +34,15 @@ A fala de cada cena é alinhada com o Whisper. Números por extenso ("cento e no
 | `produtos` (lugar) | lista `[{svg, na_palavra, x, y, tam}]`: vários produtos na cena, cada um caindo na sua palavra (ex.: a pilha de itens no balcão) |
 | `etiquetas` (lugar) | `[{lado, rotulo, valor, cor: vermelho\|verde\|roxo, na_palavra}]`: preço acima da cabeça |
 | `titulo` (lugar) | `{texto, destaque, some_na_palavra}`: gancho no topo |
-| `camera` (lugar) | lista de movimentos `[{na_palavra, escala, foco, duracao}]`: `escala` 1 = plano aberto, 1,5 a 2,2 = close; `foco` esq · centro · dir (o rosto do personagem nessa posição vai para o centro da tela) ou `"x% y%"`; `duracao` 0 = corte seco, senão empurra/abre em `duracao` s. O 1º sem `na_palavra` = a cena já começa nesse enquadramento. Tem um whoosh curto em cada movimento |
+| `camera` (lugar) | `[{na_palavra, escala, foco: esq\|centro\|dir\|"X% Y%", duracao}]`: closes e aberturas. O 1º quadro sem `na_palavra` é o enquadramento inicial; `duracao: 0` = corte seco. Whoosh curto em cada movimento. Mexe só no cenário e nos personagens (etiquetas, selos e legendas ficam no lugar) |
+| `selo.some_na_palavra` | faz o selo sair antes do próximo destaque (um destaque por vez) |
 | `carimbo` · `selo` · `interrogacao` · `notificacao` · `tremer` | carimbo "ERRO Nº 1", faixa "2 horas depois", balão "?", notificação do grupo, tela tremendo |
 | `celular` | WhatsApp do grupo com as `ofertas` do registro (ou da cena), que chegam uma por vez com o preço grifado |
 | `placar` | `{valor, topo, rodape}`: contador em R$ com moedas caindo |
 | `chamada` | (sem fala: `"fala": "", "duracao": 3` entra 0,9 s depois da voz) logo + comentário digitando `palavra_chave` + personagens; o 1º aponta para o 2º em `marca_na_palavra` |
 
 No registro: `volume_sfx` (padrão 0,5; o Arthur pediu os efeitos bem baixinhos, usar 0,22).
+Troca entre cenas de lugar: corte seco com leve zoom (lição de 06/12). Placar com valor inteiro mostra "R$ 1.000" (sem centavos).
 
 Regras de roteiro: ver `instagram/formato-video-diario.md` e `instagram/licoes-videos-virais.md`.
 
