@@ -230,7 +230,7 @@ function podeRepetir(c: { id: string; por: number; pos: number }, h: ReturnType<
 
 /** Candidatos de hoje com nota (filtros da estratégia + agente do nicho), sem os que não podem repetir. */
 async function candidatosNota(jid: string, day: string) {
-  const e = estrategia();
+  const e = estrategia("bebe", day);
   const h = historico(jid, day, e.repeatDias);
   let comCupom = new Set<string>();
   try {
@@ -288,7 +288,7 @@ const paraGrade = (c: CandMv, link: string): GradeInput => ({
 
 /** O que já está no dia (saiu ou na fila), para as cotas contarem junto. */
 function jaNoDia(jid: string, day: string) {
-  const e = estrategia();
+  const e = estrategia("bebe", day);
   return (db().prepare("SELECT title, category, source, por FROM grade WHERE jid = ? AND day = ? AND status IN ('queued','sent','sending')").all(jid, day) as {
     title: string;
     category: string | null;
