@@ -35,7 +35,11 @@ export type Estrategia = {
   /** volta antes se o preço caiu tanto (%) desde o último post */
   baixouPct: number;
   pesos: { desconto: number; vendas: number; comissao: number; preco: number; cupom: number; novidade: number };
+  /** datas especiais (MM-DD, inclusive): trocam cotas de categoria e/ou o volume nesses dias */
+  temporadas: Temporada[];
 };
+
+export type Temporada = { nome: string; de: string; ate: string; cotasCategoria?: Partial<Record<CatId, number>>; porDia?: number };
 
 export const ESTRATEGIA_PADRAO: Estrategia = {
   porDia: 150,
@@ -51,7 +55,15 @@ export const ESTRATEGIA_PADRAO: Estrategia = {
   topPorSemana: 3,
   baixouPct: 10,
   pesos: { desconto: 40, vendas: 20, comissao: 15, preco: 10, cupom: 5, novidade: 10 },
+  // Arthur, 07/dez: perto do Natal, +5% de brinquedos (sai de "outros")
+  temporadas: [{ nome: "Natal", de: "12-15", ate: "12-25", cotasCategoria: { brinquedos: 0.3, outros: 0 } }],
 };
+
+/** Temporada do dia (MM-DD no fuso de São Paulo), se houver. */
+export function temporadaDe(e: Estrategia, day?: string): Temporada | null {
+  const d = (day || new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date())).slice(5);
+  return e.temporadas.find((t) => (t.de <= t.ate ? d >= t.de && d <= t.ate : d >= t.de || d <= t.ate)) || null;
+}
 
 export const NOME_CAT: Record<CatId, string> = {
   higiene: "Fraldas e higiene",
@@ -76,7 +88,15 @@ export function capDoGrupo(jid: string): number | undefined {
   return g?.role === "baby" ? estrategia().porDia : undefined;
 }
 
-export function estrategia(nicho = "bebe"): Estrategia {
+/** Perfil do nicho com a temporada do dia aplicada (cotas e volume). */
+export function estrategia(nicho = "bebe", day?: string): Estrategia {
+  const e = estrategiaBase(nicho);
+  const t = temporadaDe(e, day);
+  if (!t) return e;
+  return { ...e, porDia: t.porDia ?? e.porDia, cotasCategoria: { ...e.cotasCategoria, ...(t.cotasCategoria || {}) } as Record<CatId, number> };
+}
+
+export function estrategiaBase(nicho = "bebe"): Estrategia {
   try {
     const salvo = JSON.parse(getState(`estrategia:${nicho}`) || "{}") as Partial<Estrategia>;
     return {
@@ -92,7 +112,7 @@ export function estrategia(nicho = "bebe"): Estrategia {
 }
 
 export function salvarEstrategia(p: Partial<Estrategia>, nicho = "bebe") {
-  const atual = estrategia(nicho);
+  const atual = estrategiaBase(nicho);
   const next = { ...atual, ...p, cotasCategoria: { ...atual.cotasCategoria, ...(p.cotasCategoria || {}) }, cotasFonte: { ...atual.cotasFonte, ...(p.cotasFonte || {}) }, pesos: { ...atual.pesos, ...(p.pesos || {}) } };
   setState(`estrategia:${nicho}`, JSON.stringify(next));
   return next;

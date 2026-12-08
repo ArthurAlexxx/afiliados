@@ -59,6 +59,7 @@ export type GradeRow = {
   status: string;
   error: string | null;
   sent_at: string | null;
+  created_at: string;
 };
 
 export type GradeConfig = {
@@ -456,12 +457,41 @@ export async function gradeTick(): Promise<string> {
       if (!groupOpen(jid)) continue;
       const row = d.prepare("SELECT * FROM grade WHERE day = ? AND jid = ? AND status = 'queued' AND slot_at <= ? ORDER BY slot_at LIMIT 1").get(day, jid, new Date().toISOString()) as GradeRow | undefined;
       if (!row) continue;
+      const motivo = precoMudou(row);
+      if (motivo) {
+        d.prepare("UPDATE grade SET status = 'removed', error = ? WHERE id = ?").run(motivo, row.id);
+        log("info", `Grade: pulado em ${groupName(jid)} · ${row.title.slice(0, 60)}: ${motivo}`);
+        continue;
+      }
       await sendRow(row);
     }
     return "ok";
   } finally {
     busy = false;
   }
+}
+
+/**
+ * Conferência na hora do envio, só com o que os robôs já leram (sem chamar o ML):
+ * - Oferta do dia que sumiu da página: houve leitura de Bebês na última hora e o produto não aparece há 2h+;
+ * - preço subiu 5%+ numa leitura mais nova que a montagem do post.
+ * Devolve o motivo para pular, ou null.
+ */
+export function precoMudou(row: GradeRow): string | null {
+  if (!row.por || !row.pkey) return null;
+  try {
+    const d = db();
+    if ((row.source || "").startsWith("Ofertas do dia")) {
+      const of = d.prepare("SELECT last_seen FROM mv_items WHERE cat = 'OFERTAS' AND id = ?").get(row.pkey) as { last_seen: string } | undefined;
+      const leitura = d.prepare("SELECT 1 FROM ofertas_runs WHERE fonte = 'pagina' AND cat = 'MLB1384' AND status = 'ok' AND at >= datetime('now','-1 hour') LIMIT 1").get();
+      if (of && leitura && of.last_seen < (d.prepare("SELECT datetime('now','-2 hours') t").get() as { t: string }).t) return "A oferta do dia acabou (saiu da página do ML)";
+    }
+    const novo = d.prepare("SELECT por FROM mv_items WHERE id = ? AND last_seen > ? AND por IS NOT NULL ORDER BY last_seen DESC LIMIT 1").get(row.pkey, row.created_at) as { por: number } | undefined;
+    if (novo && novo.por > row.por * 1.05) return `O preço subiu de R$ ${row.por.toFixed(2)} para R$ ${novo.por.toFixed(2)}`;
+  } catch {
+    /* tabela das ofertas ainda não criada: manda como está */
+  }
+  return null;
 }
 
 export async function sendRow(row: GradeRow) {
