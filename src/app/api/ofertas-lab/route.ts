@@ -19,7 +19,7 @@ const UAS: Record<string, string> = {
   whatsapp: "WhatsApp/2.24.1 A",
 };
 
-type Probe = { url: string; cookie?: string; ua?: string; headers?: Record<string, string>; method?: string; body?: string; redirect?: "follow" | "manual"; full?: boolean };
+type Probe = { url: string; cookie?: string; ua?: string; headers?: Record<string, string>; method?: string; body?: string; redirect?: "follow" | "manual"; full?: boolean; /** devolve o corpo em base64 (imagens) */ b64?: boolean };
 
 async function run(p: Probe) {
   const t0 = Date.now();
@@ -33,6 +33,10 @@ async function run(p: Probe) {
   };
   try {
     const r = await fetch(p.url, { method: p.method || "GET", headers: h, body: p.body, redirect: p.redirect || "follow", signal: AbortSignal.timeout(25000) });
+    if (p.b64) {
+      const buf = Buffer.from(await r.arrayBuffer());
+      return { url: p.url, status: r.status, tipo: r.headers.get("content-type"), tamanho: buf.length, b64: buf.toString("base64") };
+    }
     const text = await r.text();
     const ids = new Set(text.match(/MLB-?\d{6,}/g) || []);
     const out: Record<string, unknown> = {
