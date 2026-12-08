@@ -114,6 +114,7 @@ function ler(html) {
   const nota = nm ? numero(nm[1]) : null;
   const vm = topo.match(/(\+?\s*[\d.]+\s*(?:mil)?)\s+vendidos?/i);
   return {
+    fotos: fotosDe(html),
     loja,
     lojaOficial,
     frete,
@@ -121,6 +122,32 @@ function ler(html) {
     nota: nota != null && nota > 0 && nota <= 5 ? nota : null,
     vendidos: vm ? vm[1].replace(/\s+/g, " ").trim() : null,
   };
+}
+
+/**
+ * Galeria de fotos do anúncio (agente de fotos, 08/dez): os ids das fotos do produto principal, na ordem do vendedor.
+ * Primeiro o JSON da página ("pictures":[{"id":"868454-MLB111053855207_042026",...}]); senão a galeria do topo
+ * (ui-pdp-gallery). Não pega fotos das recomendações. Mesma página que já é lida: nenhum acesso a mais ao ML.
+ */
+function fotosDe(html) {
+  const ID = /(?<!\d)(\d{5,7}-ML[A-Z]\d{6,}_\d{6})(?!\d)/g;
+  let ids = [];
+  const pj = html.indexOf('"pictures":[');
+  if (pj >= 0) {
+    const fim = html.indexOf("]", pj);
+    const bloco = html.slice(pj, fim > pj ? Math.min(fim + 1, pj + 20000) : pj + 6000);
+    for (const m of bloco.matchAll(/"id"\s*:\s*"(\d{5,7}-ML[A-Z]\d{6,}_\d{6})"/g)) ids.push(m[1]);
+  }
+  if (ids.length < 2) {
+    const g = html.search(/ui-pdp-gallery/);
+    if (g >= 0) {
+      ids = [];
+      const regiao = html.slice(g, g + 40000);
+      const corte = regiao.search(/ui-pdp-(?:header|price|container__row--price|short-description)|ui-vpp-highlighted/);
+      for (const m of (corte > 0 ? regiao.slice(0, corte) : regiao).matchAll(ID)) ids.push(m[1]);
+    }
+  }
+  return [...new Set(ids)].slice(0, 12).map((id) => `https://http2.mlstatic.com/D_NQ_NP_2X_${id}-F.jpg`);
 }
 
 async function painel(metodo, corpo, busca = "") {
@@ -177,7 +204,7 @@ async function rodar() {
         const i = pg.html.search(/sem juros/i);
         const j = pg.html.search(/"is_free_installment"\s*:\s*true/);
         diag =
-          `${it.id} http ${pg.status} ${pg.html.length}b | SEMJUROS: ` +
+          `${it.id} http ${pg.status} ${pg.html.length}b fotos:${r.fotos.length} | SEMJUROS: ` +
           (i >= 0 ? pg.html.slice(Math.max(0, i - 500), i + 100) : "nenhum") +
           " | FREE: " +
           (j >= 0 ? pg.html.slice(Math.max(0, j - 400), j + 60) : "nenhum");

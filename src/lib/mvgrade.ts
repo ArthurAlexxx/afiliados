@@ -465,6 +465,12 @@ export async function gradeDiariaTick() {
         /* tabela ainda não criada */
       }
     }
+    // agente de fotos: escolhe a melhor foto do anúncio para os posts das próximas 6h (cada produto uma vez).
+    // Desligado até o Arthur aprovar os exemplos (liga com POST /api/fotos-dia {action:"agente-ligar"}).
+    if (getState(`mvgFeita:${g.jid}:${day}`) && getState("fotoAgenteLigado") === "1") {
+      const { escolherFotosDaFila } = await import("./fotoagente.ts");
+      await escolherFotosDaFila(g.jid, day, { horas: 6, limite: 8 }).catch((e) => log("warn", `Agente de fotos: ${(e as Error).message}`));
+    }
     // nome curto do que entrou na fila por outro caminho (só o que ainda não tem; cada produto uma vez)
     if (getState(`mvgFeita:${g.jid}:${day}`)) await encurtarFila(g.jid, day).catch(() => {});
     if (getState(`mvgFeita:${g.jid}:${day}`) && !getState(`nichoLimpo3:${g.jid}:${day}`)) {
