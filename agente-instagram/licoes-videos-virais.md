@@ -40,3 +40,10 @@ Vale para os próximos roteiros (primeiro vídeo: "Você tá grávida", 09/12 12
    e interação entre a mãe, o marido e a amiga, com muitas expressões diferentes. No motor: campo `camera` da cena (ver `motor/README.md`).
    Texto que precisa ser lido em cena com close vai na legenda (fica fora do zoom), não em `titulo`/`selo`.
 5. **Efeitos sonoros bem baixinhos**, só como detalhe: `"volume_sfx": 0.22` no registro.
+
+## Regra do Arthur (08/12, noite): o gancho é um baque, não uma futilidade
+- Recusado: "Você não resiste a uma placa de 50% de desconto. Sim, você mesma." É fútil e não mexe com ninguém.
+- O gancho tem que dar uma "patada de realidade" em tom de humor: uma afirmação forte sobre a vida de quem assiste, que ela pode ou não estar vivendo.
+  Exemplos: "Você tá grávida. Sim, você mesma.", "Você vai ter gêmeos.", "Seu bebê nasce essa semana.", "Você acabou de descobrir que vai ser pai, por esse vídeo."
+- O resto da história tem que ser coerente com o gancho (erro de 08/12: "grávida de 8 meses" + "o marido não sabia" não fecha).
+- O trocadilho do fim volta ao baque do gancho (ex.: gêmeos → "bebê não vem com promoção de leve dois… ah, o seu veio").
