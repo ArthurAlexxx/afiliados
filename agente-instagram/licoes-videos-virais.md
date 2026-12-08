@@ -47,3 +47,7 @@ Vale para os próximos roteiros (primeiro vídeo: "Você tá grávida", 09/12 12
   Exemplos: "Você tá grávida. Sim, você mesma.", "Você vai ter gêmeos.", "Seu bebê nasce essa semana.", "Você acabou de descobrir que vai ser pai, por esse vídeo."
 - O resto da história tem que ser coerente com o gancho (erro de 08/12: "grávida de 8 meses" + "o marido não sabia" não fecha).
 - O trocadilho do fim volta ao baque do gancho (ex.: gêmeos → "bebê não vem com promoção de leve dois… ah, o seu veio").
+
+## Legenda do post (Arthur, 08/12)
+- A legenda sai em blocos separados por **linha em branco**: frase de gancho, depois o corpo com a chamada, depois as hashtags. Nunca tudo grudado.
+- No registro, `legenda_post` usa `\n\n` entre os blocos.
