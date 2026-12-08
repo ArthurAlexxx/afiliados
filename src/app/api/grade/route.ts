@@ -8,6 +8,7 @@ import {
   importGrade,
   listGrade,
   reshuffle,
+  rowText,
   robotOn,
   saveGradeConfig,
   sendRow,
@@ -22,6 +23,12 @@ export const dynamic = "force-dynamic";
 /** Grade do dia de um grupo: lista, horários e se o robô está ligado. */
 export async function GET(req: Request) {
   const u = new URL(req.url);
+  // prévia do texto exato que vai para o grupo (?texto=<id da linha>)
+  const tid = Number(u.searchParams.get("texto") || 0);
+  if (tid) {
+    const row = db().prepare("SELECT * FROM grade WHERE id = ?").get(tid) as GradeRow | undefined;
+    return row ? Response.json({ id: tid, texto: rowText(row) }) : Response.json({ error: "não achei" }, { status: 404 });
+  }
   const groups = ourGroups();
   const jid = u.searchParams.get("jid") || groups.find((g) => g.role === "baby")?.jid || groups[0]?.jid || "";
   const day = u.searchParams.get("day") || todayTz();
