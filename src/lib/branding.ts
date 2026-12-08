@@ -253,19 +253,19 @@ export async function brandImage(input: Buffer, o: BrandOptions): Promise<Buffer
         <path d="M7.6 12.3l3 3 5.8-6.2" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
       </g>`;
     const inner = `<text x="${textX}" y="${nameY}" ${font} font-size="${nameSize}" font-weight="700" fill="#fff">${esc(name)}</text>${badge}${
-      ig ? `<text x="${textX}" y="${h / 2 + igSize + 3 * s}" ${font} font-size="${igSize}" font-weight="400" fill="#d4d4d8" fill-opacity="0.85">${esc(ig)}</text>` : ""
+      ig ? `<text x="${textX}" y="${h / 2 + igSize + 3 * s}" ${font} font-size="${igSize}" font-weight="500" fill="#fff" fill-opacity="0.88">${esc(ig)}</text>` : ""
     }`;
     const sh = dropShadow(w, h, r, s);
     layers.push({ input: sh.svg, left: Math.max(0, x - sh.pad), top: Math.max(0, y - sh.pad) });
     layers.push({ input: await glassTile(base, x, y, w, h, r), left: x, top: y });
-    // vidro bem mais escuro que antes (o card de referência é quase preto), mas ainda deixa a foto aparecer desfocada
-    layers.push({ input: glassChrome(w, h, r, inner, s, 0.55 + 0.6 * (await tintFor(base, x, y, w, h)), true), left: x, top: y });
+    // vidro claro e translúcido (Arthur, 08/dez: "mais estilo glass, não escuro"); só escurece um pouco em foto clara
+    layers.push({ input: glassChrome(w, h, r, inner, s, await tintFor(base, x, y, w, h)), left: x, top: y });
     const av = o.avatar ? await circleAvatar(o.avatar, avatarSize).catch(() => null) : null;
     const ay = y + Math.round((h - avatarSize) / 2);
     if (av) {
       layers.push({ input: av, left: x + padL, top: ay });
       layers.push({
-        input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${avatarSize}" height="${avatarSize}"><circle cx="${avatarSize / 2}" cy="${avatarSize / 2}" r="${avatarSize / 2 - s}" fill="none" stroke="#fff" stroke-opacity="0.35" stroke-width="${1.5 * s}"/></svg>`),
+        input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${avatarSize}" height="${avatarSize}"><circle cx="${avatarSize / 2}" cy="${avatarSize / 2}" r="${avatarSize / 2 - s}" fill="none" stroke="#fff" stroke-opacity="0.8" stroke-width="${2 * s}"/></svg>`),
         left: x + padL,
         top: ay,
       });
