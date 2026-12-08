@@ -220,7 +220,7 @@ export function escolher<T extends Candidato & { nota: number }>(cands: T[], n: 
         const cc = nCat[c.cat] || 0;
         const cf = nFonte[c.fonte] || 0;
         if (cc >= Math.ceil(ac * 1.25)) continue;
-        if (nivel === 0 && cf >= Math.ceil(af * 1.25)) continue;
+        if (nivel === 0 && cf >= Math.ceil(af)) continue; // fonte não passa da cota enquanto houver opção
         if (c.por > e.caro && caros >= Math.ceil(e.caroMax * total)) continue;
         const v = c.nota + 30 * Math.max(0, 1 - cc / Math.max(ac, 0.5)) + 20 * Math.max(0, 1 - cf / Math.max(af, 0.5));
         if (v > melhorV) {
