@@ -5,7 +5,7 @@
  * Para cada produto da fila que tem galeria (fotos do catálogo pela API do ML ou da página do produto lida pelo
  * robô da VPS), um modelo com visão barato (Claude Haiku) olha as fotos pequenas lado a lado e escolhe a melhor
  * capa para o post: em uso / ambientada, nítida, produto bem visível, sem collage, tabela de medidas ou texto demais.
- * Se nenhuma for claramente melhor, fica a principal do anúncio.
+ * Bebê/criança usando o produto vale mais (Arthur, 08/dez). Se nenhuma for melhor por 1 ponto, fica a principal do anúncio.
  *
  * - A escolha vai para grade_cover com by = 'agente' (a mesma tabela da escolha manual na tela Fotos);
  *   a escolha do Arthur nunca é trocada pelo agente.
@@ -22,7 +22,7 @@ import { getSettings } from "./settings.ts";
 const MODELO = "claude-haiku-5-5";
 const MAX_FOTOS = 8;
 /** quanto a melhor precisa passar a principal (nota 0–10) para trocar */
-const MARGEM = 1.5;
+const MARGEM = 1; // Arthur, 08/dez: trocar também quando a foto com o bebê usando é só um pouco melhor
 
 let pronto = false;
 function t() {
@@ -58,9 +58,11 @@ Acima estão ${n} fotos do próprio anúncio do Mercado Livre (Foto 1 é a princ
 A foto escolhida vai ser cortada em quadrado, com uma etiqueta pequena no rodapé e um selo de desconto no canto superior direito, e é vista pequena no celular.
 
 Dê uma nota de 0 a 10 para cada foto como capa do post. Critérios:
-- MELHOR: produto em uso ou ambientado (bebê, mãe, quarto, banho, carro), foto bonita, colorida e convidativa, que faz a mãe parar no feed.
+- MELHOR DE TODAS: bebê ou criança usando o produto (sentado na cadeira, brincando no tapete, bebendo na garrafinha). A mãe já imagina o filho ali: dê +2 nessa foto em relação a uma foto parecida sem o bebê, mesmo que tenha um pouco de texto.
+- MUITO BOA: produto em uso ou ambientado (mãe, quarto, banho, carro), foto bonita, colorida e convidativa, que faz a mãe parar no feed.
 - O produto tem que aparecer claro e inteiro, reconhecível de longe; nítida, bem iluminada.
 - Produto sozinho em fundo branco é aceitável, mas fica abaixo de uma boa foto ambientada do mesmo produto.
+- Produto pequeno demais na cena, cortado ou escondido pelo cenário perde pontos (no quadrado pequeno do celular ele some).
 - RUIM (nota baixa): tabela de medidas, collage/mosaico de várias fotos pequenas, muito texto ou banner por cima, infográfico, foto de detalhe/close que não mostra o produto, embalagem só por trás, foto escura ou borrada, outro produto em destaque.
 - Foto com bebê ou pessoa só vale se o produto for o destaque.
 
