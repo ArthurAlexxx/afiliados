@@ -198,7 +198,7 @@ type CandMv = Candidato & { nota: number; catalogo: string | null; foto: string 
 
 function fonteDo(i: { fontes: string[]; pos: number; ganhos: number | null }): FonteId {
   if (i.fontes.includes("OFERTAS")) return "ofertas";
-  if (i.pos <= MVG.top) return "vendidos";
+  if (i.pos < 9999) return "vendidos"; // está na lista dos Mais vendidos de Bebês
   if (i.ganhos && i.fontes.some((f) => f.endsWith("+EXTRA"))) return "extra";
   if (i.fontes.includes("OFERTAS+HUB")) return "hub";
   return "vendidos";
