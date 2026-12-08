@@ -1,0 +1,11 @@
+<svg class="pr" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300"><g stroke="#4A2333" stroke-width="7" stroke-linejoin="round">
+<rect x="22" y="40" width="256" height="226" rx="30" fill="#BFE3F2"/>
+<path d="M92 122 q58 -46 116 0" fill="none" stroke="#4A2333" stroke-width="20" stroke-linecap="round"/>
+<path d="M92 122 q58 -46 116 0" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round"/>
+<rect x="44" y="110" width="76" height="76" rx="16" fill="#fff"/>
+<rect x="180" y="110" width="76" height="76" rx="16" fill="#fff"/>
+<circle cx="82" cy="148" r="14" fill="#FFD84D"/><circle cx="218" cy="148" r="14" fill="#FFD84D"/>
+</g>
+<text x="150" y="232" font-family="Nunito" font-weight="900" font-size="34" text-anchor="middle" fill="#2F7FB0">TRAVAS</text>
+<text x="150" y="80" font-family="Nunito" font-weight="900" font-size="26" text-anchor="middle" fill="#4A2333">KIT 4</text>
+</svg>
