@@ -340,6 +340,22 @@ def montar(reg, W, dur_voz):
                 H.append(f'<div class="toast" id="{cid}"><img src="assets/logo.jpg"><b>{html.escape(nt.get("titulo", "Achadinhos 2R · Mamãe & Bebê"))}</b><p>{html.escape(nt.get("texto", "🔥 Nova oferta no grupo"))}</p><i>agora</i></div>')
                 tn = T(nt.get("na_palavra"), s + 0.35)
                 js(f'tl.fromTo("#{cid}", {{opacity: 0, y: -160}}, {{opacity: 1, y: 0, duration: 0.5, ease: IN, immediateRender: false}}, {tn}); hide("#{cid}", {e - 0.4});')
+            if c.get("termometro"):
+                # termômetro ao lado do personagem: o vermelho sobe de "de" até "ate" graus a partir da palavra
+                tm = c["termometro"]; cid = f"{sid}-termo"
+                lado = tm.get("lado", "dir"); xl = {"esq": 120, "centro": 740, "dir": 470}.get(lado, 740)  # ao lado do personagem nessa posição
+                de_, ate_ = float(tm.get("de", 20)), float(tm.get("ate", 40))
+                H.append(f'<div id="{cid}" style="position:absolute;left:{xl}px;top:620px;width:150px;height:560px;z-index:40;opacity:0">'
+                         f'<div style="position:absolute;left:45px;top:0;width:60px;height:470px;background:#fff;border:9px solid #4A2333;border-radius:40px;overflow:hidden">'
+                         f'<div id="{cid}-f" style="position:absolute;left:0;right:0;bottom:0;height:20%;background:#D9485F"></div></div>'
+                         f'<div style="position:absolute;left:15px;top:420px;width:120px;height:120px;border-radius:50%;background:#D9485F;border:9px solid #4A2333"></div>'
+                         f'<b id="{cid}-n" style="position:absolute;left:-40px;top:-90px;width:230px;text-align:center;font-size:62px;font-weight:900;color:#D9485F;-webkit-text-stroke:2px #4A2333">{int(de_)}°C</b></div>')
+                t0 = T(tm.get("na_palavra"), s + 0.4); du = float(tm.get("duracao", 2.0))
+                js(f'show("#{cid}", {t0 - 0.2});')
+                js(f'tl.fromTo("#{cid}-f", {{height: "20%"}}, {{height: "92%", duration: {du}, ease: "power1.in", immediateRender: false}}, {t0});')
+                js(f'(() => {{ const o = {{ v: {de_} }}; tl.to(o, {{ v: {ate_}, duration: {du}, ease: "power1.in", onUpdate: () => {{ document.querySelector("#{cid}-n").textContent = Math.round(o.v) + "°C"; }} }}, {t0}); }})();')
+                for n in range(int(du / 0.25)):
+                    ev(t0 + n * 0.25, "tique")
             if c.get("tremer"):
                 tt_ = T(c["tremer"], s + 0.8)
                 js(f'shake({tt_}, 14);'); ev(tt_, "thud")
@@ -348,7 +364,7 @@ def montar(reg, W, dur_voz):
             cam = c.get("camera", [])
             if cam:
                 # o ponto de foco (rosto) vai para o centro da tela, sem mostrar a borda do cenário
-                FOCO = {"esq": (250, 820), "centro": (540, 820), "dir": (830, 820)}
+                FOCO = {"esq": (250, 820), "centro": (540, 820), "dir": (830, 820), "esq-pe": (250, 1180), "centro-pe": (540, 1180), "dir-pe": (830, 1180)}
                 def enq(m):
                     sc = float(m.get("escala", 1.8)); f = m.get("foco", "centro")
                     if f in FOCO:
