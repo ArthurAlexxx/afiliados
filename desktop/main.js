@@ -237,7 +237,8 @@ app.whenReady().then(() => {
   iniciarAutoUpdater();
   cupons.iniciar(PAINEL_URL, app.getVersion());
   if (ROBO_OFERTAS) ofertas.iniciar(PAINEL_URL, app.getVersion());
-  // detalhes.iniciar(PAINEL_URL); // desligado (Arthur, 07/dez: por enquanto não precisa de loja e comissão; menos acessos ao ML)
+  // detalhes por requisição (sem janela), só na VPS: frete, parcelas e loja da página de cada post (Arthur, 08/dez)
+  if (ROBO_OFERTAS) detalhes.iniciar(PAINEL_URL);
 });
 
 // Garante que o login (cookie de 1 ano) fique salvo no disco ao fechar.
