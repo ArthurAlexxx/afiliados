@@ -74,6 +74,12 @@ function ler(html) {
   const pm = topo.match(/(\d{1,2})\s*x\s*(?:de\s*)?R\$\s*([\d.]+)(?:\s*[,]?\s*(\d{2}))?\s+sem juros/i);
   if (pm) parcelas = `${pm[1]}x R$ ${pm[2]}${pm[3] ? "," + pm[3] : ""} sem juros`;
   if (!parcelas) {
+    // JSON da página (preço do produto principal vem primeiro): {"installments":10,"installment_amount":4.51,...,"is_free_installment":true}
+    const re = /"installments"\s*:\s*(\d{1,2})\s*,\s*"installment_amount"\s*:\s*([\d.]+)[^{}]{0,300}?"is_free_installment"\s*:\s*(true|false)/;
+    const m = html.match(re);
+    if (m && m[3] === "true" && Number(m[1]) > 1) parcelas = `${m[1]}x R$ ${Number(m[2]).toFixed(2).replace(".", ",")} sem juros`;
+  }
+  if (!parcelas) {
     // JSON da página: {"quantity":10,"amount":4.51,...,"rate":0} (rate 0 = sem juros), em qualquer ordem
     const re = /\{[^{}]{0,400}?"quantity"\s*:\s*(\d{1,2})[^{}]{0,400}?\}/g;
     let m;
@@ -95,7 +101,7 @@ function ler(html) {
   if (loja)
     loja =
       loja
-        .replace(/^(?:Vendido por|Por|de)\s+/i, "")
+        .replace(/^(?:Vendido por|Por|de|do|da)\s+/i, "")
         .replace(/\s*Loja oficial.*$/i, "")
         .replace(/\s+(?:Novo|Usado|Recondicionado)\b.*$/i, "")
         .replace(/\s*\|.*$/, "")
@@ -164,10 +170,10 @@ async function rodar() {
         break; // não marca como erro: tenta de novo depois
       }
       const r = ler(pg.html);
-      if (!r.parcelas && !diag) {
-        // amostra para ajustar a leitura das parcelas (só a primeira da rodada, vai para o painel)
-        const i = pg.html.search(/sem juros|"installments?"|"quantity"/i);
-        diag = `${it.id} http ${pg.status} ${pg.html.length}b: ` + (i >= 0 ? pg.html.slice(Math.max(0, i - 600), i + 300) : "sem 'sem juros'/installments no HTML");
+      if (!diag) {
+        // amostra para achar a comissão de afiliado na página (só a primeira da rodada, vai para o painel)
+        const i = pg.html.search(/comiss|commission|affiliat|afiliad/i);
+        diag = `${it.id} http ${pg.status} ${pg.html.length}b: ` + (i >= 0 ? pg.html.slice(Math.max(0, i - 600), i + 300) : "sem comissão/afiliado no HTML");
       }
       lidos.push({ id: it.id, ...r, ...(r.loja || r.frete || r.parcelas ? {} : { erro: `página sem loja, frete nem parcelas (http ${pg.status})` }) });
       // devagar, como uma pessoa: 20 a 60 s entre um produto e outro
