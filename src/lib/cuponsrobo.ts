@@ -322,19 +322,9 @@ export function seloDoProduto(pkey: string): { selo: string; fim: string | null 
   return selo ? { selo, fim: r.fim || null } : null;
 }
 
-const horaBR = (iso: string) => {
-  const d = new Date(iso);
-  if (isNaN(+d)) return "";
-  const h = d.toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
-  return h.endsWith(":00") ? `${Number(h.slice(0, 2))}h` : h.replace(":", "h");
-};
-
 /** Linha chamativa do selo do ML para o topo do post. */
 export function linhaSelo(s: { selo: string; fim: string | null }): string {
-  if (/REL[ÂA]MPAGO/.test(s.selo)) {
-    const ate = s.fim && new Date(s.fim) > new Date() ? horaBR(s.fim) : "";
-    return `⚡⏰ *OFERTA RELÂMPAGO* ⏰⚡\n_${ate ? `Acaba hoje às ${ate}, corre!` : "Corre que acaba em poucas horas!"}_`;
-  }
+  if (/REL[ÂA]MPAGO/.test(s.selo)) return "⚡⏰ *OFERTA RELÂMPAGO* ⏰⚡";
   if (/IMPERD/.test(s.selo)) return "🔥🚨 *OFERTA IMPERDÍVEL* 🚨🔥";
   if (/DO DIA/.test(s.selo)) return "🌟 *OFERTA DO DIA* 🌟";
   if (/MAIS VENDIDO/.test(s.selo)) return "🏆 *MAIS VENDIDO* 🏆";
