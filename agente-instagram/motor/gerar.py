@@ -120,6 +120,7 @@ CENARIOS = {
  "farmacia": '<div class="bg" style="background:#E6F4EC"></div><div class="sign"><span style="background:#158C48">✚ FARMÁCIA</span></div>{SHELF}<div class="floor st"></div><div class="wl"></div><div class="counter" style="background:#8CC9A1"></div>',
  "loja": '<div class="bg" style="background:#FDEFF4"></div><div class="sign"><span style="background:#D9485F">MODA BEBÊ</span></div><i class="o" style="left:140px;top:600px;width:800px;height:16px;border:none;background:#4A2333"></i>{HANG}<div class="floor st"></div><div class="wl"></div><div class="counter" style="background:#F4A3A8"></div>',
  "mercado": '<div class="bg" style="background:#FFF6EC"></div><div class="sign"><span style="background:#6B3049">MERCADO</span></div>{SHELF}<div class="floor st"></div><div class="wl"></div><div class="counter" style="background:#FFD84D"></div>',
+ "brinquedos": '<div class="bg" style="background:#E6F2FB"></div><div class="sign"><span style="background:#2F7FB0">LOJA DE BRINQUEDOS</span></div>{SHELF}<div class="floor st"></div><div class="wl"></div><div class="counter" style="background:#FFD84D"></div>',
  "caixa": '<div class="bg" style="background:#FDF3E7"></div><div class="sign"><span style="background:#4A2333">CAIXA</span></div><div class="floor" style="background:#E9DCD0"></div><div class="wl"></div><div class="counter" style="background:#D9485F"></div>',
  "quarto": '<div class="bg" style="background:#3B3357"></div><i class="o" style="left:740px;top:300px;width:200px;height:240px;border-radius:24px;background:#1F1B33"></i><i class="o" style="left:800px;top:350px;width:70px;height:70px;border-radius:50%;background:#FFF6D6;border:none"></i><i class="o" style="left:80px;top:860px;width:460px;height:410px;border-radius:30px 30px 0 0;background:#BFA5D6;border-bottom:none"></i><div class="floor" style="background:#5A4E7A"></div><div class="wl"></div>',
 }
@@ -258,6 +259,13 @@ def montar(reg, W, dur_voz):
                 H.append(f'<div class="prod" id="{sid}-prod">{produto_html(p)}</div>')
                 js(f'tl.fromTo("#{sid}-prod", {{opacity: 0, y: -60}}, {{opacity: 1, y: 0, duration: 0.4, ease: "bounce.out", immediateRender: false}}, {tp});')
                 js(f'tl.set("#{sid}-prod", {{opacity: 0}}, 0);')
+            # vários produtos na mesma cena (ex.: pilha de coisas no balcão), cada um caindo na sua palavra
+            for k, p in enumerate(c.get("produtos", [])):
+                pid = f"{sid}-pr{k}"; tam = p.get("tam", 200)
+                tp = T(p.get("na_palavra"), s + 0.6 + 0.3 * k)
+                H.append(f'<div class="prod" id="{pid}" style="left:{p.get("x", 430)}px;top:{p.get("y", 770)}px;width:{tam}px;height:{tam}px">{produto_html(p)}</div>')
+                js(f'tl.fromTo("#{pid}", {{opacity: 0, y: -80}}, {{opacity: 1, y: 0, duration: 0.4, ease: "bounce.out", immediateRender: false}}, {tp});')
+                js(f'tl.set("#{pid}", {{opacity: 0}}, 0);'); ev(tp, "pop")
             for j, pp in enumerate(c.get("personagens", [])):
                 quem = pp["quem"]; cid = f"{sid}-c{j}"
                 left = POS.get(pp.get("pos", "esq"), 40)

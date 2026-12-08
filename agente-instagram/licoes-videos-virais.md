@@ -22,7 +22,7 @@ Arquivo vivo: cada vídeo revisado pelo Arthur acrescenta lições aqui. Ler ant
 ## Lições da v3 (feedback do Arthur)
 - **Pés no chão sempre.** Conferir em cada cenário se o solado encosta na linha do chão e pôr uma sombra oval de contato embaixo de cada personagem (fora do grupo que balança, pra sombra não pular junto).
 - **Telas de app têm que ser fiéis ao real.** WhatsApp com cabeçalho verde, fundo bege, balão com rabicho, nome do remetente, hora, tiques, espaço livre antes da barra "Mensagem" e botão do microfone. Nada grudado na barra de digitação.
-- **Tela final sem texto repetido.** Se a narração e a legenda já dizem "comenta GRUPO" e "marca o pai", a tela mostra só o essencial (logo + caixa de comentário digitando GRUPO + personagem). Nada de repetir a fala em texto fixo.
+- **(Substituída em 08/12: o vídeo não tem mais tela final de chamada; ver formato-video-diario.md.)** **Tela final sem texto repetido.** Se a narração e a legenda já dizem "comenta GRUPO" e "marca o pai", a tela mostra só o essencial (logo + caixa de comentário digitando GRUPO + personagem). Nada de repetir a fala em texto fixo.
 
 ## Lições da prévia "3 da manhã" (Arthur, 06/12)
 - **Cada cena mostra exatamente o que a fala diz.** Se a fala diz "liga o secador", o secador aparece ligado na mão; "bebê no colo", o bebê está no colo; "dorme agarrado no ursinho", o ursinho está lá. Ao escrever o roteiro, só pôr na fala o que o motor consegue desenhar (ou pedir em `motor/pedidos.md` antes).

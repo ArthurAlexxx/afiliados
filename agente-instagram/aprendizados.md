@@ -27,3 +27,11 @@ Os roteiros de 07 a 12/12 seguem esse molde, variando o produto, quem erra (mari
 - **Compartilhamento ainda zero nos dois:** testar na semana uma piada final que dê vontade de mandar para alguém
   (marcar o pai/a amiga já está no CTA; medir se compartilhamento sobe nos próximos).
 - A semana 07 a 12/12 já segue esse molde; reavaliar na segunda 14/12, com mais vídeos publicados.
+
+## Terça, 08/12: novas regras do Arthur (prévia de "A primeira bicicleta")
+- Estudo "4 referências 3D" virou o molde: gancho em 2ª pessoa, escalada em cadeia, números na tela, final que fecha a história.
+- O grupo deixou de ser a virada principal: é **um momento no meio**, o nosso grupo, com destaque. Sem "comenta GRUPO" no vídeo, só na legenda.
+- A personagem fixa passa a ser a **Júlia** (continuidade de série, como o "Lucas e Duda" do @omundomig).
+- Ajustes visuais pedidos: gancho escrito na cena 1, de/por completo na cena do grupo, loja coerente com o produto,
+  preço na hora do fato, carimbo sólido e centralizado, tudo o que a fala cita visível na tela.
+- Regras completas em `formato-video-diario.md` (seção "Regras do roteiro").

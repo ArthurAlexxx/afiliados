@@ -25,12 +25,13 @@ A fala de cada cena é alinhada com o Whisper. Números por extenso ("cento e no
 |---|---|
 | `tipo` | `lugar` · `celular` · `placar` · `chamada` |
 | `fala` | trecho da narração dito nessa cena (obrigatório; a soma das falas = narração inteira) |
-| `legendas` | opcional; linhas da legenda. `*palavra*` destaca em amarelo, e números e R$ já destacam sozinhos. Sem esse campo, a fala é cortada por frase |
-| `cenario` (lugar) | `sala` · `rua` · `cafe` · `farmacia` · `loja` · `mercado` · `caixa` · `quarto` |
+| `legendas` | opcional; `false` = cena sem legenda (padrão do molde de 08/12: texto na tela só com números). Linhas da legenda: `*palavra*` destaca em amarelo, e números e R$ já destacam sozinhos. Sem esse campo, a fala é cortada por frase |
+| `cenario` (lugar) | `sala` · `rua` · `cafe` · `farmacia` · `loja` (moda bebê) · `brinquedos` (loja de brinquedos) · `mercado` · `caixa` · `quarto` |
 | `personagens` (lugar) | `[{quem: mari\|julia\|pai\|bebe, pos: esq\|centro\|dir, expressao, olha: dir\|esq, entra: {de, na_palavra}, reacoes: [{na_palavra, expressao, forca, acao}]}]` |
 | expressões | `neutra` · `feliz` · `sorrindo` · `surpresa` · `triste` · `desconfiada` |
 | ações | `acena` · `celular` (só mari/julia) · `aponta` · `suor` · `comemora` · `anda` (dx) |
 | `produto` (lugar) | `{svg: lenco\|body\|fralda}` sobre o balcão; ou `{imagem: arquivo.jpg}` listado em `imagens` no registro |
+| `produtos` (lugar) | lista `[{svg, na_palavra, x, y, tam}]`: vários produtos na cena, cada um caindo na sua palavra (ex.: a pilha de itens no balcão) |
 | `etiquetas` (lugar) | `[{lado, rotulo, valor, cor: vermelho\|verde\|roxo, na_palavra}]`: preço acima da cabeça |
 | `titulo` (lugar) | `{texto, destaque, some_na_palavra}`: gancho no topo |
 | `carimbo` · `selo` · `interrogacao` · `notificacao` · `tremer` | carimbo "ERRO Nº 1", faixa "2 horas depois", balão "?", notificação do grupo, tela tremendo |
@@ -39,3 +40,9 @@ A fala de cada cena é alinhada com o Whisper. Números por extenso ("cento e no
 | `chamada` | logo + comentário digitando `palavra_chave` + personagens; o 1º aponta para o 2º em `marca_na_palavra` |
 
 Regras de roteiro: ver `instagram/formato-video-diario.md` e `instagram/licoes-videos-virais.md`.
+
+Produtos em SVG prontos (`produtos/`): lenco, body, fralda, naninha, travas, bomba, bicicleta, capacete, cotoveleira, buzina, cestinha, banquinho, caixa.
+
+Ajustes que ainda são por vídeo (não estão no motor): selo grande do grupo com logo e nome na cena do celular e posição de
+legenda/carimbo fora do padrão. Ver `/mnt/project-files/anuncios/instagram/2026-12-08-primeira-bicicleta/ajustes-visuais.py`
+como referência; se repetir, virar opção do motor.
