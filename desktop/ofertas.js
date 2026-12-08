@@ -149,7 +149,8 @@ async function rodar(motivo = "hora", forcarTodas = false) {
       const r = await lerCategoria(pag);
       await painel("POST", { acao: "fim", cat: pag.cat, status: r.status, produtos: r.produtos, paginas: r.paginas }).catch(() => {});
       if (r.status !== "ok") {
-        await status(r.status, r.status === "captcha" ? "O ML pediu verificação: abra a janela do robô e resolva" : "Entre na conta de afiliado (Radar Ofertas) na janela do robô");
+        await status(r.status, r.status === "captcha" ? "O ML pediu verificação: resolva na janela do robô (já aberta na VPS)" : "Entre na conta de afiliado (Radar Ofertas) na janela do robô (já aberta na VPS)");
+        mostrar().catch(() => {}); // sem tela de Ofertas no painel: a janela do ML aparece sozinha na VPS
         return ultimo;
       }
       ultimaVez[pag.cat] = Date.now();
@@ -179,8 +180,10 @@ async function rodarPedido() {
     await painel("POST", { acao: "fim", cat: pedido.cat, status: r.status, produtos: r.produtos, paginas: r.paginas }).catch(() => {});
     await painel("POST", { acao: "pedidoFeito", id: pedido.id }).catch(() => {});
     await abrir("about:blank", 0);
-    if (r.status !== "ok") await status(r.status, r.status === "captcha" ? "O ML pediu verificação: abra a janela do robô e resolva" : "Entre na conta de afiliado (Radar Ofertas) na janela do robô");
-    else await status("ok", `pedido ${pedido.cat}: ${r.produtos} produtos`);
+    if (r.status !== "ok") {
+      await status(r.status, r.status === "captcha" ? "O ML pediu verificação: resolva na janela do robô (já aberta na VPS)" : "Entre na conta de afiliado (Radar Ofertas) na janela do robô (já aberta na VPS)");
+      mostrar().catch(() => {}); // sem tela de Ofertas no painel: a janela do ML aparece sozinha na VPS
+    } else await status("ok", `pedido ${pedido.cat}: ${r.produtos} produtos`);
   } catch (e) {
     await status("erro", String((e && e.message) || e).slice(0, 200));
   } finally {

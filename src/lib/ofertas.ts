@@ -427,8 +427,8 @@ export function saudeRobo(): { ok: boolean; motivo: string | null; desde: string
   const r = roboOfertas();
   const h = horaLocal();
   let motivo: string | null = null;
-  if (r?.estado === "sem_login") motivo = "O ML saiu da conta: entre de novo na VPS e clique em Abrir o ML do robô";
-  else if (r?.estado === "captcha") motivo = "O ML pediu verificação: entre na VPS e resolva na janela do robô";
+  if (r?.estado === "sem_login") motivo = "O ML saiu da conta: entre na VPS pela Área de Trabalho Remota e faça login na janela do ML que o robô abriu";
+  else if (r?.estado === "captcha") motivo = "O ML pediu verificação: entre na VPS pela Área de Trabalho Remota e resolva na janela do ML que o robô abriu";
   else if (h >= 7 && h <= 22 && (!r || Date.now() - Date.parse(r.at) > 100 * 60e3))
     motivo = "Sem sinal do robô da VPS há mais de 1h30: a VPS pode ter reiniciado (entre pela Área de Trabalho Remota)";
   const antes = getState("ofertasSaude") || "";
