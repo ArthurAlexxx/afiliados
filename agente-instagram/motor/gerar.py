@@ -194,6 +194,8 @@ def montar(reg, W, dur_voz):
     caps = []
     for i, c in enumerate(cenas):
         linhas = c.get("legendas")
+        if linhas is False:
+            continue  # cena sem legenda (texto na tela só com números, como no estudo das referências 3D)
         if not linhas:
             fala = c.get("fala", "").strip()
             linhas = [x.strip() for x in re.split(r"(?<=[.?!…])\s+|(?<=\.\.\.)\s*", fala) if x.strip()]
