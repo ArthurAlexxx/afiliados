@@ -185,3 +185,4 @@
 .vt-sk--foto { aspect-ratio: 1; border-radius: 24px; }
 @keyframes vt-sk { to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { .vt-sk { animation: none; } }
+.vt .mb-rodape a { color: inherit; font-weight: 800; }
