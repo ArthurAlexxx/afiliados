@@ -28,6 +28,7 @@ type Row = {
   status: string;
   error: string | null;
   sent_at: string | null;
+  curto?: string | null;
 };
 
 type Grade = {
@@ -234,51 +235,73 @@ function QueueRow({ r, now, busy, onSend, onRemove, onRestore }: { r: Row; now: 
   const st = STATUS[r.status] || { label: r.status, cls: "bg-muted" };
   const time = r.status === "sent" ? hhmm(r.sent_at) : hhmm(r.slot_at);
   const canAct = r.status === "queued" || r.status === "failed" || r.status === "missed" || r.status === "extra";
+  const quando = r.status === "queued" ? inMinutes(r.slot_at, now) : r.status === "sent" ? "saiu" : "—";
+  const nome = r.curto || r.title;
+  const origem = [r.source, r.category, r.store].filter(Boolean).join(" · ");
+  // motivo de pulado/falha/tirado: sempre visível (Arthur, 08/dez: "sem informação de x post foi pulado e pq")
+  const motivo = r.status !== "queued" && r.status !== "sent" ? r.error || (r.status === "removed" ? "Tirado da fila à mão" : null) : null;
   return (
-    <li className="flex items-center gap-2.5 rounded-[20px] px-2.5 py-2.5 transition-colors sm:gap-4 sm:px-3 odd:bg-muted/70 hover:bg-primary-soft/60">
-      <div className="w-[52px] shrink-0 text-center sm:w-[64px]">
-        <div className="text-[16px] font-extrabold tabular-nums">{time}</div>
-        <div className="text-[11px] text-muted-foreground">{r.status === "queued" ? inMinutes(r.slot_at, now) : r.status === "sent" ? "saiu" : "—"}</div>
-      </div>
-      <a href={mlUrl(r.pkey, r.link) || undefined} target="_blank" rel="noreferrer" title="Abrir no Mercado Livre" className="shrink-0">
-        <Thumb url={r.image_url} />
-      </a>
-      <div className="min-w-0 flex-1">
-        <a href={mlUrl(r.pkey, r.link) || undefined} target="_blank" rel="noreferrer" className="block truncate text-[13.5px] font-semibold hover:text-primary hover:underline" title={`${r.title} · abrir no Mercado Livre`}>
-          {r.title}
+    <li className="rounded-[20px] px-2.5 py-2.5 transition-colors sm:px-3 odd:bg-muted/70 hover:bg-primary-soft/60">
+      <div className="flex items-start gap-3 sm:items-center sm:gap-4">
+        <div className="hidden w-[64px] shrink-0 text-center sm:block">
+          <div className="text-[16px] font-extrabold tabular-nums">{time}</div>
+          <div className="text-[11px] text-muted-foreground">{quando}</div>
+        </div>
+        <a href={mlUrl(r.pkey, r.link) || undefined} target="_blank" rel="noreferrer" title="Abrir no Mercado Livre" className="shrink-0">
+          <Thumb url={r.image_url} size={64} />
         </a>
-        <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px]">
-          <span className="font-semibold tabular-nums">{brl(r.por)}</span>
-          {r.de ? <span className="text-muted-foreground line-through tabular-nums">{brl(r.de)}</span> : null}
-          {r.pct ? <span className="rounded-full bg-accent px-2 py-0.5 text-[10.5px] font-bold text-accent-foreground">-{r.pct}%</span> : null}
-          {r.ganhos ? (
-            <span className="shrink-0 whitespace-nowrap rounded-full bg-primary px-2 py-0.5 text-[10.5px] font-bold text-white" title="Ganhos extras do Mercado Livre">
-              {Math.round(r.ganhos)}% comissão
-            </span>
-          ) : null}
-          <span className="hidden min-w-0 truncate text-muted-foreground sm:inline">{[r.source, r.category, r.store].filter(Boolean).join(" · ")}</span>
+        <div className="min-w-0 flex-1">
+          <div className="mb-0.5 flex items-center gap-1.5 text-[12px] sm:hidden">
+            <span className="font-extrabold tabular-nums text-foreground">{time}</span>
+            <span className="text-muted-foreground">{quando}</span>
+            {r.status !== "queued" && <span className={cn("rounded-full px-2 py-0.5 text-[10.5px] font-semibold", st.cls)}>{st.label}</span>}
+          </div>
+          <a
+            href={mlUrl(r.pkey, r.link) || undefined}
+            target="_blank"
+            rel="noreferrer"
+            className="line-clamp-2 text-[14px] leading-snug font-semibold break-words hover:text-primary hover:underline sm:line-clamp-1 sm:text-[13.5px]"
+            title={`${r.title} · abrir no Mercado Livre`}
+          >
+            {nome}
+          </a>
+          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px]">
+            <span className="font-semibold tabular-nums">{brl(r.por)}</span>
+            {r.de ? <span className="text-muted-foreground line-through tabular-nums">{brl(r.de)}</span> : null}
+            {r.pct ? <span className="rounded-full bg-accent px-2 py-0.5 text-[10.5px] font-bold text-accent-foreground">-{r.pct}%</span> : null}
+            {r.ganhos ? (
+              <span className="shrink-0 whitespace-nowrap rounded-full bg-primary px-2 py-0.5 text-[10.5px] font-bold text-white" title="Ganhos extras do Mercado Livre">
+                {Math.round(r.ganhos)}% comissão
+              </span>
+            ) : null}
+          </div>
+          {origem && <div className="mt-1 truncate text-[11.5px] text-muted-foreground">{origem}</div>}
+        </div>
+        <span className={cn("hidden shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold sm:inline-flex", st.cls)}>{st.label}</span>
+        <div className="flex shrink-0 flex-col gap-1.5 sm:w-[84px] sm:flex-row sm:justify-end">
+          {canAct && (
+            <button onClick={onSend} disabled={busy} title="Enviar agora" aria-label="Enviar agora" className="flex size-9 items-center justify-center rounded-full bg-primary text-white transition-colors hover:bg-primary-strong disabled:opacity-60">
+              <Send className="size-4" />
+            </button>
+          )}
+          {r.status === "queued" && (
+            <button onClick={onRemove} disabled={busy} title="Tirar da fila" aria-label="Tirar da fila" className="flex size-9 items-center justify-center rounded-full border border-border bg-card text-foreground/70 transition-colors hover:text-danger">
+              <Trash2 className="size-4" />
+            </button>
+          )}
+          {r.status === "removed" && (
+            <button onClick={onRestore} disabled={busy} title="Voltar para a fila" aria-label="Voltar para a fila" className="flex size-9 items-center justify-center rounded-full border border-border bg-card text-foreground/70 transition-colors hover:text-primary">
+              <RotateCcw className="size-4" />
+            </button>
+          )}
         </div>
       </div>
-      <span className={cn("hidden shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold sm:inline-flex", st.cls)} title={r.error || undefined}>
-        {st.label}
-      </span>
-      <div className="flex shrink-0 justify-end gap-1.5 sm:w-[84px]">
-        {canAct && (
-          <button onClick={onSend} disabled={busy} title="Enviar agora" aria-label="Enviar agora" className="flex size-9 items-center justify-center rounded-full bg-primary text-white transition-colors hover:bg-primary-strong disabled:opacity-60">
-            <Send className="size-4" />
-          </button>
-        )}
-        {r.status === "queued" && (
-          <button onClick={onRemove} disabled={busy} title="Tirar da fila" aria-label="Tirar da fila" className="flex size-9 items-center justify-center rounded-full border border-border bg-card text-foreground/70 transition-colors hover:text-danger">
-            <Trash2 className="size-4" />
-          </button>
-        )}
-        {r.status === "removed" && (
-          <button onClick={onRestore} disabled={busy} title="Voltar para a fila" aria-label="Voltar para a fila" className="flex size-9 items-center justify-center rounded-full border border-border bg-card text-foreground/70 transition-colors hover:text-primary">
-            <RotateCcw className="size-4" />
-          </button>
-        )}
-      </div>
+      {motivo && (
+        <div className={cn("mt-2 rounded-[12px] px-3 py-1.5 text-[12px] leading-snug sm:ml-[80px]", r.status === "failed" || r.status === "missed" ? "bg-amber-50 text-warning" : "bg-card text-muted-foreground ring-1 ring-border")}>
+          <span className="font-semibold">Por quê: </span>
+          {motivo}
+        </div>
+      )}
     </li>
   );
 }
@@ -418,7 +441,7 @@ export default function FilaPage() {
               [
                 ["proximos", "Próximos"],
                 ["enviados", "Enviados"],
-                ["problemas", "Atenção"],
+                ["problemas", "Pulados"],
                 ["todos", "Todos"],
               ] as const
             ).map(([k, l]) => (
