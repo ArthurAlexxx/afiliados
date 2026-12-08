@@ -89,6 +89,15 @@ export async function POST(req: Request) {
     const day = x.day && /^\d{4}-\d{2}-\d{2}$/.test(x.day) ? x.day : undefined;
     return Response.json(await montarGradeMaisVendidos(g.jid, { simular: !!x.simular, refazer: !!x.refazer, day: x.simular ? day : undefined }));
   }
+  if (b.acao === "nomes") {
+    // nome curto de toda a fila de hoje que ainda não saiu (agente de nomes)
+    const { encurtarFila } = await import("@/lib/nomescurtos");
+    const { todayTz } = await import("@/lib/grade");
+    const { db } = await import("@/lib/db");
+    const g = db().prepare("SELECT jid FROM groups WHERE role = 'baby' LIMIT 1").get() as { jid: string } | undefined;
+    if (!g) return Response.json({ error: "nenhum grupo de bebê" }, { status: 400 });
+    return Response.json(await encurtarFila(g.jid, todayTz()));
+  }
   if (b.acao === "nicho") {
     const { limparFilaForaDoNicho } = await import("@/lib/nichofiltro");
     const { todayTz } = await import("@/lib/grade");
