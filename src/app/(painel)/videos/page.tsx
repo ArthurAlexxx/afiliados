@@ -5,17 +5,19 @@ import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
 import { Upload, X } from "lucide-react";
 import { api } from "@/lib/client";
+import { cn } from "@/lib/utils";
 import { Skel } from "@/components/ui/skeleton";
 import { PostCard, TestMode, UploadCard, ST, type Account, type Post } from "@/components/videos/posts";
 import { Showcase, when, type Tile } from "@/components/videos/showcase";
-import { Kanban, ParaAceitar, type Fila, type PlanItem } from "@/components/videos/kanban";
+import { Kanban, type Fila, type PlanItem } from "@/components/videos/kanban";
+import { ParaAceitar } from "@/components/videos/aceitar";
 
 const TZ = "America/Sao_Paulo";
 const spDay = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(d);
 
 /**
  * Vídeos do Instagram numa página só (Arthur, 08/12):
- * no topo os vídeos prontos para aceitar (Arthur, 08/12), depois o que vai sair e o que já saiu; embaixo o kanban do que o agente está fazendo.
+ * no topo o carrossel dos vídeos prontos para aceitar (Arthur, 09/12), depois o que vai sair e o que já saiu; embaixo o kanban do que o agente está fazendo.
  */
 export default function VideosPage() {
   const [posts, setPosts] = React.useState<Post[] | null>(null);
@@ -157,26 +159,27 @@ export default function VideosPage() {
   const post = (posts || []).find((p) => p.id === openPost) || null;
 
   return (
-    <div className="flex flex-col gap-5 pr-1">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-[26px] font-semibold tracking-tight sm:text-[30px]">
-          Vídeos <span className="text-muted-foreground">do Instagram</span>
+    <div className="flex flex-col gap-4 pr-1 sm:gap-5">
+      {/* celular: tudo numa linha só (título, conexão, modo teste e envio), para o carrossel caber inteiro na tela */}
+      <div className="flex items-center justify-between gap-2 sm:flex-wrap sm:gap-3">
+        <h1 className="min-w-0 truncate text-[24px] font-semibold tracking-tight sm:text-[30px]">
+          Vídeos <span className="hidden text-muted-foreground sm:inline">do Instagram</span>
         </h1>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           {acc === undefined ? (
-            <Skel w={190} h={40} />
-          ) : acc?.connected ? (
-            <span className="inline-flex h-10 items-center gap-2 rounded-full bg-card px-4 text-[13px] font-semibold">
-              <span className="size-2 rounded-full bg-primary" /> {acc.username ? `@${acc.username}` : "Instagram"} conectado
-            </span>
+            <Skel w={40} h={40} className="sm:!w-[170px]" />
           ) : (
-            <span className="inline-flex h-10 items-center gap-2 rounded-full bg-card px-4 text-[13px] font-semibold text-danger">
-              <span className="size-2 rounded-full bg-danger" /> Instagram desconectado
+            <span
+              title={acc?.connected ? `Instagram ${acc.username ? `@${acc.username} ` : ""}conectado` : "Instagram desconectado"}
+              className={cn("inline-flex h-10 items-center justify-center gap-2 rounded-full bg-card text-[13px] font-semibold max-sm:w-10 sm:px-4", !acc?.connected && "text-danger")}
+            >
+              <span className={cn("size-2.5 shrink-0 rounded-full sm:size-2", acc?.connected ? "bg-primary" : "bg-danger")} />
+              <span className="hidden sm:inline">{acc?.connected ? `${acc.username ? `@${acc.username}` : "Instagram"} conectado` : "Instagram desconectado"}</span>
             </span>
           )}
           <TestMode on={dry} onChange={setDryRun} />
-          <button onClick={() => setUploading((v) => !v)} className="inline-flex h-10 items-center gap-2 rounded-full bg-primary px-4 text-[13px] font-semibold text-white hover:bg-primary-strong">
-            <Upload className="size-4" /> Enviar vídeo
+          <button onClick={() => setUploading((v) => !v)} aria-label="Enviar vídeo" className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-primary text-[13px] font-semibold text-white hover:bg-primary-strong max-sm:w-10 sm:px-4">
+            <Upload className="size-4" /> <span className="hidden sm:inline">Enviar vídeo</span>
           </button>
         </div>
       </div>

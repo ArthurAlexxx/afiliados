@@ -36,6 +36,9 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  // app de celular: sem zoom de pinça nem de duplo toque (Arthur, 09/12)
+  maximumScale: 1,
+  userScalable: false,
   viewportFit: "cover",
   themeColor: "#eef1ef",
 };
@@ -54,6 +57,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         {children}
         <PwaRegister />
+        {/* celular deitado: o app só funciona em pé (o iPhone ignora a orientação do manifest) */}
+        <div className="rotate-lock" role="alert">
+          <svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <rect x="7" y="2" width="10" height="20" rx="2.5" />
+            <path d="M11 18h2" />
+          </svg>
+          <p>Gire o celular para a vertical</p>
+        </div>
         <Toaster position="top-center" richColors closeButton />
       </body>
     </html>

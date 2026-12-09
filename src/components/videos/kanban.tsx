@@ -39,7 +39,7 @@ const EASE = [0.23, 1, 0.32, 1] as const;
 const TZ = "America/Sao_Paulo";
 const brl = (n: number | null | undefined) => (n == null ? "" : n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }));
 const minsSince = (s?: string | null) => (s ? Math.max(0, Math.round((Date.now() - new Date(/[TZ]/.test(s) ? s : s.replace(" ", "T") + "Z").getTime()) / 60000)) : null);
-const sai = (iso: string) => (iso && Date.parse(iso) > Date.now() ? `sai ${when(iso).replace(" · ", " às ").toLowerCase()}` : "sai assim que você aceitar");
+export const sai = (iso: string) => (iso && Date.parse(iso) > Date.now() ? `sai ${when(iso).replace(" · ", " às ").toLowerCase()}` : "sai assim que você aceitar");
 
 /** O que o robô está fazendo, da esquerda para a direita. O vídeo pronto sai do kanban e vai para "Para aceitar", no topo. */
 const COLS: { key: string; n: number; title: string; hint: string; icon: React.ElementType; match: (it: PlanItem) => boolean }[] = [
@@ -70,7 +70,7 @@ function statusLine(it: PlanItem): { text: string; spin?: boolean; ok?: boolean 
 const big = "inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-colors disabled:opacity-60";
 
 /** Aceitar a postagem ou pedir para refazer (com o motivo). Só para o vídeo pronto, esperando o Arthur. */
-export function AcceptActions({ it, onAct, size = "card" }: { it: PlanItem; onAct: Act; size?: "card" | "sheet" }) {
+export function AcceptActions({ it, onAct, size = "card" }: { it: PlanItem; onAct: Act; size?: "card" | "sheet" | "row" }) {
   const [busy, setBusy] = React.useState<string | null>(null);
   const [redo, setRedo] = React.useState(false);
   const [motivo, setMotivo] = React.useState("");
@@ -103,12 +103,12 @@ export function AcceptActions({ it, onAct, size = "card" }: { it: PlanItem; onAc
       </div>
     );
   return (
-    <div className={cn("flex flex-col gap-2", size === "sheet" && "sm:flex-row-reverse")} onClick={stop}>
-      <button onClick={() => run("accept")} disabled={!!busy} className={cn(big, "h-12 w-full bg-primary px-4 text-[14.5px] text-white shadow-sm hover:bg-primary-strong", size === "sheet" && "sm:flex-1")}>
+    <div className={cn("flex gap-2", size === "row" ? "flex-row-reverse" : "flex-col", size === "sheet" && "sm:flex-row-reverse")} onClick={stop}>
+      <button onClick={() => run("accept")} disabled={!!busy} className={cn(big, "h-12 w-full bg-primary px-4 text-[14.5px] text-white shadow-sm hover:bg-primary-strong", size !== "card" && "sm:flex-1", size === "row" && "flex-[1.4]")}>
         {busy === "accept" ? <RefreshCw className="size-4 animate-spin" /> : <Check className="size-[18px]" strokeWidth={2.6} />}
         {busy === "accept" ? "Aceitando…" : "Aceitar postagem"}
       </button>
-      <button onClick={() => setRedo(true)} disabled={!!busy} className={cn(big, "h-11 w-full border border-border px-4 text-[13px] text-foreground/80 hover:border-danger/50 hover:text-danger", size === "sheet" && "sm:h-12 sm:flex-1")}>
+      <button onClick={() => setRedo(true)} disabled={!!busy} className={cn(big, "h-11 w-full border border-border px-4 text-[13px] text-foreground/80 hover:border-danger/50 hover:text-danger", size === "sheet" && "sm:h-12 sm:flex-1", size === "row" && "h-12 flex-1")}>
         <PencilLine className="size-4" /> Refazer
       </button>
     </div>
@@ -142,7 +142,7 @@ function Actions({ it, onAct, size = "card" }: { it: PlanItem; onAct: Act; size?
   );
 }
 
-function DateChip({ it }: { it: PlanItem }) {
+export function DateChip({ it }: { it: PlanItem }) {
   const today = when(it.data_post).startsWith("Hoje");
   return (
     <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums", today ? "bg-primary text-white" : "bg-muted text-foreground/75")}>
@@ -394,7 +394,7 @@ export function Kanban({ items, fila, missing, onAct, openId, setOpenId }: { ite
         </div>
       ) : null}
 
-      <div className="scroll-thin -mx-4 snap-x snap-mandatory overflow-x-auto px-4 pb-2 sm:-mx-0 sm:px-0">
+      <div className="scroll-thin snap-x snap-mandatory overflow-x-auto pb-2">
         <div className="flex items-start gap-2.5 lg:grid lg:grid-cols-3">
           {COLS.map((c) => (
             <Column key={c.key} col={c} items={sorted.filter(c.match)} loading={!items} onOpen={setOpenId} onAct={onAct} />
@@ -407,52 +407,3 @@ export function Kanban({ items, fila, missing, onAct, openId, setOpenId }: { ite
   );
 }
 
-/**
- * Topo da página: vídeos prontos, com a voz da Bea, esperando o aceite do Arthur (Arthur, 08/12).
- * Vídeo grande para assistir com som, "Aceitar postagem" ou "Refazer" com o motivo. Nada sai sem o aceite.
- */
-export function ParaAceitar({ items, onAct, onOpen }: { items: PlanItem[] | null; onAct: Act; onOpen: (id: string) => void }) {
-  const ready = (items || []).filter((i) => i.status === "renderizado").sort((a, b) => (a.data_post || "").localeCompare(b.data_post || ""));
-  if (items && !ready.length) return null;
-  return (
-    <section id="aceitar" className="flex scroll-mt-4 flex-col gap-3 rounded-[26px] bg-accent/35 p-4">
-      <div className="flex items-center gap-2">
-        <span className="flex size-8 items-center justify-center rounded-full bg-accent-foreground text-accent">
-          <Sparkles className="size-4" />
-        </span>
-        <div className="min-w-0 flex-1">
-          <h2 className="text-[15px] font-bold leading-tight">Para aceitar</h2>
-          <p className="text-[12px] leading-tight text-accent-foreground/80">Assista com som e aceite a postagem ou peça para refazer.</p>
-        </div>
-        <span className="rounded-full bg-accent-foreground px-2 py-0.5 text-[11.5px] font-bold tabular-nums text-accent">{items ? ready.length : "·"}</span>
-      </div>
-      <div className="scroll-thin -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1">
-        {!items
-          ? Array.from({ length: 2 }, (_, i) => <Skel key={i} w={290} h={560} round="xl" className="!block shrink-0" />)
-          : ready.map((it) => (
-              <motion.article
-                key={it.id}
-                layout="position"
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.3, ease: EASE }}
-                className="flex w-[min(80vw,290px)] shrink-0 snap-center flex-col gap-3 rounded-[22px] bg-card p-3 shadow-[0_1px_2px_rgba(18,26,22,0.06)]"
-              >
-                {it.reels_url ? (
-                  <video src={it.reels_url} poster={it.thumb_url || undefined} controls playsInline preload="metadata" className="mx-auto aspect-[9/16] h-[min(42dvh,440px)] w-auto max-w-full rounded-[16px] bg-foreground object-cover" />
-                ) : null}
-                <div className="min-w-0">
-                  <DateChip it={it} />
-                  <h3 className="mt-1.5 line-clamp-2 text-[14.5px] font-bold leading-snug">{it.titulo}</h3>
-                  <p className="text-[12px] text-muted-foreground">{sai(it.data_post).replace(/^s/, "S")}</p>
-                  <button onClick={() => onOpen(it.id)} className="mt-0.5 text-[12px] font-semibold text-primary hover:underline">
-                    Ver roteiro e legenda
-                  </button>
-                </div>
-                <AcceptActions it={it} onAct={onAct} />
-              </motion.article>
-            ))}
-      </div>
-    </section>
-  );
-}
