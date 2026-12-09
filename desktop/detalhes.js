@@ -115,6 +115,7 @@ function ler(html) {
   const vm = topo.match(/(\+?\s*[\d.]+\s*(?:mil)?)\s+vendidos?/i);
   return {
     fotos: fotosDe(html),
+    cupons: cuponsDe(topo, html),
     loja,
     lojaOficial,
     frete,
@@ -122,6 +123,60 @@ function ler(html) {
     nota: nota != null && nota > 0 && nota <= 5 ? nota : null,
     vendidos: vm ? vm[1].replace(/\s+/g, " ").trim() : null,
   };
+}
+
+const reais = (inteiro, cent) => {
+  const n = numero(`${inteiro}${cent ? "," + cent : ""}`);
+  return n != null && n > 0 ? Math.round(n * 100) / 100 : null;
+};
+
+/** Condição do cupom em poucas palavras, para o post ("seguindo a loja"); sem condição conhecida, null. */
+function condicaoDe(trecho) {
+  // só o trecho deste cupom: para antes do próximo cupom ou desconto
+  const t = String(trecho || "").split(/cupo[mn]|\d{1,2}\s*%/i)[0];
+  if (/seguir a loja|seguindo a loja|siga a loja/i.test(t)) return "seguindo a loja";
+  if (/primeira compra/i.test(t)) return "na primeira compra";
+  if (/Mercado Pago/i.test(t)) return "pagando com Mercado Pago";
+  if (/meli\+|meli plus/i.test(t)) return "para assinantes Meli+";
+  const m = t.match(/(?:acima de|a partir de|m[ií]nim[ao] de)\s*R\$\s*([\d.]+(?:,\d{2})?)/i);
+  if (m) return `em compras acima de R$ ${m[1]}`;
+  return null;
+}
+
+/**
+ * Cupons da página do produto (Arthur, 09/dez: "R$ 126,47 com Cupom por seguir a loja"): o preço final com
+ * cupom e a condição, ou o desconto do cupom (% ou R$). Só o bloco do produto principal (topo), não as
+ * recomendações nem o cartão do Mercado Pago ("R$ 20 OFF" sem a palavra cupom). Depois o JSON da página,
+ * para o caso de o bloco do cupom não vir no HTML (rótulo com {price} e o valor ao lado).
+ */
+function cuponsDe(topo, html) {
+  const out = [];
+  const add = (c) => {
+    if (!c.final && !c.pct && !c.valor) return;
+    if (out.some((o) => o.final === c.final && o.pct === c.pct && o.valor === c.valor)) return;
+    out.push(c);
+  };
+  // "R$ 126 47 com Cupom por seguir a loja" (os centavos vêm noutra tag)
+  for (const m of topo.matchAll(/R\$\s*([\d.]+)(?:\s*,?\s*(\d{2}))?\s+com\s+cupo[mn]([^]{0,60})/gi))
+    add({ final: reais(m[1], m[2]), pct: null, valor: null, condicao: condicaoDe(m[3]), texto: m[0].replace(/\s+/g, " ").slice(0, 120) });
+  // "Cupom 10% OFF", "10% OFF com cupom", "R$ 15 OFF com cupom", "Cupom de R$ 15"
+  for (const m of topo.matchAll(/cupo[mn][^%$]{0,25}?(\d{1,2})\s*%\s*OFF([^]{0,60})|(\d{1,2})\s*%\s*OFF\s+(?:com|no|usando)\s+(?:o\s+)?cupo[mn]([^]{0,60})/gi))
+    add({ final: null, pct: Number(m[1] || m[3]), valor: null, condicao: condicaoDe(m[2] || m[4]), texto: m[0].replace(/\s+/g, " ").slice(0, 120) });
+  for (const m of topo.matchAll(/R\$\s*([\d.]+)(?:\s*,?\s*(\d{2}))?\s*OFF\s+(?:com|no|usando)\s+(?:o\s+)?cupo[mn]([^]{0,60})|cupo[mn]\s+de\s+R\$\s*([\d.]+)(?:\s*,?\s*(\d{2}))?\s*(?:OFF)?([^]{0,60})/gi))
+    add({ final: null, pct: null, valor: m[1] ? reais(m[1], m[2]) : reais(m[4], m[5]), condicao: condicaoDe(m[3] || m[6]), texto: m[0].replace(/\s+/g, " ").slice(0, 120) });
+  if (!out.length) {
+    // JSON: {"text":"{price} com Cupom por seguir a loja","values":{"price":{"value":126.47,...}}}
+    for (const m of html.matchAll(/"text"\s*:\s*"([^"]{0,160}cupo[mn][^"]{0,160})"/gi)) {
+      const rotulo = decode(m[1]);
+      if (/esgot|acab|indispon/i.test(rotulo)) continue;
+      const perto = html.slice(m.index, m.index + 800);
+      const v = perto.match(/"value"\s*:\s*([\d.]+)/);
+      const pct = rotulo.match(/(\d{1,2})\s*%\s*OFF/i);
+      if (/\{[a-z_]+\}\s*com\s+cupo[mn]/i.test(rotulo) && v) add({ final: Number(v[1]), pct: null, valor: null, condicao: condicaoDe(rotulo.replace(/^.*?cupo[mn]/i, "")), texto: rotulo.slice(0, 120) });
+      else if (pct) add({ final: null, pct: Number(pct[1]), valor: null, condicao: condicaoDe(rotulo.slice(pct.index + pct[0].length)), texto: rotulo.slice(0, 120) });
+    }
+  }
+  return out.slice(0, 4);
 }
 
 /**
@@ -199,6 +254,11 @@ async function rodar() {
         break; // não marca como erro: tenta de novo depois
       }
       const r = ler(pg.html);
+      if (!diag && !r.cupons.length && /com\s+cupo[mn]|cupo[mn]\s+de|por seguir a loja/i.test(pg.html)) {
+        // amostra para ajustar a leitura dos cupons: a página fala de cupom e a leitura não achou
+        const i = pg.html.search(/com\s+cupo[mn]|por seguir a loja|cupo[mn]\s+de/i);
+        diag = `${it.id} CUPOM: ` + pg.html.slice(Math.max(0, i - 700), i + 300);
+      }
       if (!diag && !r.parcelas) {
         // amostra para ajustar a leitura das parcelas: perto de "sem juros" e de "is_free_installment":true
         const i = pg.html.search(/sem juros/i);
