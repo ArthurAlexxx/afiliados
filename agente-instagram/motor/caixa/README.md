@@ -21,7 +21,8 @@ Aprovado pelo Arthur em 08/12 ("Agora ficou pica"). Referência de qualidade: `e
 3. Escrever `PASTA/video.json`:
    - `ui`: HTML dos elementos da camada de texto, com ids (classes prontas abaixo). A faixa `#faixa` e a marca `#marca` já existem.
    - `cores`: palavras da legenda por cor (`rosa` = problema, `verde` = solução, `azul` = fonte/número, `amarelo` = grupo/chamada).
-   - `sem_legenda`: `[[início, fim]]`, use da palavra "Comenta" até o fim (a faixa já diz).
+   - Legendas: o `caixa.py` monta sozinho (2 palavras ou até a pontuação; bloco que passaria em menos de 0,4 s junta a palavra seguinte,
+     para nunca piscar nem ficar preso na tela) e para na palavra "Comenta" (a faixa já diz). `sem_legenda` (`[[início, fim]]`) só para tirar outro trecho.
    - `fim` (s depois da última palavra, padrão 2,2) e `css` (opcional).
 4. Escrever `PASTA/cena.js`: `export default function cena(K) { ... }` (ver a API abaixo e os exemplos).
 5. Conferir: `python3 caixa.py PASTA --snap t1,t2,...` (um quadro por batida + os momentos de troca) e **olhar** `PASTA/snap/contact-sheet*.jpg`:

@@ -20,7 +20,7 @@ export default function cena(K) {
   const bolhas = [0, 1, 2, 3, 4].map((i) => mesh(new THREE.SphereGeometry(0.04 + (i % 2) * 0.02, 10, 8), new THREE.MeshStandardMaterial({ color: "#FFFFFF", roughness: 0.1, transparent: true, opacity: 0.85 }), 0.25 - i * 0.14, 0.86, -0.75 + (i % 3 - 1) * 0.12, b));
   const juliaB = pessoa("julia", b, -0.32, -0.55, 1.45);
   const maridoB = pessoa("marido", b, -0.32, -0.55, 1.45); maridoB.visible = false;
-  const juliaT = pessoa("julia", b, 1.1, -0.05, -0.9); juliaT.visible = false;
+  const juliaT = pessoa("julia", b, 1.1, -0.05, 0.35); juliaT.visible = false;
   const toalha = mesh(rbox(0.34, 0.26, 0.08, 0.04), M("#F6A9BD", 0.95), 0, 0, 0, b); toalha.visible = false;
 
   const st = { chega: 0, cel: 0, chora: 1, pai: 0, lava: 0, ele: 0, ela: 0 };
