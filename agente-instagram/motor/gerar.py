@@ -215,12 +215,25 @@ def montar(reg, W, dur_voz):
                     linhas2.append(" ".join(ws[:corte])); ws = ws[corte:]
                 linhas2.append(" ".join(ws))
             linhas = linhas2
-        # tempo de cada linha: primeira palavra alinhada da linha (pela ordem dos tokens da cena)
+        # tempo de cada linha: onde as primeiras palavras da linha são ditas na fala da cena
+        # (a legenda pode resumir a fala; sem achar, conta os tokens a partir da linha anterior)
         k = ini.get(i)
         lt = []
         for l in linhas:
-            n = len(tokens(l.replace("*", "")))
-            if k is not None and k < len(toks) and dono[k] == i:
+            lk = tokens(l.replace("*", ""))
+            n = len(lk)
+            p = None
+            if k is not None:
+                fim_c = k
+                while fim_c < len(toks) and dono[fim_c] == i:
+                    fim_c += 1
+                for m in range(min(3, n), 0, -1):
+                    p = next((q for q in range(k, fim_c - m + 1) if toks[q:q + m] == lk[:m]), None)
+                    if p is not None:
+                        break
+            if p is not None:
+                lt.append(tempo[p][0]); k = p + 1
+            elif k is not None and k < len(toks) and dono[k] == i:
                 lt.append(tempo[k][0]); k += max(1, n)
             else:
                 lt.append(None)
