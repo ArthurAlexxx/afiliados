@@ -125,6 +125,37 @@ export async function POST(req: Request) {
       await new Evolution(getSettings()).sendImage(numero.startsWith("55") ? numero : `55${numero}`, foto.toString("base64"), "image/jpeg", withBaixou(rowText(r), r.pct));
       return Response.json({ ok: true });
     }
+    if (b.action === "antesDepois") {
+      // antes (foto do ML) e depois (foto de apresentação criada fora, ex.: Canva) lado a lado; manda para um número
+      // se vier "number" e devolve a montagem em base64
+      const x = b as { id?: number; number?: string; depois?: string; legenda?: string };
+      const r = db().prepare("SELECT * FROM grade WHERE id = ?").get(Number(x.id)) as GradeRow | undefined;
+      if (!r || !r.image_url) throw new Error("produto não encontrado na grade");
+      if (!/^https:\/\/(export-download\.canva\.com|media\.canva\.com)\//.test(x.depois || "")) throw new Error("foto nova só do Canva");
+      const { fetchMlPhoto, quadradoDoGrupo } = await import("@/lib/productpost");
+      const sharp = (await import("sharp")).default;
+      const antes = await sharp(await quadradoDoGrupo(await fetchMlPhoto(r.image_url))).resize(1080, 1080).png().toBuffer();
+      const res = await fetch(x.depois!, { signal: AbortSignal.timeout(20000) });
+      if (!res.ok) throw new Error(`foto nova: HTTP ${res.status}`);
+      const depois = await sharp(Buffer.from(await res.arrayBuffer())).resize(1080, 1080, { fit: "cover" }).png().toBuffer();
+      const etiqueta = (t: string) =>
+        Buffer.from(`<svg width="300" height="84"><rect rx="42" width="300" height="84" fill="#000" fill-opacity=".62"/><text x="150" y="56" font-family="Arial, sans-serif" font-size="40" font-weight="700" fill="#fff" text-anchor="middle">${t}</text></svg>`);
+      const montagem = await sharp({ create: { width: 2180, height: 1080, channels: 3, background: "#ffffff" } })
+        .composite([
+          { input: antes, left: 0, top: 0 },
+          { input: depois, left: 1100, top: 0 },
+          { input: etiqueta("ANTES"), left: 36, top: 960 },
+          { input: etiqueta("DEPOIS"), left: 1136, top: 960 },
+        ])
+        .jpeg({ quality: 88 })
+        .toBuffer();
+      const numero = String(x.number || "").replace(/\D/g, "");
+      if (numero.length >= 10) {
+        const { Evolution } = await import("@/lib/evolution");
+        await new Evolution(getSettings()).sendImage(numero.startsWith("55") ? numero : `55${numero}`, montagem.toString("base64"), "image/jpeg", String(x.legenda || ""));
+      }
+      return Response.json({ ok: true, enviado: numero.length >= 10, base64: montagem.toString("base64") });
+    }
     if (b.action === "config") {
       return Response.json({ ok: true, config: saveGradeConfig(b.config || {}) });
     }
