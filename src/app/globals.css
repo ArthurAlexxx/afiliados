@@ -131,6 +131,42 @@
   border-color: var(--border);
 }
 
+/* Celular (Arthur, 09/12): nada arrasta para o lado, sem zoom de pinça ou de duplo toque */
+html, body {
+  overflow-x: hidden;
+  overscroll-behavior-x: none;
+  touch-action: pan-x pan-y;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+/* o iPhone dá zoom ao tocar num campo com letra menor que 16px */
+@media (pointer: coarse) {
+  input, textarea, select { font-size: 16px !important; }
+}
+/* celular deitado: cobre o app com o aviso para virar */
+.rotate-lock { display: none; }
+@media (orientation: landscape) and (pointer: coarse) and (max-height: 500px) {
+  .rotate-lock {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    background: var(--background);
+    color: var(--foreground);
+    font: 600 16px var(--font-heading);
+  }
+  .rotate-lock svg { color: var(--primary); animation: rotate-hint 1.6s ease-in-out infinite; }
+  body > :not(.rotate-lock) { visibility: hidden; }
+}
+@keyframes rotate-hint {
+  0%, 30% { transform: rotate(90deg); }
+  60%, 100% { transform: rotate(0deg); }
+}
+
 body {
   background: var(--background);
   color: var(--foreground);

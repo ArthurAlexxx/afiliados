@@ -315,7 +315,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <Header />
       <div className="flex min-h-0 flex-1 gap-4 pt-5 pr-[calc(0.75rem+env(safe-area-inset-right))] pl-[calc(0.75rem+env(safe-area-inset-left))] sm:pr-[calc(1rem+env(safe-area-inset-right))] sm:pl-[calc(1rem+env(safe-area-inset-left))]">
         <Sidebar />
-        <main className="scroll-thin min-w-0 flex-1 overflow-y-auto pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-6">{children}</main>
+        <main className="scroll-thin min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-x-none pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-6">{children}</main>
       </div>
       <BottomBar />
     </div>

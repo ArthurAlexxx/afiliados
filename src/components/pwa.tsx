@@ -4,10 +4,21 @@ import * as React from "react";
 import { BellRing, Download, X } from "lucide-react";
 import { toast } from "sonner";
 
-/** Registra o service worker (app no celular e avisos). */
+/**
+ * Registra o service worker (app no celular e avisos) e trava o zoom de pinça do iPhone,
+ * que o Safari ainda deixa passar mesmo com user-scalable=no (Arthur, 09/12).
+ */
 export function PwaRegister() {
   React.useEffect(() => {
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" }).catch(() => undefined);
+    const block = (e: Event) => e.preventDefault();
+    const pinch = (e: TouchEvent) => e.touches.length > 1 && e.preventDefault();
+    document.addEventListener("gesturestart", block);
+    document.addEventListener("touchmove", pinch, { passive: false });
+    return () => {
+      document.removeEventListener("gesturestart", block);
+      document.removeEventListener("touchmove", pinch);
+    };
   }, []);
   return null;
 }

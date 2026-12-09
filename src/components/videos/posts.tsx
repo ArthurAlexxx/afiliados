@@ -303,7 +303,7 @@ export function TestMode({ on, onChange }: { on: boolean | undefined; onChange: 
   if (confirm)
     return (
       <div className="flex items-center gap-1.5 rounded-full bg-card p-1 pl-4 text-[12.5px]">
-        <span className="font-semibold">Publicar de verdade no Instagram?</span>
+        <span className="font-semibold"><span className="sm:hidden">Publicar?</span><span className="hidden sm:inline">Publicar de verdade no Instagram?</span></span>
         <button onClick={() => setConfirm(false)} className="h-8 rounded-full px-3 font-semibold text-muted-foreground hover:bg-muted">
           Não
         </button>
@@ -329,7 +329,8 @@ export function TestMode({ on, onChange }: { on: boolean | undefined; onChange: 
       <span className={cn("relative h-5 w-9 rounded-full transition-colors", on ? "bg-accent-foreground/80" : "bg-primary")}>
         <span className={cn("absolute top-0.5 size-4 rounded-full bg-white transition-[left]", on ? "left-[18px]" : "left-0.5")} />
       </span>
-      {on ? "Modo teste" : "Publicando de verdade"}
+      <span className="sm:hidden">{on ? "Teste" : "Ao vivo"}</span>
+      <span className="hidden sm:inline">{on ? "Modo teste" : "Publicando de verdade"}</span>
     </button>
   );
 }
