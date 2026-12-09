@@ -8,15 +8,14 @@ import { api } from "@/lib/client";
 import { Skel } from "@/components/ui/skeleton";
 import { PostCard, TestMode, UploadCard, ST, type Account, type Post } from "@/components/videos/posts";
 import { Showcase, when, type Tile } from "@/components/videos/showcase";
-import { Kanban, type Fila, type PlanItem } from "@/components/videos/kanban";
+import { Kanban, ParaAceitar, type Fila, type PlanItem } from "@/components/videos/kanban";
 
 const TZ = "America/Sao_Paulo";
 const spDay = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(d);
-const FINAL: PlanItem["status"][] = ["previa_aprovada", "voz", "renderizado"];
 
 /**
  * Vídeos do Instagram numa página só (Arthur, 08/12):
- * no topo o que vai sair e o que já saiu; embaixo o kanban dos próximos, com a aprovação de roteiro e prévia direto no card.
+ * no topo os vídeos prontos para aceitar (Arthur, 08/12), depois o que vai sair e o que já saiu; embaixo o kanban do que o agente está fazendo.
  */
 export default function VideosPage() {
   const [posts, setPosts] = React.useState<Post[] | null>(null);
@@ -57,7 +56,7 @@ export default function VideosPage() {
     load();
   }, [load]);
   // Atualiza sozinho: mais rápido enquanto algo está na fila ou gerando.
-  const busy = (plan || []).some((i) => ["aprovado", "gerando", "previa_aprovada", "voz"].includes(i.status));
+  const busy = (plan || []).some((i) => ["ideia", "aprovado", "gerando"].includes(i.status));
   React.useEffect(() => {
     const t = setInterval(load, busy ? 20000 : 45000);
     return () => clearInterval(t);
@@ -100,14 +99,14 @@ export default function VideosPage() {
     try {
       await api("/api/instagram/plan", { method: "POST", json: { action, id, ...extra } });
       toast.success(
-        action === "regenerate"
-          ? "O agente vai refazer o roteiro"
-          : action === "approve"
-            ? "Roteiro aprovado: a prévia sem áudio entrou na fila"
-            : action === "approve_preview"
-              ? "Vídeo aprovado: a voz da Bea e o vídeo final entraram na fila"
-              : action === "reject_preview"
-                ? "A prévia vai ser refeita"
+        action === "accept"
+          ? "Postagem aceita: sai no horário"
+          : action === "redo"
+            ? "O vídeo vai ser refeito com o seu pedido"
+            : action === "regenerate"
+              ? "O agente vai escrever outro roteiro"
+              : action === "approve"
+                ? "O vídeo voltou para a fila"
                 : action === "skip"
                   ? "Horário pulado"
                   : "Feito",
@@ -120,37 +119,23 @@ export default function VideosPage() {
     }
   }
 
-  // Topo: posts agendados/rascunhos/erros + itens da pauta já aprovados que ainda estão virando vídeo final.
-  const postIds = new Set((posts || []).map((p) => p.id));
+  // "Vão ser postados": posts aceitos/agendados e erros. O vídeo da pauta esperando aceite fica em "Para aceitar".
+  const waitingPosts = new Set((plan || []).filter((i) => i.status === "renderizado" && i.post_id).map((i) => i.post_id));
   const upcoming: Tile[] | null =
     posts && plan
-      ? [
-          ...posts
-            .filter((p) => ["scheduled", "publishing", "draft", "failed", "held"].includes(p.status))
-            .map((p) => ({
-              key: `p${p.id}`,
-              at: p.scheduled_at || "",
-              title: p.video_title || "Vídeo",
-              when: when(p.scheduled_at),
-              badge: p.status === "scheduled" ? { label: "Agendado", cls: "bg-primary text-white" } : ST[p.status],
-              video: p.video_url,
-              poster: p.thumb_url,
-              alert: p.status === "failed" || p.status === "held",
-              onOpen: () => setOpenPost(p.id),
-            })),
-          ...plan
-            .filter((i) => (FINAL.includes(i.status) || (i.status === "gerando" && i.etapa === "final")) && !(i.post_id && postIds.has(i.post_id)))
-            .map((i) => ({
-              key: `i${i.id}`,
-              at: i.data_post,
-              title: i.titulo,
-              when: when(i.data_post),
-              badge: { label: "Aprovado · finalizando", cls: "bg-accent text-accent-foreground" },
-              video: i.reels_url || i.previa_url,
-              poster: i.thumb_url,
-              onOpen: () => setOpenPlan(i.id),
-            })),
-        ]
+      ? posts
+          .filter((p) => ["scheduled", "publishing", "draft", "failed", "held"].includes(p.status) && !waitingPosts.has(p.id))
+          .map((p) => ({
+            key: `p${p.id}`,
+            at: p.scheduled_at || "",
+            title: p.video_title || "Vídeo",
+            when: when(p.scheduled_at),
+            badge: p.status === "scheduled" ? { label: "Agendado", cls: "bg-primary text-white" } : ST[p.status],
+            video: p.video_url,
+            poster: p.thumb_url,
+            alert: p.status === "failed" || p.status === "held",
+            onOpen: () => setOpenPost(p.id),
+          }))
           .sort((a, b) => (a.at ? new Date(a.at).getTime() : Infinity) - (b.at ? new Date(b.at).getTime() : Infinity))
       : null;
   const published: Tile[] | null = posts
@@ -197,6 +182,8 @@ export default function VideosPage() {
       </div>
 
       {uploading ? <UploadCard onDone={load} onClose={() => setUploading(false)} /> : null}
+
+      <ParaAceitar items={plan} onAct={act} onOpen={setOpenPlan} />
 
       <Showcase upcoming={upcoming} published={published} problems={problems} />
 

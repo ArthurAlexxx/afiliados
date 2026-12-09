@@ -121,3 +121,16 @@ Endpoints:
   Busca no Apify (robô apify~instagram-reel-scraper) e guarda cada perfil 3 dias.
 - `GET /api/instagram/referencias/video?id=SHORTCODE` → o mp4 (só de Reels já listados).
 - O token do agente (`IG_AGENT_TOKEN`) abre: pauta, envio de vídeos e, só leitura, `/api/grade`, `/api/instagram/insights` e `/api/instagram/referencias*`.
+
+# Aceite do vídeo pronto (09/12, substitui a prévia sem áudio e a aprovação de roteiro)
+Regra do Arthur: os roteiros são aprovados sozinhos e o vídeo sai direto com a voz da Bea. O vídeo pronto chega no app para ele aceitar ou refazer. Nada sai sem o aceite.
+- Status da pauta: `ideia` → `aprovado` (fila) → `gerando` → `renderizado` (esperando o aceite) → `agendado` → `publicado` (+ `erro`, `pulado`). Não existem mais `previa`, `previa_aprovada`, `voz`, nem `etapa`, `previa_url` e `preview_video_id`.
+- `upsert` com status `roteiro` grava o item já como `aprovado` e a fila anda na hora. O agente não precisa chamar `approve`.
+- `POST /api/instagram/videos` com `planId` (sem `preview`): o vídeo com voz; o post nasce **sempre em rascunho** e o Arthur recebe um push "Vídeo pronto para aceitar". `preview=1` é recusado.
+- `POST /api/instagram/plan`:
+  - `{"action":"accept","id":"..."}` (tela): o post vira agendado no `data_post` (ou sai na hora, se o horário já passou).
+  - `{"action":"redo","id":"...","motivo":"..."}` (tela, motivo obrigatório): recusa o post, volta o item para a fila (`aprovado`) com `erro` = "refazer: motivo" e sem `video_id`/`post_id`. O texto do disparo leva o pedido.
+  - `{"action":"approve","id":"..."}`: só para mandar de novo à fila um item em `erro` (ou `ideia`).
+  - `{"action":"regenerate","id":"...","motivo?":"..."}`: outro roteiro do zero (volta para `ideia`, cancela o post em rascunho).
+  - `approve_preview` e `reject_preview` não existem mais.
+- `GET /api/instagram/plan` sempre inclui os itens em `renderizado`, mesmo fora do período pedido.

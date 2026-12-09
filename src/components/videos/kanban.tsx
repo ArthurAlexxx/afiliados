@@ -2,13 +2,13 @@
 
 import * as React from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { CalendarDays, Check, CheckCircle2, CircleAlert, Clock, ExternalLink, FileText, Mic, PencilLine, RefreshCw, SkipForward, Sparkles, Video, X } from "lucide-react";
+import { CalendarDays, Check, CheckCircle2, CircleAlert, Clock, ExternalLink, FileText, Mic, PencilLine, RefreshCw, SkipForward, Sparkles, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Skel } from "@/components/ui/skeleton";
 import { when } from "@/components/videos/showcase";
 
 /** Registro do agente diário (formato em instagram/formato-video-diario.md), servido por GET/POST /api/instagram/plan. */
-export type Stage = "ideia" | "roteiro" | "aprovado" | "gerando" | "previa" | "previa_aprovada" | "voz" | "renderizado" | "agendado" | "publicado" | "erro" | "pulado";
+export type Stage = "ideia" | "aprovado" | "gerando" | "renderizado" | "agendado" | "publicado" | "erro" | "pulado";
 type Cena = { ordem: number; lugar?: string; fala: string; acao?: string; texto_tela?: string; duracao_aprox_s?: number };
 type Oferta = { mlb?: string; titulo: string; de?: number | null; por: number; link?: string; imagem?: string };
 export type PlanItem = {
@@ -27,12 +27,10 @@ export type PlanItem = {
   permalink?: string | null;
   thumb_url?: string | null;
   reels_url?: string | null;
-  previa_url?: string | null;
   post_id?: number | null;
   fila_posicao?: number | null;
   aprovado_em?: string | null;
   gerando_desde?: string | null;
-  etapa?: "previa" | "final" | null;
 };
 export type Fila = { automatica: boolean; max_gerando: number; problema?: { erro: string; tenta_de_novo: string | null } | null };
 export type Act = (id: string, action: string, extra?: Record<string, unknown>) => Promise<boolean>;
@@ -41,37 +39,29 @@ const EASE = [0.23, 1, 0.32, 1] as const;
 const TZ = "America/Sao_Paulo";
 const brl = (n: number | null | undefined) => (n == null ? "" : n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }));
 const minsSince = (s?: string | null) => (s ? Math.max(0, Math.round((Date.now() - new Date(/[TZ]/.test(s) ? s : s.replace(" ", "T") + "Z").getTime()) / 60000)) : null);
-const isFinal = (it: PlanItem) => it.status === "gerando" && it.etapa === "final";
+const sai = (iso: string) => (iso && Date.parse(iso) > Date.now() ? `sai ${when(iso).replace(" · ", " às ").toLowerCase()}` : "sai assim que você aceitar");
 
-/** As 5 etapas do vídeo, da esquerda para a direita. "mine" = a coluna espera uma decisão do Arthur. */
-const COLS: { key: string; n: number; title: string; hint: string; mine?: boolean; icon: React.ElementType; match: (it: PlanItem) => boolean }[] = [
-  { key: "roteiro", n: 1, title: "Roteiro", hint: "Leia e aprove o texto", mine: true, icon: FileText, match: (it) => ["ideia", "roteiro", "erro"].includes(it.status) },
-  { key: "producao", n: 2, title: "Fazendo a prévia", hint: "Motion sem áudio", icon: Sparkles, match: (it) => it.status === "aprovado" || (it.status === "gerando" && !isFinal(it)) },
-  { key: "previa", n: 3, title: "Prévia para aprovar", hint: "Assista e aprove o vídeo", mine: true, icon: Video, match: (it) => it.status === "previa" },
-  { key: "final", n: 4, title: "Voz e vídeo final", hint: "Voz da Bea e render", icon: Mic, match: (it) => ["previa_aprovada", "voz", "renderizado"].includes(it.status) || isFinal(it) },
-  { key: "agendado", n: 5, title: "Agendado", hint: "Sai sozinho no horário", icon: CalendarDays, match: (it) => it.status === "agendado" },
+/** O que o robô está fazendo, da esquerda para a direita. O vídeo pronto sai do kanban e vai para "Para aceitar", no topo. */
+const COLS: { key: string; n: number; title: string; hint: string; icon: React.ElementType; match: (it: PlanItem) => boolean }[] = [
+  { key: "roteiro", n: 1, title: "Roteiro", hint: "O agente escreve e aprova sozinho", icon: FileText, match: (it) => it.status === "ideia" },
+  { key: "video", n: 2, title: "Vídeo com voz", hint: "Voz da Bea e render", icon: Mic, match: (it) => ["aprovado", "gerando", "erro"].includes(it.status) },
+  { key: "agendado", n: 3, title: "Agendado", hint: "Você aceitou · sai no horário", icon: CalendarDays, match: (it) => it.status === "agendado" },
 ];
 
-/** Uma frase do que está acontecendo com o item quando não depende do Arthur. */
+/** Uma frase do que está acontecendo com o item. */
 function statusLine(it: PlanItem): { text: string; spin?: boolean; ok?: boolean } {
+  const refazer = it.erro?.startsWith("refazer") ? " · refazendo" : "";
   switch (it.status) {
     case "ideia":
       return { text: "O agente está escrevendo o roteiro", spin: true };
     case "aprovado":
-      return { text: it.fila_posicao ? `Roteiro aprovado · ${it.fila_posicao}º na fila da prévia` : "Roteiro aprovado · esperando vaga na fila" };
+      return { text: (it.fila_posicao ? `${it.fila_posicao}º na fila do vídeo` : "Esperando vaga na fila") + refazer };
     case "gerando": {
       const m = minsSince(it.gerando_desde);
-      const o = isFinal(it) ? "Gravando a voz e montando o final" : "Montando a prévia";
-      return { text: m == null ? o : `${o} · há ${m} min`, spin: true };
+      return { text: (m == null ? "Gravando a voz e montando o vídeo" : `Gravando a voz e montando · há ${m} min`) + refazer, spin: true };
     }
-    case "previa_aprovada":
-      return { text: it.fila_posicao ? `Vídeo aprovado · ${it.fila_posicao}º na fila da voz` : "Vídeo aprovado · esperando vaga na fila da voz" };
-    case "voz":
-      return { text: "Gravando a voz da Bea", spin: true };
-    case "renderizado":
-      return { text: "Vídeo final pronto · agendando", ok: true };
     case "agendado":
-      return { text: `Agendado · sai ${when(it.data_post).replace(" · ", " às ").toLowerCase()}`, ok: true };
+      return { text: `Aceito · ${sai(it.data_post)}`, ok: true };
     default:
       return { text: "" };
   }
@@ -79,11 +69,8 @@ function statusLine(it: PlanItem): { text: string; spin?: boolean; ok?: boolean 
 
 const big = "inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-colors disabled:opacity-60";
 
-/**
- * Ações do item conforme a etapa. Só aparecem botões quando a decisão é do Arthur
- * (roteiro, prévia ou erro); nas outras etapas, uma linha de status sem botão.
- */
-function Actions({ it, onAct, size = "card" }: { it: PlanItem; onAct: Act; size?: "card" | "sheet" }) {
+/** Aceitar a postagem ou pedir para refazer (com o motivo). Só para o vídeo pronto, esperando o Arthur. */
+export function AcceptActions({ it, onAct, size = "card" }: { it: PlanItem; onAct: Act; size?: "card" | "sheet" }) {
   const [busy, setBusy] = React.useState<string | null>(null);
   const [redo, setRedo] = React.useState(false);
   const [motivo, setMotivo] = React.useState("");
@@ -94,48 +81,54 @@ function Actions({ it, onAct, size = "card" }: { it: PlanItem; onAct: Act; size?
     if (ok) setRedo(false);
   };
   const stop = (e: React.SyntheticEvent) => e.stopPropagation();
-
-  if (it.status === "roteiro" || it.status === "previa") {
-    const isPrev = it.status === "previa";
-    if (redo)
-      return (
-        <div className="flex flex-col gap-2" onClick={stop}>
-          <textarea
-            autoFocus
-            rows={size === "sheet" ? 5 : 3}
-            value={motivo}
-            onChange={(e) => setMotivo(e.target.value)}
-            placeholder={isPrev ? "O que precisa mudar na prévia? Uma coisa por linha." : "O que precisa mudar no roteiro? (opcional)"}
-            className="scroll-thin w-full resize-y rounded-[14px] border border-border bg-muted px-3 py-2 text-[12.5px] leading-relaxed outline-none focus:border-primary"
-          />
-          <div className="grid grid-cols-2 gap-2">
-            <button onClick={() => setRedo(false)} className={cn(big, "h-10 text-[12.5px] text-muted-foreground hover:bg-muted")}>
-              Voltar
-            </button>
-            <button onClick={() => run(isPrev ? "reject_preview" : "regenerate", { motivo })} disabled={!!busy || (isPrev && !motivo.trim())} className={cn(big, "h-10 bg-danger text-[12.5px] text-white hover:bg-danger/90")}>
-              <RefreshCw className={cn("size-3.5", busy && "animate-spin")} /> Refazer
-            </button>
-          </div>
-        </div>
-      );
-    return (
-      <div className={cn("flex gap-2", size === "card" ? "flex-col" : "flex-col sm:flex-row-reverse")} onClick={stop}>
-        <button onClick={() => run(isPrev ? "approve_preview" : "approve")} disabled={!!busy} className={cn(big, "h-11 w-full shrink-0 bg-primary px-4 text-[14px] text-white shadow-sm hover:bg-primary-strong", size === "sheet" && "sm:flex-1")}>
-          {busy?.startsWith("approve") ? <RefreshCw className="size-4 animate-spin" /> : <Check className="size-[18px]" strokeWidth={2.6} />}
-          {busy?.startsWith("approve") ? "Aprovando…" : isPrev ? "Aprovar vídeo" : "Aprovar roteiro"}
-        </button>
-        <button onClick={() => setRedo(true)} disabled={!!busy} className={cn(big, "h-10 w-full shrink-0 border border-border px-4 text-[12.5px] text-foreground/80 hover:border-danger/50 hover:text-danger", size === "sheet" && "sm:h-11 sm:flex-1")}>
-          <PencilLine className="size-3.5" /> Pedir mudança
-        </button>
-      </div>
-    );
-  }
-  if (it.status === "erro")
+  if (redo)
     return (
       <div className="flex flex-col gap-2" onClick={stop}>
+        <textarea
+          autoFocus
+          rows={size === "sheet" ? 4 : 3}
+          value={motivo}
+          onChange={(e) => setMotivo(e.target.value)}
+          placeholder="O que precisa mudar? Ex.: a voz está rápida, troque o gancho, o produto não aparece…"
+          className="scroll-thin w-full resize-y rounded-[14px] border border-border bg-muted px-3 py-2 text-[13px] leading-relaxed outline-none focus:border-primary"
+        />
+        <div className="grid grid-cols-2 gap-2">
+          <button onClick={() => setRedo(false)} className={cn(big, "h-11 text-[13px] text-muted-foreground hover:bg-muted")}>
+            Voltar
+          </button>
+          <button onClick={() => run("redo", { motivo })} disabled={!!busy || !motivo.trim()} className={cn(big, "h-11 bg-danger text-[13px] text-white hover:bg-danger/90")}>
+            <RefreshCw className={cn("size-4", busy && "animate-spin")} /> Refazer
+          </button>
+        </div>
+      </div>
+    );
+  return (
+    <div className={cn("flex flex-col gap-2", size === "sheet" && "sm:flex-row-reverse")} onClick={stop}>
+      <button onClick={() => run("accept")} disabled={!!busy} className={cn(big, "h-12 w-full bg-primary px-4 text-[14.5px] text-white shadow-sm hover:bg-primary-strong", size === "sheet" && "sm:flex-1")}>
+        {busy === "accept" ? <RefreshCw className="size-4 animate-spin" /> : <Check className="size-[18px]" strokeWidth={2.6} />}
+        {busy === "accept" ? "Aceitando…" : "Aceitar postagem"}
+      </button>
+      <button onClick={() => setRedo(true)} disabled={!!busy} className={cn(big, "h-11 w-full border border-border px-4 text-[13px] text-foreground/80 hover:border-danger/50 hover:text-danger", size === "sheet" && "sm:h-12 sm:flex-1")}>
+        <PencilLine className="size-4" /> Refazer
+      </button>
+    </div>
+  );
+}
+
+/** No kanban: erro tem "gerar de novo"; o resto é uma linha de status (o robô está cuidando). */
+function Actions({ it, onAct, size = "card" }: { it: PlanItem; onAct: Act; size?: "card" | "sheet" }) {
+  const [busy, setBusy] = React.useState(false);
+  if (it.status === "renderizado") return <AcceptActions it={it} onAct={onAct} size={size} />;
+  if (it.status === "erro")
+    return (
+      <div className="flex flex-col gap-2" onClick={(e) => e.stopPropagation()}>
         {it.erro ? <p className="line-clamp-3 rounded-[12px] bg-red-50 px-2.5 py-1.5 text-[11.5px] leading-snug text-danger">{it.erro}</p> : null}
-        <button onClick={() => run("regenerate")} disabled={!!busy} className={cn(big, "h-10 border-2 border-danger/30 text-[12.5px] text-danger hover:border-danger hover:bg-red-50")}>
-          <RefreshCw className={cn("size-3.5", busy && "animate-spin")} /> Refazer o roteiro
+        <button
+          onClick={async () => (setBusy(true), await onAct(it.id, "approve"), setBusy(false))}
+          disabled={busy}
+          className={cn(big, "h-10 border-2 border-danger/30 text-[12.5px] text-danger hover:border-danger hover:bg-red-50")}
+        >
+          <RefreshCw className={cn("size-3.5", busy && "animate-spin")} /> Gerar o vídeo de novo
         </button>
       </div>
     );
@@ -159,9 +152,8 @@ function DateChip({ it }: { it: PlanItem }) {
   );
 }
 
-function Card({ it, onOpen, onAct, mine }: { it: PlanItem; onOpen: () => void; onAct: Act; mine: boolean }) {
-  const video = it.status === "previa" ? it.previa_url : it.reels_url || (["previa_aprovada", "voz", "renderizado", "gerando"].includes(it.status) ? it.previa_url : null);
-  const waiting = mine && (it.status === "roteiro" || it.status === "previa");
+function Card({ it, onOpen, onAct }: { it: PlanItem; onOpen: () => void; onAct: Act }) {
+  const video = it.reels_url;
   return (
     <motion.article
       layout="position"
@@ -172,7 +164,7 @@ function Card({ it, onOpen, onAct, mine }: { it: PlanItem; onOpen: () => void; o
       onClick={onOpen}
       className={cn(
         "flex cursor-pointer flex-col gap-2.5 rounded-[20px] bg-card p-3 shadow-[0_1px_2px_rgba(18,26,22,0.06)] ring-1 transition-shadow hover:shadow-md",
-        waiting ? "ring-2 ring-accent-strong" : it.status === "erro" ? "ring-2 ring-danger/40" : "ring-border",
+        it.status === "erro" ? "ring-2 ring-danger/40" : "ring-border",
       )}
     >
       <div className="flex items-center justify-between gap-2">
@@ -209,39 +201,34 @@ function Card({ it, onOpen, onAct, mine }: { it: PlanItem; onOpen: () => void; o
         </div>
       </div>
       <Actions it={it} onAct={onAct} />
-      {waiting ? (
-        <button onClick={(e) => (e.stopPropagation(), onOpen())} className="-mt-1 self-center text-[11.5px] font-semibold text-muted-foreground hover:text-primary">
-          {it.status === "previa" ? "Ver o vídeo grande e o roteiro" : "Ler o roteiro completo"}
-        </button>
-      ) : null}
     </motion.article>
   );
 }
 
 function Column({ col, items, loading, onOpen, onAct }: { col: (typeof COLS)[number]; items: PlanItem[]; loading: boolean; onOpen: (id: string) => void; onAct: Act }) {
-  const need = col.mine && items.some((i) => i.status === "roteiro" || i.status === "previa");
+  const need = items.some((i) => i.status === "erro");
   const Icon = col.icon;
   return (
-    <section className={cn("flex w-[86vw] max-w-[320px] shrink-0 snap-center flex-col rounded-[24px] p-2 sm:w-[290px] xl:w-auto xl:max-w-none xl:shrink", need ? "bg-accent/35" : "bg-muted/80")}>
+    <section className={cn("flex w-[86vw] max-w-[320px] shrink-0 snap-center flex-col rounded-[24px] p-2 sm:w-[290px] lg:w-auto lg:max-w-none lg:shrink", "bg-muted/80")}>
       <header className="flex items-center gap-2 px-1.5 pb-2 pt-1">
-        <span className={cn("flex size-7 shrink-0 items-center justify-center rounded-full", need ? "bg-accent-foreground text-accent" : "bg-card text-foreground/60")}>
+        <span className={cn("flex size-7 shrink-0 items-center justify-center rounded-full", need ? "bg-danger text-white" : "bg-card text-foreground/60")}>
           <Icon className="size-3.5" />
         </span>
         <div className="min-w-0 flex-1">
           <h3 className="truncate text-[13px] font-bold leading-tight">
             <span className="text-muted-foreground">{col.n}.</span> {col.title}
           </h3>
-          <p className={cn("truncate text-[11px] leading-tight", need ? "font-semibold text-accent-foreground/80" : "text-muted-foreground")}>{need ? "Precisa de você" : col.hint}</p>
+          <p className={cn("truncate text-[11px] leading-tight", need ? "font-semibold text-danger" : "text-muted-foreground")}>{need ? "Deu erro" : col.hint}</p>
         </div>
-        <span className={cn("rounded-full px-2 py-0.5 text-[11.5px] font-bold tabular-nums", need ? "bg-accent-foreground text-accent" : "bg-card text-muted-foreground")}>{loading ? "·" : items.length}</span>
+        <span className={cn("rounded-full px-2 py-0.5 text-[11.5px] font-bold tabular-nums", "bg-card text-muted-foreground")}>{loading ? "·" : items.length}</span>
       </header>
       <div className="scroll-thin -m-1 flex flex-col gap-2 overflow-y-auto p-1 md:max-h-[calc(100dvh-190px)]">
         {loading ? (
-          Array.from({ length: col.n === 1 ? 3 : 1 }, (_, i) => <Skel key={i} w="100%" h={col.mine ? 214 : 132} round="xl" className="!block shrink-0" />)
+          Array.from({ length: col.n === 1 ? 2 : 1 }, (_, i) => <Skel key={i} w="100%" h={132} round="xl" className="!block shrink-0" />)
         ) : items.length ? (
           <AnimatePresence initial={false}>
             {items.map((it) => (
-              <Card key={it.id} it={it} mine={!!col.mine} onOpen={() => onOpen(it.id)} onAct={onAct} />
+              <Card key={it.id} it={it} onOpen={() => onOpen(it.id)} onAct={onAct} />
             ))}
           </AnimatePresence>
         ) : (
@@ -260,7 +247,7 @@ function Sheet({ it, onClose, onAct }: { it: PlanItem; onClose: () => void; onAc
     return () => window.removeEventListener("keydown", k);
   }, [onClose]);
   const total = Math.round((it.cenas || []).reduce((s, x) => s + (x.duracao_aprox_s || 0), 0));
-  const video = it.reels_url || it.previa_url;
+  const video = it.reels_url;
   const canMore = !["publicado", "pulado", "gerando"].includes(it.status);
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 flex items-end justify-end bg-black/40 backdrop-blur-[2px] md:items-stretch md:p-3" onClick={onClose}>
@@ -290,7 +277,7 @@ function Sheet({ it, onClose, onAct }: { it: PlanItem; onClose: () => void; onAc
           {video ? (
             <div className="flex flex-col items-center gap-1">
               <video key={video} src={video} poster={it.thumb_url || undefined} controls playsInline preload="metadata" className="aspect-[9/16] max-h-[52dvh] w-auto rounded-[18px] bg-foreground object-cover" />
-              <span className="text-[11px] text-muted-foreground">{it.reels_url ? "Vídeo final com a voz da Bea" : "Prévia em motion, sem áudio"}</span>
+              <span className="text-[11px] text-muted-foreground">Vídeo com a voz da Bea · {sai(it.data_post)}</span>
             </div>
           ) : null}
           {it.gancho_tela ? (
@@ -350,9 +337,9 @@ function Sheet({ it, onClose, onAct }: { it: PlanItem; onClose: () => void; onAc
           ) : null}
           {canMore ? (
             <div className="mt-auto flex flex-wrap justify-center gap-x-5 gap-y-1 border-t border-border pt-3 text-[12px] font-semibold text-muted-foreground">
-              {it.status !== "roteiro" && it.status !== "ideia" ? (
+              {it.status !== "ideia" ? (
                 <button onClick={() => onAct(it.id, "regenerate")} className="inline-flex items-center gap-1 hover:text-primary">
-                  <RefreshCw className="size-3" /> Refazer roteiro do zero
+                  <RefreshCw className="size-3" /> Escrever outro roteiro
                 </button>
               ) : null}
               <button onClick={() => onAct(it.id, "skip").then((ok) => ok && onClose())} className="inline-flex items-center gap-1 hover:text-danger">
@@ -366,12 +353,12 @@ function Sheet({ it, onClose, onAct }: { it: PlanItem; onClose: () => void; onAc
   );
 }
 
-/** Kanban dos próximos vídeos: uma coluna por etapa, aprovação direto no card. */
+/** Kanban dos próximos vídeos: o que o agente está fazendo, uma coluna por etapa. */
 export function Kanban({ items, fila, missing, onAct, openId, setOpenId }: { items: PlanItem[] | null; fila: Fila | null; missing: boolean; onAct: Act; openId: string | null; setOpenId: (id: string | null) => void }) {
   const sorted = (items || []).slice().sort((a, b) => (a.data_post || "").localeCompare(b.data_post || ""));
   const open = sorted.find((i) => i.id === openId) || null;
-  const waiting = sorted.filter((i) => i.status === "roteiro" || i.status === "previa").length;
-  const queued = sorted.some((i) => i.status === "aprovado" || i.status === "previa_aprovada");
+  const working = sorted.filter((i) => ["ideia", "aprovado", "gerando"].includes(i.status)).length;
+  const queued = sorted.some((i) => i.status === "aprovado");
   return (
     <section id="proximos" className="flex scroll-mt-4 flex-col gap-3">
       <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-1.5">
@@ -380,7 +367,7 @@ export function Kanban({ items, fila, missing, onAct, openId, setOpenId }: { ite
             Próximos <span className="text-muted-foreground">vídeos</span>
           </h2>
           <p className="text-[12.5px] text-muted-foreground">
-            {!items ? <Skel w={180} h={10} /> : waiting ? `${waiting} ${waiting === 1 ? "item espera" : "itens esperam"} sua aprovação. Aprove direto no card.` : "Nada esperando você agora."}
+            {!items ? <Skel w={180} h={10} /> : working ? `O agente está cuidando de ${working} ${working === 1 ? "vídeo" : "vídeos"}. Quando ficar pronto, chega em "Para aceitar".` : "Nada sendo feito agora."}
           </p>
         </div>
         {fila ? (
@@ -395,7 +382,7 @@ export function Kanban({ items, fila, missing, onAct, openId, setOpenId }: { ite
         <div className="flex items-start gap-2.5 rounded-[18px] bg-red-50 px-4 py-2.5 text-[12.5px] text-danger">
           <CircleAlert className="mt-px size-4 shrink-0" />
           <span>
-            <b>A geração da prévia não conseguiu começar.</b> {/paused/i.test(fila.problema.erro) ? "O projeto da chave do Claude usada pelo painel está pausado no Console da Anthropic." : fila.problema.erro}
+            <b>A geração do vídeo não conseguiu começar.</b> {/paused/i.test(fila.problema.erro) ? "O projeto da chave do Claude usada pelo painel está pausado no Console da Anthropic." : fila.problema.erro}
             {fila.problema.tenta_de_novo ? ` Tento de novo às ${new Date(fila.problema.tenta_de_novo).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: TZ })}.` : " Tento de novo no próximo ciclo."}
           </span>
         </div>
@@ -408,7 +395,7 @@ export function Kanban({ items, fila, missing, onAct, openId, setOpenId }: { ite
       ) : null}
 
       <div className="scroll-thin -mx-4 snap-x snap-mandatory overflow-x-auto px-4 pb-2 sm:-mx-0 sm:px-0">
-        <div className="flex items-start gap-2.5 xl:grid xl:grid-cols-5">
+        <div className="flex items-start gap-2.5 lg:grid lg:grid-cols-3">
           {COLS.map((c) => (
             <Column key={c.key} col={c} items={sorted.filter(c.match)} loading={!items} onOpen={setOpenId} onAct={onAct} />
           ))}
@@ -416,6 +403,56 @@ export function Kanban({ items, fila, missing, onAct, openId, setOpenId }: { ite
       </div>
 
       <AnimatePresence>{open ? <Sheet key="sheet" it={open} onClose={() => setOpenId(null)} onAct={onAct} /> : null}</AnimatePresence>
+    </section>
+  );
+}
+
+/**
+ * Topo da página: vídeos prontos, com a voz da Bea, esperando o aceite do Arthur (Arthur, 08/12).
+ * Vídeo grande para assistir com som, "Aceitar postagem" ou "Refazer" com o motivo. Nada sai sem o aceite.
+ */
+export function ParaAceitar({ items, onAct, onOpen }: { items: PlanItem[] | null; onAct: Act; onOpen: (id: string) => void }) {
+  const ready = (items || []).filter((i) => i.status === "renderizado").sort((a, b) => (a.data_post || "").localeCompare(b.data_post || ""));
+  if (items && !ready.length) return null;
+  return (
+    <section id="aceitar" className="flex scroll-mt-4 flex-col gap-3 rounded-[26px] bg-accent/35 p-4">
+      <div className="flex items-center gap-2">
+        <span className="flex size-8 items-center justify-center rounded-full bg-accent-foreground text-accent">
+          <Sparkles className="size-4" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 className="text-[15px] font-bold leading-tight">Para aceitar</h2>
+          <p className="text-[12px] leading-tight text-accent-foreground/80">Assista com som e aceite a postagem ou peça para refazer.</p>
+        </div>
+        <span className="rounded-full bg-accent-foreground px-2 py-0.5 text-[11.5px] font-bold tabular-nums text-accent">{items ? ready.length : "·"}</span>
+      </div>
+      <div className="scroll-thin -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1">
+        {!items
+          ? Array.from({ length: 2 }, (_, i) => <Skel key={i} w={290} h={560} round="xl" className="!block shrink-0" />)
+          : ready.map((it) => (
+              <motion.article
+                key={it.id}
+                layout="position"
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.3, ease: EASE }}
+                className="flex w-[min(80vw,290px)] shrink-0 snap-center flex-col gap-3 rounded-[22px] bg-card p-3 shadow-[0_1px_2px_rgba(18,26,22,0.06)]"
+              >
+                {it.reels_url ? (
+                  <video src={it.reels_url} poster={it.thumb_url || undefined} controls playsInline preload="metadata" className="mx-auto aspect-[9/16] h-[min(42dvh,440px)] w-auto max-w-full rounded-[16px] bg-foreground object-cover" />
+                ) : null}
+                <div className="min-w-0">
+                  <DateChip it={it} />
+                  <h3 className="mt-1.5 line-clamp-2 text-[14.5px] font-bold leading-snug">{it.titulo}</h3>
+                  <p className="text-[12px] text-muted-foreground">{sai(it.data_post).replace(/^s/, "S")}</p>
+                  <button onClick={() => onOpen(it.id)} className="mt-0.5 text-[12px] font-semibold text-primary hover:underline">
+                    Ver roteiro e legenda
+                  </button>
+                </div>
+                <AcceptActions it={it} onAct={onAct} />
+              </motion.article>
+            ))}
+      </div>
     </section>
   );
 }

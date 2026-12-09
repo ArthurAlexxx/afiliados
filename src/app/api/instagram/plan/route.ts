@@ -13,8 +13,9 @@ export async function GET(req: Request) {
 }
 
 /**
- * Tela: approve {id} (aprova o roteiro e põe na fila de geração) · regenerate {id, motivo?} · skip {id} · move {id, data_post}
- * Agente: upsert {registro} (cria ou substitui o registro inteiro) · claim {id?} (pega um item para gerar, respeitando o máximo de 2)
+ * Tela: accept {id} (aceita a postagem do vídeo pronto) · redo {id, motivo} (o vídeo volta para a fila com o motivo)
+ *       · approve {id} (gerar de novo depois de um erro) · regenerate {id, motivo?} (outro roteiro) · skip {id} · move {id, data_post}
+ * Agente: upsert {registro} (cria ou substitui; status "roteiro" já entra aprovado na fila) · claim {id?} (pega um item para gerar, máximo de 2)
  *         · fail {id, motivo} (não conseguiu gerar: vira erro e libera a vaga)
  */
 export async function POST(req: Request) {

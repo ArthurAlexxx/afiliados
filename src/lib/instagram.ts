@@ -569,12 +569,12 @@ export function listPosts(opts: { from?: string; to?: string; status?: string[] 
 
 const getPost = (id: number) => db().prepare("SELECT * FROM ig_posts WHERE id = ?").get(id) as IgPost | undefined;
 
-/** Novo post para um vídeo: a IA escreve a legenda; status draft (modo aprovação) ou scheduled (automático). */
-export async function createPost(videoId: number, scheduledAt?: string | null, opts: { approved?: boolean } = {}) {
+/** Novo post para um vídeo: a IA escreve a legenda; status draft (modo aprovação ou draft) ou scheduled (automático ou approved). */
+export async function createPost(videoId: number, scheduledAt?: string | null, opts: { approved?: boolean; draft?: boolean } = {}) {
   const v = getVideo(videoId);
   if (!v) throw new Error("vídeo não encontrado");
   const variants = await writeCaptions(v);
-  const status = opts.approved || igConfig().mode === "auto" ? "scheduled" : "draft";
+  const status = !opts.draft && (opts.approved || igConfig().mode === "auto") ? "scheduled" : "draft";
   const r = db()
     .prepare("INSERT INTO ig_posts (video_id, caption, first_comment, variants_json, scheduled_at, status) VALUES (?,?,?,?,?,?)")
     .run(videoId, variants[0].caption, variants[0].firstComment, JSON.stringify(variants), scheduledAt || null, status);
