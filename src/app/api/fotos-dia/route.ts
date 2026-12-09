@@ -66,6 +66,7 @@ export async function GET(req: Request) {
 /**
  * Ações:
  * - cover {pkey, url}: escolhe a capa (troca nos posts que ainda não saíram)
+ * - cena {pkey, base64}: foto de cena (gerada fora e conferida) vira a capa do produto (lib/cenas)
  * - clear {pkey}: volta para a capa do anúncio
  * - galleries {items: [{key, images: [...]}]}: importa as galerias da mineração do ML
  * - agente-ligar / agente-desligar: liga ou desliga o agente de fotos nos próximos posts
@@ -81,6 +82,14 @@ export async function POST(req: Request) {
     if (b.action === "cover") {
       if (!b.pkey || !b.url) throw new Error("faltou o produto ou a foto");
       return Response.json({ ok: true, changed: chooseCover(b.pkey, b.url) });
+    }
+    if (b.action === "cena") {
+      const x = b as { pkey?: string; base64?: string };
+      if (!x.pkey || !x.base64) throw new Error("faltou o produto ou a foto");
+      const { salvarCena } = await import("@/lib/cenas");
+      const host = req.headers.get("x-forwarded-host") || req.headers.get("host") || new URL(req.url).host;
+      const proto = req.headers.get("x-forwarded-proto") || new URL(req.url).protocol.replace(":", "");
+      return Response.json({ ok: true, ...(await salvarCena(x.pkey, Buffer.from(x.base64.replace(/^data:[^,]+,/, ""), "base64"), `${proto}://${host}`)) });
     }
     if (b.action === "clear") {
       if (!b.pkey) throw new Error("faltou o produto");

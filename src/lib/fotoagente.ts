@@ -8,7 +8,7 @@
  * Bebê/criança usando o produto vale mais (Arthur, 08/dez). Se nenhuma for melhor por 1 ponto, fica a principal do anúncio.
  *
  * - A escolha vai para grade_cover com by = 'agente' (a mesma tabela da escolha manual na tela Fotos);
- *   a escolha do Arthur nunca é trocada pelo agente.
+ *   a escolha do Arthur e a foto de cena (lib/cenas) nunca são trocadas pelo agente.
  * - Cada produto é avaliado uma vez (tabela foto_agente); só volta se a galeria crescer.
  * - Só baixa fotos do mlstatic (CDN de imagens), nunca páginas do ML: não mexe no risco de captcha.
  */
@@ -16,7 +16,7 @@ import sharp from "sharp";
 import { trackClaude, claudeErro } from "./costs.ts";
 import { db, log } from "./db.ts";
 import { chooseCover } from "./gradephotos.ts";
-import { fetchMlPhoto } from "./productpost.ts";
+import { fetchPostPhoto } from "./productpost.ts";
 import { createHash } from "node:crypto";
 import { getSettings, getState, setState } from "./settings.ts";
 
@@ -107,7 +107,7 @@ async function nitidezDe(raw: Buffer): Promise<number> {
 }
 
 async function miniatura(url: string): Promise<{ b64: string; quadrada: boolean; lado: number; nitidez: number }> {
-  const raw = await fetchMlPhoto(url);
+  const raw = await fetchPostPhoto(url);
   const img = sharp(raw, { failOn: "none" }).rotate();
   const m = await img.metadata();
   const w = (m.autoOrient?.width ?? m.width) || 1;
@@ -233,7 +233,7 @@ export async function escolherFotosDaFila(jid: string, day: string, opts: { hora
     if (out.length >= limite) break;
     if (opts.pkeys && !opts.pkeys.includes(row.pkey)) continue;
     const capa = (manual.get(row.pkey) as { by: string } | undefined)?.by;
-    if (capa === "arthur") continue;
+    if (capa === "arthur" || capa === "cena") continue; // escolha do Arthur e foto de cena não são trocadas
     // refazer com as regras novas: volta para a foto principal do anúncio antes de avaliar de novo
     if (opts.refazer && capa === "agente" && aplicar) {
       const antes = (d.prepare("SELECT antes FROM foto_agente WHERE pkey = ?").get(row.pkey) as { antes: string | null } | undefined)?.antes;
