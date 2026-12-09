@@ -219,8 +219,16 @@ def montar(reg, W, dur_voz):
         k = ini.get(i)
         lt = []
         for l in linhas:
-            n = len(tokens(l.replace("*", "")))
+            tl_ = tokens(l.replace("*", ""))
+            n = len(tl_)
             if k is not None and k < len(toks) and dono[k] == i:
+                # a legenda pode resumir a fala: procura a 1ª palavra da linha mais à frente na fala da cena
+                if tl_:
+                    alvo, j = tl_[0], k
+                    while j < len(toks) and dono[j] == i:
+                        if toks[j] == alvo or alvo in fontes[j]:
+                            k = j; break
+                        j += 1
                 lt.append(tempo[k][0]); k += max(1, n)
             else:
                 lt.append(None)
@@ -233,7 +241,7 @@ def montar(reg, W, dur_voz):
         ws = []
         for w in l.split():
             hl = w.startswith("*") or bool(re.search(r"\d", w)) or w.startswith("R$")
-            ws.append(f'<span class="w{" hl" if hl else ""}">{html.escape(w.strip("*"))}</span>')
+            ws.append(f'<span class="w{" hl" if hl else ""}">{html.escape(w.replace("*", ""))}</span>')
         cap_html.append(f'<div id="cap{n}" class="cap clip" data-start="{a}" data-duration="{round(b - a, 3)}" data-track-index="30">{" ".join(ws)}</div>')
     js(f"const CAPS = {json.dumps([[f'cap{n}', a, b] for n, (a, b, l) in enumerate(caps)])};")
 
@@ -316,6 +324,8 @@ def montar(reg, W, dur_voz):
                 H.append(f'<div class="pt" id="{eid}" style="left:{POS.get(lado, 40)}px"><small style="color:{cor}">{html.escape(et.get("rotulo", ""))}</small><span style="background:{cor}">{html.escape(et.get("valor", ""))}</span></div>')
                 te_ = T(et.get("na_palavra"), s + 0.7) + 0.1
                 js(f'show("#{eid}", {te_});'); ev(te_, "ding_alto" if et.get("cor") == "verde" else "ding_baixo")
+                if et.get("some_na_palavra"):  # sai antes do próximo destaque entrar (um destaque por vez)
+                    js(f'hide("#{eid}", {T(et["some_na_palavra"], e - 0.3) - 0.15});')
                 if et.get("conta"):
                     # o preço sobe de R$ 0 até o valor, com tique a cada passo
                     vv = float(re.sub(r"[^0-9,]", "", et.get("valor", "0")).replace(",", ".") or 0)
@@ -327,10 +337,14 @@ def montar(reg, W, dur_voz):
                 H.append(f'<div class="stamp" id="{cid}"><span>{html.escape(cb.get("texto", ""))}</span></div>')
                 tc = T(cb.get("na_palavra"), s + 0.4)
                 js(f'stamp("#{cid}", {tc}); shake({tc + 0.2});'); ev(tc, "thud")
+                if cb.get("some_na_palavra"):
+                    js(f'hide("#{cid}", {T(cb["some_na_palavra"], e - 0.3) - 0.15});')
             if c.get("selo"):
                 sl = c["selo"]; cid = f"{sid}-selo"
                 H.append(f'<div class="chip" id="{cid}"><span>{html.escape(sl.get("texto", ""))}</span></div>')
                 js(f'show("#{cid}", {T(sl.get("na_palavra"), s + 0.3)});')
+                if sl.get("some_na_palavra"):
+                    js(f'hide("#{cid}", {T(sl["some_na_palavra"], e - 0.3) - 0.15});')
             if c.get("interrogacao"):
                 cid = f"{sid}-q"
                 H.append(f'<div class="qm" id="{cid}">?</div>')
