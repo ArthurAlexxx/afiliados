@@ -205,6 +205,65 @@ function candidatas(row: Linha): string[] {
   return [...new Set([row.image_url, ...gal].filter((u): u is string => !!u && /^https:\/\/http2\.mlstatic\.com\//.test(u)))].slice(0, MAX_FOTOS);
 }
 
+export type Escolha = { pkey: string; titulo: string; antes: string; depois: string; trocou: boolean; notas: number[]; motivo: string };
+
+/**
+ * Avalia as fotos de um produto (a principal do anúncio + a galeria guardada em grade_photos) e grava a capa
+ * escolhida (grade_cover, by = 'agente'). Usado pela fila da grade e pela tela ao vivo das fontes.
+ * - "pulado": capa do Arthur/cena, menos de 2 fotos ou já avaliado com as mesmas fotos (cache);
+ * - "teto": chegou no teto do dia; - "feito": avaliou agora. Erro do modelo sobe como exceção.
+ */
+export async function escolherFotoDoProduto(
+  row: Linha,
+  opts: { aplicar?: boolean; refazer?: boolean } = {},
+): Promise<{ tipo: "pulado" | "teto" } | { tipo: "feito"; r: Escolha | null }> {
+  const d = t();
+  const aplicar = opts.aplicar !== false;
+  const capa = (d.prepare("SELECT by FROM grade_cover WHERE pkey = ?").get(row.pkey) as { by: string } | undefined)?.by;
+  if (capa === "arthur" || capa === "cena") return { tipo: "pulado" }; // escolha do Arthur e foto de cena não são trocadas
+  // refazer com as regras novas: volta para a foto principal do anúncio antes de avaliar de novo
+  if (opts.refazer && capa === "agente" && aplicar) {
+    const antes = (d.prepare("SELECT antes FROM foto_agente WHERE pkey = ?").get(row.pkey) as { antes: string | null } | undefined)?.antes;
+    d.prepare("DELETE FROM grade_cover WHERE pkey = ?").run(row.pkey);
+    d.prepare("DELETE FROM foto_agente WHERE pkey = ?").run(row.pkey);
+    if (antes) {
+      d.prepare("UPDATE grade SET image_url = ? WHERE pkey = ? AND status IN ('queued','extra','failed','missed')").run(antes, row.pkey);
+      row = { ...row, image_url: antes };
+    }
+  }
+  const fotos = candidatas(row);
+  if (fotos.length < 2) return { tipo: "pulado" };
+  // cache: mesmo produto com as mesmas fotos não volta ao modelo (o bug de 08/dez reavaliava a cada rodada)
+  const sig = assinatura(fotos);
+  const ja = d.prepare("SELECT sig FROM foto_agente WHERE pkey = ?").get(row.pkey) as { sig: string | null } | undefined;
+  if (aplicar && ja && (ja.sig === sig || ja.sig == null)) {
+    // avaliado antes da assinatura existir: vale como cache (não paga de novo)
+    if (ja.sig == null) d.prepare("UPDATE foto_agente SET sig = ? WHERE pkey = ?").run(sig, row.pkey);
+    return { tipo: "pulado" };
+  }
+  if (chamadasHoje() >= TETO_DIA) {
+    avisarTeto();
+    return { tipo: "teto" };
+  }
+  const salvar = d.prepare(
+    `INSERT INTO foto_agente (pkey, n, escolha, url, antes, notas, motivo, sig) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT(pkey) DO UPDATE SET n = excluded.n, escolha = excluded.escolha, url = excluded.url, antes = excluded.antes, notas = excluded.notas, motivo = excluded.motivo, sig = excluded.sig, at = datetime('now')`,
+  );
+  const a = await avaliarFotos(row.title, fotos);
+  if (!a) {
+    // nenhuma alternativa boa (pequenas/não quadradas): guarda para não baixar de novo a cada rodada
+    if (aplicar) salvar.run(row.pkey, fotos.length, 0, fotos[0], fotos[0], "[]", "sem alternativa quadrada em alta resolução", sig);
+    return { tipo: "feito", r: null };
+  }
+  const depois = a.fotos[a.escolha];
+  const antes = a.fotos[0];
+  if (aplicar) {
+    salvar.run(row.pkey, fotos.length, a.escolha, depois, antes, JSON.stringify(a.notas), a.motivo, sig);
+    if (a.escolha > 0) chooseCover(row.pkey, depois, "agente");
+  }
+  return { tipo: "feito", r: { pkey: row.pkey, titulo: row.title, antes, depois, trocou: a.escolha > 0, notas: a.notas, motivo: a.motivo } };
+}
+
 /**
  * Passa o agente nos posts da fila de um dia que ainda não têm capa escolhida (nem pelo Arthur nem pelo agente).
  * `horas`: só os que saem nas próximas N horas (null = o dia todo). `aplicar = false` só avalia (prévia).
@@ -221,57 +280,15 @@ export async function escolherFotosDaFila(jid: string, day: string, opts: { hora
        GROUP BY pkey ORDER BY prox`,
     )
     .all(day, jid, ate) as (Linha & { prox: string })[];
-  const feitos = d.prepare("SELECT sig FROM foto_agente WHERE pkey = ?");
-  const manual = d.prepare("SELECT by FROM grade_cover WHERE pkey = ?");
-  const salvar = d.prepare(
-    `INSERT INTO foto_agente (pkey, n, escolha, url, antes, notas, motivo, sig) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-     ON CONFLICT(pkey) DO UPDATE SET n = excluded.n, escolha = excluded.escolha, url = excluded.url, antes = excluded.antes, notas = excluded.notas, motivo = excluded.motivo, sig = excluded.sig, at = datetime('now')`,
-  );
-  const out: { pkey: string; titulo: string; antes: string; depois: string; trocou: boolean; notas: number[]; motivo: string }[] = [];
+  const out: Escolha[] = [];
   let erros = 0;
   for (const row of rows) {
     if (out.length >= limite) break;
     if (opts.pkeys && !opts.pkeys.includes(row.pkey)) continue;
-    const capa = (manual.get(row.pkey) as { by: string } | undefined)?.by;
-    if (capa === "arthur" || capa === "cena") continue; // escolha do Arthur e foto de cena não são trocadas
-    // refazer com as regras novas: volta para a foto principal do anúncio antes de avaliar de novo
-    if (opts.refazer && capa === "agente" && aplicar) {
-      const antes = (d.prepare("SELECT antes FROM foto_agente WHERE pkey = ?").get(row.pkey) as { antes: string | null } | undefined)?.antes;
-      d.prepare("DELETE FROM grade_cover WHERE pkey = ?").run(row.pkey);
-      d.prepare("DELETE FROM foto_agente WHERE pkey = ?").run(row.pkey);
-      if (antes) {
-        d.prepare("UPDATE grade SET image_url = ? WHERE pkey = ? AND status IN ('queued','extra','failed','missed')").run(antes, row.pkey);
-        row.image_url = antes;
-      }
-    }
-    const fotos = candidatas(row);
-    if (fotos.length < 2) continue;
-    // cache: mesmo produto com as mesmas fotos não volta ao modelo (o bug de 08/dez reavaliava a cada rodada)
-    const sig = assinatura(fotos);
-    const ja = feitos.get(row.pkey) as { sig: string | null } | undefined;
-    if (aplicar && ja && (ja.sig === sig || ja.sig == null)) {
-      // avaliado antes da assinatura existir: vale como cache (não paga de novo)
-      if (ja.sig == null) d.prepare("UPDATE foto_agente SET sig = ? WHERE pkey = ?").run(sig, row.pkey);
-      continue;
-    }
-    if (chamadasHoje() >= TETO_DIA) {
-      avisarTeto();
-      break;
-    }
     try {
-      const a = await avaliarFotos(row.title, fotos);
-      if (!a) {
-        // nenhuma alternativa boa (pequenas/não quadradas): guarda para não baixar de novo a cada rodada
-        if (aplicar) salvar.run(row.pkey, fotos.length, 0, fotos[0], fotos[0], "[]", "sem alternativa quadrada em alta resolução", sig);
-        continue;
-      }
-      const depois = a.fotos[a.escolha];
-      const antes = a.fotos[0];
-      if (aplicar) {
-        salvar.run(row.pkey, fotos.length, a.escolha, depois, antes, JSON.stringify(a.notas), a.motivo, sig);
-        if (a.escolha > 0) chooseCover(row.pkey, depois, "agente");
-      }
-      out.push({ pkey: row.pkey, titulo: row.title, antes, depois, trocou: a.escolha > 0, notas: a.notas, motivo: a.motivo });
+      const x = await escolherFotoDoProduto(row, { aplicar, refazer: opts.refazer });
+      if (x.tipo === "teto") break;
+      if (x.tipo === "feito" && x.r) out.push(x.r);
     } catch (e) {
       erros++;
       log("warn", `Agente de fotos: ${row.title.slice(0, 50)}: ${(e as Error).message}`);
