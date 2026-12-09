@@ -8,6 +8,8 @@ tudo o que importa está nesta pasta e na pauta do painel.
   Esta é a única rotina que escreve roteiros. Não gera vídeo.
 - **Toda madrugada (rotina "Vídeos do dia", 3h)**: gera os 3 vídeos **daquele dia** na caixa 3D, com a voz da Bea, e sobe para o app. Segue `GERAR-VIDEO.md`.
 - O Arthur aceita ou pede para refazer no app. Nada é postado sem o aceite dele.
+- O Arthur também pode **recusar** um vídeo no app (status `recusado`): ele é descartado de vez. Nenhuma rotina regera, regrava ou "conserta"
+  um item recusado (o painel recusa o `upsert` com esse id). O horário fica livre; se um roteiro novo for escrito para ele, usar **outro id**.
 
 ## Antes de tudo
 1. Ler `licoes-videos-virais.md`, `banco-de-historias.md`, `aprendizados.md`, `referencias.md`, `motor/caixa/README.md` e `contrato-api.md`,

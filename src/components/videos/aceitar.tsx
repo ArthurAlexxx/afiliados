@@ -8,7 +8,7 @@ import { AcceptActions, sai, type Act, type PlanItem } from "@/components/videos
 
 /**
  * Carrossel "Para aceitar" (Arthur, 09/12): a primeira coisa da tela Vídeos.
- * Um vídeo pronto por vez, com a voz da Bea, para assistir com som e "Aceitar postagem" ou "Refazer" com o motivo.
+ * Um vídeo pronto por vez, com a voz da Bea, para assistir com som e "Aceitar postagem", "Refazer" com o motivo ou "Recusar" (descarta de vez).
  * Desliza para o lado (com encaixe) no celular; setas no computador. Nada é postado sem o aceite.
  */
 export function ParaAceitar({ items, onAct, onOpen }: { items: PlanItem[] | null; onAct: Act; onOpen: (id: string) => void }) {
@@ -59,13 +59,14 @@ export function ParaAceitar({ items, onAct, onOpen }: { items: PlanItem[] | null
 
       {!items ? (
         <div className="flex flex-col items-center gap-3 sm:flex-row sm:items-start sm:gap-5 sm:px-1">
-          <Skel w="calc(clamp(220px, calc(100dvh - 410px), 500px) * 9 / 16)" h="clamp(220px, calc(100dvh - 410px), 500px)" round="xl" className="!block shrink-0" />
+          <Skel w="calc(clamp(220px, calc(100dvh - 466px), 500px) * 9 / 16)" h="clamp(220px, calc(100dvh - 466px), 500px)" round="xl" className="!block shrink-0" />
           <div className="flex w-full flex-col gap-2.5 sm:max-w-[420px] sm:pt-2">
             <Skel w="85%" h={20} />
             <Skel w="60%" h={14} />
-            <div className="mt-1 flex gap-2">
-              <Skel w="42%" h={48} />
-              <Skel w="58%" h={48} />
+            <Skel w="100%" h={48} className="mt-1" />
+            <div className="flex gap-2">
+              <Skel w="50%" h={48} />
+              <Skel w="50%" h={48} />
             </div>
           </div>
         </div>
@@ -86,7 +87,7 @@ export function ParaAceitar({ items, onAct, onOpen }: { items: PlanItem[] | null
                     controls
                     playsInline
                     preload="metadata"
-                    className="aspect-[9/16] h-[clamp(220px,calc(100dvh-410px),500px)] sm:h-[min(60dvh,520px)] w-auto max-w-full shrink-0 rounded-[20px] bg-foreground object-cover"
+                    className="aspect-[9/16] h-[clamp(220px,calc(100dvh-466px),500px)] sm:h-[min(60dvh,520px)] w-auto max-w-full shrink-0 rounded-[20px] bg-foreground object-cover"
                   />
                 ) : null}
                 <div className="flex w-full min-w-0 flex-col gap-2.5 px-1 sm:max-w-[420px] sm:gap-3 sm:px-0 sm:pt-2">

@@ -16,7 +16,7 @@ Não gerar vídeo de outro dia (o de sexta não é feito na quarta).
 - `renderizado` sem `estilo: "caixa-3d"` (vídeo 2D antigo): `{"action":"regenerate","id":...,"motivo":"refazer na caixa 3D"}` e seguir como item sem vídeo.
 - `erro` começando com "refazer:" ou `vídeo recusado:`: é o pedido do Arthur. Aplicar o pedido (no roteiro ou na cena) e anotar a lição geral em `licoes-videos-virais.md`.
 - Item sem roteiro no molde (`ideia` sem `narracao`, ou roteiro no formato antigo com o grupo no meio): escrever o roteiro agora, seguindo `ROTINA.md` (molde de curiosidade).
-- `publicado` ou `pulado`: não mexer.
+- `publicado`, `recusado` ou `pulado`: não mexer. Recusado é vídeo que o Arthur descartou: não regerar nem fazer outro no lugar.
 
 ### Gerar um item
 1. Conferir o preço da oferta da legenda na grade (`GET /api/grade?day=HOJE`, campo `rows`; de madrugada a grade do dia pode estar vazia, use a de ontem).

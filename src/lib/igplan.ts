@@ -13,8 +13,11 @@ import { filaTick, posicoesFila } from "./igfila.ts";
  * a postagem ou pedir para refazer (com motivo). Nada é postado sem o aceite.
  * ideia (agente escrevendo) → aprovado (na fila) → gerando → renderizado (esperando o aceite) → agendado → publicado.
  * Refazer volta para a fila com o motivo em `erro` ("refazer: ..."). Falha ou post cancelado aparece como "erro".
+ * Recusar (Arthur, 09/12) descarta o vídeo de vez: vira "recusado", o post é cancelado, nada é gerado de novo com esse id
+ * e o horário fica livre para a rotina escrever outro roteiro (com outro id). "pulado" é o nome antigo, só em registros velhos.
  */
-export const PLAN_STATUS = ["ideia", "roteiro", "aprovado", "gerando", "renderizado", "agendado", "publicado", "erro", "pulado"] as const;
+export const PLAN_STATUS = ["ideia", "roteiro", "aprovado", "gerando", "renderizado", "agendado", "publicado", "erro", "recusado", "pulado"] as const;
+const DESCARTADO = ["recusado", "pulado"];
 
 type Row = { id: string; data_post: string | null; status: string; aprovado_em?: string | null; gerando_desde?: string | null; tentativas?: number; data_json: string; video_id: number | null; post_id: number | null; erro: string | null; regenerate: number; updated_at: string };
 
@@ -46,7 +49,7 @@ function toItem(r: Row) {
     else if (post.status === "failed" || post.status === "held") [status, erro] = ["erro", post.error || erro];
     else if (post.status === "scheduled" || post.status === "publishing") status = "agendado";
     else if (post.status === "rejected") [status, erro] = ["erro", `vídeo recusado: ${post.reject_reason || "sem motivo"}`];
-    else if (post.status === "canceled" && status !== "pulado") [status, erro] = ["erro", "post cancelado"];
+    else if (post.status === "canceled" && !DESCARTADO.includes(status)) [status, erro] = ["erro", "post cancelado"];
   }
   const v = r.video_id;
   return {
@@ -93,6 +96,8 @@ export function upsertPlan(rec: Record<string, unknown>) {
   if (!PLAN_STATUS.includes(status as (typeof PLAN_STATUS)[number])) throw new Error(`status inválido: ${status}`);
   if (status === "roteiro") status = "aprovado";
   const cur = db().prepare("SELECT status FROM ig_plan WHERE id = ?").get(id) as { status: string } | undefined;
+  // vídeo recusado pelo Arthur não volta: o horário está livre, mas o roteiro novo entra com outro id
+  if (cur && DESCARTADO.includes(cur.status)) throw new Error(`o registro ${id} foi recusado pelo Arthur; grave o roteiro novo com outro id`);
   // o agente regrava o registro durante a geração (troca de preço etc.): não tira o item da fila nem da geração
   if (cur && ["aprovado", "gerando"].includes(cur.status) && ["ideia", "aprovado", "gerando"].includes(status)) {
     db().prepare("UPDATE ig_plan SET data_post = ?, data_json = ?, updated_at = datetime('now') WHERE id = ?").run(rec.data_post ? String(rec.data_post) : null, JSON.stringify({ ...rec, status: cur.status }), id);
@@ -170,9 +175,12 @@ export function planAction(b: { action: string; id: string; data_post?: string; 
       if (r.post_id) db().prepare("UPDATE ig_posts SET status = 'canceled' WHERE id = ? AND status IN ('draft','scheduled','held','failed')").run(r.post_id);
       up("status = 'ideia', post_id = NULL, video_id = NULL, regenerate = 1, erro = ?", b.motivo ? `refazer o roteiro: ${b.motivo}` : null);
       break;
-    case "skip":
-      up("status = 'pulado'");
+    case "reject":
+      // recusar: descarta o vídeo de vez, sem gerar de novo; o post é cancelado e o horário fica livre para outro roteiro
+      if (r.post_id && postInfo(r.post_id)?.status === "published") throw new Error("já publicado");
+      if (r.status === "gerando") throw new Error("o vídeo está sendo gerado agora; espere terminar");
       if (r.post_id) db().prepare("UPDATE ig_posts SET status = 'canceled' WHERE id = ? AND status IN ('draft','scheduled','held','failed')").run(r.post_id);
+      up("status = 'recusado', erro = NULL, regenerate = 0, gerando_desde = NULL");
       break;
     case "move": {
       if (!b.data_post || isNaN(Date.parse(b.data_post))) throw new Error("data_post inválida");
