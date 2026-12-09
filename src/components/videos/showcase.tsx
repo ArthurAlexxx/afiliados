@@ -103,7 +103,7 @@ function Rail({ title, icon, count, tiles, empty, tone, skels = 4 }: { skels?: n
   );
 }
 
-/** Topo da página: o que vai sair (aprovado/agendado) e o que já saiu no Instagram. */
+/** O que vai sair (aceito/agendado) e o que já saiu no Instagram. */
 export function Showcase({ upcoming, published, problems }: { upcoming: Tile[] | null; published: Tile[] | null; problems: number }) {
   return (
     <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
@@ -114,7 +114,7 @@ export function Showcase({ upcoming, published, problems }: { upcoming: Tile[] |
         tiles={upcoming}
         tone="primary"
         skels={3}
-        empty="Nenhum vídeo aprovado esperando a hora de sair. Aprove os roteiros e prévias lá embaixo."
+        empty="Nenhum vídeo aceito esperando a hora de sair. Os vídeos prontos chegam em Para aceitar."
       />
       <Rail title="Já postados" icon={<Send className="size-4" />} count={published ? published.length : null} tiles={published} tone="muted" empty="Os vídeos publicados no Instagram aparecem aqui." />
       {problems ? (

@@ -32,7 +32,7 @@ export type Account = { account?: { connected: boolean; username?: string | null
 export const EASE = [0.23, 1, 0.32, 1] as const;
 export const TZ = "America/Sao_Paulo";
 export const ST: Record<Status, { label: string; cls: string }> = {
-  draft: { label: "Para aprovar", cls: "bg-accent text-accent-foreground" },
+  draft: { label: "Para aceitar", cls: "bg-accent text-accent-foreground" },
   scheduled: { label: "Aprovado", cls: "bg-primary-soft text-primary" },
   publishing: { label: "Publicando", cls: "bg-primary text-white" },
   published: { label: "Publicado", cls: "bg-primary text-white" },

@@ -274,7 +274,7 @@ function migrate(db: DatabaseSync) {
     CREATE TABLE IF NOT EXISTS ig_plan (
       id         TEXT PRIMARY KEY,
       data_post  TEXT,                       -- ISO com fuso
-      status     TEXT NOT NULL DEFAULT 'ideia', -- ideia | roteiro | aprovado (na fila) | gerando | previa | previa_aprovada | voz | renderizado | agendado | publicado | erro | pulado
+      status     TEXT NOT NULL DEFAULT 'ideia', -- ideia | aprovado (na fila) | gerando | renderizado (esperando o aceite) | agendado | publicado | erro | pulado
       data_json  TEXT NOT NULL DEFAULT '{}', -- o registro inteiro
       video_id   INTEGER,
       post_id    INTEGER,
@@ -425,8 +425,10 @@ function migrate(db: DatabaseSync) {
     "ALTER TABLE ig_plan ADD COLUMN aprovado_em TEXT",
     "ALTER TABLE ig_plan ADD COLUMN gerando_desde TEXT",
     "ALTER TABLE ig_plan ADD COLUMN tentativas INTEGER NOT NULL DEFAULT 0",
-    // etapa que está gerando: previa (motion sem áudio) ou final (voz da Bea + vídeo final, só depois da prévia aprovada)
+    // etapa: sobra do fluxo com prévia (até 08/12), não é mais usada
     "ALTER TABLE ig_plan ADD COLUMN etapa TEXT",
+    // 08/12: sem prévia e roteiro aprovado sozinho: o que estava em roteiro/prévia volta para a fila do vídeo com voz
+    "UPDATE ig_plan SET status = 'aprovado', aprovado_em = COALESCE(aprovado_em, strftime('%Y-%m-%d %H:%M:%f', 'now')), tentativas = 0 WHERE status IN ('roteiro','previa','previa_aprovada','voz')",
   ]) {
     try {
       db.exec(sql);
