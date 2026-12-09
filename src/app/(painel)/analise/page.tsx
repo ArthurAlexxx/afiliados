@@ -252,11 +252,11 @@ function Movimento({ d }: { d: Analise | null }) {
         <span>Gasto no Meta</span>
         {d ? <span className="tabular-nums">{d.anuncio.erro ? "sem dados do Meta" : brl(d.resumo.gastoTotal)}</span> : null}
       </div>
-      <div className="mt-1.5 flex h-[44px] items-end gap-[2px]" onMouseLeave={() => setHover(null)}>
+      <div className="mt-1.5 flex h-[44px] w-full gap-[2px]" onMouseLeave={() => setHover(null)}>
         {d
           ? serie.map((x, i) => (
-              <div key={x.t} onMouseEnter={() => setHover(i)} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end px-[12%]">
-                <div className={cn("w-full max-w-[30px] rounded-t-[3px] bg-foreground/25", foco === i && "bg-foreground/45")} style={{ height: x.gasto ? `${Math.max(6, (x.gasto / maxGasto) * 100)}%` : "2px" }} />
+              <div key={x.t} onMouseEnter={() => setHover(i)} className="flex min-w-0 flex-1 items-end justify-center">
+                <div className={cn("w-[76%] max-w-[30px] rounded-t-[3px]", foco === i ? "bg-foreground/45" : "bg-foreground/25")} style={{ height: x.gasto ? `${Math.max(6, (x.gasto / maxGasto) * 100)}%` : "2px" }} />
               </div>
             ))
           : <Skel w="100%" h={30} className="block !rounded-[6px]" />}
