@@ -274,7 +274,7 @@ function migrate(db: DatabaseSync) {
     CREATE TABLE IF NOT EXISTS ig_plan (
       id         TEXT PRIMARY KEY,
       data_post  TEXT,                       -- ISO com fuso
-      status     TEXT NOT NULL DEFAULT 'ideia', -- ideia | aprovado (na fila) | gerando | renderizado (esperando o aceite) | agendado | publicado | erro | pulado
+      status     TEXT NOT NULL DEFAULT 'ideia', -- ideia | aprovado (na fila) | gerando | renderizado (esperando o aceite) | agendado | publicado | erro | recusado (pulado nos antigos)
       data_json  TEXT NOT NULL DEFAULT '{}', -- o registro inteiro
       video_id   INTEGER,
       post_id    INTEGER,

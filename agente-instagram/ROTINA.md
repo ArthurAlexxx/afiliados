@@ -16,6 +16,8 @@ tudo o que importa está nesta pasta (manual, lições, banco, referências, des
    O painel dispara uma sessão "Gerador de vídeo do Instagram" (`GERAR-VIDEO.md`) que gera **direto o vídeo com a voz da Bea**. Não existe mais prévia sem áudio.
 3. O vídeo sobe, o post nasce em rascunho e chega no app do Arthur (com aviso no celular). Ele **aceita a postagem** ou pede para **refazer** com um motivo.
    **Nada é postado sem o aceite dele.** Refazer volta o item para a fila com `erro` = "refazer: motivo", e o gerador refaz aplicando o pedido.
+   **Recusar** descarta o vídeo de vez (status `recusado`): nunca regerar, regravar nem "consertar" um item recusado (o painel recusa o `upsert` com esse id).
+   O horário dele fica livre: conta como horário sem roteiro no passo 2.
 **Disparo (08/12):** o disparo instantâneo do painel (API do claude.ai) responde 403 "this project is paused" desde 06/12.
 Enquanto isso, quem anda a fila é a tarefa agendada **"Fila de vídeos do Instagram (de hora em hora)"**: roda às :07, das 7h às 23h
 de Brasília, faz `claim` sem id e gera o que estiver na fila. Se o disparo do painel voltar a funcionar, as duas convivem (o `claim` impede que o mesmo item seja gerado duas vezes).
@@ -35,7 +37,7 @@ Ler a pauta dos próximos 7 dias: `GET $PAINEL/api/instagram/plan?from=HOJE&to=H
 1. **Refeito ou falhou**: itens com `erro` começando por "refazer:" (pedido do Arthur ao refazer) viram lição geral em `licoes-videos-virais.md`
    (o gerador já aplica o pedido no item). Itens `erro` (geração que falhou): resolver a causa (pedido no motor, roteiro mais simples)
    e regravar com status `roteiro` (volta para a fila).
-2. **Sem roteiro** (dias da semana sem item, ou item `ideia`/`regenerar=true`): fazer a engenharia reversa de um Reels que deu certo
+2. **Sem roteiro** (horários da semana sem item, ou só com item `recusado`/`pulado`, ou item `ideia`/`regenerar=true`; para horário recusado, roteiro novo com **outro id**): fazer a engenharia reversa de um Reels que deu certo
    (ver `referencias.md`) e escrever o roteiro com a mesma ideia, usando só os **produtos da semana**, com os preços da grade
    (`GET /api/grade?day=AAAA-MM-DD`, campo `rows`; de madrugada a grade do dia está vazia, usar a do dia anterior).
    Gravar com `POST /api/instagram/plan {"action":"upsert","registro":{...,"status":"roteiro","referencia":{...}}}`.

@@ -44,7 +44,7 @@ export default function VideosPage() {
     const to = spDay(new Date(now + 60 * 86400e3));
     try {
       const r = await api<{ items: PlanItem[]; fila?: Fila }>(`/api/instagram/plan?from=${from}&to=${to}`);
-      setPlan((r.items || []).filter((i) => i.status !== "pulado" && i.status !== "publicado"));
+      setPlan((r.items || []).filter((i) => !["recusado", "pulado", "publicado"].includes(i.status)));
       setFila(r.fila || null);
       setMissing(false);
     } catch {
@@ -109,8 +109,8 @@ export default function VideosPage() {
               ? "O agente vai escrever outro roteiro"
               : action === "approve"
                 ? "O vídeo voltou para a fila"
-                : action === "skip"
-                  ? "Horário pulado"
+                : action === "reject"
+                  ? "Vídeo recusado: não vai ser refeito"
                   : "Feito",
       );
       await load();
