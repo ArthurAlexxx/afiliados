@@ -3,7 +3,7 @@ import { isValidSession, SESSION_COOKIE } from "@/lib/auth";
 import { ehSite, nichoDoHost } from "@/lib/nichos";
 
 // Rotas públicas: login e o webhook (protegido pelo WEBHOOK_TOKEN).
-const PUBLIC = ["/manifest.webmanifest", "/sw.js", "/icons/", "/lp/", "/login", "/api/auth/login", "/api/webhook", "/api/health", "/api/mv-ponte", "/api/fragram", "/api/instagram/media/", "/brand/"];
+const PUBLIC = ["/robots.txt", "/sitemap.xml", "/manifest.webmanifest", "/sw.js", "/icons/", "/lp/", "/login", "/api/auth/login", "/api/webhook", "/api/health", "/api/mv-ponte", "/api/fragram", "/api/instagram/media/", "/brand/"];
 
 // Landing page do anúncio: /grupo e o que mora embaixo dela (/grupo/entrar, /grupo/foto/123).
 // Comparação exata, não startsWith("/grupo"): isso abriria também /grupos, que é do painel.
@@ -12,7 +12,7 @@ const isLanding = (p: string) =>
 
 // No subdomínio de um nicho (ex.: mamaebebe.achadinhos2r.com.br) só existe a landing dele:
 // "/" é a página, "/entrar" é o botão. Fotos, fontes e logos passam; o resto volta pra "/".
-const LP_ARQUIVOS = ["/grupo/foto/", "/lp/", "/brand/", "/icons/", "/favicon.ico", "/icon.png", "/_next/"];
+const LP_ARQUIVOS = ["/robots.txt", "/sitemap.xml", "/grupo/foto/", "/lp/", "/brand/", "/icons/", "/favicon.ico", "/icon.png", "/_next/"];
 
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
@@ -33,9 +33,10 @@ export async function proxy(req: NextRequest) {
   const nicho = nichoDoHost(host);
   if (nicho) {
     const base = `/${nicho.slug}`;
-    if (pathname === "/" || pathname === "/entrar") {
+    // "/" é a landing; "/entrar" o botão; "/ofertas" e "/produto/..." a vitrine indexável (SEO)
+    if (pathname === "/" || pathname === "/entrar" || pathname === "/ofertas" || pathname.startsWith("/ofertas/") || pathname.startsWith("/produto/")) {
       const url = req.nextUrl.clone();
-      url.pathname = pathname === "/" ? base : `${base}/entrar`;
+      url.pathname = pathname === "/" ? base : `${base}${pathname}`;
       return NextResponse.rewrite(url);
     }
     if (pathname === base || pathname.startsWith(`${base}/`) || LP_ARQUIVOS.some((p) => pathname.startsWith(p))) return NextResponse.next();

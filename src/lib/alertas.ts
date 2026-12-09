@@ -35,16 +35,16 @@ export async function alertasAtivos(): Promise<Alerta[]> {
     if (r && (r.estado === "captcha" || r.estado === "sem_login") && Date.now() - Date.parse(r.at) < 4 * 3600e3)
       out.push({ chave: "detalhes", titulo: "Leitura da página do produto parada", motivo: r.detalhe || "O ML pediu verificação na página do produto" });
   } catch {}
-  // 3) Mais vendidos (Railway, API do ML): lista de Bebês sem coleta ok há 3h dentro da janela
+  // 3) Mais vendidos (Railway, API do ML): lista de Bebês sem coleta ok além do intervalo dela (+1h30), dentro da janela
   try {
-    const { mvLigado, mvPausa } = await import("./maisvendidos.ts");
+    const { MV, mvLigado, mvPausa } = await import("./maisvendidos.ts");
     if (mvLigado() && h >= 7 && h <= 22) {
       const p = mvPausa();
       const last = db().prepare("SELECT at FROM mv_runs WHERE cat = 'MLB1384' AND kind = 'lista' AND status = 'ok' ORDER BY id DESC LIMIT 1").get() as { at: string } | undefined;
       if (p) out.push({ chave: "mv", titulo: "Mais vendidos pausados", motivo: p.motivo });
-      else if (idadeH(last?.at) > 3) {
+      else if (idadeH(last?.at) > MV.intervaloListaH + 1.5) {
         const erro = db().prepare("SELECT erro FROM mv_runs WHERE cat = 'MLB1384' AND kind = 'lista' ORDER BY id DESC LIMIT 1").get() as { erro: string | null } | undefined;
-        out.push({ chave: "mv", titulo: "Mais vendidos sem coletar", motivo: `Sem coleta ok há mais de 3h${erro?.erro ? `: ${erro.erro.slice(0, 120)}` : ""}` });
+        out.push({ chave: "mv", titulo: "Mais vendidos sem coletar", motivo: `Sem coleta ok há mais de ${MV.intervaloListaH + 1.5}h${erro?.erro ? `: ${erro.erro.slice(0, 120)}` : ""}` });
       }
     }
   } catch {}

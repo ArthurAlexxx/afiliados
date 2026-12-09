@@ -7,7 +7,6 @@ import sharp from "sharp";
 import { db } from "./db.ts";
 import { Evolution } from "./evolution.ts";
 import { getSettings, type Settings } from "./settings.ts";
-import { squareCanvas } from "./branding.ts";
 import { parsePromo } from "./parser.ts";
 import { BABY_BRAND, babyLogo } from "./telegram.ts";
 
@@ -31,12 +30,71 @@ export async function fetchMlPhoto(imageUrl: string): Promise<Buffer> {
   }
 }
 
+/**
+ * Foto no formato do grupo (Arthur, 08/dez: "tem que ser quadradinha, igual a foto do Mercado Livre";
+ * nada de faixas borradas em cima e embaixo). Quadrada já: passa igual. De 3:4 a 4:3: vai inteira, sem preencher. Mais comprida ou alta:
+ * - se as bordas que vão crescer são lisas (fundo branco de estúdio, o caso comum no ML), completa com a mesma cor,
+ *   produto inteiro no centro: fica igual a uma foto quadrada do ML;
+ * - senão (cenário), foto inteira no centro e o resto com a cor média das bordas. Nunca zoom, recorte nem borrado.
+ * Foto de resolução baixa não é ampliada além de 80% do lado: ganha uma borda lisa em vez de ficar pixelada.
+ */
+export async function quadradoDoGrupo(raw: Buffer, size = 1080): Promise<Buffer> {
+  const src = await sharp(raw, { failOn: "none" }).rotate().flatten({ background: "#ffffff" }).png().toBuffer();
+  const m = await sharp(src).metadata();
+  const W = m.width || size, H = m.height || size;
+  const r = W / H;
+  // Arthur, 08/dez ("qualidade horrível, parece um zoom gigante"): foto pequena não é ampliada até o tamanho do post.
+  // Ela cresce no máximo até ocupar 80% do lado e o resto vira borda lisa ("pode ter borda, desde que não seja muito").
+  const alvo = Math.min(size, Math.max(W, H, Math.round(size * 0.8)));
+  const pequena = alvo < size;
+  if (!pequena && r >= 0.97 && r <= 1.03) return sharp(src).resize(size, size, { fit: "fill" }).png().toBuffer();
+  // Arthur, 08/dez ("essa daria pra postar por inteira"): de 3:4 a 4:3 o WhatsApp mostra bem; vai inteira, no formato do ML
+  if (!pequena && r >= 0.75 && r <= 1.34) return sharp(src).resize(size, size, { fit: "inside" }).png().toBuffer();
+  // bordas que vão aparecer: em cima/embaixo (foto larga), dos lados (foto alta) ou todas (foto pequena)
+  const n = 240;
+  const w = r >= 1 ? n : Math.max(8, Math.round(n * r));
+  const h = r >= 1 ? Math.max(8, Math.round(n / r)) : n;
+  const { data } = await sharp(src).resize(w, h, { fit: "fill" }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const px: number[][] = [];
+  const faixa = 2;
+  const borda = (x: number, y: number) => {
+    const cimaBaixo = y < faixa || y >= h - faixa, lados = x < faixa || x >= w - faixa;
+    if (pequena) return cimaBaixo || lados;
+    return r > 1 ? cimaBaixo : lados;
+  };
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++)
+      if (borda(x, y)) {
+        const i = (y * w + x) * 3;
+        px.push([data[i], data[i + 1], data[i + 2]]);
+      }
+  const med = [0, 1, 2].map((c) => px.map((p) => p[c]).sort((a, b) => a - b)[px.length >> 1]);
+  const perto = px.filter((p) => Math.abs(p[0] - med[0]) + Math.abs(p[1] - med[1]) + Math.abs(p[2] - med[2]) < 30).length / px.length;
+  // Arthur, 08/dez: nunca zoom nem recorte (perde qualidade). O que falta do quadrado é completado com uma cor lisa:
+  // a do fundo (estúdio) ou a cor média das bordas, um pouco mais clara (cenário). Nunca borrado.
+  const cor =
+    perto >= 0.9
+      ? med
+      : [0, 1, 2].map((c) => {
+          const v = Math.round(px.reduce((a, p) => a + p[c], 0) / px.length);
+          return Math.round(v + (255 - v) * 0.25);
+        });
+  // a foto do ML inteira, do jeito que está (sem tirar fundo nem ampliar além do alvo)
+  const fg = await sharp(src).resize(alvo, alvo, { fit: "inside" }).png().toBuffer();
+  const fm = await sharp(fg).metadata();
+  return sharp({ create: { width: size, height: size, channels: 3, background: { r: cor[0], g: cor[1], b: cor[2] } } })
+    .composite([{ input: fg, left: Math.round((size - (fm.width || alvo)) / 2), top: Math.round((size - (fm.height || alvo)) / 2) }])
+    .png()
+    .toBuffer();
+}
+
 /** Foto do post com as etiquetas do grupo (a mesma que vai para o WhatsApp). */
 export async function brandedPostPhoto(jid: string, raw: Buffer, pct: number | null, s: Settings = getSettings()): Promise<Buffer> {
   const g = db().prepare("SELECT role, name FROM groups WHERE jid = ?").get(jid) as { role: string; name: string } | undefined;
   const baby = g?.role === "baby" || /beb[êe]/i.test(g?.name || "");
+  raw = await quadradoDoGrupo(raw); // sempre quadrada cheia antes das etiquetas (sem faixas borradas)
   const { brand } = await import("./curation.ts");
-  return brand(raw, pct, s, "bold", null, baby ? babyLogo() : null, baby ? BABY_BRAND : null);
+  return brand(raw, pct, s, "bold", null, baby ? babyLogo() : null, baby ? BABY_BRAND : null, true);
 }
 
 export async function sendProductPost(
@@ -50,7 +108,7 @@ export async function sendProductPost(
   const caption = withBaixou(text, pct);
   if (opts.imageUrl) {
     const raw = await fetchMlPhoto(opts.imageUrl);
-    const sq = opts.brand !== false ? await brandedPostPhoto(jid, raw, pct, s) : await sharp(await squareCanvas(raw, 1080)).jpeg({ quality: 88 }).toBuffer();
+    const sq = opts.brand !== false ? await brandedPostPhoto(jid, raw, pct, s) : await sharp(await quadradoDoGrupo(raw)).jpeg({ quality: 88 }).toBuffer();
     await evo.sendImage(jid, sq.toString("base64"), "image/jpeg", caption || "");
     return { image: true };
   }

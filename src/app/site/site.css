@@ -150,10 +150,45 @@ html:has(.s) { scroll-behavior: smooth; scroll-padding-top: 76px; }
 .s-hero__destaque { display: block; color: var(--verde); margin-top: 0.12em; }
 .s-hero__frase { margin-top: 1.1rem; color: var(--cinza); font-size: 1.02rem; max-width: 34rem; }
 .s-hero__acoes { margin-top: 1.6rem; display: flex; flex-direction: column; gap: 0.65rem; }
-.s-marcas { margin-top: 2rem; }
+/* Faixa de logos das marcas (abaixo dos botões). No celular ela vai de borda a borda da tela
+   (anula o respiro do .s-wrap); as pontas somem num degradê para a logo entrar e sair suave.
+   Logos em tons de cinza para a faixa ficar calma ao lado do título; a cor volta no hover. */
+.s-marcas { margin-top: 2rem; --esc: 1; }
 .s-marcas p { font-size: 0.78rem; color: var(--cinza-2); font-weight: 600; }
-.s-marcas ul { margin-top: 0.55rem; display: flex; flex-wrap: wrap; gap: 0.35rem 1.3rem; }
-.s-marcas li { font-weight: 800; font-size: 1.05rem; letter-spacing: -0.02em; color: #9aa39e; }
+.s-marcas__faixa {
+  margin: 0.8rem -1.15rem 0;
+  overflow: hidden;
+  contain: inline-size; /* a trilha é larguíssima: sem isso ela empurra a coluna do celular */
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+}
+.s-marcas__trilho { display: flex; width: max-content; animation: s-marcas 42s linear infinite; }
+.s-marcas__linha { display: flex; flex: none; align-items: center; }
+.s-marcas__linha li { flex: none; display: flex; align-items: center; height: 48px; padding: 0 1rem; }
+.s-marcas__linha img {
+  width: calc(var(--w) * var(--esc) * 1px);
+  height: calc(var(--h) * var(--esc) * 1px);
+  max-width: none;
+  object-fit: contain;
+  filter: grayscale(1) contrast(1.05);
+  opacity: 0.72;
+  transition: filter 0.3s ease, opacity 0.3s ease;
+  user-select: none;
+}
+@media (hover: hover) {
+  .s-marcas__faixa:hover .s-marcas__trilho { animation-play-state: paused; }
+  .s-marcas__linha img:hover { filter: none; opacity: 1; }
+}
+@keyframes s-marcas { to { transform: translateX(-50%); } }
+@media (min-width: 640px) {
+  .s-marcas { --esc: 1.12; }
+  .s-marcas__faixa { margin-inline: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .s-marcas__trilho { animation: none; }
+  .s-marcas__faixa { overflow-x: auto; }
+  .s-marcas__linha[aria-hidden] { display: none; }
+}
 
 .s-hero__cel { position: relative; display: flex; justify-content: center; padding: 0 0 1.2rem; }
 .s-hero__bloco {
@@ -520,6 +555,7 @@ html:has(.s) { scroll-behavior: smooth; scroll-padding-top: 76px; }
 .s-rodape__cols a:hover { color: var(--verde); }
 .s-rodape__aviso { margin-top: 1.2rem; font-size: 0.76rem; color: var(--cinza-2); line-height: 1.5; }
 .s-rodape__copy { margin-top: 0.5rem; font-size: 0.76rem; color: var(--cinza-2); font-weight: 600; }
+.s-rodape__caixa + .s-rodape__copy { margin-top: 1.2rem; }
 
 /* ---------- Skeleton ---------- */
 .s-sk {

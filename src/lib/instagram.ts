@@ -360,6 +360,44 @@ export function deleteVideo(id: number) {
 
 export type CaptionVariant = { caption: string; firstComment: string; angle: string };
 
+/** Linha "vazia" que o Instagram não apaga (U+2800). */
+const LINHA_VAZIA = "\u2800";
+
+/**
+ * Arthur, 08/dez: a legenda saía grudada ("tudo sem espaçamento, de uma linha do título com a parte de baixo e #").
+ * Separa em blocos com uma linha em branco entre eles: gancho (1ª frase), corpo/chamada, hashtags.
+ * A linha em branco leva um caractere invisível para o Instagram não juntar os blocos.
+ */
+export function formatarLegenda(caption: string): string {
+  const linhas = caption
+    .replace(/\u2800|\u2063|\u200b/g, "")
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  const tags: string[] = [];
+  const texto: string[] = [];
+  for (const l of linhas) {
+    if (/^(#[\p{L}\p{N}_]+\s*)+$/u.test(l)) tags.push(l);
+    else {
+      // hashtags no fim de uma linha de texto vão para o bloco das hashtags
+      const m = l.match(/^(.*?[^#\s].*?)\s+((?:#[\p{L}\p{N}_]+\s*)+)$/u);
+      if (m) {
+        texto.push(m[1].trim());
+        tags.push(m[2].trim());
+      } else texto.push(l);
+    }
+  }
+  // tudo numa linha só: a 1ª frase (até ? ! ou ...) vira o gancho
+  if (texto.length === 1) {
+    const m = texto[0].match(/^(.+?(?:\?|!|\.\.\.|…)(?:\s*\p{Extended_Pictographic}[\u{FE0F}\u{200D}\p{Extended_Pictographic}]*)*)\s+(\S.*)$/u);
+    // só separa se o resto tiver texto (não um emoji solto do fim da frase)
+    if (m && /\p{L}/u.test(m[2])) texto.splice(0, 1, m[1], m[2]);
+  }
+  const blocos = [...texto];
+  if (tags.length) blocos.push(tags.join(" "));
+  return blocos.join(`\n${LINHA_VAZIA}\n`);
+}
+
 /** A sugestão de legenda que vem no roteiro.md (seção "Legenda do post"). */
 function hintFromScript(script: string) {
   const m = /^#+\s*legenda[^\n]*\n([\s\S]*?)(?=\n#+\s|(?![\s\S]))/im.exec(script);
@@ -371,7 +409,7 @@ function fallbackCaption(v: IgVideo, kw: string): CaptionVariant {
     v.caption_hint.trim() ||
     hintFromScript(v.script) ||
     `${v.title}...\n\nMarca aquele amigo que precisa ver isso 👇\n\n#humor #historiaanimada #achadinhos`;
-  return { caption, firstComment: `Comenta ${kw} aqui embaixo que eu te mando o link no direct 💌`, angle: "sugestão do roteiro" };
+  return { caption: formatarLegenda(caption), firstComment: `Comenta ${kw} aqui embaixo que eu te mando o link no direct 💌`, angle: "sugestão do roteiro" };
 }
 
 /** Pede ao Claude três versões de legenda + comentário fixado. Sem chave, usa a sugestão do roteiro. */
@@ -400,6 +438,7 @@ Siga o padrão de legendas de Reels que viralizaram (estudo de 12 vídeos virais
 - 0 a 2 emojis, com função (👇 na chamada, ou um ligado ao tema). Nenhuma @menção.
 - 3 a 5 hashtags no fim, minúsculas: a maioria do nicho do assunto do vídeo (ex.: #humordecasal #casal #sogra #amigas), mais 1 genérica (#humor ou #curiosidades) e, se couber, #historiaanimada. Nada de hashtag de mãe/maternidade a não ser que o vídeo seja sobre isso.
 - Não invente preços.
+- Formato em blocos, separados por uma linha em branco: 1) o gancho (1 frase); 2) o resto do texto/chamada, se houver; 3) as hashtags. Nunca tudo grudado.
 Escreva 3 versões com ganchos de fórmulas diferentes.
 Para cada versão escreva também o comentário que vamos fixar no post, curto, com a chamada do funil: "Comenta ${kw} que eu te mando o link no direct 💌" (pode adaptar ao tema do vídeo).
 
@@ -418,7 +457,7 @@ Responda APENAS um JSON: [{"angle": "...", "caption": "...", "firstComment": "..
     const arr = safeJson<CaptionVariant[]>(text.slice(text.indexOf("["), text.lastIndexOf("]") + 1), []);
     const ok = arr.filter((x) => x && typeof x.caption === "string" && x.caption.trim()).map((x) => ({
       angle: String(x.angle || ""),
-      caption: x.caption.trim().slice(0, 2200),
+      caption: formatarLegenda(x.caption).slice(0, 2200),
       firstComment: String(x.firstComment || base.firstComment).trim().slice(0, 300),
     }));
     if (!ok.length) throw new Error("resposta sem legendas");
@@ -558,7 +597,7 @@ export async function updatePost(
   if (!p) throw new Error("post não encontrado");
   if (["publishing", "published"].includes(p.status) && b.action !== "cancel") throw new Error("post já publicado ou publicando");
   const up = (sql: string, ...args: (string | number | null)[]) => db().prepare(`UPDATE ig_posts SET ${sql} WHERE id = ?`).run(...args, id);
-  if (b.caption !== undefined) up("caption = ?", b.caption.slice(0, 2200));
+  if (b.caption !== undefined) up("caption = ?", formatarLegenda(b.caption).slice(0, 2200));
   if (b.firstComment !== undefined) up("first_comment = ?", b.firstComment.slice(0, 300));
   if (b.scheduledAt !== undefined) up("scheduled_at = ?", b.scheduledAt ? new Date(b.scheduledAt).toISOString() : null);
   if (b.variant !== undefined) {
@@ -699,7 +738,7 @@ async function startPublish(p: IgPost) {
   const q = new URLSearchParams({
     media_type: "REELS",
     video_url: publicMediaUrl(v.id, "reels"),
-    caption: p.caption,
+    caption: formatarLegenda(p.caption),
     share_to_feed: "true",
     access_token: acc.token,
   });

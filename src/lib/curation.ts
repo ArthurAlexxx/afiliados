@@ -1,3 +1,4 @@
+import sharp from "sharp";
 import fs from "node:fs";
 import path from "node:path";
 import { db, log, MEDIA_DIR } from "./db.ts";
@@ -471,9 +472,12 @@ export async function brand(
   avatar?: Buffer | null,
   /** nome na marca d'água no lugar do padrão (ex: "Achadinhos 2R" no Mamãe & Bebê) */
   name?: string | null,
+  /** foto já no formato final (quadrada ou vertical/horizontal leve inteira): não força o quadrado */
+  keepAspect?: boolean,
 ) {
-  if (!s.brandEnabled) return standardImage(buf);
+  if (!s.brandEnabled) return keepAspect ? sharp(buf).jpeg({ quality: 90, mozjpeg: true }).toBuffer() : standardImage(buf);
   return brandImage(buf, {
+    keepAspect,
     discountPct,
     discountStyle,
     card,
