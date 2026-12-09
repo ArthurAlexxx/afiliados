@@ -3,7 +3,10 @@ SR=44100; import json; DUR=float(sys.argv[2]); ST=json.loads(sys.argv[3]); TP=js
 rng=np.random.default_rng(7)
 out=np.zeros(int(SR*DUR))
 def put(sig,t,g=1.0):
-    i=int(t*SR); n=min(len(sig),len(out)-i); out[i:i+n]+=sig[:n]*g
+    i=int(t*SR)
+    if i<0: sig=sig[-i:]; i=0  # efeito que começaria antes do 0 (ex.: zoom no 1º quadro): corta o começo
+    n=min(len(sig),len(out)-i)
+    if n>0: out[i:i+n]+=sig[:n]*g
 def env(n,a=0.003,d=0.15):
     t=np.arange(n)/SR; return np.minimum(t/a,1)*np.exp(-t/d)
 def pop(f0=500,f1=1100,L=0.09):
