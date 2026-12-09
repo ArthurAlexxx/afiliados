@@ -73,7 +73,8 @@ const DUR = {{DUR}};
 const K = criarCaixa({ tl, DUR, W: {{W}} });
 cena(K);
 const CAPS = {{CAPSJS}};
-CAPS.forEach(([id, a, b]) => { K.pop(id, a, 0.16); tl.to(id, { opacity: 0, duration: 0.05 }, b - 0.06); });
+// a entrada (até 0,16 s) termina antes da saída começar; senão a entrada vence e a legenda fica presa na tela
+CAPS.forEach(([id, a, b]) => { const d = Math.min(0.16, (b - a) / 3); K.pop(id, a, d); tl.to(id, { opacity: 0, duration: 0.05 }, Math.max(b - 0.06, a + d + 0.01)); });
 K.fechar();
 window.__timelines["main"] = tl;
 </script>

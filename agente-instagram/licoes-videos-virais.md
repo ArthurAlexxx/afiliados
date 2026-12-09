@@ -71,3 +71,10 @@ Substitui a regra de 08/12 acima (gancho "Você tá grávida", grupo no meio) e 
    Às 20h30, o vídeo do casal (Júlia e o marido dividindo a tarefa), no jeito do @bebetemmanual (`referencias-videos/estudos/bebetemmanual/`).
 3. **O grupo só na chamada final.** Produto e preço só na legenda do post.
 4. **Calendário:** roteiros da semana no domingo; os vídeos de cada dia são gerados na madrugada do próprio dia (nunca adiantar outro dia).
+
+## Legenda presa na tela (Arthur, 09/12, refazer "O banho é do pai")
+- Pedido: "a legenda está com a escrita Com o travada atrás de todas as falas". Causa: o bloco "com o" durou 0,16 s; a entrada da legenda
+  (0,16 s) terminava depois da saída e deixava o texto aceso até o fim do vídeo.
+- Regra geral: legenda nunca dura menos de 0,4 s (bloco curto junta a palavra seguinte) e a saída sempre começa depois da entrada.
+  Já está no `motor/caixa/caixa.py` e no `base.html`; não precisa ajustar à mão. A legenda também para sozinha na palavra "Comenta".
+- No render, conferir um quadro logo depois de uma fala rápida ("com o", "e a", "de um"): só pode ter uma legenda na tela.

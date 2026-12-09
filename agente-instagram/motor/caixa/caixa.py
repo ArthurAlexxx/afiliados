@@ -29,11 +29,15 @@ def montar(pasta: pathlib.Path):
     cor = {}
     for nome, ws in v.get("cores", {}).items():
         for w in ws: cor[norm(w)] = CORES.get(nome, nome)
-    sem = v.get("sem_legenda", [])  # intervalos [a, b] em segundos sem legenda
+    # sem legenda: da palavra "Comenta" até o fim (a faixa já diz), mais os intervalos [a, b] do video.json
+    sem = list(v.get("sem_legenda", []))
+    sem += [[w["inicio"], DUR + 1] for w in W if norm(w["palavra"]) == "comenta"][:1]
+    # legenda de 2 palavras (ou até a pontuação); bloco que passaria rápido demais para ler (< 0,4 s) junta a palavra seguinte, até 4
+    n, minimo = v.get("palavras_por_legenda", 2), 0.4
     chunks, cur = [], []
     for w in W:
         cur.append(w)
-        if len(cur) == v.get("palavras_por_legenda", 2) or re.search(r"[.,:?!…]$", w["palavra"]):
+        if re.search(r"[.,:?!…]$", w["palavra"]) or len(cur) >= 4 or (len(cur) >= n and cur[-1]["fim"] - cur[0]["inicio"] >= minimo):
             chunks.append(cur); cur = []
     if cur: chunks.append(cur)
     ch, cj = [], []
