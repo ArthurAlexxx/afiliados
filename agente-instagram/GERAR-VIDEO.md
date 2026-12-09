@@ -1,5 +1,9 @@
 # Gerar UM item da pauta (sessão disparada pelo painel)
 
+> **Desde 09/12 (Arthur):** não existe mais a prévia sem áudio para aprovação. Na etapa `previa`, gerar **direto o vídeo com a voz da Bea**
+> (passos da etapa final), subir ele como prévia (`preview=1`), fazer `approve_preview` no item, `claim` de novo (etapa `final`) e subir o mesmo vídeo
+> como final (`reels`, `feed`, `cover`), sem gerar a voz outra vez. O Arthur só aceita a postagem ou pede para refazer. Nunca aprovar o post.
+
 Esta sessão vem do disparo do painel (com o id) ou da tarefa agendada "Fila de vídeos do Instagram" (de hora em hora, sem id: fazer `claim` sem id e, se voltar null, terminar sem mensagem).
 O painel disparou esta sessão com o id do item e a etapa no texto ("id=...", "etapa=previa" ou "etapa=final").
 Faça só este item e só esta etapa, e termine. No máximo 2 sessões destas rodam ao mesmo tempo; o painel controla a fila.
