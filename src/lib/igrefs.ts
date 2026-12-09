@@ -128,6 +128,57 @@ export async function listRefs(perfisIn: string[], opts: { limit?: number; force
   return { reels, erros, atualizado: Object.fromEntries(perfis.map((p) => [p, readCache(p)?.at ? new Date(readCache(p)!.at).toISOString() : null])) };
 }
 
+const POST_ACTOR = "apify~instagram-scraper";
+const shortOf = (u: string) => (u.match(/instagram\.com\/(?:reel|reels|p)\/([A-Za-z0-9_-]+)/) || [])[1] || "";
+
+/**
+ * Reels avulsos pelo link (o Arthur manda o link de um Reels como referência): ?links=url1,url2.
+ * Cada um fica guardado 3 dias com a chave "@shortCode" e o mp4 sai pela mesma rota /api/instagram/referencias/video.
+ */
+export async function refsByLinks(linksIn: string[], opts: { force?: boolean } = {}) {
+  const links = [...new Set(linksIn.map((l) => l.trim()).filter((l) => shortOf(l)))].slice(0, 15);
+  if (!links.length) throw new Error("informe ?links=https://www.instagram.com/reel/XXXX/");
+  const keys = links.map((l) => "@" + shortOf(l).toLowerCase());
+  rememberProfiles(keys);
+  const stale = links.filter((l, i) => opts.force || !readCache(keys[i]) || Date.now() - readCache(keys[i])!.at > TTL);
+  const erros: string[] = [];
+  if (stale.length) {
+    try {
+      const token = process.env.APIFY_TOKEN;
+      if (!token) throw new Error("falta APIFY_TOKEN no Railway");
+      checkApify();
+      const rows = await tracked(
+        "ig_reels",
+        { label: stale.map(shortOf).join(", ") },
+        async () => {
+          const r = await fetch(`https://api.apify.com/v2/acts/${POST_ACTOR}/run-sync-get-dataset-items?timeout=240&memory=1024`, {
+            method: "POST",
+            headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+            body: JSON.stringify({ directUrls: stale.map((l) => `https://www.instagram.com/reel/${shortOf(l)}/`), resultsType: "posts", resultsLimit: 1 }),
+            signal: AbortSignal.timeout(280_000),
+          });
+          if (!r.ok) throw await apifyFail("Apify Reels", r);
+          return (await r.json()) as Raw[];
+        },
+        (rows) => ({ items: rows.length, result: `${rows.length} Reels` }),
+      );
+      for (const l of stale) {
+        const sc = shortOf(l);
+        const items = rows
+          .filter((x) => x.shortCode === sc)
+          .map((x) => toReel(x, x.ownerUsername || ""))
+          .filter((x): x is RefReel & { src: string } => Boolean(x));
+        setState(`igRefs:@${sc.toLowerCase()}`, JSON.stringify({ at: Date.now(), items } satisfies Cache));
+        if (!items.length) erros.push(`${sc}: o Apify não trouxe o vídeo (privado, apagado ou bloqueado)`);
+      }
+    } catch (e) {
+      erros.push((e as Error).message);
+    }
+  }
+  const reels = keys.flatMap((k) => readCache(k)?.items || []).map(({ src: _src, ...r }) => r);
+  return { reels, erros };
+}
+
 /** URL original do mp4 de um Reels já buscado (só hosts do Instagram/Facebook). */
 export function refSource(id: string): string | null {
   for (const key of allProfilesInCache()) {
@@ -150,6 +201,6 @@ function allProfilesInCache(): string[] {
 }
 
 function rememberProfiles(perfis: string[]) {
-  const all = new Set([...allProfilesInCache(), ...perfis.map(clean).filter(Boolean)]);
+  const all = new Set([...allProfilesInCache(), ...perfis.map((p) => (p.startsWith("@") ? p : clean(p))).filter(Boolean)]);
   setState("igRefsProfiles", JSON.stringify([...all].slice(-200)));
 }
