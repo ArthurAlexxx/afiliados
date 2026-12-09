@@ -20,11 +20,12 @@ export async function GET(req: Request) {
 
 /**
  * Responder uma conversa privada pelo painel (atendimento).
- * { jid, text } manda texto · { jid, action: "read", ids } marca como lidas.
+ * { jid, text } manda texto · { jid, image, caption } manda foto (base64, JPEG ou PNG)
+ * · { jid, action: "read", ids } marca como lidas.
  * Só conversas privadas: grupo não recebe mensagem por aqui.
  */
 export async function POST(req: Request) {
-  const b = (await req.json().catch(() => ({}))) as { jid?: string; text?: string; action?: string; ids?: string[] };
+  const b = (await req.json().catch(() => ({}))) as { jid?: string; text?: string; image?: string; caption?: string; action?: string; ids?: string[] };
   const jid = String(b.jid || "");
   if (!/@(s\.whatsapp\.net|lid)$/.test(jid)) return Response.json({ ok: false, error: "só conversas privadas" }, { status: 400 });
   const evo = new Evolution(getSettings());
@@ -32,6 +33,13 @@ export async function POST(req: Request) {
     if (b.action === "read") {
       if (Array.isArray(b.ids) && b.ids.length) await evo.markRead(jid, b.ids.slice(0, 50));
       return Response.json({ ok: true });
+    }
+    if (b.image) {
+      const base64 = String(b.image).replace(/^data:[^,]+,/, "");
+      const mime = base64.startsWith("iVBOR") ? "image/png" : "image/jpeg";
+      const r = await evo.sendImage(jid, base64, mime, String(b.caption || "").slice(0, 1000));
+      log("info", `Foto enviada pelo painel para ${jid.split("@")[0]}`);
+      return Response.json({ ok: true, result: r });
     }
     const text = String(b.text || "").trim();
     if (!text) return Response.json({ ok: false, error: "mensagem vazia" }, { status: 400 });
