@@ -4,6 +4,7 @@
  *
  * - Um agente barato (Haiku) escreve a frase UMA vez por produto; ela fica guardada (tabela frase_post)
  *   e nunca é gerada de novo para o mesmo produto.
+ * - No máximo 48 letras (2 linhas no WhatsApp do celular).
  * - Teto de custo por dia (US$ FRASE_TETO_USD, padrão 0,20). Passou do teto, ou a IA falhou: o post sai sem frase.
  */
 import { trackClaude } from "./costs.ts";
@@ -13,6 +14,8 @@ import { getSettings } from "./settings.ts";
 const MODELO = "claude-haiku-5-5";
 /** US$ por 1 milhão de tokens do Haiku 5 (entrada, saída), igual à tabela de custos */
 const PRECO = { in: 0.1, out: 0.5 };
+/** Arthur, 09/dez: a frase cabe em no máximo 2 linhas no WhatsApp do celular (citação em itálico ≈ 25 letras por linha). */
+const MAX = 48;
 const tetoUsd = () => Number(process.env.FRASE_TETO_USD || 0.2);
 
 let pronto = false;
@@ -61,7 +64,7 @@ function limpa(f: unknown): string | null {
     .replace(/^[\s>_*"“”'`-]+|[\s_*"“”'`]+$/g, "")
     .replace(/\s+/g, " ")
     .trim();
-  if (!s || s.length > 70) return null;
+  if (!s || s.length > MAX) return null;
   if (/R\$|\d+\s*%|https?:|www\.|\bfrete\b|\bcupom\b/i.test(s)) return null;
   // primeira letra maiúscula, resto como veio
   s = s.charAt(0).toUpperCase() + s.slice(1);
@@ -74,7 +77,7 @@ async function lote(itens: { pkey: string; titulo: string }[], key: string) {
 A frase vai logo abaixo do nome do produto, como um comentário de mãe pra mãe.
 
 Regras:
-- Até 60 letras, uma frase só, português do Brasil, tom leve e informal de mãe (pode usar gíria leve: "salva", "socorro", "pra ontem").
+- NO MÁXIMO 45 letras contando espaços (tem que caber em 2 linhas no celular), uma frase só, português do Brasil, tom leve e informal de mãe (pode usar gíria leve: "salva", "socorro", "pra ontem").
 - Fale da situação do dia a dia que o produto resolve ou da reação de quem usa. Ex.: escova de mamadeira → "Acabou a luta pra lavar o fundo da mamadeira"; moisés com balanço → "O cantinho do soninho que vai da sala pro quarto".
 - Não prometa nada que o título não garante (nada de "o bebê dorme a noite toda", "cura", "100% seguro").
 - Não fale de preço, desconto, frete, cupom ou loja. Sem emoji, sem hashtag, sem aspas.
@@ -105,6 +108,8 @@ Responda APENAS um JSON, na mesma ordem: [{"n":1,"frase":"..."}, ...]`;
 /** Escreve (e guarda) a frase dos produtos que ainda não têm. Cada produto vai ao Claude uma vez só. */
 export async function gerarFrases(itens: { pkey: string; titulo: string }[]) {
   const d = t();
+  // frase de antes do limite de 2 linhas: é refeita uma vez
+  d.prepare("DELETE FROM frase_post WHERE frase IS NOT NULL AND length(frase) > ?").run(MAX);
   const tem = d.prepare("SELECT 1 FROM frase_post WHERE pkey = ?");
   const vistos = new Set<string>();
   const novos = itens.filter((i) => i.pkey && i.titulo && !vistos.has(i.pkey) && vistos.add(i.pkey) && !tem.get(i.pkey));
