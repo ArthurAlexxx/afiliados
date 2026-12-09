@@ -56,7 +56,7 @@ export type Estrategia = {
 export type Temporada = { nome: string; de: string; ate: string; cotasCategoria?: Partial<Record<CatId, number>>; porDia?: number };
 
 export const ESTRATEGIA_PADRAO: Estrategia = {
-  porDia: 150,
+  porDia: 120, // Arthur, 09/dez: "vamos descer pra 120 posts dia"
   cotasCategoria: { higiene: 0.35, brinquedos: 0.25, alimentacao: 0.15, mamae: 0.1, roupas: 0.05, passeio: 0.05, outros: 0.05 },
   // Arthur, 07/dez: o grupo é Ofertas do dia + Mais vendidos; o Hub (Ganhos extras e busca) só entra como reserva
   cotasFonte: { ofertas: 0.6, vendidos: 0.4, extra: 0, hub: 0 },
