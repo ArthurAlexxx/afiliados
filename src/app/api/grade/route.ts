@@ -1,3 +1,4 @@
+import { getSettings } from "@/lib/settings";
 import { nomeCurto } from "@/lib/nomescurtos";
 import { ourGroups } from "@/lib/daily";
 import { db } from "@/lib/db";
@@ -110,6 +111,18 @@ export async function POST(req: Request) {
       await sendRow(r);
       const after = db().prepare("SELECT status, error FROM grade WHERE id = ?").get(r.id) as { status: string; error: string | null };
       if (after.status !== "sent") throw new Error(after.error || "não foi enviado");
+      return Response.json({ ok: true });
+    }
+    if (b.action === "previa") {
+      // manda o post de um produto da grade (texto e foto iguais aos do grupo) para um número, sem mexer na grade
+      const r = db().prepare("SELECT * FROM grade WHERE id = ?").get(Number(b.id)) as GradeRow | undefined;
+      if (!r || !r.image_url) throw new Error("produto não encontrado na grade");
+      const numero = String((b as { number?: string }).number || "").replace(/\D/g, "");
+      if (numero.length < 10) throw new Error("informe o número");
+      const { brandedPostPhoto, fetchMlPhoto, withBaixou } = await import("@/lib/productpost");
+      const { Evolution } = await import("@/lib/evolution");
+      const foto = await brandedPostPhoto(r.jid, await fetchMlPhoto(r.image_url), r.pct);
+      await new Evolution(getSettings()).sendImage(numero.startsWith("55") ? numero : `55${numero}`, foto.toString("base64"), "image/jpeg", withBaixou(rowText(r), r.pct));
       return Response.json({ ok: true });
     }
     if (b.action === "config") {
