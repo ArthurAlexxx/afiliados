@@ -406,9 +406,9 @@ function SaldoTile({ x, onSave }: { x: Saldo; onSave: (v: { limite?: number; rec
       <p className="text-[11.5px] leading-snug text-muted-foreground">{x.nota}</p>
       {edit ? (
         <div className="mt-auto flex flex-col gap-2">
-          {x.servico === "claude" ? (
+          {x.servico === "claude" || (x.servico === "meta" && x.fonte !== "api") ? (
             <label className="flex flex-col gap-1 text-[11.5px] font-medium text-muted-foreground">
-              Recarreguei agora (US$)
+              Recarreguei agora ({uni})
               <Input inputMode="decimal" placeholder={x.recarga ? `última: ${x.recarga.valor}` : "ex.: 20"} value={recarga} onChange={(e) => setRecarga(e.target.value)} />
             </label>
           ) : null}
@@ -432,7 +432,7 @@ function SaldoTile({ x, onSave }: { x: Saldo; onSave: (v: { limite?: number; rec
             <span className="truncate">Alerta abaixo de {fmtSaldo(x, x.limite)}</span>
           </span>
           <button onClick={() => { setLimite(String(x.limite)); setEdit(true); }} className="flex shrink-0 items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-[11.5px] font-semibold transition-colors hover:bg-primary-soft">
-            <Pencil className="size-3" /> {x.servico === "claude" ? "Recarga" : "Editar"}
+            <Pencil className="size-3" /> {x.servico === "claude" || (x.servico === "meta" && x.fonte !== "api") ? "Recarga" : "Editar"}
           </button>
         </div>
       )}

@@ -106,7 +106,7 @@ function saldoClaude(c: Cfg): Saldo {
     recarga: { valor: k.recarga, em: k.em },
     nota: esgotado
       ? "A API recusou chamadas por falta de crédito. Recarregue no console da Anthropic."
-      : `Recarga de US$ ${k.recarga.toFixed(2)} menos o gasto registrado desde ${new Date(k.em).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })} (estimativa pelo preço de tabela).`,
+      : `Recarga de US$ ${k.recarga.toLocaleString("pt-BR", { minimumFractionDigits: 2 })} menos o gasto registrado desde ${new Date(k.em).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })} (estimativa pelo preço de tabela).`,
   };
 }
 
@@ -143,10 +143,18 @@ async function saldoMeta(c: Cfg): Promise<Saldo> {
       acc = l.data?.[0]?.id || "";
       if (!acc) return { ...base, nota: "O token não enxerga nenhuma conta de anúncios." };
     }
-    const a = (await q(acc, "currency,is_prepay_account,spend_cap,amount_spent,balance,funding_source_details")) as {
-      currency?: string; is_prepay_account?: boolean; spend_cap?: string; amount_spent?: string; balance?: string;
-      funding_source_details?: { display_string?: string; type?: number };
-    };
+    type Conta = { currency?: string; is_prepay_account?: boolean; spend_cap?: string; amount_spent?: string; funding_source_details?: { display_string?: string } };
+    // alguns campos pedem permissão a mais no token; tenta do mais completo ao mais simples
+    let a: Conta | null = null;
+    for (const f of ["currency,is_prepay_account,spend_cap,amount_spent,funding_source_details", "currency,is_prepay_account,spend_cap,amount_spent", "currency,spend_cap,amount_spent", "currency"]) {
+      try {
+        a = (await q(acc, f)) as Conta;
+        break;
+      } catch {
+        /* tenta com menos campos */
+      }
+    }
+    if (!a) a = {};
     const unidade = a.currency === "USD" ? "USD" : "BRL";
     const disp = a.funding_source_details?.display_string || "";
     // conta pré-paga: "Saldo disponível (R$ 50,00)"
@@ -158,7 +166,24 @@ async function saldoMeta(c: Cfg): Promise<Saldo> {
       const resta = Math.max(0, cap - gasto);
       return { ...base, unidade, fonte: "api", saldo: resta, total: cap, baixo: resta <= limite, nota: "Quanto falta até o limite de gasto da conta de anúncios." };
     }
-    return { ...base, unidade, nota: disp ? `Conta paga no ${disp}, sem saldo pré-pago nem limite de gasto.` : "Conta sem saldo pré-pago nem limite de gasto." };
+    // sem saldo pela API: usa a recarga informada (Pix/boleto) menos o gasto das campanhas desde então
+    const k = c.meta || {};
+    if (k.recarga != null && k.em) {
+      const desde = new Date(k.em).toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+      const hoje = new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+      const ins = (await fetch(`${GRAPH}/${acc}/insights?${new URLSearchParams({ fields: "spend", time_range: JSON.stringify({ since: desde, until: hoje }), access_token: token })}`, {
+        signal: AbortSignal.timeout(15000),
+      })
+        .then((r) => r.json())
+        .catch(() => null)) as { data?: { spend?: string }[] } | null;
+      const gasto = (ins && ins.data ? ins.data : []).reduce((t, x) => t + Number(x.spend || 0), 0);
+      const saldo = Math.max(0, k.recarga - gasto);
+      return {
+        ...base, unidade, fonte: "manual", saldo, total: k.recarga, baixo: saldo <= limite, recarga: { valor: k.recarga, em: k.em },
+        nota: `Recarga de ${unidade === "USD" ? "US$" : "R$"} ${k.recarga.toLocaleString("pt-BR", { minimumFractionDigits: 2 })} menos o gasto das campanhas desde ${new Date(k.em).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}.`,
+      };
+    }
+    return { ...base, unidade, nota: disp ? `Conta paga no ${disp}. Se você coloca saldo por Pix, informe a recarga para o painel acompanhar.` : "A Meta não mostra o saldo para este token. Se você coloca saldo por Pix, informe a recarga para o painel acompanhar." };
   } catch (e) {
     return { ...base, nota: `Não consegui ler a conta de anúncios: ${(e as Error).message.slice(0, 120)}` };
   }
