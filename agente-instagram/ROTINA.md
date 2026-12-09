@@ -25,6 +25,12 @@ Status: `roteiro` → `aprovado` → `gerando` → `previa` → `previa_aprovada
 Prévia recusada volta para a fila com "refazer prévia: motivo". Geração que falhou: `erro` com "geração falhou: motivo".
 **A voz nunca é gerada antes do Arthur aprovar a prévia** (o painel recusa vídeo final sem prévia aprovada).
 
+## Fluxo padrão desde 09/12 (Arthur): roteiro aprovado sozinho, vídeo com voz direto
+- O Arthur não aprova mais o roteiro nem a prévia sem áudio. O que chega para ele é o **vídeo pronto, com a voz da Bea**, e ele aceita a postagem ou pede para refazer.
+- Depois de gravar um roteiro novo (status `roteiro`), esta rotina mesma faz `approve` nele. O gerador (`GERAR-VIDEO.md`) gera direto o vídeo final com voz.
+- Enquanto o painel ainda exigir a prévia aprovada antes do final: o gerador sobe o vídeo com voz como prévia, faz `approve_preview`, `claim` de novo (etapa final) e sobe o final.
+- **Nada é postado sem o aceite do Arthur.** Se ele pedir para refazer, o motivo chega como `erro` e vale o passo 1 abaixo.
+
 ## Formato dos roteiros (Arthur, 08/12)
 - Molde: `/mnt/project-files/referencias-videos/molde-curiosidade.md` (6 batidas, cerca de 40 s, 95 a 110 palavras).
 - O grupo **só na chamada final**, nunca no meio da história. O produto e o preço ficam só na legenda do post.
@@ -47,7 +53,7 @@ Ler a pauta dos próximos 7 dias: `GET $PAINEL/api/instagram/plan?from=HOJE&to=H
 3. **Fila sem disparo automático**: se a resposta da pauta vier com `fila.automatica = false` (o painel ainda não tem o disparo
    configurado), esta rotina gera os itens da fila ela mesma: `POST /api/instagram/plan {"action":"claim"}` pega o próximo
    (respeita o máximo de 2) e segue `GERAR-VIDEO.md` na etapa de `item.etapa`; repetir enquanto houver item e tempo.
-4. Nunca gerar vídeo de roteiro não aprovado, nunca gerar voz sem a prévia aprovada, nunca publicar nem aprovar post.
+4. Nunca publicar nem aprovar post (o aceite da postagem é só do Arthur). Roteiros e prévias, esta rotina e o gerador aprovam sozinhos (regra de 09/12).
 
 ## Rotinas semanais
 - **Domingo**: a semana começa no domingo. Até o fim do domingo, a pauta da semana inteira (domingo a sábado, 11:30, 16:00 e 20:30)
