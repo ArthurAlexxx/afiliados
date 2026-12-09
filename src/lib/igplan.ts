@@ -85,6 +85,12 @@ export function getPlan(id: string) {
   return r ? toItem(r) : null;
 }
 
+/** Vídeo descartado pelo Arthur (Recusar): nada mais sobe para esse registro. */
+export function planDescartado(id: string) {
+  const r = db().prepare("SELECT status FROM ig_plan WHERE id = ?").get(id) as { status: string } | undefined;
+  return Boolean(r && DESCARTADO.includes(r.status));
+}
+
 /**
  * O agente grava (cria ou substitui) um registro. Campos fora do formato são guardados como vieram.
  * Roteiro escrito já entra aprovado na fila de geração (Arthur, 08/12: aceita todos os roteiros).
