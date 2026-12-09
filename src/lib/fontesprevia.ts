@@ -154,6 +154,7 @@ async function melhorFoto(b: Base): Promise<FotoEscolhida | null> {
         log("warn", `Prévia das fontes: agente de fotos em ${pkey}: ${(e as Error).message.slice(0, 120)}`);
       }
       v = capa() || { url: principal, por: "anuncio" };
+      log("info", `Prévia das fontes: foto de ${pkey} (${gal.length} na galeria) → ${v.por === "agente" ? "escolhida pelo agente" : "principal do anúncio"}`);
     }
   }
   fotosCache.set(pkey, { at: Date.now(), v });

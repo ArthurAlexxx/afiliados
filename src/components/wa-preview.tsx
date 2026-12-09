@@ -7,7 +7,9 @@ export function waToHtml(text: string) {
     .replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s).,!?:;]|$)/g, "$1<strong>$2</strong>")
     .replace(/(^|[\s(])_([^_\n]+)_(?=[\s).,!?:;]|$)/g, "$1<em>$2</em>")
     .replace(/(^|[\s(])~([^~\n]+)~(?=[\s).,!?:;]|$)/g, "$1<s>$2</s>")
-    .replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noreferrer" class="text-[#027eb5] underline-offset-2 hover:underline break-all">$1</a>');
+    .replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noreferrer" class="text-[#027eb5] underline-offset-2 hover:underline break-all">$1</a>')
+    // citação do WhatsApp ("> texto"): barra à esquerda, como no app (por último, para não atrapalhar o itálico)
+    .replace(/^&gt; ?(.*)$/gm, '<span class="inline-block border-l-[3px] border-[#06cf9c] pl-2">$1</span>');
 }
 
 export function WaPreview({
