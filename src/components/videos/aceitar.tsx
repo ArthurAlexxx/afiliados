@@ -60,7 +60,7 @@ export function ParaAceitar({ items, onAct, onOpen }: { items: PlanItem[] | null
       {!items ? (
         <div className="flex flex-col items-center gap-3 sm:flex-row sm:items-start sm:gap-5 sm:px-1">
           <Skel w="calc(clamp(220px, calc(100dvh - 410px), 500px) * 9 / 16)" h="clamp(220px, calc(100dvh - 410px), 500px)" round="xl" className="!block shrink-0" />
-          <div className="flex w-full flex-col gap-2.5 sm:max-w-[340px] sm:pt-2">
+          <div className="flex w-full flex-col gap-2.5 sm:max-w-[420px] sm:pt-2">
             <Skel w="85%" h={20} />
             <Skel w="60%" h={14} />
             <div className="mt-1 flex gap-2">
@@ -89,7 +89,7 @@ export function ParaAceitar({ items, onAct, onOpen }: { items: PlanItem[] | null
                     className="aspect-[9/16] h-[clamp(220px,calc(100dvh-410px),500px)] sm:h-[min(60dvh,520px)] w-auto max-w-full shrink-0 rounded-[20px] bg-foreground object-cover"
                   />
                 ) : null}
-                <div className="flex w-full min-w-0 flex-col gap-2.5 px-1 sm:max-w-[340px] sm:gap-3 sm:px-0 sm:pt-2">
+                <div className="flex w-full min-w-0 flex-col gap-2.5 px-1 sm:max-w-[420px] sm:gap-3 sm:px-0 sm:pt-2">
                   <div className="min-w-0">
                     <h3 className="truncate text-[16px] font-bold leading-snug sm:line-clamp-2 sm:whitespace-normal">{it.titulo}</h3>
                     <p className="mt-0.5 text-[12.5px] text-muted-foreground">

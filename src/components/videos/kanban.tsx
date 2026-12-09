@@ -67,7 +67,7 @@ function statusLine(it: PlanItem): { text: string; spin?: boolean; ok?: boolean 
   }
 }
 
-const big = "inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-colors disabled:opacity-60";
+const big = "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full font-semibold transition-colors disabled:opacity-60";
 
 /** Aceitar a postagem ou pedir para refazer (com o motivo). Só para o vídeo pronto, esperando o Arthur. */
 export function AcceptActions({ it, onAct, size = "card" }: { it: PlanItem; onAct: Act; size?: "card" | "sheet" | "row" }) {
