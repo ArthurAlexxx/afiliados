@@ -154,7 +154,7 @@ export async function groupWindow(jid: string, day: string) {
 }
 
 /**
- * Horários do dia (Arthur, 09/dez: "120 posts dia, bem distribuído com os horários de pico").
+ * Horários do dia (Arthur, 09/dez: "bem distribuído com os horários de pico").
  * Primeiro reparte os `n` posts pelas horas da janela, com peso por hora: 1 para uma hora comum,
  * +0,7 na hora de cada pico e +0,2 nas horas vizinhas, proporcional ao pedaço da hora que está dentro
  * da janela; cada hora leva no máximo o que cabe com o respiro. Depois sorteia os minutos dentro de
