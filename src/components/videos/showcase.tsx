@@ -2,7 +2,8 @@
 
 import * as React from "react";
 import { motion } from "framer-motion";
-import { CalendarCheck2, CircleAlert, ExternalLink, Film, Play, Send } from "lucide-react";
+import { CalendarCheck2, CircleAlert, ExternalLink, Film, Send } from "lucide-react";
+import { DownloadButton } from "@/components/videos/download";
 import { cn } from "@/lib/utils";
 import { Skel } from "@/components/ui/skeleton";
 
@@ -61,15 +62,13 @@ function VideoTile({ t, i }: { t: Tile; i: number }) {
           )}
           <span className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/75 to-transparent" />
           <span className={cn("absolute left-2 top-2 max-w-[calc(100%-16px)] truncate rounded-full px-2 py-0.5 text-[10.5px] font-bold", t.badge.cls)}>{t.badge.label}</span>
-          <span className="absolute right-2 top-2 hidden size-7 items-center justify-center rounded-full bg-white/90 text-foreground group-hover:flex">
-            <Play className="size-3.5 fill-current" />
-          </span>
           <span className="absolute inset-x-2.5 bottom-2.5 text-white">
             <span className="block text-[11px] font-semibold tabular-nums text-white/80">{t.when}</span>
             <span className="line-clamp-2 text-[12.5px] font-bold leading-snug">{t.title}</span>
           </span>
         </div>
       </button>
+      {t.video ? <DownloadButton url={t.video} title={t.title} variant="icon" className="absolute right-2 top-2" /> : null}
       {t.permalink ? (
         <a href={t.permalink} target="_blank" rel="noreferrer" className="mt-1.5 inline-flex items-center gap-1 px-1 text-[11.5px] font-semibold text-primary hover:underline">
           Ver no Instagram <ExternalLink className="size-3" />

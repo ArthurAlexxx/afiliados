@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { toast } from "sonner";
 import { CalendarClock, Check, CircleAlert, ExternalLink, Film, Pencil, Upload, X } from "lucide-react";
 import { api } from "@/lib/client";
+import { DownloadButton } from "@/components/videos/download";
 import { cn } from "@/lib/utils";
 import { Skel } from "@/components/ui/skeleton";
 
@@ -117,11 +118,14 @@ export function PostCard({ p, i, onDone }: { p: Post; i: number; onDone: () => v
           <span className="inline-flex items-center gap-1.5 text-[13px] font-bold">
             <CalendarClock className="size-4 text-primary" /> {p.status === "published" ? `Publicado ${fmt(p.published_at)}${p.simulated ? " (teste)" : ""}` : fmt(p.scheduled_at)}
           </span>
+          <span className="flex items-center gap-3 text-[12.5px]">
+          {p.video_url ? <DownloadButton url={p.video_url} title={p.video_title} /> : null}
           {p.permalink ? (
             <a href={p.permalink} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-primary hover:underline">
               Ver no Instagram <ExternalLink className="size-3" />
             </a>
           ) : null}
+          </span>
         </div>
         {p.error ? (
           <p className="mt-2 flex items-start gap-1.5 rounded-[14px] bg-red-50 px-3 py-2 text-[12px] text-danger">
