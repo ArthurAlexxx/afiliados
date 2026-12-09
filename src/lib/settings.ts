@@ -66,6 +66,8 @@ export type Settings = {
   bebeInviteUrl: string;
   /** Pixel do Meta (só o número). Vazio = página sem pixel. */
   metaPixelId: string;
+  /** Token da Conversions API do pixel (Gerenciador de Eventos > Configurações). Vazio = só o pixel no navegador. */
+  metaCapiToken: string;
 
   // IA opcional
   aiEnabled: boolean;
@@ -96,6 +98,7 @@ export const SECRET_KEYS: (keyof Settings)[] = [
   "anthropicApiKey",
   "openaiApiKey",
   "metaAdsToken",
+  "metaCapiToken",
   "elevenlabsApiKey",
   "anthropicAdminKey",
 ];
@@ -153,6 +156,7 @@ export function defaults(): Settings {
     groupInviteUrl: env.GROUP_INVITE_URL || "",
     bebeInviteUrl: env.BEBE_INVITE_URL || "",
     metaPixelId: env.META_PIXEL_ID || "",
+    metaCapiToken: env.META_CAPI_TOKEN || "",
 
     aiEnabled: false,
     anthropicApiKey: env.ANTHROPIC_API_KEY || "",

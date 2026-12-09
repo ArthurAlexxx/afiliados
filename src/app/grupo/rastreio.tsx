@@ -46,7 +46,18 @@ export function Rastreio({ pixelId, nicho }: { pixelId: string; nicho: "bebe" | 
     const onClick = (e: MouseEvent) => {
       const a = (e.target as HTMLElement | null)?.closest?.("[data-lead]");
       const fbq = (window as unknown as { fbq?: Fbq }).fbq;
-      if (a && fbq) fbq("track", "Lead", { content_name: "grupo-whatsapp" });
+      if (!a) return;
+      // mesmo eventID no pixel e na CAPI (o /entrar lê o eid da URL): a Meta conta o Lead uma vez só
+      const eid = crypto.randomUUID?.() || Math.random().toString(36).slice(2) + Date.now().toString(36);
+      const href = a.getAttribute("href");
+      if (href) {
+        const u = new URL(href, location.href);
+        u.searchParams.set("eid", eid);
+        const fbclid = new URLSearchParams(location.search).get("fbclid");
+        if (fbclid) u.searchParams.set("fbclid", fbclid);
+        a.setAttribute("href", u.pathname + u.search + u.hash);
+      }
+      if (fbq) fbq("track", "Lead", { content_name: "grupo-whatsapp" }, { eventID: eid });
     };
     document.addEventListener("click", onClick);
     return () => document.removeEventListener("click", onClick);

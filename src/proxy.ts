@@ -48,7 +48,7 @@ export async function proxy(req: NextRequest) {
   if (isLanding(pathname) || PUBLIC.some((p) => pathname.startsWith(p))) return NextResponse.next();
   // agente de vídeos do Instagram (sessão na nuvem): a pauta e o envio de vídeos; só leitura (GET) da grade, dos resultados e dos Reels de referência
   const agent = process.env.IG_AGENT_TOKEN;
-  if (agent && agent.length >= 24 && (pathname === "/api/instagram/plan" || pathname === "/api/instagram/videos" || (req.method === "GET" && (pathname === "/api/grade" || pathname === "/api/instagram/insights" || pathname.startsWith("/api/instagram/referencias")))) && req.headers.get("authorization") === `Bearer ${agent}`)
+  if (agent && agent.length >= 24 && (pathname === "/api/instagram/plan" || pathname === "/api/instagram/videos" || (req.method === "GET" && (pathname === "/api/grade" || pathname === "/api/instagram/insights" || pathname === "/api/ads/insights" || pathname === "/api/analise-grupo" || pathname.startsWith("/api/instagram/referencias")))) && req.headers.get("authorization") === `Bearer ${agent}`)
     return NextResponse.next();
   // scripts nossos (mineração, importações): token próprio no cabeçalho, só quando configurado
   const api = process.env.PANEL_API_TOKEN;

@@ -1,3 +1,4 @@
+import { enviarLeadCapi } from "@/lib/capi";
 import { getSettings } from "@/lib/settings";
 import { cliqueDoPedido } from "@/lib/lpeventos";
 
@@ -10,6 +11,7 @@ export const dynamic = "force-dynamic";
  * Cada clique é gravado com a origem da visita (tela Análise: funil anúncio → landing → grupo).
  */
 export function GET(req: Request) {
+  enviarLeadCapi(req, "grupo-whatsapp");
   const url = getSettings().groupInviteUrl.trim();
   cliqueDoPedido(req, "perfume");
   if (!/^https:\/\//.test(url)) return Response.redirect(new URL("/grupo#entrar", req.url), 302);
