@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { dadosLanding, ehPerfumeDoAnuncio, type Oferta } from "@/lib/landing";
 import { getSettings } from "@/lib/settings";
 import { db } from "@/lib/db";
-import { GrupoPixel } from "./grupo-pixel";
+import { Rastreio } from "./rastreio";
 import { GrupoFixo } from "./grupo-fixo";
 import { GrupoCarrossel } from "./grupo-carrossel";
 import "./grupo.css";
@@ -187,7 +187,7 @@ export default async function GrupoPage() {
   return (
     <div className="lp">
       <a className="lp-skip" href="#topo">Pular para o conteúdo</a>
-      <GrupoPixel pixelId={metaPixelId} />
+      <Rastreio pixelId={metaPixelId} nicho="perfume" />
 
       <header className="lp-topo">
         <div className="lp-wrap lp-topo__in">
@@ -428,11 +428,6 @@ export default async function GrupoPage() {
       <footer className="lp-rodape">
         <div className="lp-wrap lp-rodape__in">
           <Marca />
-          <p>
-            Participamos do Programa de Afiliados do Mercado Livre: quando você compra pelo nosso link, ganhamos uma
-            comissão e o preço pra você é o mesmo. Não somos o Mercado Livre. Preços e estoque podem mudar a qualquer
-            momento.
-          </p>
           <p>© {new Date().getFullYear()} 2R PROMOS</p>
         </div>
       </footer>

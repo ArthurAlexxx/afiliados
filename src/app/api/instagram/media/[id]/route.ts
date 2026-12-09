@@ -23,6 +23,9 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   const file = v && kind !== "story" ? { reels: v.reels_path, feed: v.feed_path, cover: v.cover_path }[kind] : null;
   if (!file || !fs.existsSync(file)) return new Response("not found", { status: 404 });
   const size = fs.statSync(file).size;
+  // ?download=nome.mp4: baixa como arquivo (botão Baixar no computador)
+  const dl = u.searchParams.get("download");
+  const disp: Record<string, string> = dl ? { "content-disposition": `attachment; filename="${dl.replace(/[^\w.-]/g, "_")}"; filename*=UTF-8''${encodeURIComponent(dl)}` } : {};
   const type = kind === "cover" && file.endsWith(".png") ? "image/png" : MIME[kind];
   const range = /bytes=(\d*)-(\d*)/.exec(req.headers.get("range") || "");
   if (range && (range[1] || range[2])) {
@@ -35,8 +38,8 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
     fs.closeSync(fd);
     return new Response(buf, {
       status: 206,
-      headers: { "content-type": type, "content-length": String(buf.length), "content-range": `bytes ${start}-${end}/${size}`, "accept-ranges": "bytes" },
+      headers: { "content-type": type, "content-length": String(buf.length), "content-range": `bytes ${start}-${end}/${size}`, "accept-ranges": "bytes", ...disp },
     });
   }
-  return new Response(fs.readFileSync(file), { headers: { "content-type": type, "content-length": String(size), "accept-ranges": "bytes", "cache-control": "private, max-age=3600" } });
+  return new Response(fs.readFileSync(file), { headers: { "content-type": type, "content-length": String(size), "accept-ranges": "bytes", "cache-control": "private, max-age=3600", ...disp } });
 }

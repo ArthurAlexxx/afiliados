@@ -3,11 +3,13 @@
 import * as React from "react";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
-import { Wallet, RefreshCw, Megaphone, AudioLines, Bot, CalendarDays, AlertTriangle, BarChart3 } from "lucide-react";
+import { Wallet, RefreshCw, Megaphone, AudioLines, Bot, CalendarDays, AlertTriangle, BarChart3, BellRing, Pencil, Check, X, Database } from "lucide-react";
 import { api, useApi } from "@/lib/client";
 import { Skel } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import type { CostsReport, CostBlock } from "@/lib/costs";
+import type { Saldo } from "@/lib/saldos";
+import { Input } from "@/components/ui/input";
 
 const EASE = [0.23, 1, 0.32, 1] as const;
 const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -345,15 +347,146 @@ function ClaudeBreakdown({ d }: { d: CostsReport | null }) {
   );
 }
 
+/* ---------- saldos (alerta quando está acabando) ---------- */
+
+const SALDO_ICON: Record<Saldo["servico"], React.ElementType> = { claude: Bot, meta: Megaphone, eleven: AudioLines, apify: Database };
+const fmtSaldo = (x: Saldo, v: number) => (x.unidade === "caracteres" ? `${nf.format(Math.round(v))} carac.` : money(v, x.unidade));
+
+function SaldoTile({ x, onSave }: { x: Saldo; onSave: (v: { limite?: number; recarga?: number }) => Promise<void> }) {
+  const Icon = SALDO_ICON[x.servico];
+  const [edit, setEdit] = React.useState(false);
+  const [limite, setLimite] = React.useState(String(x.limite));
+  const [recarga, setRecarga] = React.useState("");
+  const [busy, setBusy] = React.useState(false);
+  const pct = x.saldo != null && x.total ? Math.max(0, Math.min(100, (x.saldo / x.total) * 100)) : null;
+  const chip = x.esgotado
+    ? ["Sem crédito", "bg-red-50 text-danger"]
+    : x.baixo
+      ? ["Acabando", "bg-red-50 text-danger"]
+      : x.fonte === "api"
+        ? ["Lido da API", "bg-accent text-accent-foreground"]
+        : x.fonte === "manual"
+          ? ["Pela recarga", "bg-amber-50 text-warning"]
+          : ["Sem saldo", "bg-muted text-muted-foreground"];
+  const num = (v: string) => Number(v.includes(",") ? v.replace(/\./g, "").replace(",", ".") : v);
+  async function salvar() {
+    setBusy(true);
+    try {
+      const v: { limite?: number; recarga?: number } = {};
+      if (limite.trim() && Number.isFinite(num(limite))) v.limite = num(limite);
+      if (recarga.trim() && Number.isFinite(num(recarga))) v.recarga = num(recarga);
+      await onSave(v);
+      setRecarga("");
+      setEdit(false);
+    } finally {
+      setBusy(false);
+    }
+  }
+  const uni = x.unidade === "caracteres" ? "caracteres" : x.unidade === "USD" ? "US$" : "R$";
+  return (
+    <div className={cn("flex min-w-0 flex-col gap-3 rounded-[20px] border p-4", x.baixo ? "border-danger/40 bg-red-50/40" : "border-border")}>
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <Icon className="size-4 shrink-0 text-foreground/70" strokeWidth={1.9} />
+          <span className="truncate text-[13.5px] font-bold">{x.nome}</span>
+        </div>
+        <span className={cn("shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold whitespace-nowrap", chip[1])}>{chip[0]}</span>
+      </div>
+      <div>
+        <div className={cn("text-[24px] leading-none font-extrabold tracking-tight tabular-nums", x.baixo && "text-danger")}>
+          {x.saldo != null ? fmtSaldo(x, x.saldo) : "—"}
+        </div>
+        {x.total ? <div className="mt-1 text-[11.5px] text-muted-foreground">de {fmtSaldo(x, x.total)}</div> : null}
+      </div>
+      {pct != null ? (
+        <div className="h-2 overflow-hidden rounded-full bg-muted">
+          <div className={cn("h-full rounded-full", x.baixo ? "bg-danger" : "bg-primary")} style={{ width: `${pct}%` }} />
+        </div>
+      ) : null}
+      <p className="text-[11.5px] leading-snug text-muted-foreground">{x.nota}</p>
+      {edit ? (
+        <div className="mt-auto flex flex-col gap-2">
+          {x.servico === "claude" || (x.servico === "meta" && x.fonte !== "api") ? (
+            <label className="flex flex-col gap-1 text-[11.5px] font-medium text-muted-foreground">
+              Recarreguei agora ({uni})
+              <Input inputMode="decimal" placeholder={x.recarga ? `última: ${x.recarga.valor}` : "ex.: 20"} value={recarga} onChange={(e) => setRecarga(e.target.value)} />
+            </label>
+          ) : null}
+          <label className="flex flex-col gap-1 text-[11.5px] font-medium text-muted-foreground">
+            Avisar abaixo de ({uni})
+            <Input inputMode="decimal" value={limite} onChange={(e) => setLimite(e.target.value)} />
+          </label>
+          <div className="flex gap-2">
+            <button disabled={busy} onClick={salvar} className="flex flex-1 items-center justify-center gap-1.5 rounded-full bg-primary px-3 py-2 text-[12.5px] font-semibold text-white disabled:opacity-60">
+              <Check className="size-3.5" /> Salvar
+            </button>
+            <button onClick={() => setEdit(false)} className="flex items-center justify-center rounded-full bg-muted px-3 py-2 text-[12.5px] font-semibold">
+              <X className="size-3.5" />
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="mt-auto flex items-center justify-between gap-2 border-t border-border pt-3">
+          <span className="flex min-w-0 items-center gap-1.5 text-[12px] text-muted-foreground">
+            <BellRing className="size-3.5 shrink-0" />
+            <span className="truncate">Alerta abaixo de {fmtSaldo(x, x.limite)}</span>
+          </span>
+          <button onClick={() => { setLimite(String(x.limite)); setEdit(true); }} className="flex shrink-0 items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-[11.5px] font-semibold transition-colors hover:bg-primary-soft">
+            <Pencil className="size-3" /> {x.servico === "claude" || (x.servico === "meta" && x.fonte !== "api") ? "Recarga" : "Editar"}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Saldos({ list, onSave }: { list: Saldo[] | null; onSave: (servico: Saldo["servico"], v: { limite?: number; recarga?: number }) => Promise<void> }) {
+  const baixos = list?.filter((x) => x.baixo).length || 0;
+  return (
+    <Card delay={0.02} className="flex flex-col gap-4">
+      <Head
+        icon={BellRing}
+        title="Saldos"
+        sub="Quanto sobra em cada serviço. Abaixo do limite, aparece no sininho e chega um aviso no celular."
+        right={list ? (baixos ? <span className="shrink-0 rounded-full bg-red-50 px-2.5 py-1 text-[11px] font-bold text-danger">{baixos} acabando</span> : <span className="shrink-0 rounded-full bg-accent px-2.5 py-1 text-[11px] font-bold text-accent-foreground">Tudo ok</span>) : <Skel w={70} h={24} />}
+      />
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {list
+          ? list.map((x) => <SaldoTile key={x.servico} x={x} onSave={(v) => onSave(x.servico, v)} />)
+          : [0, 1, 2, 3].map((i) => (
+              <div key={i} className="flex flex-col gap-3 rounded-[20px] border border-border p-4">
+                <div className="flex items-center justify-between"><Skel w={90} h={12} /><Skel w={70} h={22} /></div>
+                <Skel w={120} h={24} />
+                <Skel w="100%" h={8} className="block" />
+                <Skel w="80%" h={10} />
+                <div className="border-t border-border pt-3"><Skel w={140} h={10} /></div>
+              </div>
+            ))}
+      </div>
+    </Card>
+  );
+}
+
 /* ---------- tela ---------- */
 
 export default function Custos() {
   const { data: d, reload, setData } = useApi<CostsReport>("/api/costs", 5 * 60e3);
+  const { data: saldos, setData: setSaldos } = useApi<Saldo[]>("/api/saldos", 5 * 60e3);
   const [spin, setSpin] = React.useState(false);
+  async function salvarSaldo(servico: Saldo["servico"], v: { limite?: number; recarga?: number }) {
+    try {
+      setSaldos(await api<Saldo[]>("/api/saldos", { method: "POST", json: { servico, ...v } }));
+      toast.success("Saldo atualizado");
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
+  }
   async function refresh() {
     setSpin(true);
     try {
-      setData(await api<CostsReport>("/api/costs?force=1"));
+      const [c, sd] = await Promise.all([api<CostsReport>("/api/costs?force=1"), api<Saldo[]>("/api/saldos?force=1")]);
+      setData(c);
+      setSaldos(sd);
     } catch (e) {
       toast.error((e as Error).message);
     } finally {
@@ -385,6 +518,10 @@ export default function Custos() {
         </div>
         <div className="md:col-span-2 xl:col-span-8">
           <Daily d={d} />
+        </div>
+
+        <div className="md:col-span-2 xl:col-span-12">
+          <Saldos list={saldos} onSave={salvarSaldo} />
         </div>
 
         <div className="xl:col-span-4">

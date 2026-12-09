@@ -29,14 +29,28 @@ if (process.platform === "win32" && fs.existsSync(PASTA_D)) {
 const PAINEL_URL = (process.env.PAINEL_URL || "https://painel-production-70761ccd.up.railway.app").replace(/\/$/, "");
 const UM_MINUTO = 60 * 1000;
 
-// Uma cópia por vez só na versão instalada: o teste de desenvolvimento roda junto com o app aberto.
-if (app.isPackaged && !app.requestSingleInstanceLock()) {
-  app.quit();
-}
+// Erro inesperado no processo principal: grava no D: em vez de travar o app com a caixa "A JavaScript error occurred".
+process.on("uncaughtException", (e) => {
+  try {
+    fs.appendFileSync(path.join(fs.existsSync(PASTA_D) ? PASTA_D : app.getPath("userData"), "erros.log"), `${new Date().toISOString()} ${(e && e.stack) || e}\n`);
+  } catch {}
+});
 
+// Uma cópia por vez só na versão instalada: o teste de desenvolvimento roda junto com o app aberto.
+// A segunda cópia só avisa a primeira (evento second-instance) e sai sem criar nada.
+const SOU_COPIA = app.isPackaged && !app.requestSingleInstanceLock();
+if (SOU_COPIA) app.exit(0);
+
+// Janela principal. Fechar a janela não fecha o app (o robô de cupons segue rodando escondido),
+// então todo acesso passa por janelaViva(): depois de fechada ela vira null e nada mexe numa janela destruída.
 let win = null;
 let versaoPainel = null;
 let recarregarPendente = false;
+let atualizacaoBaixada = null; // autoUpdater com versão nova já baixada (instala ao fechar ou reabrir)
+
+function janelaViva() {
+  return win && !win.isDestroyed() ? win : null;
+}
 
 function noPainel(url) {
   return url.startsWith(PAINEL_URL);
@@ -45,7 +59,7 @@ function noPainel(url) {
 function createWindow() {
   // Janela sem a barra do Windows e com fundo transparente: o próprio painel desenha os cantos
   // arredondados e os botões de minimizar, maximizar e fechar (no cabeçalho, via preload.js).
-  win = new BrowserWindow({
+  const w = new BrowserWindow({
     ...boundsSolta(),
     frame: false,
     transparent: true,
@@ -60,36 +74,44 @@ function createWindow() {
     show: false,
     webPreferences: { contextIsolation: true, sandbox: true, preload: path.join(__dirname, "preload.js") },
   });
+  win = w;
+  maximizada = false;
+  antes = null;
   Menu.setApplicationMenu(null);
-  win.once("ready-to-show", () => {
-    win.show();
-  });
+  w.once("ready-to-show", () => w.show());
 
   // Links para fora do painel abrem no navegador padrão.
-  win.webContents.setWindowOpenHandler(({ url }) => {
+  w.webContents.setWindowOpenHandler(({ url }) => {
     if (!noPainel(url)) shell.openExternal(url);
-    else win.loadURL(url);
+    else w.loadURL(url);
     return { action: "deny" };
   });
 
   // Sem internet ou painel fora do ar: mostra a tela de tentar de novo.
-  win.webContents.on("did-fail-load", (_e, code, _desc, _url, isMainFrame) => {
+  w.webContents.on("did-fail-load", (_e, code, _desc, _url, isMainFrame) => {
     if (!isMainFrame || code === -3) return; // -3 = navegação cancelada
-    win.loadFile(path.join(__dirname, "offline.html"), { query: { url: PAINEL_URL } });
+    w.loadFile(path.join(__dirname, "offline.html"), { query: { url: PAINEL_URL } });
   });
 
   // F5 recarrega, Ctrl+Shift+I abre o DevTools.
-  win.webContents.on("before-input-event", (e, input) => {
+  w.webContents.on("before-input-event", (e, input) => {
     if (input.type !== "keyDown") return;
     if (input.key === "F5") { recarregar(); e.preventDefault(); }
-    if (input.control && input.shift && input.key.toLowerCase() === "i") win.webContents.toggleDevTools();
+    if (input.control && input.shift && input.key.toLowerCase() === "i") w.webContents.toggleDevTools();
   });
 
   // Se chegou versão nova enquanto a janela estava em uso, recarrega quando ela sair de foco.
-  win.on("blur", () => { if (recarregarPendente) recarregar(); });
-  win.on("minimize", () => { if (recarregarPendente) recarregar(); });
+  w.on("blur", () => { if (recarregarPendente) recarregar(); });
+  w.on("minimize", () => { if (recarregarPendente) recarregar(); });
 
-  win.loadURL(PAINEL_URL);
+  // Fechou a janela: solta a referência. Se já há versão nova do app baixada, instala agora
+  // (no Windows, fechar a janela é o "fechar o app" do aviso de atualização).
+  w.on("closed", () => {
+    if (win === w) win = null;
+    if (atualizacaoBaixada && process.platform === "win32") atualizacaoBaixada.quitAndInstall(true, false);
+  });
+
+  w.loadURL(PAINEL_URL);
 }
 
 // Tamanho "solto": quase a tela toda, com uma margem para os cantos arredondados aparecerem.
@@ -104,11 +126,12 @@ function boundsSolta() {
 let maximizada = false;
 let antes = null; // posição e tamanho antes de maximizar, para o restaurar voltar ao mesmo lugar
 function alternarMaximizar() {
-  if (!win) return;
+  const w = janelaViva();
+  if (!w) return;
   maximizada = !maximizada;
-  if (maximizada) antes = win.getBounds();
-  win.setBounds(maximizada ? screen.getDisplayMatching(win.getBounds()).workArea : antes || boundsSolta());
-  win.webContents.send("janela-maximizada", maximizada);
+  if (maximizada) antes = w.getBounds();
+  w.setBounds(maximizada ? screen.getDisplayMatching(w.getBounds()).workArea : antes || boundsSolta());
+  w.webContents.send("janela-maximizada", maximizada);
 }
 // Robô de cupons do ML (cupons.js): a página do painel chama pelo preload
 const cupons = require("./cupons");
@@ -119,6 +142,9 @@ ipcMain.handle("cupons", async (_e, acao) => {
 });
 // Robô de Ofertas do dia (ofertas.js): mesma conta de afiliado, outra janela escondida
 const ofertas = require("./ofertas");
+// O robô de Ofertas roda só na VPS (Linux). No PC do Arthur ele ficava lendo junto, dobrando os acessos ao ML
+// e caindo na verificação; lá o app segue com o painel e o robô de cupons.
+const ROBO_OFERTAS = process.platform === "linux";
 // Robô de detalhes (detalhes.js): loja e % de comissão na página de cada produto da grade
 const detalhes = require("./detalhes");
 ipcMain.handle("ofertas", async (_e, acao) => {
@@ -133,18 +159,20 @@ app.on("before-quit", () => {
 });
 
 ipcMain.on("janela", (_e, acao) => {
-  if (!win) return;
-  if (acao === "minimizar") win.minimize();
+  const w = janelaViva();
+  if (!w) return;
+  if (acao === "minimizar") w.minimize();
   if (acao === "maximizar") alternarMaximizar();
-  if (acao === "fechar") win.close();
+  if (acao === "fechar") w.close();
 });
 
 // Recarrega mantendo a página atual (ou volta ao painel se estava na tela offline).
 function recarregar() {
-  if (!win) return;
+  const w = janelaViva();
+  if (!w) return;
   recarregarPendente = false;
-  const atual = win.webContents.getURL();
-  win.loadURL(noPainel(atual) ? atual : PAINEL_URL);
+  const atual = w.webContents.getURL();
+  w.loadURL(noPainel(atual) ? atual : PAINEL_URL);
 }
 
 // ---------- 1. Painel: acompanha os deploys da Railway ----------
@@ -162,11 +190,12 @@ async function checarVersaoPainel() {
 }
 
 function avisarVersaoNova() {
-  if (!win) return;
+  const w = janelaViva();
+  if (!w) return; // janela fechada: a próxima que abrir já carrega o painel novo
   // Janela fora de uso: recarrega na hora. Em uso: mostra um aviso e recarrega ao sair dela (ou no botão).
-  if (!win.isFocused() || win.isMinimized()) return recarregar();
+  if (!w.isFocused() || w.isMinimized()) return recarregar();
   recarregarPendente = true;
-  win.webContents
+  w.webContents
     .executeJavaScript(`(() => {
       if (document.getElementById("app-2r-atualizar")) return;
       const d = document.createElement("div");
@@ -191,6 +220,7 @@ function iniciarAutoUpdater() {
   autoUpdater.autoDownload = true;
   autoUpdater.autoInstallOnAppQuit = true;
   autoUpdater.on("update-downloaded", (info) => {
+    atualizacaoBaixada = autoUpdater;
     // Na VPS Linux ninguém fecha o app: instala e reabre sozinho assim que os robôs estiverem parados.
     if (process.platform === "linux") {
       const tentar = () => {
@@ -215,12 +245,22 @@ function iniciarAutoUpdater() {
 }
 
 app.on("second-instance", () => {
-  if (!win) return;
-  if (win.isMinimized()) win.restore();
-  win.focus();
+  // Abrir o app de novo com uma versão nova já baixada e a janela fechada: instala e reabre já atualizado.
+  if (atualizacaoBaixada && !janelaViva() && process.platform === "win32") return atualizacaoBaixada.quitAndInstall(true, true);
+  // Senão: se a janela principal foi fechada, cria outra; se está aberta, traz para a frente.
+  const w = janelaViva();
+  if (!w) createWindow();
+  else {
+    if (w.isMinimized()) w.restore();
+    w.show();
+    w.focus();
+  }
+  // e confere o ML (mostra a janela do robô se pedir login/verificação)
+  if (ROBO_OFERTAS) ofertas.verificar().catch(() => {});
 });
 
 app.whenReady().then(() => {
+  if (SOU_COPIA) return;
   // Abre sozinho quando o Windows liga (só na versão instalada).
   if (app.isPackaged) app.setLoginItemSettings({ openAtLogin: true });
   createWindow();
@@ -228,8 +268,9 @@ app.whenReady().then(() => {
   setInterval(checarVersaoPainel, UM_MINUTO);
   iniciarAutoUpdater();
   cupons.iniciar(PAINEL_URL, app.getVersion());
-  ofertas.iniciar(PAINEL_URL, app.getVersion());
-  detalhes.iniciar(PAINEL_URL);
+  if (ROBO_OFERTAS) ofertas.iniciar(PAINEL_URL, app.getVersion());
+  // detalhes por requisição (sem janela), só na VPS: frete, parcelas e loja da página de cada post (Arthur, 08/dez)
+  if (ROBO_OFERTAS) detalhes.iniciar(PAINEL_URL);
 });
 
 // Garante que o login (cookie de 1 ano) fique salvo no disco ao fechar.

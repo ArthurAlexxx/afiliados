@@ -1,0 +1,388 @@
+{
+ "id": "2026-12-08-bicicleta-sem-pedal",
+ "titulo": "A primeira bicicleta",
+ "palavra_chave": "GRUPO",
+ "ofertas": [
+  {
+   "titulo": "Bicicleta de Equilíbrio Brinq Kids",
+   "de": 135.05,
+   "por": 53.91,
+   "svg": "bicicleta",
+   "emoji": "🚲",
+   "hora": "21:14"
+  }
+ ],
+ "cenas": [
+  {
+   "tipo": "lugar",
+   "cenario": "sala",
+   "legendas": [
+    "Você já mandou o *marido* comprar a *primeira* *bicicleta* do filho?"
+   ],
+   "fala": "Você já mandou o marido comprar a primeira bicicleta do filho?",
+   "personagens": [
+    {
+     "quem": "julia",
+     "pos": "esq",
+     "expressao": "sorrindo",
+     "olha": "dir",
+     "reacoes": [
+      {
+       "na_palavra": "mandou",
+       "acao": "aponta"
+      }
+     ]
+    },
+    {
+     "quem": "pai",
+     "pos": "dir",
+     "expressao": "feliz",
+     "reacoes": [
+      {
+       "na_palavra": "bicicleta",
+       "acao": "comemora"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "tipo": "lugar",
+   "cenario": "rua",
+   "fala": "Ele voltou com uma aro vinte e nove. O filho tem três anos.",
+   "legendas": [
+    "Aro *29.*",
+    "Filho de *3* *anos.*"
+   ],
+   "carimbo": {
+    "texto": "ERRO Nº 1",
+    "na_palavra": "filho"
+   },
+   "personagens": [
+    {
+     "quem": "pai",
+     "pos": "esq",
+     "expressao": "feliz",
+     "entra": {
+      "de": "esq"
+     }
+    },
+    {
+     "quem": "bebe",
+     "pos": "dir",
+     "expressao": "surpresa",
+     "reacoes": [
+      {
+       "na_palavra": "três",
+       "expressao": "triste"
+      }
+     ]
+    }
+   ],
+   "produtos": [
+    {
+     "svg": "bicicleta",
+     "x": 40,
+     "y": 560,
+     "tam": 720
+    }
+   ]
+  },
+  {
+   "tipo": "lugar",
+   "cenario": "sala",
+   "legendas": false,
+   "fala": "Pra resolver, colocou rodinhas. Agora o filho alcança o pedal... de cima de um banquinho.",
+   "personagens": [
+    {
+     "quem": "pai",
+     "pos": "esq",
+     "expressao": "sorrindo",
+     "reacoes": [
+      {
+       "na_palavra": "rodinhas",
+       "expressao": "feliz",
+       "acao": "aponta"
+      }
+     ]
+    },
+    {
+     "quem": "bebe",
+     "pos": "dir",
+     "expressao": "surpresa",
+     "reacoes": [
+      {
+       "na_palavra": "banquinho",
+       "expressao": "feliz",
+       "acao": "acena"
+      }
+     ]
+    }
+   ],
+   "produtos": [
+    {
+     "svg": "bicicleta",
+     "x": 250,
+     "y": 700,
+     "tam": 560,
+     "na_palavra": "rodinhas"
+    },
+    {
+     "svg": "banquinho",
+     "x": 700,
+     "y": 1080,
+     "tam": 230
+    }
+   ]
+  },
+  {
+   "tipo": "lugar",
+   "cenario": "brinquedos",
+   "legendas": false,
+   "produto": {
+    "svg": "bicicleta",
+    "na_palavra": "equilíbrio"
+   },
+   "fala": "Na loja, o vendedor explicou: com três anos, é bicicleta de equilíbrio, sem pedal. Cento e trinta e cinco reais. Ele pagou feliz.",
+   "personagens": [
+    {
+     "quem": "pai",
+     "pos": "esq",
+     "expressao": "neutra",
+     "entra": {
+      "de": "esq"
+     },
+     "reacoes": [
+      {
+       "na_palavra": "pagou",
+       "expressao": "feliz",
+       "acao": "comemora"
+      }
+     ]
+    }
+   ],
+   "etiquetas": [
+    {
+     "lado": "dir",
+     "rotulo": "LOJA",
+     "valor": "R$ 135,05",
+     "cor": "vermelho",
+     "na_palavra": "cento"
+    }
+   ],
+   "carimbo": {
+    "texto": "ERRO Nº 2",
+    "na_palavra": "pagou"
+   }
+  },
+  {
+   "tipo": "celular",
+   "legendas": [
+    "de *R$* *135,05* por *R$* *53,91*"
+   ],
+   "membros": "Ana, Bia, Carla, Júlia, você",
+   "hora": "21:15",
+   "fala": "À noite, a Júlia rolava o grupo de achadinhos e parou. A mesma bicicleta, por cinquenta e três e noventa e um."
+  },
+  {
+   "tipo": "lugar",
+   "cenario": "sala",
+   "fala": "Oitenta e um reais de diferença. Ela comprou ali mesmo. O marido ficou em silêncio.",
+   "legendas": [
+    "R$ *81* de diferença."
+   ],
+   "tremer": "oitenta",
+   "personagens": [
+    {
+     "quem": "julia",
+     "pos": "dir",
+     "expressao": "feliz",
+     "reacoes": [
+      {
+       "na_palavra": "comprou",
+       "acao": "celular"
+      }
+     ]
+    },
+    {
+     "quem": "pai",
+     "pos": "esq",
+     "expressao": "neutra",
+     "reacoes": [
+      {
+       "na_palavra": "oitenta",
+       "expressao": "surpresa",
+       "forca": 1.6,
+       "acao": "suor"
+      },
+      {
+       "na_palavra": "silêncio",
+       "expressao": "triste"
+      }
+     ]
+    }
+   ],
+   "etiquetas": [
+    {
+     "lado": "esq",
+     "rotulo": "LOJA",
+     "valor": "R$ 135,05",
+     "cor": "vermelho",
+     "na_palavra": "oitenta"
+    },
+    {
+     "lado": "dir",
+     "rotulo": "GRUPO",
+     "valor": "R$ 53,91",
+     "cor": "verde",
+     "na_palavra": "oitenta"
+    }
+   ]
+  },
+  {
+   "tipo": "lugar",
+   "cenario": "brinquedos",
+   "legendas": false,
+   "fala": "Ele voltou pra devolver. A loja só aceitava trocar por outro produto.",
+   "selo": {
+    "texto": "Só troca",
+    "na_palavra": "trocar"
+   },
+   "personagens": [
+    {
+     "quem": "pai",
+     "pos": "centro",
+     "expressao": "desconfiada",
+     "entra": {
+      "de": "esq"
+     },
+     "reacoes": [
+      {
+       "na_palavra": "trocar",
+       "expressao": "triste",
+       "acao": "suor"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "tipo": "lugar",
+   "cenario": "caixa",
+   "legendas": false,
+   "fala": "Saiu de lá com capacete, cotoveleira, buzina e uma cestinha.",
+   "personagens": [
+    {
+     "quem": "pai",
+     "pos": "dir",
+     "expressao": "feliz",
+     "reacoes": [
+      {
+       "na_palavra": "cestinha",
+       "acao": "comemora"
+      }
+     ]
+    }
+   ],
+   "produtos": [
+    {
+     "svg": "capacete",
+     "x": 300,
+     "y": 830,
+     "tam": 170,
+     "na_palavra": "capacete"
+    },
+    {
+     "svg": "cotoveleira",
+     "x": 460,
+     "y": 840,
+     "tam": 160,
+     "na_palavra": "cotoveleira"
+    },
+    {
+     "svg": "buzina",
+     "x": 310,
+     "y": 680,
+     "tam": 150,
+     "na_palavra": "buzina"
+    },
+    {
+     "svg": "cestinha",
+     "x": 465,
+     "y": 665,
+     "tam": 170,
+     "na_palavra": "cestinha"
+    }
+   ]
+  },
+  {
+   "tipo": "lugar",
+   "cenario": "sala",
+   "legendas": false,
+   "produto": {
+    "svg": "bicicleta"
+   },
+   "fala": "No domingo, o filho estreou a bicicleta de cinquenta e três reais. Andou cinco minutos.",
+   "personagens": [
+    {
+     "quem": "bebe",
+     "pos": "esq",
+     "expressao": "feliz"
+    },
+    {
+     "quem": "julia",
+     "pos": "dir",
+     "expressao": "sorrindo",
+     "reacoes": [
+      {
+       "na_palavra": "minutos",
+       "expressao": "surpresa"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "tipo": "lugar",
+   "cenario": "sala",
+   "produto": {
+    "svg": "caixa"
+   },
+   "fala": "E passou a tarde brincando com a caixa.",
+   "legendas": [
+    "E passou a tarde brincando com a *caixa.*"
+   ],
+   "personagens": [
+    {
+     "quem": "bebe",
+     "pos": "esq",
+     "expressao": "feliz",
+     "reacoes": [
+      {
+       "na_palavra": "caixa",
+       "expressao": "feliz",
+       "acao": "acena"
+      }
+     ]
+    },
+    {
+     "quem": "pai",
+     "pos": "dir",
+     "expressao": "surpresa",
+     "olha": "esq"
+    }
+   ]
+  },
+  {
+   "tipo": "chamada",
+   "personagens": [
+    "julia",
+    "pai"
+   ],
+   "fala": "",
+   "duracao": 3.0,
+   "legendas": false
+  }
+ ],
+ "narracao": "Você já mandou o marido comprar a primeira bicicleta do filho? Ele voltou com uma aro vinte e nove. O filho tem três anos. Pra resolver, colocou rodinhas. Agora o filho alcança o pedal... de cima de um banquinho. Na loja, o vendedor explicou: com três anos, é bicicleta de equilíbrio, sem pedal. Cento e trinta e cinco reais. Ele pagou feliz. À noite, a Júlia rolava o grupo de achadinhos e parou. A mesma bicicleta, por cinquenta e três e noventa e um. Oitenta e um reais de diferença. Ela comprou ali mesmo. O marido ficou em silêncio. Ele voltou pra devolver. A loja só aceitava trocar por outro produto. Saiu de lá com capacete, cotoveleira, buzina e uma cestinha. No domingo, o filho estreou a bicicleta de cinquenta e três reais. Andou cinco minutos. E passou a tarde brincando com a caixa."
+}

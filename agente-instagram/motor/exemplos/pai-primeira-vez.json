@@ -1,0 +1,359 @@
+{
+ "id": "pai-primeira-vez",
+ "titulo": "Vai ser pai pela primeira vez?",
+ "palavra_chave": "GRUPO",
+ "volume_sfx": 0.22,
+ "ofertas": [
+  {
+   "titulo": "Bomba Tira Leite Elétrica Portátil",
+   "de": 115.99,
+   "por": 59.9,
+   "svg": "bomba",
+   "emoji": "🍼",
+   "mlb": "MLB4260596585",
+   "link": "https://meli.la/2qJgxpf",
+   "hora": "12:30"
+  }
+ ],
+ "cenas": [
+  {
+   "tipo": "lugar",
+   "cenario": "sala",
+   "fala": "Vai ser pai pela primeira vez? Então anota o que não fazer.",
+   "legendas": [
+    "Vai ser *pai* pela primeira vez?",
+    "Anota o que *não* fazer."
+   ],
+   "personagens": [
+    {
+     "quem": "pai",
+     "pos": "centro",
+     "expressao": "feliz",
+     "reacoes": [
+      {
+       "na_palavra": "primeira",
+       "expressao": "surpresa",
+       "forca": 1.4
+      },
+      {
+       "na_palavra": "anota",
+       "expressao": "desconfiada",
+       "acao": "suor"
+      }
+     ]
+    }
+   ],
+   "camera": [
+    {
+     "na_palavra": "primeira",
+     "escala": 1.9,
+     "foco": "centro",
+     "duracao": 0
+    },
+    {
+     "na_palavra": "anota",
+     "escala": 1,
+     "foco": "centro",
+     "duracao": 0.4
+    }
+   ]
+  },
+  {
+   "tipo": "lugar",
+   "cenario": "quarto",
+   "fala": "Não monte o berço sem ler o manual. Vai sobrar parafuso.",
+   "legendas": [
+    "Não monte o berço *sem* o manual.",
+    "Vai sobrar *parafuso.*"
+   ],
+   "personagens": [
+    {
+     "quem": "pai",
+     "pos": "esq",
+     "expressao": "feliz",
+     "olha": "dir",
+     "reacoes": [
+      {
+       "na_palavra": "sobrar",
+       "expressao": "surpresa",
+       "acao": "suor",
+       "forca": 1.5
+      }
+     ]
+    }
+   ],
+   "produtos": [
+    {
+     "svg": "caixa",
+     "na_palavra": "berço",
+     "x": 600,
+     "y": 1060,
+     "tam": 260
+    }
+   ],
+   "camera": [
+    {
+     "na_palavra": "sobrar",
+     "escala": 1.8,
+     "foco": "esq",
+     "duracao": 0.3
+    }
+   ]
+  },
+  {
+   "tipo": "lugar",
+   "cenario": "sala",
+   "fala": "Não fale: a gente tá grávido. Quem tá carregando o bebê é ela.",
+   "legendas": [
+    "Não fale: a gente tá *grávido.*",
+    "Quem tá carregando o bebê é *ela.*"
+   ],
+   "personagens": [
+    {
+     "quem": "mari",
+     "pos": "esq",
+     "expressao": "neutra",
+     "olha": "dir",
+     "reacoes": [
+      {
+       "na_palavra": "grávido",
+       "expressao": "desconfiada",
+       "forca": 1.6
+      }
+     ]
+    },
+    {
+     "quem": "pai",
+     "pos": "dir",
+     "expressao": "feliz",
+     "olha": "esq",
+     "reacoes": [
+      {
+       "na_palavra": "ela",
+       "expressao": "triste",
+       "acao": "suor"
+      }
+     ]
+    }
+   ],
+   "camera": [
+    {
+     "na_palavra": "grávido",
+     "escala": 1.9,
+     "foco": "esq",
+     "duracao": 0
+    },
+    {
+     "na_palavra": "carregando",
+     "escala": 1,
+     "foco": "centro",
+     "duracao": 0
+    },
+    {
+     "na_palavra": "ela",
+     "escala": 1.9,
+     "foco": "dir",
+     "duracao": 0
+    }
+   ]
+  },
+  {
+   "tipo": "lugar",
+   "cenario": "farmacia",
+   "fala": "Não compre a bomba tira leite na farmácia do lado da maternidade. Cento e quinze e noventa e nove.",
+   "legendas": false,
+   "personagens": [
+    {
+     "quem": "pai",
+     "pos": "esq",
+     "expressao": "feliz",
+     "olha": "dir",
+     "reacoes": [
+      {
+       "na_palavra": "cento",
+       "expressao": "surpresa",
+       "acao": "suor",
+       "forca": 1.4
+      }
+     ]
+    }
+   ],
+   "produto": {
+    "svg": "bomba",
+    "na_palavra": "bomba"
+   },
+   "etiquetas": [
+    {
+     "lado": "dir",
+     "rotulo": "FARMÁCIA",
+     "valor": "R$ 115,99",
+     "cor": "vermelho",
+     "na_palavra": "cento",
+     "conta": true
+    }
+   ]
+  },
+  {
+   "tipo": "lugar",
+   "cenario": "farmacia",
+   "fala": "A sua esposa já tinha visto no grupo de achadinhos: cinquenta e nove e noventa.",
+   "legendas": [
+    "A sua esposa já tinha visto no *grupo:*"
+   ],
+   "personagens": [
+    {
+     "quem": "pai",
+     "pos": "esq",
+     "expressao": "surpresa",
+     "olha": "dir",
+     "reacoes": [
+      {
+       "na_palavra": "cinquenta",
+       "expressao": "triste",
+       "acao": "suor",
+       "forca": 1.6
+      }
+     ]
+    }
+   ],
+   "produto": {
+    "svg": "bomba"
+   },
+   "notificacao": {
+    "titulo": "Achadinhos 2R · Mamãe & Bebê",
+    "texto": "🍼 Bomba tira leite: de R$ 115,99 por R$ 59,90",
+    "na_palavra": "grupo"
+   },
+   "etiquetas": [
+    {
+     "lado": "dir",
+     "rotulo": "GRUPO",
+     "valor": "R$ 59,90",
+     "cor": "verde",
+     "na_palavra": "cinquenta"
+    }
+   ]
+  },
+  {
+   "tipo": "lugar",
+   "cenario": "quarto",
+   "fala": "Não acorde ela às três da manhã pra perguntar se ela tá cansada.",
+   "legendas": [
+    "Não acorde ela às *3h* da manhã",
+    "pra perguntar se ela tá *cansada.*"
+   ],
+   "personagens": [
+    {
+     "quem": "mari",
+     "pos": "esq",
+     "expressao": "triste",
+     "olha": "dir",
+     "reacoes": [
+      {
+       "na_palavra": "cansada",
+       "expressao": "desconfiada",
+       "forca": 1.8
+      }
+     ]
+    },
+    {
+     "quem": "pai",
+     "pos": "dir",
+     "expressao": "feliz",
+     "olha": "esq",
+     "reacoes": [
+      {
+       "na_palavra": "perguntar",
+       "acao": "acena"
+      }
+     ]
+    }
+   ],
+   "camera": [
+    {
+     "na_palavra": "cansada",
+     "escala": 2.0,
+     "foco": "esq",
+     "duracao": 0
+    }
+   ]
+  },
+  {
+   "tipo": "lugar",
+   "cenario": "sala",
+   "fala": "Mas relaxa: no segundo filho você erra tudo de novo. Só que mais barato.",
+   "legendas": [
+    "Mas relaxa: no *segundo* filho",
+    "você erra tudo de novo.",
+    "Só que mais *barato.*"
+   ],
+   "personagens": [
+    {
+     "quem": "pai",
+     "pos": "esq",
+     "expressao": "feliz",
+     "olha": "dir",
+     "reacoes": [
+      {
+       "na_palavra": "segundo",
+       "expressao": "surpresa",
+       "forca": 1.5
+      },
+      {
+       "na_palavra": "barato",
+       "expressao": "sorrindo",
+       "acao": "comemora"
+      }
+     ]
+    },
+    {
+     "quem": "mari",
+     "pos": "dir",
+     "expressao": "sorrindo",
+     "olha": "esq",
+     "reacoes": [
+      {
+       "na_palavra": "barato",
+       "acao": "celular",
+       "expressao": "feliz"
+      }
+     ]
+    }
+   ],
+   "notificacao": {
+    "titulo": "Achadinhos 2R · Mamãe & Bebê",
+    "texto": "🔥 Nova oferta no grupo",
+    "na_palavra": "barato"
+   },
+   "camera": [
+    {
+     "na_palavra": "segundo",
+     "escala": 1.8,
+     "foco": "esq",
+     "duracao": 0
+    },
+    {
+     "na_palavra": "barato",
+     "escala": 1,
+     "foco": "centro",
+     "duracao": 0.3
+    }
+   ]
+  },
+  {
+   "tipo": "chamada",
+   "personagens": [
+    "pai",
+    "mari"
+   ],
+   "marca_na_palavra": "marca",
+   "fala": "Comenta GRUPO e marca o pai de primeira viagem.",
+   "legendas": [
+    "Comenta *GRUPO*",
+    "e *marca* o pai de primeira viagem."
+   ]
+  }
+ ],
+ "narracao": "Vai ser pai pela primeira vez? Então anota o que não fazer. Não monte o berço sem ler o manual. Vai sobrar parafuso. Não fale: a gente tá grávido. Quem tá carregando o bebê é ela. Não compre a bomba tira leite na farmácia do lado da maternidade. Cento e quinze e noventa e nove. A sua esposa já tinha visto no grupo de achadinhos: cinquenta e nove e noventa. Não acorde ela às três da manhã pra perguntar se ela tá cansada. Mas relaxa: no segundo filho você erra tudo de novo. Só que mais barato. Comenta GRUPO e marca o pai de primeira viagem.",
+ "legenda_post": "Vai ser pai pela primeira vez? 👶\n\nAnota o que não fazer (o 3 dói no bolso). Comenta GRUPO que eu te mando o link do Achadinhos 2R · Mamãe & Bebê 💗\n\n#paideprimeiraviagem #paternidade #humor #achadinhos"
+}

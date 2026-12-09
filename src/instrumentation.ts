@@ -10,5 +10,11 @@ export async function register() {
     // Ofertas do dia: reserva pelo hub de afiliados a cada 6h (a página em si vem do app do PC)
     const { startOfertas } = await import("./lib/ofertas");
     startOfertas();
+    // coletas paradas: sininho + aviso no celular (a cada 5 min)
+    const { startAlertas } = await import("./lib/alertas");
+    startAlertas();
+    // entradas e saídas dos nossos grupos (conferência de 5 em 5 min; o webhook pega na hora)
+    const { startMembros } = await import("./lib/membros");
+    startMembros();
   }
 }

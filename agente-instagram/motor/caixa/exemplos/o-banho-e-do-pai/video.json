@@ -1,0 +1,38 @@
+{
+  "fim": 2.4,
+  "cores": {
+    "rosa": [
+      "chorando",
+      "celular",
+      "nunca",
+      "sozinho"
+    ],
+    "verde": [
+      "assume",
+      "turno",
+      "seu",
+      "manhã",
+      "esquento",
+      "verdade",
+      "também"
+    ],
+    "azul": [
+      "sociedade",
+      "brasileira",
+      "pediatria",
+      "trinta",
+      "sete",
+      "meio",
+      "graus",
+      "cinco",
+      "dez",
+      "minutinhos"
+    ],
+    "amarelo": [
+      "grupo",
+      "ofertas",
+      "garimpa"
+    ]
+  },
+  "ui": "<div class=\"ttl\" id=\"ttl\"><span class=\"a\">O BANHO</span><span class=\"b\">É DO PAI?</span></div><div class=\"tag\" id=\"j1\" style=\"left:90px;top:330px;font-size:80px\">JEITO 1 ×</div><div class=\"tag gr\" id=\"j2\" style=\"left:90px;top:330px;font-size:80px\">JEITO 2 ✓</div><div class=\"src\" id=\"src\"><span><i>i</i><span style=\"padding:0;box-shadow:none;display:block\"><b>SBP</b><small>Sociedade Brasileira de Pediatria</small></span></span></div><div class=\"ok\" id=\"okT\" style=\"top:300px\"><span style=\"background:#2F7FD0\">🌡️ 37 A 37,5 °C</span></div><div class=\"ok\" id=\"okM\" style=\"top:410px\"><span style=\"background:#2F7FD0\">⏱️ 5 A 10 MIN</span></div><div class=\"stamp\" id=\"nunca\" style=\"top:520px\"><span style=\"font-size:76px\">NUNCA SOZINHO</span></div><div class=\"bal\" id=\"bEle\" style=\"left:430px;top:470px\">trabalhei o dia todo 😮‍💨</div><div class=\"bal\" id=\"bEla\" style=\"left:110px;top:620px\">eu também 🙃</div><div class=\"tag gr\" id=\"noite\" style=\"left:70px;top:330px;font-size:60px\">NOITE? BANHO DA MANHÃ ☀️</div><div class=\"bal\" id=\"frase\" style=\"left:0;right:0;margin:0 auto;width:fit-content;top:300px;text-align:center;font-size:60px\">o banho é seu 🛁<br><span style=\"color:#2FA866\">a toalha eu esquento</span></div>"
+}

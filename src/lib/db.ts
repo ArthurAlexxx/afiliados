@@ -274,7 +274,7 @@ function migrate(db: DatabaseSync) {
     CREATE TABLE IF NOT EXISTS ig_plan (
       id         TEXT PRIMARY KEY,
       data_post  TEXT,                       -- ISO com fuso
-      status     TEXT NOT NULL DEFAULT 'ideia', -- ideia | roteiro | aprovado (na fila) | gerando | previa | previa_aprovada | voz | renderizado | agendado | publicado | erro | pulado
+      status     TEXT NOT NULL DEFAULT 'ideia', -- ideia | aprovado (na fila) | gerando | renderizado (esperando o aceite) | agendado | publicado | erro | recusado (pulado nos antigos)
       data_json  TEXT NOT NULL DEFAULT '{}', -- o registro inteiro
       video_id   INTEGER,
       post_id    INTEGER,
@@ -373,6 +373,44 @@ function migrate(db: DatabaseSync) {
     );
     CREATE INDEX IF NOT EXISTS idx_ai_usage_at ON ai_usage(created_at);
 
+    -- movimento dos nossos grupos (análise grupo x anúncios): quem está no grupo e cada entrada/saída
+    CREATE TABLE IF NOT EXISTS group_members (
+      jid        TEXT NOT NULL,
+      member     TEXT NOT NULL,           -- número (@s.whatsapp.net) ou @lid quando o WhatsApp não mostra o número
+      in_group   INTEGER NOT NULL DEFAULT 1,
+      first_seen TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%S', 'now')),
+      changed_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%S', 'now')),
+      PRIMARY KEY (jid, member)
+    );
+    CREATE TABLE IF NOT EXISTS group_events (
+      id      INTEGER PRIMARY KEY AUTOINCREMENT,
+      jid     TEXT NOT NULL,
+      member  TEXT NOT NULL,
+      action  TEXT NOT NULL,              -- entrou | saiu | removido
+      author  TEXT,
+      source  TEXT NOT NULL,              -- webhook (na hora) | conferencia (achado na conferência de 5 em 5 min)
+      at      TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%S', 'now'))
+    );
+    CREATE INDEX IF NOT EXISTS idx_group_events ON group_events(jid, at);
+    CREATE TABLE IF NOT EXISTS group_size (
+      jid  TEXT NOT NULL,
+      at   TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%S', 'now')),
+      size INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_group_size ON group_size(jid, at);
+    -- landing pages: cada visita (beacon da página) e cada clique em "entrar no grupo"
+    CREATE TABLE IF NOT EXISTS lp_events (
+      id       INTEGER PRIMARY KEY AUTOINCREMENT,
+      kind     TEXT NOT NULL,             -- visita | clique
+      nicho    TEXT NOT NULL DEFAULT '',  -- bebe | perfume
+      page     TEXT,
+      src      TEXT NOT NULL DEFAULT 'direto', -- meta | google | busca | direto | outro
+      campaign TEXT,
+      visitor  TEXT,
+      at       TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%S', 'now'))
+    );
+    CREATE INDEX IF NOT EXISTS idx_lp_events ON lp_events(at, kind);
+
     CREATE TABLE IF NOT EXISTS logs (
       id         INTEGER PRIMARY KEY AUTOINCREMENT,
       level      TEXT NOT NULL,
@@ -385,6 +423,7 @@ function migrate(db: DatabaseSync) {
     "ALTER TABLE groups ADD COLUMN watermark INTEGER NOT NULL DEFAULT 0",
     "ALTER TABLE grade ADD COLUMN ganhos REAL",
     "ALTER TABLE grade ADD COLUMN score REAL",
+    "ALTER TABLE mv_items ADD COLUMN aval REAL",
     "ALTER TABLE posts ADD COLUMN product_id INTEGER",
     "ALTER TABLE posts ADD COLUMN origin TEXT NOT NULL DEFAULT 'repost'",
     "ALTER TABLE groups ADD COLUMN wm_corner TEXT NOT NULL DEFAULT 'top-right'",
@@ -424,8 +463,10 @@ function migrate(db: DatabaseSync) {
     "ALTER TABLE ig_plan ADD COLUMN aprovado_em TEXT",
     "ALTER TABLE ig_plan ADD COLUMN gerando_desde TEXT",
     "ALTER TABLE ig_plan ADD COLUMN tentativas INTEGER NOT NULL DEFAULT 0",
-    // etapa que está gerando: previa (motion sem áudio) ou final (voz da Bea + vídeo final, só depois da prévia aprovada)
+    // etapa: sobra do fluxo com prévia (até 08/12), não é mais usada
     "ALTER TABLE ig_plan ADD COLUMN etapa TEXT",
+    // 08/12: sem prévia e roteiro aprovado sozinho: o que estava em roteiro/prévia volta para a fila do vídeo com voz
+    "UPDATE ig_plan SET status = 'aprovado', aprovado_em = COALESCE(aprovado_em, strftime('%Y-%m-%d %H:%M:%f', 'now')), tentativas = 0 WHERE status IN ('roteiro','previa','previa_aprovada','voz')",
   ]) {
     try {
       db.exec(sql);

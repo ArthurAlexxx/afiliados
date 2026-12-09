@@ -1,6 +1,7 @@
 import { log } from "@/lib/db";
 import {
   contagem,
+  lerPaginaCupons,
   cuponsNosPosts,
   pendentes,
   resumoProdutos,
@@ -14,6 +15,8 @@ import {
 
 export const dynamic = "force-dynamic";
 
+const PAGINAS_DE_PRODUTO = false;
+
 /**
  * Robô de cupons (o app do PC lê o ML com o IP de casa; a Railway cai na verificação).
  * GET              → o que o app precisa: produtos pendentes; e o que a tela mostra: status, contagens, produtos
@@ -25,7 +28,11 @@ export const dynamic = "force-dynamic";
  */
 export function GET() {
   return Response.json({
-    pendentes: pendentes(30),
+    // Página de produto só com a chave "Cupom nos posts" ligada, e no máximo 10 por rodada:
+    // cada página a mais pesa no limite do ML (o Arthur não quer ~150 páginas extras por dia).
+    // Desligado por enquanto (08/dez): o cupom do post vem do card das Ofertas do dia, lido pela VPS.
+    pendentes: PAGINAS_DE_PRODUTO && cuponsNosPosts() ? pendentes(10) : [],
+    lerPagina: lerPaginaCupons(),
     status: roboStatus(),
     nosPosts: cuponsNosPosts(),
     contagem: contagem(),

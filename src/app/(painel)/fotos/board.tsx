@@ -437,7 +437,7 @@ export function PhotoBoard({
                     ) : null}
                     {/* plano B: link certo do Fragrantica ou foto do Google */}
                     {(!row.fragram.length && !busyFrag) || editing === row.id ? (
-                      <div className="grid gap-3 lg:grid-cols-2">
+                      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
                         <div className="rounded-lg border border-[var(--border-soft)] p-3">
                           <div className="mb-1 text-[12.5px] font-semibold">{editing === row.id ? "Trocar a página do Fragrantica" : "Sabe a página no Fragrantica?"}</div>
                           <div className="mb-2 text-[11.5px] text-muted-foreground">Cole o link e eu trago as fotos de lá.</div>

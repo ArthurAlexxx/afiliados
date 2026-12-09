@@ -17,8 +17,9 @@ import { groupWindow, importGrade, todayTz, type GradeInput } from "./grade.ts";
 import { getSettings, getState, setState } from "./settings.ts";
 import { db } from "./db.ts";
 import { UA } from "./links.ts";
+import { encurtarFila } from "./nomescurtos.ts";
 import { FORMULA_INFANTIL, limparFilaForaDoNicho, nichoDoGrupo, verificarNicho } from "./nichofiltro.ts";
-import { categoriaDo, escolher, estrategia, estrategiaLigada, intercalar, NOME_CAT, nota, pctDe, type Candidato, type CatId, type FonteId } from "./estrategia.ts";
+import { categoriaDo, chaveProduto, ehFraldaLenco, escolher, tipoProduto, estrategia, estrategiaLigada, intercalar, NOME_CAT, nota, pctDe, type Candidato, type CatId, type FonteId } from "./estrategia.ts";
 
 export const MVG = { porHora: 20, top: 50 };
 const FORMULA = FORMULA_INFANTIL;
@@ -185,6 +186,7 @@ export async function montarGradeMaisVendidos(jid: string, opts: { day?: string;
   const finais = itens.filter((i) => topIds.has(i.key!) || !recentes.has(i.key!)).slice(0, meta);
   const resultado = await importGrade(jid, finais, { day, replace: false, repeatOk: topIds });
   setState(`mvgFeita:${jid}:${day}`, new Date().toISOString());
+  await encurtarFila(jid, day).catch((e) => log("warn", `Nomes curtos: ${(e as Error).message}`));
   log("info", `Grade dos Mais vendidos de ${day}: ${resultado.added} posts (${top.length} top vendidos, ${base.semLink} sem link, ${fora.length} fora do nicho)`);
   return { ...base, resultado };
 }
@@ -194,11 +196,11 @@ export async function montarGradeMaisVendidos(jid: string, opts: { day?: string;
 const FOTO = (f: string | null) => (f ? `https://http2.mlstatic.com/D_NQ_NP_2X_${f}-F.jpg` : null);
 const ROTULO: Record<FonteId, string> = { ofertas: "Ofertas do dia", vendidos: "Mais vendidos", extra: "Ganhos extras", hub: "Ofertas (hub)" };
 
-type CandMv = Candidato & { nota: number; catalogo: string | null; foto: string | null; sub: string; caro: boolean };
+type CandMv = Candidato & { nota: number; catalogo: string | null; foto: string | null; sub: string; caro: boolean; aval: number | null };
 
 function fonteDo(i: { fontes: string[]; pos: number; ganhos: number | null }): FonteId {
   if (i.fontes.includes("OFERTAS")) return "ofertas";
-  if (i.pos <= MVG.top) return "vendidos";
+  if (i.pos < 9999) return "vendidos"; // está na lista dos Mais vendidos de Bebês
   if (i.ganhos && i.fontes.some((f) => f.endsWith("+EXTRA"))) return "extra";
   if (i.fontes.includes("OFERTAS+HUB")) return "hub";
   return "vendidos";
@@ -216,16 +218,12 @@ function historico(jid: string, day: string, dias: number) {
   return { porKey: new Map(rows.map((r) => [r.pkey, r])), hoje };
 }
 
-/** Pode voltar? Regra da estratégia: 7 dias sem repetir; top 50 até 3x na semana; baixou 10%+ volta antes. */
-function podeRepetir(c: { id: string; por: number; pos: number }, h: ReturnType<typeof historico>, e = estrategia()) {
-  if (h.hoje.has(c.id)) return false;
-  const r = h.porKey.get(c.id);
-  if (!r) return true;
-  const horas = (Date.now() - Date.parse(r.ult.replace(" ", "T") + "Z")) / 3600e3;
-  if (horas < 20) return false;
-  if (r.por && c.por <= r.por * (1 - e.baixouPct / 100)) return true;
-  if (c.pos <= MVG.top) return r.n < e.topPorSemana;
-  return horas >= e.repeatDias * 24;
+/**
+ * Pode voltar? Arthur, 08/dez: só não repete no mesmo dia; no dia seguinte pode
+ * (produto que vende, com boa comissão e bom desconto tem que ser postado).
+ */
+function podeRepetir(c: { id: string }, h: ReturnType<typeof historico>) {
+  return !h.hoje.has(c.id);
 }
 
 /** Candidatos de hoje com nota (filtros da estratégia + agente do nicho), sem os que não podem repetir. */
@@ -242,7 +240,8 @@ async function candidatosNota(jid: string, day: string) {
   }
   const dia = Date.now() - 24 * 3600e3;
   const base = mvTodos()
-    .filter((i) => i.de && i.por && i.de > i.por && !FORMULA.test(i.titulo || ""))
+    // sem foto não entra (Arthur, 08/dez: post saiu só com texto)
+    .filter((i) => i.de && i.por && i.de > i.por && !!i.foto && !FORMULA.test(i.titulo || ""))
     .map((i) => {
       const fonte = fonteDo(i);
       const s = sub(i.fontes);
@@ -261,16 +260,38 @@ async function candidatosNota(jid: string, day: string) {
         catalogo: i.catalogo,
         foto: i.foto,
         sub: s,
+        aval: i.aval ?? null,
         caro: i.por! > e.caro,
       };
       c.nota = nota(c, e);
       return c;
     })
-    .filter((c) => c.por >= e.precoMin && pctDe(c) >= (c.pos <= MVG.top ? e.minPctTop : e.minPct) && podeRepetir(c, h, e));
+    .filter(
+      (c) =>
+        c.por >= e.precoMin &&
+        // Arthur, 08/dez: Ofertas do dia aceita qualquer desconto; Mais vendidos só a partir de 10%
+        (e.qualquerDesconto.includes(c.fonte) ? pctDe(c) >= (c.fonte === "vendidos" ? (e.minPctVendidos ?? 1) : 1) : pctDe(c) >= (c.pos <= MVG.top ? e.minPctTop : e.minPct)) &&
+        // nota de avaliação no ML: só barra quando a coleta trouxe a nota
+        (c.aval == null || c.aval >= (e.avalMin ?? 0)) &&
+        podeRepetir(c, h),
+    );
   const nicho = nichoDoGrupo(jid);
   const vered = nicho ? await verificarNicho(nicho, base.map((i) => ({ key: i.id, titulo: i.titulo, categoria: i.sub }))) : null;
-  const dentro = vered ? base.filter((i) => vered.get(i.id)?.ok !== false) : base;
-  return { e, dentro, fora: base.length - dentro.length };
+  const nicho2 = vered ? base.filter((i) => vered.get(i.id)?.ok !== false) : base;
+  // mesmo produto em outra cor/tamanho: fica só a variação de melhor nota, e nada do que já está no dia
+  // (nem o que foi tirado hoje à mão, pelo agente do nicho ou pela checagem de preço)
+  const vistas = new Set(
+    (db().prepare("SELECT title FROM grade WHERE jid = ? AND day = ? AND (status IN ('queued','sent','sending') OR (status = 'removed' AND COALESCE(error, '') NOT LIKE 'Trocado%'))").all(jid, day) as { title: string }[]).map((r) => chaveProduto(r.title)),
+  );
+  const dentro = [...nicho2]
+    .sort((a, b) => b.nota - a.nota)
+    .filter((c) => {
+      const k = chaveProduto(c.titulo);
+      if (!k || vistas.has(k)) return false;
+      vistas.add(k);
+      return true;
+    });
+  return { e, dentro, fora: base.length - nicho2.length };
 }
 
 const paraGrade = (c: CandMv, link: string): GradeInput => ({
@@ -298,7 +319,7 @@ function jaNoDia(jid: string, day: string) {
     const cat = (Object.entries(NOME_CAT).find(([, v]) => v === r.category)?.[0] as CatId | undefined) || categoriaDo(r.title, r.category);
     const s = r.source || "";
     const fonte: FonteId = /^Ofertas do dia/.test(s) ? "ofertas" : /hub/i.test(s) ? "hub" : /Ganhos/.test(s) ? "extra" : "vendidos";
-    return { cat, fonte, caro: (r.por || 0) > e.caro };
+    return { cat, fonte, caro: (r.por || 0) > e.caro, tipo: tipoProduto(r.title), fralda: ehFraldaLenco(r.title) && cat === "higiene" };
   });
 }
 
@@ -314,7 +335,8 @@ export async function montarGradeNota(jid: string, opts: { day?: string; simular
   const total = w.end.getTime() - w.start.getTime();
   const resta = Math.max(0, w.end.getTime() - Math.max(w.start.getTime(), Date.now()));
   const ja = jaNoDia(jid, day);
-  const meta = Math.max(0, Math.min(e.porDia - ja.length, Math.round((e.porDia * resta) / Math.max(total, 1))));
+  // refazer no meio do dia (Arthur pediu): completa o teto do dia no que resta da janela
+  const meta = Math.max(0, opts.refazer ? e.porDia - ja.length : Math.min(e.porDia - ja.length, Math.round((e.porDia * resta) / Math.max(total, 1))));
   const escolhidos = intercalar(escolher(dentro, Math.round(meta * 1.15), e, ja));
 
   const conta = <K extends string>(xs: K[]) => xs.reduce((m, k) => ({ ...m, [k]: (m[k] || 0) + 1 }), {} as Record<string, number>);
@@ -370,13 +392,6 @@ export async function montarGradeNota(jid: string, opts: { day?: string; simular
   }
   const resultado = await importGrade(jid, itens, { day, replace: false, repeatOk: new Set(itens.map((i) => i.key!)), cap: e.porDia });
   setState(`mvgFeita:${jid}:${day}`, new Date().toISOString());
-  // loja e comissão: o robô da VPS abre a página de cada produto escolhido
-  try {
-    const { pedirDetalhes } = await import("./detalhes.ts");
-    pedirDetalhes(escolhidos.slice(0, meta).map((c) => ({ id: c.id, url: urlDo(c) })));
-  } catch (err) {
-    log("warn", `Detalhes dos produtos: ${(err as Error).message}`);
-  }
   log("info", `Grade pela nota de ${day}: ${resultado.added} posts (meta ${meta}; ${JSON.stringify(mix.porFonte)}; ${base.semLink} sem link, ${fora} fora do nicho)`);
   return { ...base, resultado: { ...resultado, mix } };
 }
@@ -387,7 +402,22 @@ export async function montarGradeNota(jid: string, opts: { day?: string; simular
  */
 export async function ofertasNovasNaGrade(jid: string, day = todayTz()) {
   const { e, dentro } = await candidatosNota(jid, day);
-  const novas = dentro.filter((c) => c.fonte === "ofertas").sort((a, b) => b.nota - a.nota).slice(0, 20);
+  // tipo de produto: no máximo maxPorTipo no dia (contando o que já está na grade)
+  const nTipo: Record<string, number> = {};
+  for (const r of db().prepare("SELECT title FROM grade WHERE day = ? AND jid = ? AND status IN ('queued','sent','sending')").all(day, jid) as { title: string }[]) {
+    const t = tipoProduto(r.title);
+    if (t) nTipo[t] = (nTipo[t] || 0) + 1;
+  }
+  const novas = dentro
+    .filter((c) => c.fonte === "ofertas")
+    .sort((a, b) => b.nota - a.nota)
+    .filter((c) => {
+      const t = tipoProduto(c.titulo);
+      if (t && (nTipo[t] || 0) >= (e.maxPorTipo ?? 2)) return false;
+      if (t) nTipo[t] = (nTipo[t] || 0) + 1;
+      return true;
+    })
+    .slice(0, 20);
   if (!novas.length) return { added: 0, trocados: 0 };
   const ja = (db().prepare("SELECT COUNT(*) n FROM grade WHERE day = ? AND jid = ? AND status IN ('queued','sent','sending')").get(day, jid) as { n: number }).n;
   let cabe = Math.max(0, e.porDia - ja);
@@ -414,6 +444,7 @@ export async function ofertasNovasNaGrade(jid: string, day = todayTz()) {
   const links = await linksEmLote(lista.map(urlDo));
   const itens = lista.filter((c) => links.get(urlDo(c))).map((c) => paraGrade(c, links.get(urlDo(c))!));
   const r = await importGrade(jid, itens, { day, replace: false, repeatOk: new Set(itens.map((i) => i.key!)), cap: e.porDia });
+  if (r.added) await encurtarFila(jid, day).catch((e) => log("warn", `Nomes curtos: ${(e as Error).message}`));
   if (r.added) log("info", `Ofertas do dia: ${r.added} novas na grade (${trocados} posts de nota mais baixa trocados)`);
   return { added: r.added, trocados };
 }
@@ -425,6 +456,23 @@ export async function gradeDiariaTick() {
   const grupos = db().prepare("SELECT jid FROM groups WHERE role = 'baby'").all() as { jid: string }[];
   // fila montada antes do agente do nicho existir: passa o agente nela uma vez no dia (a qualquer hora)
   for (const g of grupos) {
+    // página do produto (frete, parcelas, loja) dos posts das próximas 3h: o robô da VPS lê devagar
+    if (getState(`mvgFeita:${g.jid}:${day}`)) {
+      try {
+        const { pedirProximos } = await import("./detalhes.ts");
+        pedirProximos(g.jid, day, 3);
+      } catch {
+        /* tabela ainda não criada */
+      }
+    }
+    // agente de fotos: escolhe a melhor foto do anúncio para os posts das próximas 6h (cada produto uma vez).
+    // Desligado até o Arthur aprovar os exemplos (liga com POST /api/fotos-dia {action:"agente-ligar"}).
+    if (getState(`mvgFeita:${g.jid}:${day}`) && getState("fotoAgenteLigado") === "1") {
+      const { escolherFotosDaFila } = await import("./fotoagente.ts");
+      await escolherFotosDaFila(g.jid, day, { horas: 6, limite: 8 }).catch((e) => log("warn", `Agente de fotos: ${(e as Error).message}`));
+    }
+    // nome curto do que entrou na fila por outro caminho (só o que ainda não tem; cada produto uma vez)
+    if (getState(`mvgFeita:${g.jid}:${day}`)) await encurtarFila(g.jid, day).catch(() => {});
     if (getState(`mvgFeita:${g.jid}:${day}`) && !getState(`nichoLimpo3:${g.jid}:${day}`)) {
       setState(`nichoLimpo3:${g.jid}:${day}`, new Date().toISOString());
       await limparFilaForaDoNicho(g.jid, day, { aplicar: true }).catch((e) => log("error", `Agente do nicho na fila: ${(e as Error).message}`));
@@ -433,7 +481,7 @@ export async function gradeDiariaTick() {
   const h = Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hour12: false, timeZone: getSettings().timezone || "America/Sao_Paulo" }).format(new Date()));
   if (h < 6 || h > 20) return;
   // a coleta de hoje precisa ter rodado (lista de Bebês depois das 5h locais)
-  const ok = db().prepare("SELECT 1 FROM mv_runs WHERE cat = 'MLB1384' AND kind = 'lista' AND status = 'ok' AND at >= datetime('now','-3 hours') LIMIT 1").get();
+  const ok = db().prepare("SELECT 1 FROM mv_runs WHERE cat = 'MLB1384' AND kind = 'lista' AND status = 'ok' AND at >= datetime('now','-10 hours') LIMIT 1").get();
   if (!ok) return;
   // estratégia: espera a leitura das Ofertas do dia da manhã (robô da VPS); depois das 8h monta com o que tiver
   if (estrategiaLigada() && h < 8) {

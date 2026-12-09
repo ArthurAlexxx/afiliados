@@ -319,648 +319,2675 @@
  {
   "id": "2026-12-09-bomba-tira-leite",
   "data_post": "2026-12-09T12:00:00-03:00",
-  "status": "roteiro",
+  "historia_id": 18,
   "titulo": "Cartão na mão",
-  "gancho_tela": "Cartão na mão",
-  "estrutura": "antes/depois",
-  "narrador": "3ª pessoa",
-  "personagens": [
-   "Mari",
-   "Júlia"
-  ],
-  "marca_quem": "a amiga que vai amamentar",
+  "marca_quem": "a amiga que já inventou desculpa no caixa",
+  "referencia": {
+   "perfil": "daumjeitoofc",
+   "shortcode": "DgfDSfkCrLP",
+   "url": "https://www.instagram.com/reel/DgfDSfkCrLP/",
+   "arquivo": "agente-instagram/engenharia-reversa/2026-12-06-daumjeitoofc-DgfDSfkCrLP.md",
+   "molde": "regras do Arthur 08/12 (formato-video-diario.md): gancho em 2ª pessoa, escalada em cadeia, grupo só como um momento no meio, final que fecha a história, chamada só na legenda"
+  },
+  "estrutura": "mico no caixa (situação → o que quase todo mundo faz → erro) em escalada em cadeia; final que volta na desculpa do começo",
   "ofertas": [
    {
-    "mlb": "MLB4260596585",
-    "titulo": "Bomba Tira Leite Materno Elétrica Portátil (mais vendido #5)",
+    "titulo": "Bomba Tira Leite Elétrica Portátil",
     "de": 115.99,
-    "por": 58.1
+    "por": 59.9,
+    "svg": "bomba",
+    "emoji": "🍼",
+    "mlb": "MLB4260596585",
+    "link": "https://meli.la/2qJgxpf",
+    "hora": "16:42"
    }
   ],
-  "narracao": "Ela já estava no caixa, cartão na mão, pra comprar a bomba de tira leite elétrica. Cento e quinze reais. Aí a Júlia mandou uma mensagem: espera. Ela saiu da loja sem entender nada. No celular, a mesma bomba, elétrica, portátil, mãos livres. Cinquenta e oito reais. Metade do preço. Com o que sobrou, ela comprou os saquinhos de leite e ainda sobrou pro lanche. Comenta GRUPO que eu te mando o link. E marca a amiga que vai amamentar.",
   "cenas": [
    {
-    "ordem": 1,
-    "lugar": "caixa",
-    "fala": "Ela já estava no caixa, cartão na mão, pra comprar a bomba de tira leite elétrica. Cento e quinze reais.",
-    "acao": "Mari com cartão; título; etiqueta vermelha R$ 115,99"
+    "tipo": "lugar",
+    "cenario": "caixa",
+    "fala": "Você já estava no caixa, cartão na mão, quando descobriu que ia pagar o dobro?",
+    "legendas": [
+     "Você já estava no *caixa,* cartão na mão,",
+     "quando descobriu que ia pagar o *dobro?*"
+    ],
+    "personagens": [
+     {
+      "quem": "julia",
+      "pos": "esq",
+      "expressao": "sorrindo",
+      "olha": "dir",
+      "reacoes": [
+       {
+        "na_palavra": "cartão",
+        "acao": "celular"
+       },
+       {
+        "na_palavra": "dobro",
+        "expressao": "surpresa",
+        "forca": 1.4
+       }
+      ]
+     },
+     {
+      "quem": "pai",
+      "pos": "dir",
+      "expressao": "feliz"
+     }
+    ],
+    "produto": {
+     "svg": "bomba"
+    }
    },
    {
-    "ordem": 2,
-    "lugar": "celular",
-    "fala": "Aí a Júlia mandou uma mensagem: espera.",
-    "acao": "WhatsApp: Júlia 'ESPERA!!'; notificação"
+    "tipo": "lugar",
+    "cenario": "farmacia",
+    "fala": "A Júlia e o marido foram comprar uma bomba tira leite. Cento e quinze e noventa e nove.",
+    "legendas": [
+     "R$ 115,99"
+    ],
+    "personagens": [
+     {
+      "quem": "julia",
+      "pos": "esq",
+      "expressao": "neutra",
+      "entra": {
+       "de": "esq"
+      }
+     },
+     {
+      "quem": "pai",
+      "pos": "dir",
+      "expressao": "feliz",
+      "entra": {
+       "de": "dir"
+      }
+     }
+    ],
+    "produto": {
+     "svg": "bomba",
+     "na_palavra": "bomba"
+    },
+    "etiquetas": [
+     {
+      "lado": "dir",
+      "rotulo": "FARMÁCIA",
+      "valor": "R$ 115,99",
+      "cor": "vermelho",
+      "na_palavra": "cento"
+     }
+    ]
    },
    {
-    "ordem": 3,
-    "lugar": "rua",
-    "fala": "Ela saiu da loja sem entender nada.",
-    "acao": "Mari andando; interrogação"
+    "tipo": "celular",
+    "membros": "Ana, Bia, Carla, Júlia, você",
+    "hora": "16:43",
+    "fala": "Na fila, o celular vibrou. No grupo de achadinhos, a mesma bomba, por cinquenta e nove e noventa.",
+    "legendas": [
+     "de *R$* *115,99* por *R$* *59,90*"
+    ]
    },
    {
-    "ordem": 4,
-    "lugar": "celular",
-    "fala": "No celular, a mesma bomba, elétrica, portátil, mãos livres. Cinquenta e oito reais.",
-    "acao": "grupo com a oferta; etiqueta verde R$ 58,10"
+    "tipo": "lugar",
+    "cenario": "caixa",
+    "fala": "Ela fez o que quase todo mundo faz: disse que tinha esquecido a carteira. O marido, prestativo, tirou a dele do bolso.",
+    "legendas": false,
+    "personagens": [
+     {
+      "quem": "julia",
+      "pos": "esq",
+      "expressao": "desconfiada",
+      "reacoes": [
+       {
+        "na_palavra": "carteira",
+        "expressao": "sorrindo",
+        "acao": "suor"
+       }
+      ]
+     },
+     {
+      "quem": "pai",
+      "pos": "dir",
+      "expressao": "feliz",
+      "reacoes": [
+       {
+        "na_palavra": "bolso",
+        "expressao": "sorrindo",
+        "acao": "comemora"
+       }
+      ]
+     }
+    ],
+    "carimbo": {
+     "texto": "ERRO Nº 1",
+     "na_palavra": "bolso"
+    }
    },
    {
-    "ordem": 5,
-    "lugar": "placar",
-    "fala": "Metade do preço.",
-    "acao": "placar −50%"
+    "tipo": "lugar",
+    "cenario": "caixa",
+    "fala": "Pra escapar, ela disse que o bebê tinha alergia a plástico. Ele leu a caixa: sem BPA, amor.",
+    "legendas": false,
+    "personagens": [
+     {
+      "quem": "julia",
+      "pos": "esq",
+      "expressao": "sorrindo",
+      "reacoes": [
+       {
+        "na_palavra": "amor",
+        "expressao": "triste",
+        "acao": "suor"
+       }
+      ]
+     },
+     {
+      "quem": "pai",
+      "pos": "dir",
+      "expressao": "neutra",
+      "reacoes": [
+       {
+        "na_palavra": "leu",
+        "expressao": "feliz",
+        "acao": "aponta"
+       }
+      ]
+     }
+    ],
+    "selo": {
+     "texto": "Sem BPA",
+     "na_palavra": "sem"
+    }
    },
    {
-    "ordem": 6,
-    "lugar": "cafe",
-    "fala": "Com o que sobrou, ela comprou os saquinhos de leite e ainda sobrou pro lanche.",
-    "acao": "Mari e Júlia rindo no café"
+    "tipo": "lugar",
+    "cenario": "caixa",
+    "fala": "Ela pagou. Cento e quinze e noventa e nove.",
+    "legendas": [
+     "R$ 115,99"
+    ],
+    "personagens": [
+     {
+      "quem": "julia",
+      "pos": "esq",
+      "expressao": "triste"
+     }
+    ],
+    "produto": {
+     "svg": "bomba"
+    },
+    "etiquetas": [
+     {
+      "lado": "dir",
+      "rotulo": "FARMÁCIA",
+      "valor": "R$ 115,99",
+      "cor": "vermelho",
+      "na_palavra": "cento"
+     }
+    ],
+    "carimbo": {
+     "texto": "ERRO Nº 2",
+     "na_palavra": "pagou"
+    }
    },
    {
-    "ordem": 7,
-    "lugar": "chamada",
-    "fala": "Comenta GRUPO que eu te mando o link. E marca a amiga que vai amamentar.",
-    "acao": "logo + GRUPO"
+    "tipo": "lugar",
+    "cenario": "sala",
+    "fala": "Em casa, mostrou o grupo pro marido. Cinquenta e seis reais de diferença. Ele ficou em silêncio.",
+    "legendas": [
+     "R$ *56* de diferença."
+    ],
+    "personagens": [
+     {
+      "quem": "julia",
+      "pos": "dir",
+      "expressao": "desconfiada",
+      "reacoes": [
+       {
+        "na_palavra": "mostrou",
+        "acao": "celular"
+       }
+      ]
+     },
+     {
+      "quem": "pai",
+      "pos": "esq",
+      "expressao": "neutra",
+      "reacoes": [
+       {
+        "na_palavra": "cinquenta",
+        "expressao": "surpresa",
+        "acao": "suor",
+        "forca": 1.6
+       },
+       {
+        "na_palavra": "silêncio",
+        "expressao": "triste"
+       }
+      ]
+     }
+    ],
+    "tremer": "cinquenta",
+    "etiquetas": [
+     {
+      "lado": "esq",
+      "rotulo": "FARMÁCIA",
+      "valor": "R$ 115,99",
+      "cor": "vermelho",
+      "na_palavra": "cinquenta"
+     },
+     {
+      "lado": "dir",
+      "rotulo": "GRUPO",
+      "valor": "R$ 59,90",
+      "cor": "verde",
+      "na_palavra": "cinquenta"
+     }
+    ]
+   },
+   {
+    "tipo": "lugar",
+    "cenario": "farmacia",
+    "fala": "No dia seguinte, ele voltou na farmácia pra devolver a bomba. O atendente perguntou o motivo.",
+    "legendas": false,
+    "personagens": [
+     {
+      "quem": "pai",
+      "pos": "centro",
+      "expressao": "neutra",
+      "entra": {
+       "de": "esq"
+      },
+      "reacoes": [
+       {
+        "na_palavra": "motivo",
+        "expressao": "desconfiada",
+        "acao": "suor"
+       }
+      ]
+     }
+    ],
+    "produto": {
+     "svg": "bomba"
+    },
+    "interrogacao": "motivo"
+   },
+   {
+    "tipo": "lugar",
+    "cenario": "farmacia",
+    "fala": "Ele respondeu: esqueci a carteira.",
+    "legendas": [
+     "Ele respondeu: esqueci a *carteira.*"
+    ],
+    "personagens": [
+     {
+      "quem": "pai",
+      "pos": "centro",
+      "expressao": "sorrindo",
+      "reacoes": [
+       {
+        "na_palavra": "carteira",
+        "expressao": "feliz",
+        "acao": "acena"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "tipo": "chamada",
+    "personagens": [
+     "julia",
+     "pai"
+    ],
+    "fala": "",
+    "duracao": 3.0,
+    "legendas": false
    }
   ],
-  "legenda_post": "Ela estava com o cartão na mão quando chegou a mensagem... 📲\n\nMarca a amiga que vai amamentar 👇",
+  "legenda_post": "Você já estava no caixa e descobriu que ia pagar o dobro? 😅💳\nA Júlia viu a mesma bomba tira leite por R$ 59,90 no grupo. Comenta GRUPO que eu te mando o link do Achadinhos 2R · Mamãe & Bebê 💗\n#maternidade #amamentacao #achadinhos #humordecasal",
+  "status": "roteiro",
+  "palavra_chave": "GRUPO",
+  "narrador": "gancho em 2ª pessoa, depois 3ª pessoa em tom sério de documentário (o humor vem do contraste)",
+  "regenerar": false,
+  "erro": null,
+  "gancho_tela": "Você já estava no caixa, cartão na mão, quando descobriu que ia pagar o dobro?",
+  "narracao": "Você já estava no caixa, cartão na mão, quando descobriu que ia pagar o dobro? A Júlia e o marido foram comprar uma bomba tira leite. Cento e quinze e noventa e nove. Na fila, o celular vibrou. No grupo de achadinhos, a mesma bomba, por cinquenta e nove e noventa. Ela fez o que quase todo mundo faz: disse que tinha esquecido a carteira. O marido, prestativo, tirou a dele do bolso. Pra escapar, ela disse que o bebê tinha alergia a plástico. Ele leu a caixa: sem BPA, amor. Ela pagou. Cento e quinze e noventa e nove. Em casa, mostrou o grupo pro marido. Cinquenta e seis reais de diferença. Ele ficou em silêncio. No dia seguinte, ele voltou na farmácia pra devolver a bomba. O atendente perguntou o motivo. Ele respondeu: esqueci a carteira.",
   "hashtags": [
-   "#humor",
-   "#amigas",
-   "#economia",
+   "#maternidade",
    "#amamentacao",
-   "#historiaanimada"
+   "#achadinhos",
+   "#humordecasal"
   ],
-  "capa": "frame do gancho (t=1.5s)",
-  "obs": "Roteiro escrito em 06/12 na conversa Roteiro dos vídeos. Preços da grade de 06/12: conferir na grade do dia antes da prévia."
+  "personagens": [
+   "Júlia",
+   "marido"
+  ],
+  "duracao_estimada_s": 61.7
  },
  {
   "id": "2026-12-09-black-friday-falsa",
   "data_post": "2026-12-09T17:30:00-03:00",
-  "status": "roteiro",
-  "titulo": "Black Friday falsa",
-  "gancho_tela": "Black Friday falsa",
-  "estrutura": "POV",
-  "narrador": "1ª pessoa (Mari)",
-  "personagens": [
-   "Mari"
-  ],
-  "marca_quem": "quem caiu na Black Friday",
+  "historia_id": 9,
+  "titulo": "O desconto de 50%",
+  "marca_quem": "quem corre quando vê 50% de desconto",
+  "referencia": {
+   "perfil": "omundaoensina",
+   "shortcode": "Df8djikhOHR",
+   "url": "https://www.instagram.com/reel/Df8djikhOHR/",
+   "arquivo": "agente-instagram/engenharia-reversa/2026-12-06-omundaoensina-Df8djikhOHR.md",
+   "molde": "regras do Arthur 08/12 (formato-video-diario.md): gancho em 2ª pessoa, escalada em cadeia, grupo só como um momento no meio, final que fecha a história, chamada só na legenda"
+  },
+  "estrutura": "pergunta ao espectador + 'quase todo mundo erra' (X vermelho) em escalada em cadeia; final responde a pergunta do gancho",
   "ofertas": [
    {
-    "mlb": "MLB3835855585",
-    "titulo": "Kit Banho Burigotto (mais vendido #41)",
-    "de": 510.0,
-    "por": 239.0
+    "titulo": "Naninha Ursinho Antialérgica",
+    "de": 59.9,
+    "por": 27.06,
+    "svg": "naninha",
+    "emoji": "🧸",
+    "mlb": "MLB7191489506",
+    "link": "https://meli.la/1piVvAk",
+    "hora": "20:05"
    }
   ],
-  "narracao": "POV: você esperou a Black Friday pra comprar o kit de banho do bebê. Cinquenta por cento de desconto! De quinhentos e dez... por quinhentos e dez. Sim. Eles subiram o preço antes e chamaram de promoção. Você fecha o app, brava. Aí abre o grupo. O mesmo kit, de quinhentos e dez por duzentos e trinta e nove. Sem Black Friday, numa segunda-feira qualquer. Lá só entra oferta quando o preço caiu de verdade. Comenta GRUPO que eu te mando o link. E marca quem caiu na Black Friday falsa.",
   "cenas": [
    {
-    "ordem": 1,
-    "lugar": "celular",
-    "fala": "POV: você esperou a Black Friday pra comprar o kit de banho do bebê.",
-    "acao": "título 'POV'; tela de loja com faixa 'BLACK'"
+    "tipo": "lugar",
+    "cenario": "brinquedos",
+    "fala": "Você vê uma placa de cinquenta por cento de desconto. Qual é a primeira coisa que você faz?",
+    "legendas": [
+     "Você vê uma placa de *50%* de desconto.",
+     "Qual é a *primeira* coisa que você faz?"
+    ],
+    "personagens": [
+     {
+      "quem": "pai",
+      "pos": "esq",
+      "expressao": "surpresa",
+      "olha": "dir",
+      "reacoes": [
+       {
+        "na_palavra": "faz",
+        "expressao": "feliz",
+        "acao": "aponta"
+       }
+      ]
+     }
+    ],
+    "selo": {
+     "texto": "50% OFF",
+     "na_palavra": "placa"
+    },
+    "produto": {
+     "svg": "naninha"
+    }
    },
    {
-    "ordem": 2,
-    "lugar": "celular",
-    "fala": "Cinquenta por cento de desconto! De quinhentos e dez... por quinhentos e dez.",
-    "acao": "etiqueta '−50%' e preço igual; tremer"
+    "tipo": "lugar",
+    "cenario": "brinquedos",
+    "fala": "Quase todo mundo erra: corre pro caixa. Foi o que o marido da Júlia fez.",
+    "legendas": false,
+    "personagens": [
+     {
+      "quem": "pai",
+      "pos": "esq",
+      "expressao": "feliz",
+      "reacoes": [
+       {
+        "na_palavra": "corre",
+        "acao": "anda"
+       }
+      ]
+     }
+    ],
+    "carimbo": {
+     "texto": "ERRO Nº 1",
+     "na_palavra": "fez"
+    }
    },
    {
-    "ordem": 3,
-    "lugar": "sala",
-    "fala": "Sim. Eles subiram o preço antes e chamaram de promoção.",
-    "acao": "Mari indignada; carimbo 'GOLPE'"
+    "tipo": "lugar",
+    "cenario": "caixa",
+    "fala": "A naninha antialérgica, com cinquenta por cento de desconto, saiu por cinquenta e nove e noventa.",
+    "legendas": [
+     "R$ 59,90"
+    ],
+    "personagens": [
+     {
+      "quem": "pai",
+      "pos": "dir",
+      "expressao": "feliz",
+      "reacoes": [
+       {
+        "na_palavra": "saiu",
+        "acao": "comemora"
+       }
+      ]
+     }
+    ],
+    "produto": {
+     "svg": "naninha"
+    },
+    "etiquetas": [
+     {
+      "lado": "esq",
+      "rotulo": "LOJA",
+      "valor": "R$ 59,90",
+      "cor": "vermelho",
+      "na_palavra": "noventa"
+     }
+    ]
    },
    {
-    "ordem": 4,
-    "lugar": "sala",
-    "fala": "Você fecha o app, brava. Aí abre o grupo.",
-    "acao": "Mari bufando; notificação do grupo"
+    "tipo": "lugar",
+    "cenario": "sala",
+    "fala": "Em casa, a Júlia descolou o adesivo da etiqueta. Embaixo, o preço de antes: cinquenta e nove e noventa.",
+    "legendas": [
+     "Antes: R$ 59,90",
+     "Depois: R$ 59,90"
+    ],
+    "personagens": [
+     {
+      "quem": "julia",
+      "pos": "dir",
+      "expressao": "desconfiada",
+      "reacoes": [
+       {
+        "na_palavra": "embaixo",
+        "expressao": "surpresa",
+        "forca": 1.4
+       }
+      ]
+     },
+     {
+      "quem": "pai",
+      "pos": "esq",
+      "expressao": "sorrindo",
+      "reacoes": [
+       {
+        "na_palavra": "antes",
+        "expressao": "surpresa",
+        "acao": "suor"
+       }
+      ]
+     }
+    ],
+    "produto": {
+     "svg": "naninha"
+    },
+    "carimbo": {
+     "texto": "ERRO Nº 2",
+     "na_palavra": "antes"
+    }
    },
    {
-    "ordem": 5,
-    "lugar": "celular",
-    "fala": "O mesmo kit, de quinhentos e dez por duzentos e trinta e nove.",
-    "acao": "grupo com a oferta; etiqueta verde R$ 239,00"
+    "tipo": "celular",
+    "membros": "Ana, Bia, Carla, Júlia, você",
+    "hora": "20:06",
+    "fala": "Naquela noite, no grupo de achadinhos, chegou a mesma naninha, de cinquenta e nove e noventa por vinte e sete e seis.",
+    "legendas": [
+     "de *R$* *59,90* por *R$* *27,06*"
+    ]
    },
    {
-    "ordem": 6,
-    "lugar": "rua",
-    "fala": "Sem Black Friday, numa segunda-feira qualquer. Lá só entra oferta quando o preço caiu de verdade.",
-    "acao": "Mari andando feliz"
+    "tipo": "lugar",
+    "cenario": "sala",
+    "fala": "Trinta e dois reais de diferença. Desconto de verdade. O marido pegou a naninha e saiu.",
+    "legendas": [
+     "R$ *32* de diferença."
+    ],
+    "personagens": [
+     {
+      "quem": "julia",
+      "pos": "dir",
+      "expressao": "feliz",
+      "reacoes": [
+       {
+        "na_palavra": "verdade",
+        "acao": "celular"
+       }
+      ]
+     },
+     {
+      "quem": "pai",
+      "pos": "esq",
+      "expressao": "neutra",
+      "reacoes": [
+       {
+        "na_palavra": "trinta",
+        "expressao": "surpresa",
+        "acao": "suor",
+        "forca": 1.6
+       },
+       {
+        "na_palavra": "saiu",
+        "expressao": "desconfiada",
+        "acao": "anda"
+       }
+      ]
+     }
+    ],
+    "tremer": "trinta",
+    "etiquetas": [
+     {
+      "lado": "esq",
+      "rotulo": "LOJA",
+      "valor": "R$ 59,90",
+      "cor": "vermelho",
+      "na_palavra": "trinta"
+     },
+     {
+      "lado": "dir",
+      "rotulo": "GRUPO",
+      "valor": "R$ 27,06",
+      "cor": "verde",
+      "na_palavra": "trinta"
+     }
+    ]
    },
    {
-    "ordem": 7,
-    "lugar": "chamada",
-    "fala": "Comenta GRUPO que eu te mando o link. E marca quem caiu na Black Friday falsa.",
-    "acao": "logo + GRUPO"
+    "tipo": "lugar",
+    "cenario": "brinquedos",
+    "fala": "Voltou na loja pra reclamar. E saiu com outra naninha. Também com cinquenta por cento.",
+    "legendas": false,
+    "personagens": [
+     {
+      "quem": "pai",
+      "pos": "centro",
+      "expressao": "desconfiada",
+      "entra": {
+       "de": "esq"
+      },
+      "reacoes": [
+       {
+        "na_palavra": "outra",
+        "expressao": "feliz",
+        "acao": "comemora"
+       }
+      ]
+     }
+    ],
+    "produto": {
+     "svg": "naninha",
+     "na_palavra": "outra"
+    },
+    "selo": {
+     "texto": "50% OFF",
+     "na_palavra": "cinquenta"
+    }
+   },
+   {
+    "tipo": "lugar",
+    "cenario": "sala",
+    "fala": "Hoje, quando vê uma placa de cinquenta por cento, ele faz a coisa certa: tira foto e manda pra Júlia.",
+    "legendas": [
+     "Ele tira foto e manda pra *Júlia.*"
+    ],
+    "personagens": [
+     {
+      "quem": "pai",
+      "pos": "esq",
+      "expressao": "sorrindo",
+      "reacoes": [
+       {
+        "na_palavra": "certa",
+        "expressao": "feliz",
+        "acao": "aponta"
+       }
+      ]
+     },
+     {
+      "quem": "julia",
+      "pos": "dir",
+      "expressao": "desconfiada",
+      "reacoes": [
+       {
+        "na_palavra": "Júlia",
+        "expressao": "sorrindo",
+        "acao": "celular"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "tipo": "chamada",
+    "personagens": [
+     "julia",
+     "pai"
+    ],
+    "fala": "",
+    "duracao": 3.0,
+    "legendas": false
    }
   ],
-  "legenda_post": "POV: o desconto de 50% era o preço de sempre 🙃\n\nMarca quem caiu nessa 👇",
+  "legenda_post": "Você vê 50% de desconto. Qual é a primeira coisa que você faz? 🏷️👀\nNo grupo a gente só posta quando o desconto é de verdade: a naninha saiu por R$ 27,06. Comenta GRUPO que eu te mando o link do Achadinhos 2R · Mamãe & Bebê 💗\n#maternidade #achadinhos #blackfriday #humordecasal",
+  "status": "roteiro",
+  "palavra_chave": "GRUPO",
+  "narrador": "gancho em 2ª pessoa, depois 3ª pessoa em tom sério de documentário (o humor vem do contraste)",
+  "regenerar": false,
+  "erro": null,
+  "gancho_tela": "Você vê uma placa de cinquenta por cento de desconto. Qual é a primeira coisa que você faz?",
+  "narracao": "Você vê uma placa de cinquenta por cento de desconto. Qual é a primeira coisa que você faz? Quase todo mundo erra: corre pro caixa. Foi o que o marido da Júlia fez. A naninha antialérgica, com cinquenta por cento de desconto, saiu por cinquenta e nove e noventa. Em casa, a Júlia descolou o adesivo da etiqueta. Embaixo, o preço de antes: cinquenta e nove e noventa. Naquela noite, no grupo de achadinhos, chegou a mesma naninha, de cinquenta e nove e noventa por vinte e sete e seis. Trinta e dois reais de diferença. Desconto de verdade. O marido pegou a naninha e saiu. Voltou na loja pra reclamar. E saiu com outra naninha. Também com cinquenta por cento. Hoje, quando vê uma placa de cinquenta por cento, ele faz a coisa certa: tira foto e manda pra Júlia.",
   "hashtags": [
-   "#humor",
+   "#maternidade",
+   "#achadinhos",
    "#blackfriday",
-   "#pov",
-   "#economia",
-   "#historiaanimada"
+   "#humordecasal"
   ],
-  "capa": "frame do gancho (t=1.5s)",
-  "obs": "Roteiro escrito em 06/12 na conversa Roteiro dos vídeos. Preços da grade de 06/12: conferir na grade do dia antes da prévia."
+  "personagens": [
+   "marido",
+   "Júlia"
+  ],
+  "duracao_estimada_s": 61.3
  },
  {
   "id": "2026-12-10-cha-de-bebe",
   "data_post": "2026-12-10T12:00:00-03:00",
-  "status": "roteiro",
-  "titulo": "O chá de bebê",
-  "gancho_tela": "O chá de bebê",
-  "estrutura": "antes/depois",
-  "narrador": "1ª pessoa (Mari)",
-  "personagens": [
-   "Mari",
-   "pai",
-   "bebê"
-  ],
-  "marca_quem": "a amiga que vai fazer chá",
+  "historia_id": 4,
+  "titulo": "O presente do chá de bebê",
+  "marca_quem": "a amiga que vai fazer chá de bebê",
+  "referencia": {
+   "perfil": "nuncafacaisso3d",
+   "shortcode": "Df2wV7Ulfzr",
+   "url": "https://www.instagram.com/reel/Df2wV7Ulfzr/",
+   "arquivo": "agente-instagram/engenharia-reversa/2026-12-06-nuncafacaisso3d-Df2wV7Ulfzr.md",
+   "molde": "regras do Arthur 08/12 (formato-video-diario.md): gancho em 2ª pessoa, escalada em cadeia, grupo só como um momento no meio, final que fecha a história, chamada só na legenda"
+  },
+  "estrutura": "'primeira vez' + nunca faça isso, contado como escalada em cadeia (cada regra quebrada vira o erro seguinte); final com troca inesperada",
   "ofertas": [
    {
-    "mlb": "MLB4260596585",
-    "titulo": "Bomba Tira Leite Materno Elétrica Portátil (mais vendido #5)",
-    "de": 115.99,
-    "por": 58.1
+    "titulo": "Naninha Ursinho Antialérgica",
+    "de": 59.9,
+    "por": 27.06,
+    "svg": "naninha",
+    "emoji": "🧸",
+    "mlb": "MLB7191489506",
+    "link": "https://meli.la/1piVvAk",
+    "hora": "15:18"
    }
   ],
-  "narracao": "Eu ganhei quarenta pacotes de fralda RN no chá de bebê. Fiquei rica, pensei. Duas semanas depois... o bebê não cabia mais no RN. Trinta e oito pacotes parados no armário. E o que eu precisava de verdade, ninguém deu: a bomba de tira leite. No grupo, as mães já tinham avisado: no chá, peça P e M, e deixa a bomba na lista. A elétrica, de cento e quinze por cinquenta e oito. Comenta GRUPO que eu te mando o link. E marca a amiga que vai fazer chá.",
   "cenas": [
    {
-    "ordem": 1,
-    "lugar": "sala",
-    "fala": "Eu ganhei quarenta pacotes de fralda RN no chá de bebê. Fiquei rica, pensei.",
-    "acao": "Mari ao lado de pilha de pacotes (produto svg fralda); título"
+    "tipo": "lugar",
+    "cenario": "sala",
+    "fala": "Vai no primeiro chá de bebê de uma amiga? Então nunca deixe o marido escolher o presente.",
+    "legendas": [
+     "Vai no primeiro *chá* *de* *bebê* de uma amiga?",
+     "Então nunca deixe o *marido* escolher o presente."
+    ],
+    "personagens": [
+     {
+      "quem": "julia",
+      "pos": "esq",
+      "expressao": "sorrindo",
+      "olha": "dir",
+      "reacoes": [
+       {
+        "na_palavra": "nunca",
+        "expressao": "desconfiada",
+        "acao": "aponta"
+       }
+      ]
+     },
+     {
+      "quem": "pai",
+      "pos": "dir",
+      "expressao": "feliz",
+      "reacoes": [
+       {
+        "na_palavra": "presente",
+        "acao": "comemora"
+       }
+      ]
+     }
+    ]
    },
    {
-    "ordem": 2,
-    "lugar": "quarto",
-    "fala": "Duas semanas depois...",
-    "acao": "selo: faixa '2 semanas depois'"
+    "tipo": "lugar",
+    "cenario": "rua",
+    "fala": "O marido da Júlia voltou com um ursinho do tamanho dele. Não cabia na porta.",
+    "legendas": false,
+    "personagens": [
+     {
+      "quem": "pai",
+      "pos": "esq",
+      "expressao": "feliz",
+      "entra": {
+       "de": "esq"
+      },
+      "reacoes": [
+       {
+        "na_palavra": "porta",
+        "expressao": "surpresa",
+        "acao": "suor"
+       }
+      ]
+     }
+    ],
+    "produtos": [
+     {
+      "svg": "naninha",
+      "x": 470,
+      "y": 520,
+      "tam": 640,
+      "na_palavra": "ursinho"
+     }
+    ],
+    "carimbo": {
+     "texto": "ERRO Nº 1",
+     "na_palavra": "porta"
+    }
    },
    {
-    "ordem": 3,
-    "lugar": "quarto",
-    "fala": "o bebê não cabia mais no RN. Trinta e oito pacotes parados no armário.",
-    "acao": "bebê grandinho; carimbo 'ERRO'"
+    "tipo": "lugar",
+    "cenario": "brinquedos",
+    "fala": "Ele trocou por uma naninha antialérgica, pequena e certinha. Cinquenta e nove e noventa. Pagou feliz.",
+    "legendas": [
+     "R$ 59,90"
+    ],
+    "personagens": [
+     {
+      "quem": "pai",
+      "pos": "esq",
+      "expressao": "neutra",
+      "reacoes": [
+       {
+        "na_palavra": "pagou",
+        "expressao": "feliz",
+        "acao": "comemora"
+       }
+      ]
+     }
+    ],
+    "produto": {
+     "svg": "naninha",
+     "na_palavra": "naninha"
+    },
+    "etiquetas": [
+     {
+      "lado": "dir",
+      "rotulo": "LOJA",
+      "valor": "R$ 59,90",
+      "cor": "vermelho",
+      "na_palavra": "cinquenta"
+     }
+    ],
+    "carimbo": {
+     "texto": "ERRO Nº 2",
+     "na_palavra": "pagou"
+    }
    },
    {
-    "ordem": 4,
-    "lugar": "sala",
-    "fala": "E o que eu precisava de verdade, ninguém deu: a bomba de tira leite.",
-    "acao": "Mari com a mão na testa; interrogação"
+    "tipo": "celular",
+    "membros": "Ana, Bia, Carla, Júlia, você",
+    "hora": "15:19",
+    "fala": "Na mesma tarde, a Júlia abriu o grupo de achadinhos. A mesma naninha, por vinte e sete e seis.",
+    "legendas": [
+     "de *R$* *59,90* por *R$* *27,06*"
+    ]
    },
    {
-    "ordem": 5,
-    "lugar": "celular",
-    "fala": "No grupo, as mães já tinham avisado: no chá, peça P e M, e deixa a bomba na lista.",
-    "acao": "WhatsApp do grupo com a dica"
+    "tipo": "lugar",
+    "cenario": "sala",
+    "fala": "Trinta e dois reais de diferença. O marido jurou que no chá ninguém ia saber.",
+    "legendas": [
+     "R$ *32* de diferença."
+    ],
+    "personagens": [
+     {
+      "quem": "julia",
+      "pos": "dir",
+      "expressao": "desconfiada",
+      "reacoes": [
+       {
+        "na_palavra": "trinta",
+        "acao": "celular"
+       }
+      ]
+     },
+     {
+      "quem": "pai",
+      "pos": "esq",
+      "expressao": "neutra",
+      "reacoes": [
+       {
+        "na_palavra": "trinta",
+        "expressao": "surpresa",
+        "acao": "suor",
+        "forca": 1.6
+       },
+       {
+        "na_palavra": "jurou",
+        "expressao": "sorrindo",
+        "acao": "acena"
+       }
+      ]
+     }
+    ],
+    "tremer": "trinta",
+    "etiquetas": [
+     {
+      "lado": "esq",
+      "rotulo": "LOJA",
+      "valor": "R$ 59,90",
+      "cor": "vermelho",
+      "na_palavra": "trinta"
+     },
+     {
+      "lado": "dir",
+      "rotulo": "GRUPO",
+      "valor": "R$ 27,06",
+      "cor": "verde",
+      "na_palavra": "trinta"
+     }
+    ]
    },
    {
-    "ordem": 6,
-    "lugar": "loja",
-    "fala": "A elétrica, de cento e quinze por cinquenta e oito.",
-    "acao": "produto (imagem da oferta); R$ 115,99 → R$ 58,10"
+    "tipo": "lugar",
+    "cenario": "cafe",
+    "fala": "No chá, a amiga abriu os presentes. Uma naninha. Outra naninha. Mais uma naninha.",
+    "legendas": false,
+    "personagens": [
+     {
+      "quem": "julia",
+      "pos": "esq",
+      "expressao": "sorrindo",
+      "reacoes": [
+       {
+        "na_palavra": "mais",
+        "expressao": "surpresa",
+        "forca": 1.4
+       }
+      ]
+     }
+    ],
+    "produtos": [
+     {
+      "svg": "naninha",
+      "x": 330,
+      "y": 800,
+      "tam": 170,
+      "na_palavra": "uma"
+     },
+     {
+      "svg": "naninha",
+      "x": 520,
+      "y": 800,
+      "tam": 170,
+      "na_palavra": "outra"
+     },
+     {
+      "svg": "naninha",
+      "x": 710,
+      "y": 800,
+      "tam": 170,
+      "na_palavra": "mais"
+     }
+    ]
    },
    {
-    "ordem": 7,
-    "lugar": "chamada",
-    "fala": "Comenta GRUPO que eu te mando o link. E marca a amiga que vai fazer chá.",
-    "acao": "logo + GRUPO"
+    "tipo": "lugar",
+    "cenario": "cafe",
+    "fala": "Três convidadas tinham comprado no mesmo grupo. Por vinte e sete. O marido foi o único que pagou cinquenta e nove.",
+    "legendas": [
+     "Elas: R$ 27,06",
+     "Ele: R$ 59,90"
+    ],
+    "personagens": [
+     {
+      "quem": "pai",
+      "pos": "dir",
+      "expressao": "sorrindo",
+      "entra": {
+       "de": "dir"
+      },
+      "reacoes": [
+       {
+        "na_palavra": "único",
+        "expressao": "triste",
+        "acao": "suor"
+       }
+      ]
+     }
+    ],
+    "carimbo": {
+     "texto": "ERRO Nº 3",
+     "na_palavra": "único"
+    }
+   },
+   {
+    "tipo": "lugar",
+    "cenario": "loja",
+    "fala": "Na semana seguinte, a amiga trocou as quatro naninhas... por fralda.",
+    "legendas": [
+     "Trocou as 4 naninhas... por *fralda.*"
+    ],
+    "personagens": [
+     {
+      "quem": "julia",
+      "pos": "esq",
+      "expressao": "surpresa",
+      "reacoes": [
+       {
+        "na_palavra": "fralda",
+        "expressao": "feliz",
+        "acao": "acena"
+       }
+      ]
+     }
+    ],
+    "produto": {
+     "svg": "fralda",
+     "na_palavra": "fralda"
+    }
+   },
+   {
+    "tipo": "chamada",
+    "personagens": [
+     "julia",
+     "pai"
+    ],
+    "fala": "",
+    "duracao": 3.0,
+    "legendas": false
    }
   ],
-  "legenda_post": "Ganhei 40 pacotes de fralda RN no chá... 😅\n\nMarca a amiga que vai fazer chá 👇",
+  "legenda_post": "Vai no primeiro chá de bebê de uma amiga? Nunca deixe o marido escolher o presente 😅🧸\nA naninha antialérgica tava por R$ 27,06 no grupo. Comenta GRUPO que eu te mando o link do Achadinhos 2R · Mamãe & Bebê 💗\n#chadebebe #maternidade #achadinhos #humordecasal",
+  "status": "roteiro",
+  "palavra_chave": "GRUPO",
+  "narrador": "gancho em 2ª pessoa, depois 3ª pessoa em tom sério de documentário (o humor vem do contraste)",
+  "regenerar": false,
+  "erro": null,
+  "gancho_tela": "Vai no primeiro chá de bebê de uma amiga? Então nunca deixe o marido escolher o presente.",
+  "narracao": "Vai no primeiro chá de bebê de uma amiga? Então nunca deixe o marido escolher o presente. O marido da Júlia voltou com um ursinho do tamanho dele. Não cabia na porta. Ele trocou por uma naninha antialérgica, pequena e certinha. Cinquenta e nove e noventa. Pagou feliz. Na mesma tarde, a Júlia abriu o grupo de achadinhos. A mesma naninha, por vinte e sete e seis. Trinta e dois reais de diferença. O marido jurou que no chá ninguém ia saber. No chá, a amiga abriu os presentes. Uma naninha. Outra naninha. Mais uma naninha. Três convidadas tinham comprado no mesmo grupo. Por vinte e sete. O marido foi o único que pagou cinquenta e nove. Na semana seguinte, a amiga trocou as quatro naninhas... por fralda.",
   "hashtags": [
    "#chadebebe",
-   "#gravidez",
-   "#humor",
-   "#dicas",
-   "#historiaanimada"
+   "#maternidade",
+   "#achadinhos",
+   "#humordecasal"
   ],
-  "capa": "frame do gancho (t=1.5s)",
-  "obs": "Roteiro escrito em 06/12 na conversa Roteiro dos vídeos. Preços da grade de 06/12: conferir na grade do dia antes da prévia."
+  "personagens": [
+   "Júlia",
+   "marido"
+  ],
+  "duracao_estimada_s": 58.4
  },
  {
   "id": "2026-12-10-caixas-escondidas",
   "data_post": "2026-12-10T17:30:00-03:00",
-  "status": "roteiro",
-  "titulo": "As caixas escondidas",
-  "gancho_tela": "As caixas escondidas",
-  "estrutura": "mistério com revelação",
-  "narrador": "3ª pessoa",
-  "personagens": [
-   "Mari",
-   "pai"
-  ],
+  "historia_id": 15,
+  "titulo": "A caixa escondida",
   "marca_quem": "quem esconde compra em casa",
+  "referencia": {
+   "perfil": "engenhocurioso3d",
+   "shortcode": "DgkaH1UxYAP",
+   "url": "https://www.instagram.com/reel/DgkaH1UxYAP/",
+   "arquivo": "agente-instagram/engenharia-reversa/2026-12-06-engenhocurioso3d-DgkaH1UxYAP.md",
+   "molde": "regras do Arthur 08/12 (formato-video-diario.md): gancho em 2ª pessoa, escalada em cadeia, grupo só como um momento no meio, final que fecha a história, chamada só na legenda"
+  },
+  "estrutura": "cadeia solução → problema novo (cada esconderijo dá errado); grupo no meio; final com a inversão (agora é ele quem esconde)",
   "ofertas": [
    {
-    "mlb": "MLB4631346677",
-    "titulo": "Kit 4 Travas de Geladeira e Gavetas (mais vendido #37)",
-    "de": 49.0,
-    "por": 19.98
-   },
-   {
-    "mlb": "MLB5525263450",
-    "titulo": "Bicicleta de Equilíbrio Brinq Kids (mais vendido #13)",
+    "titulo": "Bicicleta de Equilíbrio Brinq Kids",
     "de": 135.05,
-    "por": 53.91
+    "por": 64.31,
+    "svg": "bicicleta",
+    "emoji": "🚲",
+    "mlb": "MLB4020408443",
+    "link": "https://meli.la/124T9mz",
+    "hora": "10:27"
    }
   ],
-  "narracao": "Toda semana chega uma caixa, e a Mari esconde no armário. O marido começou a desconfiar. Abriu a primeira: trava de geladeira. Abriu a segunda: uma bicicleta sem pedal. Ele foi tirar satisfação: quanto você tá gastando? Ela mostrou. Trava, de quarenta e nove por dezenove. Bicicleta, de cento e trinta e cinco por cinquenta e três. Ela não esconde porque gastou muito. Esconde porque é presente de Natal. Comenta GRUPO que eu te mando o link. E marca quem esconde compra em casa.",
   "cenas": [
    {
-    "ordem": 1,
-    "lugar": "sala",
-    "fala": "Toda semana chega uma caixa, e a Mari esconde no armário.",
-    "acao": "Mari olhando pros lados com caixa; título"
+    "tipo": "lugar",
+    "cenario": "sala",
+    "fala": "Você já tentou esconder uma compra do marido?",
+    "legendas": [
+     "Você já tentou *esconder* uma compra do *marido?*"
+    ],
+    "personagens": [
+     {
+      "quem": "julia",
+      "pos": "esq",
+      "expressao": "sorrindo",
+      "olha": "dir"
+     },
+     {
+      "quem": "pai",
+      "pos": "dir",
+      "expressao": "desconfiada",
+      "reacoes": [
+       {
+        "na_palavra": "marido",
+        "expressao": "surpresa"
+       }
+      ]
+     }
+    ],
+    "produto": {
+     "svg": "caixa"
+    }
    },
    {
-    "ordem": 2,
-    "lugar": "sala",
-    "fala": "O marido começou a desconfiar.",
-    "acao": "pai de olho; interrogação"
+    "tipo": "lugar",
+    "cenario": "sala",
+    "fala": "A Júlia comprou o presente de Natal do filho e escondeu a caixa atrás do sofá. O marido achou em dez minutos.",
+    "legendas": [
+     "10 minutos."
+    ],
+    "personagens": [
+     {
+      "quem": "pai",
+      "pos": "esq",
+      "expressao": "desconfiada",
+      "reacoes": [
+       {
+        "na_palavra": "achou",
+        "expressao": "surpresa",
+        "acao": "aponta"
+       }
+      ]
+     }
+    ],
+    "produtos": [
+     {
+      "svg": "caixa",
+      "x": 600,
+      "y": 900,
+      "tam": 300,
+      "na_palavra": "caixa"
+     }
+    ],
+    "carimbo": {
+     "texto": "ERRO Nº 1",
+     "na_palavra": "minutos"
+    }
    },
    {
-    "ordem": 3,
-    "lugar": "quarto",
-    "fala": "Abriu a primeira: trava de geladeira. Abriu a segunda: uma bicicleta sem pedal.",
-    "acao": "produto (imagem trava), depois produto (imagem bicicleta), um de cada vez"
+    "tipo": "lugar",
+    "cenario": "quarto",
+    "fala": "Ela levou a caixa pro quarto e escreveu em cima: fralda. O marido achou ótimo e abriu pra trocar o bebê.",
+    "legendas": false,
+    "personagens": [
+     {
+      "quem": "pai",
+      "pos": "esq",
+      "expressao": "feliz",
+      "reacoes": [
+       {
+        "na_palavra": "abriu",
+        "acao": "comemora"
+       }
+      ]
+     },
+     {
+      "quem": "bebe",
+      "pos": "dir",
+      "expressao": "surpresa"
+     }
+    ],
+    "produtos": [
+     {
+      "svg": "caixa",
+      "x": 560,
+      "y": 960,
+      "tam": 260,
+      "na_palavra": "caixa"
+     }
+    ],
+    "selo": {
+     "texto": "FRALDA",
+     "na_palavra": "fralda"
+    }
    },
    {
-    "ordem": 4,
-    "lugar": "quarto",
-    "fala": "Ele foi tirar satisfação: quanto você tá gastando?",
-    "acao": "pai bravo; tremer"
+    "tipo": "lugar",
+    "cenario": "quarto",
+    "fala": "Dentro, uma bicicleta de equilíbrio. O marido perguntou: quanto foi isso?",
+    "legendas": false,
+    "personagens": [
+     {
+      "quem": "pai",
+      "pos": "esq",
+      "expressao": "surpresa",
+      "reacoes": [
+       {
+        "na_palavra": "quanto",
+        "expressao": "desconfiada",
+        "acao": "suor"
+       }
+      ]
+     },
+     {
+      "quem": "bebe",
+      "pos": "dir",
+      "expressao": "feliz",
+      "reacoes": [
+       {
+        "na_palavra": "bicicleta",
+        "acao": "acena"
+       }
+      ]
+     }
+    ],
+    "produto": {
+     "svg": "bicicleta",
+     "na_palavra": "bicicleta"
+    },
+    "carimbo": {
+     "texto": "ERRO Nº 2",
+     "na_palavra": "quanto"
+    }
    },
    {
-    "ordem": 5,
-    "lugar": "placar",
-    "fala": "Ela mostrou. Trava, de quarenta e nove por dezenove. Bicicleta, de cento e trinta e cinco por cinquenta e três.",
-    "acao": "R$ 49,00 → R$ 19,98; depois R$ 135,05 → R$ 53,91"
+    "tipo": "lugar",
+    "cenario": "sala",
+    "fala": "Ela confessou. Ele fez as contas: na loja de brinquedos, cento e trinta e cinco reais.",
+    "legendas": [
+     "R$ 135,05"
+    ],
+    "personagens": [
+     {
+      "quem": "julia",
+      "pos": "dir",
+      "expressao": "triste",
+      "reacoes": [
+       {
+        "na_palavra": "confessou",
+        "acao": "suor"
+       }
+      ]
+     },
+     {
+      "quem": "pai",
+      "pos": "esq",
+      "expressao": "desconfiada",
+      "reacoes": [
+       {
+        "na_palavra": "cento",
+        "expressao": "surpresa",
+        "forca": 1.4
+       }
+      ]
+     }
+    ],
+    "etiquetas": [
+     {
+      "lado": "esq",
+      "rotulo": "LOJA",
+      "valor": "R$ 135,05",
+      "cor": "vermelho",
+      "na_palavra": "cento"
+     }
+    ]
    },
    {
-    "ordem": 6,
-    "lugar": "sala",
-    "fala": "Ela não esconde porque gastou muito. Esconde porque é presente de Natal.",
-    "acao": "carimbo 'PRESENTE'; pai sem graça"
+    "tipo": "celular",
+    "membros": "Ana, Bia, Carla, Júlia, você",
+    "hora": "10:28",
+    "fala": "Aí ela mostrou de onde veio: do grupo de achadinhos. A mesma bicicleta, por sessenta e quatro e trinta e um.",
+    "legendas": [
+     "de *R$* *135,05* por *R$* *64,31*"
+    ]
    },
    {
-    "ordem": 7,
-    "lugar": "chamada",
-    "fala": "Comenta GRUPO que eu te mando o link. E marca quem esconde compra em casa.",
-    "acao": "logo + GRUPO; Mari aponta pro pai"
+    "tipo": "lugar",
+    "cenario": "sala",
+    "fala": "Setenta reais de diferença. O marido ficou em silêncio. E pediu o link.",
+    "legendas": [
+     "R$ *70* de diferença."
+    ],
+    "personagens": [
+     {
+      "quem": "julia",
+      "pos": "dir",
+      "expressao": "feliz",
+      "reacoes": [
+       {
+        "na_palavra": "link",
+        "acao": "celular"
+       }
+      ]
+     },
+     {
+      "quem": "pai",
+      "pos": "esq",
+      "expressao": "neutra",
+      "reacoes": [
+       {
+        "na_palavra": "setenta",
+        "expressao": "surpresa",
+        "acao": "suor",
+        "forca": 1.6
+       },
+       {
+        "na_palavra": "link",
+        "expressao": "sorrindo"
+       }
+      ]
+     }
+    ],
+    "tremer": "setenta",
+    "etiquetas": [
+     {
+      "lado": "esq",
+      "rotulo": "LOJA",
+      "valor": "R$ 135,05",
+      "cor": "vermelho",
+      "na_palavra": "setenta"
+     },
+     {
+      "lado": "dir",
+      "rotulo": "GRUPO",
+      "valor": "R$ 64,31",
+      "cor": "verde",
+      "na_palavra": "setenta"
+     }
+    ]
+   },
+   {
+    "tipo": "lugar",
+    "cenario": "sala",
+    "fala": "Uma semana depois, chegou outra caixa. Dessa vez, quem escondeu foi ele.",
+    "legendas": [
+     "Dessa vez, quem escondeu foi *ele.*"
+    ],
+    "personagens": [
+     {
+      "quem": "pai",
+      "pos": "esq",
+      "expressao": "sorrindo",
+      "entra": {
+       "de": "esq"
+      },
+      "reacoes": [
+       {
+        "na_palavra": "escondeu",
+        "expressao": "feliz",
+        "acao": "acena"
+       }
+      ]
+     },
+     {
+      "quem": "julia",
+      "pos": "dir",
+      "expressao": "desconfiada",
+      "reacoes": [
+       {
+        "na_palavra": "ele",
+        "expressao": "surpresa",
+        "forca": 1.3
+       }
+      ]
+     }
+    ],
+    "produtos": [
+     {
+      "svg": "caixa",
+      "x": 120,
+      "y": 980,
+      "tam": 220,
+      "na_palavra": "caixa"
+     }
+    ]
+   },
+   {
+    "tipo": "chamada",
+    "personagens": [
+     "julia",
+     "pai"
+    ],
+    "fala": "",
+    "duracao": 3.0,
+    "legendas": false
    }
   ],
-  "legenda_post": "Toda semana chega uma caixa nova... 📦👀\n\nMarca quem esconde compra em casa 👇",
+  "legenda_post": "Você já tentou esconder uma compra do marido? 📦🤫\nA bicicleta de equilíbrio do Natal saiu por R$ 64,31 no grupo. Comenta GRUPO que eu te mando o link do Achadinhos 2R · Mamãe & Bebê 💗\n#natal #maternidade #achadinhos #humordecasal",
+  "status": "roteiro",
+  "palavra_chave": "GRUPO",
+  "narrador": "gancho em 2ª pessoa, depois 3ª pessoa em tom sério de documentário (o humor vem do contraste)",
+  "regenerar": false,
+  "erro": null,
+  "gancho_tela": "Você já tentou esconder uma compra do marido?",
+  "narracao": "Você já tentou esconder uma compra do marido? A Júlia comprou o presente de Natal do filho e escondeu a caixa atrás do sofá. O marido achou em dez minutos. Ela levou a caixa pro quarto e escreveu em cima: fralda. O marido achou ótimo e abriu pra trocar o bebê. Dentro, uma bicicleta de equilíbrio. O marido perguntou: quanto foi isso? Ela confessou. Ele fez as contas: na loja de brinquedos, cento e trinta e cinco reais. Aí ela mostrou de onde veio: do grupo de achadinhos. A mesma bicicleta, por sessenta e quatro e trinta e um. Setenta reais de diferença. O marido ficou em silêncio. E pediu o link. Uma semana depois, chegou outra caixa. Dessa vez, quem escondeu foi ele.",
   "hashtags": [
-   "#humordecasal",
-   "#casal",
    "#natal",
-   "#humor",
-   "#historiaanimada"
+   "#maternidade",
+   "#achadinhos",
+   "#humordecasal"
   ],
-  "capa": "frame do gancho (t=1.5s)",
-  "obs": "Roteiro escrito em 06/12 na conversa Roteiro dos vídeos. Preços da grade de 06/12: conferir na grade do dia antes da prévia."
+  "personagens": [
+   "Júlia",
+   "marido",
+   "bebê"
+  ],
+  "duracao_estimada_s": 55.6
  },
  {
   "id": "2026-12-11-primeiro-banho",
   "data_post": "2026-12-11T12:00:00-03:00",
-  "status": "roteiro",
-  "titulo": "O primeiro banho",
-  "gancho_tela": "O primeiro banho",
-  "estrutura": "erros em escalada",
-  "narrador": "3ª pessoa",
-  "personagens": [
-   "pai",
-   "Mari",
-   "bebê"
-  ],
-  "marca_quem": "o pai que dá banho",
+  "historia_id": 19,
+  "titulo": "A naninha esquecida",
+  "marca_quem": "a mãe que já voltou pra buscar a naninha",
+  "referencia": {
+   "perfil": "daumjeitoofc",
+   "shortcode": "DgchANyxWY1",
+   "url": "https://www.instagram.com/reel/DgchANyxWY1/",
+   "arquivo": "agente-instagram/engenharia-reversa/2026-12-06-daumjeitoofc-DgchANyxWY1.md",
+   "molde": "regras do Arthur 08/12 (formato-video-diario.md): gancho em 2ª pessoa, escalada em cadeia, grupo só como um momento no meio, final que fecha a história, chamada só na legenda"
+  },
+  "estrutura": "situação que toda mãe viveu + soluções em escalada (cada uma piora); grupo no meio; virada de palavra no fim (não comprou X, comprou Y)",
   "ofertas": [
    {
-    "mlb": "MLB3835855585",
-    "titulo": "Kit Banho Burigotto (mais vendido #41)",
-    "de": 510.0,
-    "por": 239.0
+    "titulo": "Naninha Ursinho Antialérgica",
+    "de": 59.9,
+    "por": 27.06,
+    "svg": "naninha",
+    "emoji": "🧸",
+    "mlb": "MLB7191489506",
+    "link": "https://meli.la/1piVvAk",
+    "hora": "22:31"
    }
   ],
-  "narracao": "Primeiro banho em casa. O pai disse: deixa comigo. Erro número um: usou a bacia de lavar roupa. Erro número dois: a água, sem termômetro, no chute. Erro número três: correu na loja e voltou com o kit de banho de quinhentos e dez reais. A Mari respirou fundo e abriu o grupo. O mesmo kit, com banheira e tudo, por duzentos e trinta e nove. Ele devolveu o dele no mesmo dia. Comenta GRUPO que eu te mando o link. E marca o pai que dá banho.",
   "cenas": [
    {
-    "ordem": 1,
-    "lugar": "quarto",
-    "fala": "Primeiro banho em casa. O pai disse: deixa comigo.",
-    "acao": "pai confiante com o bebê; título"
+    "tipo": "lugar",
+    "cenario": "quarto",
+    "fala": "Você já viajou e esqueceu a naninha do bebê em casa?",
+    "legendas": [
+     "Você já viajou e esqueceu a *naninha* do bebê em casa?"
+    ],
+    "personagens": [
+     {
+      "quem": "julia",
+      "pos": "esq",
+      "expressao": "surpresa",
+      "olha": "dir",
+      "reacoes": [
+       {
+        "na_palavra": "esqueceu",
+        "expressao": "triste",
+        "acao": "suor"
+       }
+      ]
+     },
+     {
+      "quem": "bebe",
+      "pos": "dir",
+      "expressao": "triste"
+     }
+    ]
    },
    {
-    "ordem": 2,
-    "lugar": "sala",
-    "fala": "Erro número um: usou a bacia de lavar roupa.",
-    "acao": "carimbo 'ERRO Nº 1'"
+    "tipo": "lugar",
+    "cenario": "quarto",
+    "fala": "Na casa da avó, o bebê não dormia. Meia-noite. Uma da manhã. Duas.",
+    "legendas": [
+     "00:00",
+     "01:00",
+     "02:00"
+    ],
+    "personagens": [
+     {
+      "quem": "bebe",
+      "pos": "dir",
+      "expressao": "triste",
+      "reacoes": [
+       {
+        "na_palavra": "duas",
+        "expressao": "surpresa",
+        "forca": 1.3
+       }
+      ]
+     },
+     {
+      "quem": "julia",
+      "pos": "esq",
+      "expressao": "desconfiada",
+      "reacoes": [
+       {
+        "na_palavra": "duas",
+        "expressao": "triste",
+        "acao": "suor"
+       }
+      ]
+     }
+    ]
    },
    {
-    "ordem": 3,
-    "lugar": "sala",
-    "fala": "Erro número dois: a água, sem termômetro, no chute.",
-    "acao": "carimbo 'ERRO Nº 2'; Mari de mão na testa"
+    "tipo": "lugar",
+    "cenario": "rua",
+    "fala": "O marido teve uma ideia: voltar pra buscar. Duas horas de estrada.",
+    "legendas": [
+     "2 horas de estrada."
+    ],
+    "personagens": [
+     {
+      "quem": "pai",
+      "pos": "esq",
+      "expressao": "feliz",
+      "entra": {
+       "de": "esq"
+      },
+      "reacoes": [
+       {
+        "na_palavra": "ideia",
+        "acao": "aponta"
+       }
+      ]
+     }
+    ],
+    "selo": {
+     "texto": "2 horas depois",
+     "na_palavra": "estrada"
+    }
    },
    {
-    "ordem": 4,
-    "lugar": "loja",
-    "fala": "Erro número três: correu na loja e voltou com o kit de banho de quinhentos e dez reais.",
-    "acao": "carimbo 'ERRO Nº 3'; etiqueta vermelha R$ 510,00"
+    "tipo": "lugar",
+    "cenario": "sala",
+    "fala": "Chegou em casa. A naninha não estava lá. Estava na mala, desde o começo.",
+    "legendas": false,
+    "personagens": [
+     {
+      "quem": "pai",
+      "pos": "esq",
+      "expressao": "surpresa",
+      "reacoes": [
+       {
+        "na_palavra": "mala",
+        "expressao": "triste",
+        "acao": "suor",
+        "forca": 1.5
+       }
+      ]
+     }
+    ],
+    "carimbo": {
+     "texto": "ERRO Nº 1",
+     "na_palavra": "começo"
+    },
+    "produto": {
+     "svg": "naninha",
+     "na_palavra": "mala"
+    }
    },
    {
-    "ordem": 5,
-    "lugar": "celular",
-    "fala": "A Mari respirou fundo e abriu o grupo. O mesmo kit, com banheira e tudo, por duzentos e trinta e nove.",
-    "acao": "grupo; etiqueta verde R$ 239,00"
+    "tipo": "lugar",
+    "cenario": "brinquedos",
+    "fala": "No dia seguinte, pra garantir, ele comprou uma reserva. Cinquenta e nove e noventa.",
+    "legendas": [
+     "R$ 59,90"
+    ],
+    "personagens": [
+     {
+      "quem": "pai",
+      "pos": "esq",
+      "expressao": "neutra",
+      "entra": {
+       "de": "esq"
+      },
+      "reacoes": [
+       {
+        "na_palavra": "reserva",
+        "expressao": "feliz",
+        "acao": "comemora"
+       }
+      ]
+     }
+    ],
+    "produto": {
+     "svg": "naninha",
+     "na_palavra": "reserva"
+    },
+    "etiquetas": [
+     {
+      "lado": "dir",
+      "rotulo": "LOJA",
+      "valor": "R$ 59,90",
+      "cor": "vermelho",
+      "na_palavra": "cinquenta"
+     }
+    ],
+    "carimbo": {
+     "texto": "ERRO Nº 2",
+     "na_palavra": "noventa"
+    }
    },
    {
-    "ordem": 6,
-    "lugar": "rua",
-    "fala": "Ele devolveu o dele no mesmo dia.",
-    "acao": "pai voltando com a caixa"
+    "tipo": "celular",
+    "membros": "Ana, Bia, Carla, Júlia, você",
+    "hora": "22:31",
+    "fala": "À noite, a Júlia viu no grupo de achadinhos a mesma naninha antialérgica, por vinte e sete e seis.",
+    "legendas": [
+     "de *R$* *59,90* por *R$* *27,06*"
+    ]
    },
    {
-    "ordem": 7,
-    "lugar": "chamada",
-    "fala": "Comenta GRUPO que eu te mando o link. E marca o pai que dá banho.",
-    "acao": "logo + GRUPO; Mari aponta pro pai"
+    "tipo": "lugar",
+    "cenario": "sala",
+    "fala": "Trinta e dois reais de diferença. Com o que ele pagou numa, dava pra comprar duas.",
+    "legendas": [
+     "R$ *32* de diferença."
+    ],
+    "personagens": [
+     {
+      "quem": "julia",
+      "pos": "dir",
+      "expressao": "desconfiada",
+      "reacoes": [
+       {
+        "na_palavra": "trinta",
+        "acao": "celular"
+       }
+      ]
+     },
+     {
+      "quem": "pai",
+      "pos": "esq",
+      "expressao": "neutra",
+      "reacoes": [
+       {
+        "na_palavra": "trinta",
+        "expressao": "surpresa",
+        "acao": "suor",
+        "forca": 1.6
+       },
+       {
+        "na_palavra": "duas",
+        "expressao": "triste"
+       }
+      ]
+     }
+    ],
+    "tremer": "trinta",
+    "etiquetas": [
+     {
+      "lado": "esq",
+      "rotulo": "LOJA",
+      "valor": "R$ 59,90",
+      "cor": "vermelho",
+      "na_palavra": "trinta"
+     },
+     {
+      "lado": "dir",
+      "rotulo": "GRUPO",
+      "valor": "R$ 27,06",
+      "cor": "verde",
+      "na_palavra": "trinta"
+     }
+    ]
+   },
+   {
+    "tipo": "lugar",
+    "cenario": "quarto",
+    "fala": "Hoje tem uma naninha na casa da avó, uma no carro e uma no berço. O bebê dorme em qualquer lugar.",
+    "legendas": false,
+    "personagens": [
+     {
+      "quem": "bebe",
+      "pos": "dir",
+      "expressao": "feliz",
+      "reacoes": [
+       {
+        "na_palavra": "dorme",
+        "expressao": "sorrindo"
+       }
+      ]
+     }
+    ],
+    "produtos": [
+     {
+      "svg": "naninha",
+      "x": 120,
+      "y": 760,
+      "tam": 170,
+      "na_palavra": "avó"
+     },
+     {
+      "svg": "naninha",
+      "x": 300,
+      "y": 760,
+      "tam": 170,
+      "na_palavra": "carro"
+     },
+     {
+      "svg": "naninha",
+      "x": 480,
+      "y": 760,
+      "tam": 170,
+      "na_palavra": "berço"
+     }
+    ]
+   },
+   {
+    "tipo": "lugar",
+    "cenario": "sala",
+    "fala": "Ela não comprou três naninhas. Comprou três noites de sono.",
+    "legendas": [
+     "Ela não comprou 3 naninhas.",
+     "Comprou 3 *noites* *de* *sono.*"
+    ],
+    "personagens": [
+     {
+      "quem": "julia",
+      "pos": "dir",
+      "expressao": "sorrindo",
+      "reacoes": [
+       {
+        "na_palavra": "sono",
+        "expressao": "feliz",
+        "acao": "acena"
+       }
+      ]
+     },
+     {
+      "quem": "pai",
+      "pos": "esq",
+      "expressao": "feliz"
+     }
+    ]
+   },
+   {
+    "tipo": "chamada",
+    "personagens": [
+     "julia",
+     "pai"
+    ],
+    "fala": "",
+    "duracao": 3.0,
+    "legendas": false
    }
   ],
-  "legenda_post": "Primeiro banho em casa: o pai disse \"deixa comigo\" 🛁😅\n\nMarca o pai que dá banho 👇",
+  "legenda_post": "Você já viajou e esqueceu a naninha do bebê em casa? 🧸😴\nA naninha antialérgica saiu por R$ 27,06 no grupo. Comenta GRUPO que eu te mando o link do Achadinhos 2R · Mamãe & Bebê 💗\n#maternidade #sonodobebe #achadinhos #maedeprimeiraviagem",
+  "status": "roteiro",
+  "palavra_chave": "GRUPO",
+  "narrador": "gancho em 2ª pessoa, depois 3ª pessoa em tom sério de documentário (o humor vem do contraste)",
+  "regenerar": false,
+  "erro": null,
+  "gancho_tela": "Você já viajou e esqueceu a naninha do bebê em casa?",
+  "narracao": "Você já viajou e esqueceu a naninha do bebê em casa? Na casa da avó, o bebê não dormia. Meia-noite. Uma da manhã. Duas. O marido teve uma ideia: voltar pra buscar. Duas horas de estrada. Chegou em casa. A naninha não estava lá. Estava na mala, desde o começo. No dia seguinte, pra garantir, ele comprou uma reserva. Cinquenta e nove e noventa. À noite, a Júlia viu no grupo de achadinhos a mesma naninha antialérgica, por vinte e sete e seis. Trinta e dois reais de diferença. Com o que ele pagou numa, dava pra comprar duas. Hoje tem uma naninha na casa da avó, uma no carro e uma no berço. O bebê dorme em qualquer lugar. Ela não comprou três naninhas. Comprou três noites de sono.",
   "hashtags": [
-   "#humor",
-   "#pai",
-   "#paternidade",
-   "#primeirobanho",
-   "#historiaanimada"
+   "#maternidade",
+   "#sonodobebe",
+   "#achadinhos",
+   "#maedeprimeiraviagem"
   ],
-  "capa": "frame do gancho (t=1.5s)",
-  "obs": "Roteiro escrito em 06/12 na conversa Roteiro dos vídeos. Preços da grade de 06/12: conferir na grade do dia antes da prévia."
+  "personagens": [
+   "Júlia",
+   "bebê",
+   "marido"
+  ],
+  "duracao_estimada_s": 58.1
  },
  {
   "id": "2026-12-11-quanto-custa-o-primeiro-ano",
   "data_post": "2026-12-11T17:30:00-03:00",
-  "status": "roteiro",
-  "titulo": "Quanto custa o primeiro ano?",
-  "gancho_tela": "Quanto custa o primeiro ano?",
-  "estrutura": "contagem (curiosidade)",
-  "narrador": "1ª pessoa (Mari), falando com quem assiste",
-  "personagens": [
-   "Mari",
-   "bebê"
-  ],
-  "marca_quem": "quem tá grávida",
+  "historia_id": 16,
+  "titulo": "O teste do preço",
+  "marca_quem": "quem chutaria mais barato",
+  "referencia": {
+   "perfil": "omundaoensina",
+   "shortcode": "Df2hpNZgSzo",
+   "url": "https://www.instagram.com/reel/Df2hpNZgSzo/",
+   "arquivo": "agente-instagram/engenharia-reversa/2026-12-06-omundaoensina-Df2hpNZgSzo.md",
+   "molde": "regras do Arthur 08/12 (formato-video-diario.md): gancho em 2ª pessoa, escalada em cadeia, grupo só como um momento no meio, final que fecha a história, chamada só na legenda"
+  },
+  "estrutura": "teste interativo (o espectador chuta junto) + escalada do marido; grupo no meio; final com a revanche do teste",
   "ofertas": [
    {
-    "mlb": "MLB4322091123",
-    "titulo": "Cadeira Veicular Atentu 9 a 36 kg (mais vendido #43)",
-    "de": 616.42,
-    "por": 334.31
-   },
-   {
-    "mlb": "MLB4260596585",
-    "titulo": "Bomba Tira Leite Materno Elétrica Portátil (mais vendido #5)",
+    "titulo": "Bomba Tira Leite Elétrica Portátil",
     "de": 115.99,
-    "por": 58.1
+    "por": 59.9,
+    "svg": "bomba",
+    "emoji": "🍼",
+    "mlb": "MLB4260596585",
+    "link": "https://meli.la/2qJgxpf",
+    "hora": "18:02"
    },
    {
-    "mlb": "MLB4631346677",
-    "titulo": "Kit 4 Travas de Geladeira e Gavetas (mais vendido #37)",
-    "de": 49.0,
-    "por": 19.98
+    "titulo": "Naninha Ursinho Antialérgica",
+    "de": 59.9,
+    "por": 27.06,
+    "svg": "naninha",
+    "emoji": "🧸",
+    "mlb": "MLB7191489506",
+    "link": "https://meli.la/1piVvAk",
+    "hora": "18:05"
+   },
+   {
+    "titulo": "Bicicleta de Equilíbrio Brinq Kids",
+    "de": 135.05,
+    "por": 64.31,
+    "svg": "bicicleta",
+    "emoji": "🚲",
+    "mlb": "MLB4020408443",
+    "link": "https://meli.la/124T9mz",
+    "hora": "18:09"
    }
   ],
-  "narracao": "Você sabe quanto custam só três coisas do primeiro ano do bebê? Cadeirinha do carro: seiscentos e dezesseis. Bomba de tira leite: cento e quinze. Trava de geladeira: quarenta e nove. Setecentos e oitenta e um reais, preço cheio. Agora a mesma lista no grupo. Cadeirinha, trezentos e trinta e quatro. Bomba, cinquenta e oito. Trava, dezenove. Quatrocentos e doze. Trezentos e sessenta e nove reais a menos, nas mesmas três coisas. Comenta GRUPO que eu te mando o link. E marca quem tá grávida.",
   "cenas": [
    {
-    "ordem": 1,
-    "lugar": "sala",
-    "fala": "Você sabe quanto custam só três coisas do primeiro ano do bebê?",
-    "acao": "Mari com o bebê; título 'Quanto custa?'"
+    "tipo": "lugar",
+    "cenario": "sala",
+    "fala": "Faz esse teste: sem olhar o preço, chuta quanto custam essas três coisas do bebê.",
+    "legendas": [
+     "Faz esse *teste:* sem olhar o preço,",
+     "chuta quanto custam essas *3* coisas do bebê."
+    ],
+    "personagens": [
+     {
+      "quem": "julia",
+      "pos": "esq",
+      "expressao": "sorrindo",
+      "olha": "dir",
+      "reacoes": [
+       {
+        "na_palavra": "chuta",
+        "acao": "aponta"
+       }
+      ]
+     }
+    ],
+    "produtos": [
+     {
+      "svg": "bomba",
+      "x": 420,
+      "y": 760,
+      "tam": 190,
+      "na_palavra": "três"
+     },
+     {
+      "svg": "naninha",
+      "x": 620,
+      "y": 760,
+      "tam": 190,
+      "na_palavra": "coisas"
+     },
+     {
+      "svg": "bicicleta",
+      "x": 780,
+      "y": 700,
+      "tam": 260,
+      "na_palavra": "bebê"
+     }
+    ]
    },
    {
-    "ordem": 2,
-    "lugar": "loja",
-    "fala": "Cadeirinha do carro: seiscentos e dezesseis.",
-    "acao": "etiqueta vermelha R$ 616,42"
+    "tipo": "lugar",
+    "cenario": "sala",
+    "fala": "O marido da Júlia chutou cem reais. Bebê é pequeno, as coisas também. E apostou: se passar disso, eu pago.",
+    "legendas": [
+     "Chute: R$ 100"
+    ],
+    "personagens": [
+     {
+      "quem": "pai",
+      "pos": "esq",
+      "expressao": "feliz",
+      "reacoes": [
+       {
+        "na_palavra": "apostou",
+        "expressao": "sorrindo",
+        "acao": "comemora"
+       }
+      ]
+     },
+     {
+      "quem": "julia",
+      "pos": "dir",
+      "expressao": "desconfiada"
+     }
+    ]
    },
    {
-    "ordem": 3,
-    "lugar": "loja",
-    "fala": "Bomba de tira leite: cento e quinze. Trava de geladeira: quarenta e nove.",
-    "acao": "etiquetas R$ 115,99 e R$ 49,00, uma de cada vez"
+    "tipo": "lugar",
+    "cenario": "brinquedos",
+    "fala": "Na loja, a bicicleta de equilíbrio: cento e trinta e cinco. Sozinha, já passou dos cem.",
+    "legendas": [
+     "R$ 135,05"
+    ],
+    "personagens": [
+     {
+      "quem": "pai",
+      "pos": "esq",
+      "expressao": "neutra",
+      "entra": {
+       "de": "esq"
+      },
+      "reacoes": [
+       {
+        "na_palavra": "passou",
+        "expressao": "surpresa",
+        "acao": "suor",
+        "forca": 1.4
+       }
+      ]
+     }
+    ],
+    "produto": {
+     "svg": "bicicleta",
+     "na_palavra": "bicicleta"
+    },
+    "etiquetas": [
+     {
+      "lado": "dir",
+      "rotulo": "LOJA",
+      "valor": "R$ 135,05",
+      "cor": "vermelho",
+      "na_palavra": "cento"
+     }
+    ],
+    "carimbo": {
+     "texto": "ERRO Nº 1",
+     "na_palavra": "cem"
+    }
    },
    {
-    "ordem": 4,
-    "lugar": "placar",
-    "fala": "Setecentos e oitenta e um reais, preço cheio.",
-    "acao": "TOTAL R$ 781,41 vermelho"
+    "tipo": "lugar",
+    "cenario": "farmacia",
+    "fala": "Na farmácia, a bomba tira leite: cento e quinze e noventa e nove. E a naninha, cinquenta e nove e noventa.",
+    "legendas": [
+     "R$ 115,99",
+     "R$ 59,90"
+    ],
+    "personagens": [
+     {
+      "quem": "pai",
+      "pos": "esq",
+      "expressao": "triste",
+      "reacoes": [
+       {
+        "na_palavra": "naninha",
+        "acao": "suor"
+       }
+      ]
+     }
+    ],
+    "produtos": [
+     {
+      "svg": "bomba",
+      "x": 430,
+      "y": 770,
+      "tam": 190,
+      "na_palavra": "bomba"
+     },
+     {
+      "svg": "naninha",
+      "x": 640,
+      "y": 770,
+      "tam": 190,
+      "na_palavra": "naninha"
+     }
+    ]
    },
    {
-    "ordem": 5,
-    "lugar": "celular",
-    "fala": "Agora a mesma lista no grupo. Cadeirinha, trezentos e trinta e quatro. Bomba, cinquenta e oito. Trava, dezenove.",
-    "acao": "grupo; preços verdes entrando um por vez"
+    "tipo": "placar",
+    "valor": 310.94,
+    "topo": "na loja",
+    "rodape": "nas 3 coisas",
+    "fala": "Ele pagou tudo, como prometeu. Trezentos e dez reais. Sem chorar.",
+    "legendas": [
+     "R$ *310,94*"
+    ]
    },
    {
-    "ordem": 6,
-    "lugar": "placar",
-    "fala": "Quatrocentos e doze. Trezentos e sessenta e nove reais a menos, nas mesmas três coisas.",
-    "acao": "R$ 412,39 verde; selo '−R$ 369'"
+    "tipo": "celular",
+    "membros": "Ana, Bia, Carla, Júlia, você",
+    "hora": "18:10",
+    "fala": "Aí a Júlia abriu o grupo de achadinhos. As mesmas três coisas, por cento e cinquenta e um reais.",
+    "legendas": [
+     "As mesmas 3 coisas por *R$* *151,27*"
+    ]
    },
    {
-    "ordem": 7,
-    "lugar": "chamada",
-    "fala": "Comenta GRUPO que eu te mando o link. E marca quem tá grávida.",
-    "acao": "logo + GRUPO"
+    "tipo": "placar",
+    "valor": 159.67,
+    "topo": "de diferença",
+    "rodape": "nas mesmas 3 coisas",
+    "fala": "Cento e cinquenta e nove reais de diferença. O marido pediu revanche.",
+    "legendas": [
+     "R$ *159,67* de diferença."
+    ]
+   },
+   {
+    "tipo": "lugar",
+    "cenario": "sala",
+    "fala": "Chutou cento e cinquenta. Errou por um real e vinte e sete.",
+    "legendas": [
+     "Chute: R$ 150",
+     "Errou por *R$* *1,27.*"
+    ],
+    "personagens": [
+     {
+      "quem": "pai",
+      "pos": "esq",
+      "expressao": "sorrindo",
+      "reacoes": [
+       {
+        "na_palavra": "errou",
+        "expressao": "surpresa",
+        "acao": "suor"
+       }
+      ]
+     },
+     {
+      "quem": "julia",
+      "pos": "dir",
+      "expressao": "feliz",
+      "reacoes": [
+       {
+        "na_palavra": "vinte",
+        "acao": "comemora"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "tipo": "chamada",
+    "personagens": [
+     "julia",
+     "pai"
+    ],
+    "fala": "",
+    "duracao": 3.0,
+    "legendas": false
    }
   ],
-  "legenda_post": "Quanto custa o primeiro ano do bebê? 🤯\n\nMarca quem tá grávida 👇",
+  "legenda_post": "Faz o teste: sem olhar o preço, quanto custam essas 3 coisas do bebê? Chuta aqui nos comentários 👇\nNo grupo as 3 saíram por R$ 151,27. Comenta GRUPO que eu te mando o link do Achadinhos 2R · Mamãe & Bebê 💗\n#maternidade #enxovaldebebe #achadinhos #gravidez",
+  "status": "roteiro",
+  "palavra_chave": "GRUPO",
+  "narrador": "gancho em 2ª pessoa, depois 3ª pessoa em tom sério de documentário (o humor vem do contraste)",
+  "regenerar": false,
+  "erro": null,
+  "gancho_tela": "Faz esse teste: sem olhar o preço, chuta quanto custam essas três coisas do bebê.",
+  "narracao": "Faz esse teste: sem olhar o preço, chuta quanto custam essas três coisas do bebê. O marido da Júlia chutou cem reais. Bebê é pequeno, as coisas também. E apostou: se passar disso, eu pago. Na loja, a bicicleta de equilíbrio: cento e trinta e cinco. Sozinha, já passou dos cem. Na farmácia, a bomba tira leite: cento e quinze e noventa e nove. E a naninha, cinquenta e nove e noventa. Ele pagou tudo, como prometeu. Trezentos e dez reais. Sem chorar. Aí a Júlia abriu o grupo de achadinhos. As mesmas três coisas, por cento e cinquenta e um reais. Cento e cinquenta e nove reais de diferença. O marido pediu revanche. Chutou cento e cinquenta. Errou por um real e vinte e sete.",
   "hashtags": [
-   "#curiosidades",
-   "#gravidez",
-   "#bebe",
-   "#economia",
-   "#historiaanimada"
+   "#maternidade",
+   "#enxovaldebebe",
+   "#achadinhos",
+   "#gravidez"
   ],
-  "capa": "frame do gancho (t=1.5s)",
-  "obs": "Roteiro escrito em 06/12 na conversa Roteiro dos vídeos. Preços da grade de 06/12: conferir na grade do dia antes da prévia."
+  "personagens": [
+   "Júlia",
+   "marido"
+  ],
+  "duracao_estimada_s": 57.1
  },
  {
   "id": "2026-12-12-lista-da-maternidade",
   "data_post": "2026-12-12T12:00:00-03:00",
-  "status": "roteiro",
-  "titulo": "A lista da maternidade",
-  "gancho_tela": "A lista da maternidade",
-  "estrutura": "contagem (lista)",
-  "narrador": "1ª pessoa (Mari)",
-  "personagens": [
-   "Mari",
-   "bebê"
-  ],
-  "marca_quem": "quem tá montando a lista",
+  "historia_id": 7,
+  "titulo": "A mala da maternidade",
+  "marca_quem": "a grávida do 3º trimestre",
+  "referencia": {
+   "perfil": "nuncafacaisso3d",
+   "shortcode": "Df2wV7Ulfzr",
+   "url": "https://www.instagram.com/reel/Df2wV7Ulfzr/",
+   "arquivo": "agente-instagram/engenharia-reversa/2026-12-06-nuncafacaisso3d-Df2wV7Ulfzr.md",
+   "molde": "regras do Arthur 08/12 (formato-video-diario.md): gancho em 2ª pessoa, escalada em cadeia, grupo só como um momento no meio, final que fecha a história, chamada só na legenda"
+  },
+  "estrutura": "'primeira vez' (mala da maternidade) em escalada em cadeia: exagero, esquecimento, preço cheio; grupo no meio; final afetivo que fecha a lista",
   "ofertas": [
    {
-    "mlb": "MLB7191489506",
-    "titulo": "Naninha Ursinho Antialérgica (mais vendido #42)",
-    "de": 59.9,
-    "por": 27.9
-   },
-   {
-    "mlb": "MLB4260596585",
-    "titulo": "Bomba Tira Leite Materno Elétrica Portátil (mais vendido #5)",
+    "titulo": "Bomba Tira Leite Elétrica Portátil",
     "de": 115.99,
-    "por": 58.1
+    "por": 59.9,
+    "svg": "bomba",
+    "emoji": "🍼",
+    "mlb": "MLB4260596585",
+    "link": "https://meli.la/2qJgxpf",
+    "hora": "23:47"
    }
   ],
-  "narracao": "A lista da maternidade que me deram tinha oitenta e sete itens. Eu comprei tudo. Sabe quantos eu usei de verdade? Uns dez. Os que salvaram minha vida foram estes. A naninha: de cinquenta e nove, eu achei por vinte e sete. A bomba de tira leite elétrica: eu tiro leite com as mãos livres. De cento e quinze por cinquenta e oito. O resto da lista ainda está na caixa. Se eu pudesse voltar, montava a lista com as mães do grupo. Comenta GRUPO que eu te mando o link. E marca quem tá montando a lista.",
   "cenas": [
    {
-    "ordem": 1,
-    "lugar": "quarto",
-    "fala": "A lista da maternidade que me deram tinha oitenta e sete itens. Eu comprei tudo.",
-    "acao": "Mari com papel enorme; título '87 itens'"
+    "tipo": "lugar",
+    "cenario": "sala",
+    "fala": "Você já deixou o marido fazer a mala da maternidade?",
+    "legendas": [
+     "Você já deixou o *marido* fazer a *mala* *da* *maternidade?*"
+    ],
+    "personagens": [
+     {
+      "quem": "julia",
+      "pos": "esq",
+      "expressao": "sorrindo",
+      "olha": "dir"
+     },
+     {
+      "quem": "pai",
+      "pos": "dir",
+      "expressao": "feliz",
+      "reacoes": [
+       {
+        "na_palavra": "mala",
+        "acao": "comemora"
+       }
+      ]
+     }
+    ]
    },
    {
-    "ordem": 2,
-    "lugar": "quarto",
-    "fala": "Sabe quantos eu usei de verdade? Uns dez.",
-    "acao": "placar 87 → 10; interrogação"
+    "tipo": "lugar",
+    "cenario": "sala",
+    "fala": "O marido da Júlia imprimiu uma lista da internet. Oitenta e sete itens. E marcou um por um, de caneta.",
+    "legendas": [
+     "*87* itens."
+    ],
+    "personagens": [
+     {
+      "quem": "pai",
+      "pos": "esq",
+      "expressao": "feliz",
+      "reacoes": [
+       {
+        "na_palavra": "itens",
+        "acao": "aponta"
+       }
+      ]
+     }
+    ],
+    "selo": {
+     "texto": "87 itens",
+     "na_palavra": "oitenta"
+    }
    },
    {
-    "ordem": 3,
-    "lugar": "loja",
-    "fala": "Os que salvaram minha vida foram estes. A naninha: de cinquenta e nove, eu achei por vinte e sete.",
-    "acao": "produto (imagem naninha); R$ 59,90 → R$ 27,90"
+    "tipo": "lugar",
+    "cenario": "sala",
+    "fala": "Levou tudo: fralda, lenço, body, naninha. A mala não fechou.",
+    "legendas": false,
+    "personagens": [
+     {
+      "quem": "pai",
+      "pos": "esq",
+      "expressao": "sorrindo",
+      "reacoes": [
+       {
+        "na_palavra": "fechou",
+        "expressao": "surpresa",
+        "acao": "suor",
+        "forca": 1.5
+       }
+      ]
+     }
+    ],
+    "produtos": [
+     {
+      "svg": "fralda",
+      "x": 420,
+      "y": 840,
+      "tam": 160,
+      "na_palavra": "fralda"
+     },
+     {
+      "svg": "lenco",
+      "x": 590,
+      "y": 840,
+      "tam": 160,
+      "na_palavra": "lenço"
+     },
+     {
+      "svg": "body",
+      "x": 760,
+      "y": 840,
+      "tam": 160,
+      "na_palavra": "body"
+     },
+     {
+      "svg": "naninha",
+      "x": 590,
+      "y": 670,
+      "tam": 160,
+      "na_palavra": "naninha"
+     }
+    ],
+    "carimbo": {
+     "texto": "ERRO Nº 1",
+     "na_palavra": "fechou"
+    }
    },
    {
-    "ordem": 4,
-    "lugar": "sala",
-    "fala": "A bomba de tira leite elétrica: eu tiro leite com as mãos livres.",
-    "acao": "produto (imagem bomba)"
+    "tipo": "lugar",
+    "cenario": "sala",
+    "fala": "Ele tirou metade. Junto, saiu a única coisa que ela tinha pedido: a bomba tira leite.",
+    "legendas": false,
+    "personagens": [
+     {
+      "quem": "pai",
+      "pos": "esq",
+      "expressao": "neutra",
+      "reacoes": [
+       {
+        "na_palavra": "bomba",
+        "expressao": "surpresa",
+        "acao": "suor"
+       }
+      ]
+     },
+     {
+      "quem": "julia",
+      "pos": "dir",
+      "expressao": "desconfiada",
+      "reacoes": [
+       {
+        "na_palavra": "pedido",
+        "expressao": "triste"
+       }
+      ]
+     }
+    ],
+    "produto": {
+     "svg": "bomba",
+     "na_palavra": "bomba"
+    },
+    "carimbo": {
+     "texto": "ERRO Nº 2",
+     "na_palavra": "leite"
+    }
    },
    {
-    "ordem": 5,
-    "lugar": "placar",
-    "fala": "De cento e quinze por cinquenta e oito.",
-    "acao": "R$ 115,99 → R$ 58,10"
+    "tipo": "lugar",
+    "cenario": "farmacia",
+    "fala": "Ele correu na farmácia vinte e quatro horas. Cento e quinze e noventa e nove. Pagou sem olhar.",
+    "legendas": [
+     "24 horas.",
+     "R$ 115,99"
+    ],
+    "personagens": [
+     {
+      "quem": "pai",
+      "pos": "esq",
+      "expressao": "neutra",
+      "entra": {
+       "de": "esq"
+      },
+      "reacoes": [
+       {
+        "na_palavra": "pagou",
+        "expressao": "triste",
+        "acao": "suor"
+       }
+      ]
+     }
+    ],
+    "produto": {
+     "svg": "bomba"
+    },
+    "etiquetas": [
+     {
+      "lado": "dir",
+      "rotulo": "FARMÁCIA",
+      "valor": "R$ 115,99",
+      "cor": "vermelho",
+      "na_palavra": "cento"
+     }
+    ],
+    "carimbo": {
+     "texto": "ERRO Nº 3",
+     "na_palavra": "olhar"
+    }
    },
    {
-    "ordem": 6,
-    "lugar": "quarto",
-    "fala": "O resto da lista ainda está na caixa. Se eu pudesse voltar, montava a lista com as mães do grupo.",
-    "acao": "pilha de caixas; notificação do grupo"
+    "tipo": "celular",
+    "membros": "Ana, Bia, Carla, Júlia, você",
+    "hora": "23:48",
+    "fala": "Enquanto isso, a Júlia olhava o grupo de achadinhos. A mesma bomba, por cinquenta e nove e noventa.",
+    "legendas": [
+     "de *R$* *115,99* por *R$* *59,90*"
+    ]
    },
    {
-    "ordem": 7,
-    "lugar": "chamada",
-    "fala": "Comenta GRUPO que eu te mando o link. E marca quem tá montando a lista.",
-    "acao": "logo + GRUPO"
+    "tipo": "lugar",
+    "cenario": "sala",
+    "fala": "Cinquenta e seis reais de diferença. Ela não disse nada. Tinha coisa mais importante pra fazer.",
+    "legendas": [
+     "R$ *56* de diferença."
+    ],
+    "personagens": [
+     {
+      "quem": "julia",
+      "pos": "dir",
+      "expressao": "sorrindo",
+      "reacoes": [
+       {
+        "na_palavra": "importante",
+        "expressao": "feliz"
+       }
+      ]
+     },
+     {
+      "quem": "pai",
+      "pos": "esq",
+      "expressao": "neutra",
+      "reacoes": [
+       {
+        "na_palavra": "cinquenta",
+        "expressao": "surpresa",
+        "acao": "suor",
+        "forca": 1.6
+       }
+      ]
+     }
+    ],
+    "tremer": "cinquenta",
+    "etiquetas": [
+     {
+      "lado": "esq",
+      "rotulo": "FARMÁCIA",
+      "valor": "R$ 115,99",
+      "cor": "vermelho",
+      "na_palavra": "cinquenta"
+     },
+     {
+      "lado": "dir",
+      "rotulo": "GRUPO",
+      "valor": "R$ 59,90",
+      "cor": "verde",
+      "na_palavra": "cinquenta"
+     }
+    ]
+   },
+   {
+    "tipo": "lugar",
+    "cenario": "quarto",
+    "fala": "Dos oitenta e sete itens da lista, o bebê só quis um: colo.",
+    "legendas": [
+     "Dos 87 itens, o bebê só quis um: *colo.*"
+    ],
+    "personagens": [
+     {
+      "quem": "julia",
+      "pos": "esq",
+      "expressao": "sorrindo",
+      "reacoes": [
+       {
+        "na_palavra": "colo",
+        "expressao": "feliz"
+       }
+      ]
+     },
+     {
+      "quem": "bebe",
+      "pos": "dir",
+      "expressao": "feliz",
+      "reacoes": [
+       {
+        "na_palavra": "colo",
+        "acao": "acena"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "tipo": "chamada",
+    "personagens": [
+     "julia",
+     "pai"
+    ],
+    "fala": "",
+    "duracao": 3.0,
+    "legendas": false
    }
   ],
-  "legenda_post": "A lista da maternidade tinha 87 itens. Usei 10. 😩\n\nMarca quem tá montando a lista 👇",
+  "legenda_post": "Você já deixou o marido fazer a mala da maternidade? 🧳😅\nA bomba tira leite tava por R$ 59,90 no grupo. Comenta GRUPO que eu te mando o link do Achadinhos 2R · Mamãe & Bebê 💗\n#maternidade #gravidez #malamaternidade #achadinhos",
+  "status": "roteiro",
+  "palavra_chave": "GRUPO",
+  "narrador": "gancho em 2ª pessoa, depois 3ª pessoa em tom sério de documentário (o humor vem do contraste)",
+  "regenerar": false,
+  "erro": null,
+  "gancho_tela": "Você já deixou o marido fazer a mala da maternidade?",
+  "narracao": "Você já deixou o marido fazer a mala da maternidade? O marido da Júlia imprimiu uma lista da internet. Oitenta e sete itens. E marcou um por um, de caneta. Levou tudo: fralda, lenço, body, naninha. A mala não fechou. Ele tirou metade. Junto, saiu a única coisa que ela tinha pedido: a bomba tira leite. Ele correu na farmácia vinte e quatro horas. Cento e quinze e noventa e nove. Pagou sem olhar. Enquanto isso, a Júlia olhava o grupo de achadinhos. A mesma bomba, por cinquenta e nove e noventa. Cinquenta e seis reais de diferença. Ela não disse nada. Tinha coisa mais importante pra fazer. Dos oitenta e sete itens da lista, o bebê só quis um: colo.",
   "hashtags": [
    "#maternidade",
    "#gravidez",
-   "#listadematernidade",
-   "#dicas",
-   "#historiaanimada"
+   "#malamaternidade",
+   "#achadinhos"
   ],
-  "capa": "frame do gancho (t=1.5s)",
-  "obs": "Roteiro escrito em 06/12 na conversa Roteiro dos vídeos. Preços da grade de 06/12: conferir na grade do dia antes da prévia."
+  "personagens": [
+   "Júlia",
+   "marido",
+   "bebê"
+  ],
+  "duracao_estimada_s": 55.2
  },
  {
   "id": "2026-12-12-presente-de-natal",
   "data_post": "2026-12-12T17:30:00-03:00",
-  "status": "roteiro",
-  "titulo": "Presente de Natal: eu x ele",
-  "gancho_tela": "Presente de Natal: eu x ele",
-  "estrutura": "competição do casal (placar)",
-  "narrador": "diálogo Mari e pai",
-  "personagens": [
-   "Mari",
-   "pai"
-  ],
-  "marca_quem": "quem ainda não comprou o presente",
+  "historia_id": 17,
+  "titulo": "O presente igual",
+  "marca_quem": "quem ainda não comprou o presente de Natal",
+  "referencia": {
+   "perfil": "daumjeitoofc",
+   "shortcode": "DgXaGhYCvFT",
+   "url": "https://www.instagram.com/reel/DgXaGhYCvFT/",
+   "arquivo": "agente-instagram/engenharia-reversa/2026-12-06-daumjeitoofc-DgXaGhYCvFT.md",
+   "molde": "regras do Arthur 08/12 (formato-video-diario.md): gancho em 2ª pessoa, escalada em cadeia, grupo só como um momento no meio, final que fecha a história, chamada só na legenda"
+  },
+  "estrutura": "mico com testemunha (quem já viu tudo) em escalada em cadeia; grupo no meio; final em que os dois fingem",
   "ofertas": [
    {
-    "mlb": "MLB5525263450",
-    "titulo": "Bicicleta de Equilíbrio Brinq Kids (mais vendido #13)",
-    "de": 135.05,
-    "por": 53.91
-   },
-   {
-    "mlb": "MLB7191489506",
-    "titulo": "Naninha Ursinho Antialérgica (mais vendido #42)",
-    "de": 59.9,
-    "por": 27.9
+    "titulo": "Bomba Tira Leite Elétrica Portátil",
+    "de": 115.99,
+    "por": 59.9,
+    "svg": "bomba",
+    "emoji": "🍼",
+    "mlb": "MLB4260596585",
+    "link": "https://meli.la/2qJgxpf",
+    "hora": "14:20"
    }
   ],
-  "narracao": "Esse ano a gente apostou: quem compra o presente de Natal do bebê mais barato? Ele foi pro shopping. Eu fiquei no sofá. Ele voltou com a bicicleta sem pedal: cento e trinta e cinco. A mesma bicicleta, no grupo: cinquenta e três. Rodada dois: a naninha de ursinho. Ele: cinquenta e nove. Eu: vinte e sete. Placar final: eu ganhei, e ainda sobrou pro meu presente. Comenta GRUPO que eu te mando o link. E marca quem ainda não comprou o presente.",
   "cenas": [
    {
-    "ordem": 1,
-    "lugar": "sala",
-    "fala": "Esse ano a gente apostou: quem compra o presente de Natal do bebê mais barato?",
-    "acao": "Mari e pai frente a frente; título; árvore de Natal"
+    "tipo": "lugar",
+    "cenario": "sala",
+    "fala": "Você já pediu um presente de Natal e descobriu que ia ganhar pelo dobro do preço?",
+    "legendas": [
+     "Você já pediu um presente de *Natal*",
+     "e descobriu que ia ganhar pelo *dobro* do preço?"
+    ],
+    "personagens": [
+     {
+      "quem": "julia",
+      "pos": "esq",
+      "expressao": "sorrindo",
+      "olha": "dir",
+      "reacoes": [
+       {
+        "na_palavra": "dobro",
+        "expressao": "surpresa",
+        "forca": 1.4
+       }
+      ]
+     },
+     {
+      "quem": "pai",
+      "pos": "dir",
+      "expressao": "feliz"
+     }
+    ]
    },
    {
-    "ordem": 2,
-    "lugar": "rua",
-    "fala": "Ele foi pro shopping. Eu fiquei no sofá.",
-    "acao": "pai saindo apressado; Mari relaxada"
+    "tipo": "lugar",
+    "cenario": "sala",
+    "fala": "A Júlia pediu uma bomba tira leite. Elétrica, portátil e silenciosa. O marido anotou e saiu na mesma hora.",
+    "legendas": false,
+    "personagens": [
+     {
+      "quem": "julia",
+      "pos": "dir",
+      "expressao": "feliz",
+      "reacoes": [
+       {
+        "na_palavra": "bomba",
+        "acao": "aponta"
+       }
+      ]
+     },
+     {
+      "quem": "pai",
+      "pos": "esq",
+      "expressao": "feliz",
+      "reacoes": [
+       {
+        "na_palavra": "saiu",
+        "acao": "anda"
+       }
+      ]
+     }
+    ],
+    "produto": {
+     "svg": "bomba",
+     "na_palavra": "bomba"
+    }
    },
    {
-    "ordem": 3,
-    "lugar": "loja",
-    "fala": "Ele voltou com a bicicleta sem pedal: cento e trinta e cinco.",
-    "acao": "etiqueta vermelha ELE R$ 135,05"
+    "tipo": "lugar",
+    "cenario": "farmacia",
+    "fala": "Comprou na primeira farmácia que viu. Cento e quinze e noventa e nove.",
+    "legendas": [
+     "R$ 115,99"
+    ],
+    "personagens": [
+     {
+      "quem": "pai",
+      "pos": "esq",
+      "expressao": "neutra",
+      "entra": {
+       "de": "esq"
+      },
+      "reacoes": [
+       {
+        "na_palavra": "noventa",
+        "expressao": "feliz",
+        "acao": "comemora"
+       }
+      ]
+     }
+    ],
+    "produto": {
+     "svg": "bomba"
+    },
+    "etiquetas": [
+     {
+      "lado": "dir",
+      "rotulo": "FARMÁCIA",
+      "valor": "R$ 115,99",
+      "cor": "vermelho",
+      "na_palavra": "cento"
+     }
+    ],
+    "carimbo": {
+     "texto": "ERRO Nº 1",
+     "na_palavra": "noventa"
+    }
    },
    {
-    "ordem": 4,
-    "lugar": "celular",
-    "fala": "A mesma bicicleta, no grupo: cinquenta e três.",
-    "acao": "grupo; etiqueta verde EU R$ 53,91"
+    "tipo": "lugar",
+    "cenario": "sala",
+    "fala": "Embrulhou, e escondeu a caixa atrás do sofá. Com o laço pra fora. A Júlia viu na hora.",
+    "legendas": false,
+    "personagens": [
+     {
+      "quem": "pai",
+      "pos": "esq",
+      "expressao": "sorrindo",
+      "reacoes": [
+       {
+        "na_palavra": "escondeu",
+        "acao": "suor"
+       }
+      ]
+     },
+     {
+      "quem": "julia",
+      "pos": "dir",
+      "expressao": "desconfiada",
+      "reacoes": [
+       {
+        "na_palavra": "viu",
+        "expressao": "surpresa",
+        "forca": 1.4
+       }
+      ]
+     }
+    ],
+    "produtos": [
+     {
+      "svg": "caixa",
+      "x": 380,
+      "y": 980,
+      "tam": 220,
+      "na_palavra": "caixa"
+     }
+    ],
+    "carimbo": {
+     "texto": "ERRO Nº 2",
+     "na_palavra": "hora"
+    }
    },
    {
-    "ordem": 5,
-    "lugar": "placar",
-    "fala": "Rodada dois: a naninha de ursinho. Ele: cinquenta e nove. Eu: vinte e sete.",
-    "acao": "cartão 'RODADA 2'; R$ 59,90 x R$ 27,90"
+    "tipo": "celular",
+    "membros": "Ana, Bia, Carla, Júlia, você",
+    "hora": "14:21",
+    "fala": "Só que ela já tinha visto no grupo de achadinhos: a mesma bomba, por cinquenta e nove e noventa. E já tinha comprado.",
+    "legendas": [
+     "de *R$* *115,99* por *R$* *59,90*"
+    ]
    },
    {
-    "ordem": 6,
-    "lugar": "sala",
-    "fala": "Placar final: eu ganhei, e ainda sobrou pro meu presente.",
-    "acao": "placar EU 2 x 0 ELE; pai derrotado"
+    "tipo": "lugar",
+    "cenario": "sala",
+    "fala": "Cinquenta e seis reais de diferença. E agora, duas bombas iguais na mesma casa.",
+    "legendas": [
+     "R$ *56* de diferença."
+    ],
+    "personagens": [
+     {
+      "quem": "julia",
+      "pos": "dir",
+      "expressao": "desconfiada",
+      "reacoes": [
+       {
+        "na_palavra": "duas",
+        "expressao": "surpresa"
+       }
+      ]
+     },
+     {
+      "quem": "pai",
+      "pos": "esq",
+      "expressao": "neutra",
+      "reacoes": [
+       {
+        "na_palavra": "cinquenta",
+        "expressao": "surpresa",
+        "acao": "suor",
+        "forca": 1.6
+       }
+      ]
+     }
+    ],
+    "tremer": "cinquenta",
+    "etiquetas": [
+     {
+      "lado": "esq",
+      "rotulo": "FARMÁCIA",
+      "valor": "R$ 115,99",
+      "cor": "vermelho",
+      "na_palavra": "cinquenta"
+     },
+     {
+      "lado": "dir",
+      "rotulo": "GRUPO",
+      "valor": "R$ 59,90",
+      "cor": "verde",
+      "na_palavra": "cinquenta"
+     }
+    ]
    },
    {
-    "ordem": 7,
-    "lugar": "chamada",
-    "fala": "Comenta GRUPO que eu te mando o link. E marca quem ainda não comprou o presente.",
-    "acao": "logo + GRUPO; Mari aponta pro pai"
+    "tipo": "lugar",
+    "cenario": "sala",
+    "fala": "Na noite de Natal, ele entregou o presente, todo orgulhoso. Ela abriu devagar.",
+    "legendas": false,
+    "personagens": [
+     {
+      "quem": "pai",
+      "pos": "esq",
+      "expressao": "sorrindo",
+      "reacoes": [
+       {
+        "na_palavra": "entregou",
+        "acao": "aponta"
+       }
+      ]
+     },
+     {
+      "quem": "julia",
+      "pos": "dir",
+      "expressao": "neutra",
+      "reacoes": [
+       {
+        "na_palavra": "abriu",
+        "expressao": "feliz"
+       }
+      ]
+     }
+    ],
+    "produto": {
+     "svg": "bomba",
+     "na_palavra": "abriu"
+    }
+   },
+   {
+    "tipo": "lugar",
+    "cenario": "sala",
+    "fala": "E os dois fizeram a melhor cara de surpresa do ano.",
+    "legendas": [
+     "A melhor cara de *surpresa* do ano."
+    ],
+    "personagens": [
+     {
+      "quem": "pai",
+      "pos": "esq",
+      "expressao": "surpresa",
+      "reacoes": [
+       {
+        "na_palavra": "surpresa",
+        "expressao": "surpresa",
+        "forca": 1.6
+       }
+      ]
+     },
+     {
+      "quem": "julia",
+      "pos": "dir",
+      "expressao": "surpresa",
+      "reacoes": [
+       {
+        "na_palavra": "surpresa",
+        "expressao": "surpresa",
+        "forca": 1.6
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "tipo": "chamada",
+    "personagens": [
+     "julia",
+     "pai"
+    ],
+    "fala": "",
+    "duracao": 3.0,
+    "legendas": false
    }
   ],
-  "legenda_post": "A aposta: quem compra o presente de Natal mais barato? 🎄\n\nMarca quem ainda não comprou 👇",
+  "legenda_post": "Você já descobriu que ia ganhar o presente de Natal pelo dobro do preço? 🎁😂\nA bomba tira leite tava por R$ 59,90 no grupo. Comenta GRUPO que eu te mando o link do Achadinhos 2R · Mamãe & Bebê 💗\n#natal #maternidade #amamentacao #achadinhos",
+  "status": "roteiro",
+  "palavra_chave": "GRUPO",
+  "narrador": "gancho em 2ª pessoa, depois 3ª pessoa em tom sério de documentário (o humor vem do contraste)",
+  "regenerar": false,
+  "erro": null,
+  "gancho_tela": "Você já pediu um presente de Natal e descobriu que ia ganhar pelo dobro do preço?",
+  "narracao": "Você já pediu um presente de Natal e descobriu que ia ganhar pelo dobro do preço? A Júlia pediu uma bomba tira leite. Elétrica, portátil e silenciosa. O marido anotou e saiu na mesma hora. Comprou na primeira farmácia que viu. Cento e quinze e noventa e nove. Embrulhou, e escondeu a caixa atrás do sofá. Com o laço pra fora. A Júlia viu na hora. Só que ela já tinha visto no grupo de achadinhos: a mesma bomba, por cinquenta e nove e noventa. E já tinha comprado. Cinquenta e seis reais de diferença. E agora, duas bombas iguais na mesma casa. Na noite de Natal, ele entregou o presente, todo orgulhoso. Ela abriu devagar. E os dois fizeram a melhor cara de surpresa do ano.",
   "hashtags": [
-   "#humordecasal",
    "#natal",
-   "#casal",
-   "#presentedenatal",
-   "#historiaanimada"
+   "#maternidade",
+   "#amamentacao",
+   "#achadinhos"
   ],
-  "capa": "frame do gancho (t=1.5s)",
-  "obs": "Roteiro escrito em 06/12 na conversa Roteiro dos vídeos. Preços da grade de 06/12: conferir na grade do dia antes da prévia."
+  "personagens": [
+   "Júlia",
+   "marido"
+  ],
+  "duracao_estimada_s": 55.6
  }
 ]

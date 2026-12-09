@@ -3,7 +3,7 @@
 import * as React from "react";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
-import { Clock, ImageOff, Power, RotateCcw, Send, Shuffle, Trash2, CheckCircle2, AlertTriangle, Sun, Moon } from "lucide-react";
+import { Clock, ImageOff, RotateCcw, Send, Trash2, CheckCircle2, AlertTriangle, Sun, Moon } from "lucide-react";
 import { api, useApi } from "@/lib/client";
 import { mlUrl } from "@/lib/ml";
 import { cn } from "@/lib/utils";
@@ -28,6 +28,7 @@ type Row = {
   status: string;
   error: string | null;
   sent_at: string | null;
+  curto?: string | null;
 };
 
 type Grade = {
@@ -45,7 +46,9 @@ type Tab = "proximos" | "enviados" | "problemas" | "todos";
 
 const EASE = [0.23, 1, 0.32, 1] as const;
 const TZ = "America/Sao_Paulo";
-const hhmm = (iso: string | null) => (iso ? new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: TZ }) : "--:--");
+// sent_at vem do SQLite sem fuso ("2026-12-08 19:11:22", que é UTC): sem o Z o navegador lia como hora local
+const asUtc = (s: string) => (/[zZ]|[+-]\d\d:?\d\d$/.test(s) ? s : s.replace(" ", "T") + "Z");
+const hhmm = (iso: string | null) => (iso ? new Date(asUtc(iso)).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: TZ }) : "--:--");
 const brl = (n: number | null) => (n == null ? "" : n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }));
 
 function inMinutes(iso: string | null, now: number) {
@@ -137,7 +140,7 @@ function NextPost({ g, now, onSend, busy }: { g: Grade | null; now: number; onSe
             <div className="relative min-w-0 flex-1">
               <span className="inline-flex rounded-full bg-accent px-2.5 py-1 text-[11px] font-bold text-accent-foreground">{inMinutes(row.slot_at, now)}</span>
               <div className="mt-1.5 line-clamp-2 text-[14px] leading-snug font-bold">{row.title}</div>
-              <div className="mt-1 flex items-center gap-2 text-[12.5px]">
+              <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px]">
                 <span className="font-bold tabular-nums">{brl(row.por)}</span>
                 {row.de ? <span className="text-white/65 line-through tabular-nums">{brl(row.de)}</span> : null}
                 {row.ganhos ? <span className="rounded-full bg-accent px-2 py-0.5 text-[10.5px] font-bold text-accent-foreground">{Math.round(row.ganhos)}% comissão</span> : null}
@@ -234,59 +237,81 @@ function QueueRow({ r, now, busy, onSend, onRemove, onRestore }: { r: Row; now: 
   const st = STATUS[r.status] || { label: r.status, cls: "bg-muted" };
   const time = r.status === "sent" ? hhmm(r.sent_at) : hhmm(r.slot_at);
   const canAct = r.status === "queued" || r.status === "failed" || r.status === "missed" || r.status === "extra";
+  const quando = r.status === "queued" ? inMinutes(r.slot_at, now) : r.status === "sent" ? "saiu" : "—";
+  const nome = r.curto || r.title;
+  const origem = [r.source, r.category, r.store].filter(Boolean).join(" · ");
+  // motivo de pulado/falha/tirado: sempre visível (Arthur, 08/dez: "sem informação de x post foi pulado e pq")
+  const motivo = r.status !== "queued" && r.status !== "sent" ? r.error || (r.status === "removed" ? "Tirado da fila à mão" : null) : null;
   return (
-    <li className="flex items-center gap-4 rounded-[20px] px-3 py-2.5 transition-colors odd:bg-muted/70 hover:bg-primary-soft/60">
-      <div className="w-[64px] shrink-0 text-center">
-        <div className="text-[16px] font-extrabold tabular-nums">{time}</div>
-        <div className="text-[11px] text-muted-foreground">{r.status === "queued" ? inMinutes(r.slot_at, now) : r.status === "sent" ? "saiu" : "—"}</div>
-      </div>
-      <a href={mlUrl(r.pkey, r.link) || undefined} target="_blank" rel="noreferrer" title="Abrir no Mercado Livre" className="shrink-0">
-        <Thumb url={r.image_url} />
-      </a>
-      <div className="min-w-0 flex-1">
-        <a href={mlUrl(r.pkey, r.link) || undefined} target="_blank" rel="noreferrer" className="block truncate text-[13.5px] font-semibold hover:text-primary hover:underline" title={`${r.title} · abrir no Mercado Livre`}>
-          {r.title}
+    <li className="rounded-[20px] px-2.5 py-2.5 transition-colors sm:px-3 odd:bg-muted/70 hover:bg-primary-soft/60">
+      <div className="flex items-start gap-3 sm:items-center sm:gap-4">
+        <div className="hidden w-[64px] shrink-0 text-center sm:block">
+          <div className="text-[16px] font-extrabold tabular-nums">{time}</div>
+          <div className="text-[11px] text-muted-foreground">{quando}</div>
+        </div>
+        <a href={mlUrl(r.pkey, r.link) || undefined} target="_blank" rel="noreferrer" title="Abrir no Mercado Livre" className="shrink-0">
+          <Thumb url={r.image_url} size={64} />
         </a>
-        <div className="mt-0.5 flex items-center gap-2 text-[12px]">
-          <span className="font-semibold tabular-nums">{brl(r.por)}</span>
-          {r.de ? <span className="text-muted-foreground line-through tabular-nums">{brl(r.de)}</span> : null}
-          {r.pct ? <span className="rounded-full bg-accent px-2 py-0.5 text-[10.5px] font-bold text-accent-foreground">-{r.pct}%</span> : null}
-          {r.ganhos ? (
-            <span className="shrink-0 whitespace-nowrap rounded-full bg-primary px-2 py-0.5 text-[10.5px] font-bold text-white" title="Ganhos extras do Mercado Livre">
-              {Math.round(r.ganhos)}% comissão
-            </span>
-          ) : null}
-          <span className="truncate text-muted-foreground">{[r.source, r.category, r.store].filter(Boolean).join(" · ")}</span>
+        <div className="min-w-0 flex-1">
+          <div className="mb-0.5 flex items-center gap-1.5 text-[12px] sm:hidden">
+            <span className="font-extrabold tabular-nums text-foreground">{time}</span>
+            <span className="text-muted-foreground">{quando}</span>
+            {r.status !== "queued" && <span className={cn("rounded-full px-2 py-0.5 text-[10.5px] font-semibold", st.cls)}>{st.label}</span>}
+          </div>
+          <a
+            href={mlUrl(r.pkey, r.link) || undefined}
+            target="_blank"
+            rel="noreferrer"
+            className="line-clamp-2 text-[14px] leading-snug font-semibold break-words hover:text-primary hover:underline sm:line-clamp-1 sm:text-[13.5px]"
+            title={`${r.title} · abrir no Mercado Livre`}
+          >
+            {nome}
+          </a>
+          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px]">
+            <span className="font-semibold tabular-nums">{brl(r.por)}</span>
+            {r.de ? <span className="text-muted-foreground line-through tabular-nums">{brl(r.de)}</span> : null}
+            {r.pct ? <span className="rounded-full bg-accent px-2 py-0.5 text-[10.5px] font-bold text-accent-foreground">-{r.pct}%</span> : null}
+            {r.ganhos ? (
+              <span className="shrink-0 whitespace-nowrap rounded-full bg-primary px-2 py-0.5 text-[10.5px] font-bold text-white" title="Ganhos extras do Mercado Livre">
+                {Math.round(r.ganhos)}% comissão
+              </span>
+            ) : null}
+          </div>
+          {origem && <div className="mt-1 truncate text-[11.5px] text-muted-foreground">{origem}</div>}
+        </div>
+        <span className={cn("hidden shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold sm:inline-flex", st.cls)}>{st.label}</span>
+        <div className="flex shrink-0 flex-col gap-1.5 sm:w-[84px] sm:flex-row sm:justify-end">
+          {canAct && (
+            <button onClick={onSend} disabled={busy} title="Enviar agora" aria-label="Enviar agora" className="flex size-9 items-center justify-center rounded-full bg-primary text-white transition-colors hover:bg-primary-strong disabled:opacity-60">
+              <Send className="size-4" />
+            </button>
+          )}
+          {r.status === "queued" && (
+            <button onClick={onRemove} disabled={busy} title="Tirar da fila" aria-label="Tirar da fila" className="flex size-9 items-center justify-center rounded-full border border-border bg-card text-foreground/70 transition-colors hover:text-danger">
+              <Trash2 className="size-4" />
+            </button>
+          )}
+          {r.status === "removed" && (
+            <button onClick={onRestore} disabled={busy} title="Voltar para a fila" aria-label="Voltar para a fila" className="flex size-9 items-center justify-center rounded-full border border-border bg-card text-foreground/70 transition-colors hover:text-primary">
+              <RotateCcw className="size-4" />
+            </button>
+          )}
         </div>
       </div>
-      <span className={cn("hidden shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold sm:inline-flex", st.cls)} title={r.error || undefined}>
-        {st.label}
-      </span>
-      <div className="flex w-[84px] shrink-0 justify-end gap-1.5">
-        {canAct && (
-          <button onClick={onSend} disabled={busy} title="Enviar agora" aria-label="Enviar agora" className="flex size-9 items-center justify-center rounded-full bg-primary text-white transition-colors hover:bg-primary-strong disabled:opacity-60">
-            <Send className="size-4" />
-          </button>
-        )}
-        {r.status === "queued" && (
-          <button onClick={onRemove} disabled={busy} title="Tirar da fila" aria-label="Tirar da fila" className="flex size-9 items-center justify-center rounded-full border border-border bg-card text-foreground/70 transition-colors hover:text-danger">
-            <Trash2 className="size-4" />
-          </button>
-        )}
-        {r.status === "removed" && (
-          <button onClick={onRestore} disabled={busy} title="Voltar para a fila" aria-label="Voltar para a fila" className="flex size-9 items-center justify-center rounded-full border border-border bg-card text-foreground/70 transition-colors hover:text-primary">
-            <RotateCcw className="size-4" />
-          </button>
-        )}
-      </div>
+      {motivo && (
+        <div className={cn("mt-2 rounded-[12px] px-3 py-1.5 text-[12px] leading-snug sm:ml-[80px]", r.status === "failed" || r.status === "missed" ? "bg-amber-50 text-warning" : "bg-card text-muted-foreground ring-1 ring-border")}>
+          <span className="font-semibold">Por quê: </span>
+          {motivo}
+        </div>
+      )}
     </li>
   );
 }
 
 function RowSkeleton({ i }: { i: number }) {
   return (
-    <li className="flex items-center gap-4 rounded-[20px] px-3 py-2.5 odd:bg-muted/70">
-      <div className="flex w-[64px] shrink-0 flex-col items-center gap-1.5 py-[3px]">
+    <li className="flex items-center gap-2.5 rounded-[20px] px-2.5 py-2.5 odd:bg-muted/70 sm:gap-4 sm:px-3">
+      <div className="flex w-[52px] shrink-0 flex-col items-center gap-1.5 py-[3px] sm:w-[64px]">
         <Skel w={46} h={15} />
         <Skel w={40} h={9} />
       </div>
@@ -325,12 +350,6 @@ export default function FilaPage() {
   const send = (r: Row) => act({ action: "sendNow", id: r.id }, "Enviado no grupo", r.id);
   const remove = (r: Row) => act({ action: "remove", id: r.id }, "Tirado da fila", r.id);
   const restore = (r: Row) => act({ action: "restore", id: r.id }, "Voltou para a fila", r.id);
-  async function toggleRobot() {
-    if (!g) return;
-    const on = !g.on;
-    setData({ ...g, on });
-    await act({ action: "robot", jid: g.jid, on }, on ? "Robô ligado" : "Robô desligado");
-  }
 
   const rows = (g?.rows || []).filter((r) => {
     if (tab === "proximos") return r.status === "queued";
@@ -350,25 +369,6 @@ export default function FilaPage() {
           <h1 className="text-[34px] font-semibold tracking-tight">
             Fila de <span className="text-muted-foreground">posts</span>
           </h1>
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => g && act({ action: "reshuffle", jid: g.jid }, "Horários sorteados de novo")}
-            disabled={!g}
-            className="flex items-center gap-2 rounded-full bg-card px-4 py-2.5 text-[13px] font-semibold transition-colors hover:bg-primary-soft disabled:opacity-60"
-          >
-            <Shuffle className="size-4" /> Sortear horários
-          </button>
-          <button
-            onClick={toggleRobot}
-            disabled={!g}
-            className={cn(
-              "flex items-center gap-2 rounded-full px-4 py-2.5 text-[13px] font-semibold transition-colors disabled:opacity-60",
-              g?.on ? "bg-primary text-white hover:bg-primary-strong" : "bg-card text-foreground hover:bg-primary-soft",
-            )}
-          >
-            <Power className="size-4" /> {g ? (g.on ? "Robô ligado" : "Robô desligado") : "Robô"}
-          </button>
         </div>
       </div>
 
@@ -418,7 +418,7 @@ export default function FilaPage() {
               [
                 ["proximos", "Próximos"],
                 ["enviados", "Enviados"],
-                ["problemas", "Atenção"],
+                ["problemas", "Pulados"],
                 ["todos", "Todos"],
               ] as const
             ).map(([k, l]) => (

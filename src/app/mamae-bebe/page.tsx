@@ -3,8 +3,9 @@ import { headers } from "next/headers";
 import { dadosBebe, type Oferta } from "@/lib/landing";
 import { getSettings } from "@/lib/settings";
 import { nichoDoHost } from "@/lib/nichos";
-import { GrupoPixel } from "../grupo/grupo-pixel";
+import { Rastreio } from "../grupo/rastreio";
 import { GrupoFixo } from "../grupo/grupo-fixo";
+import { metaPagina, urlDoNicho, OG_BEBE, URL_SITE, JsonLd, grafoMarca, faqSchema, trilha } from "@/lib/seo";
 import "./bebe.css";
 
 /* LANDING DO ACHADINHOS 2R · MAMÃE & BEBÊ — /mamae-bebe (e a raiz do subdomínio do nicho)
@@ -28,19 +29,17 @@ const TITULO = "Achadinhos 2R · Mamãe & Bebê | Grupo de ofertas no WhatsApp";
 const DESCRICAO =
   "Fralda, lenço, roupinha e enxoval com desconto de verdade, todo dia no seu WhatsApp. Grupo grátis, só os admins postam, link do Mercado Livre.";
 
-export const metadata: Metadata = {
-  title: TITULO,
-  description: DESCRICAO,
-  openGraph: {
-    title: "Ofertas de bebê de mãe pra mãe 💗",
-    description: DESCRICAO,
-    images: ["/brand/achadinhos-2r-mamae-bebe-640.jpg"],
-    locale: "pt_BR",
-    type: "website",
-  },
-  icons: { icon: "/brand/achadinhos-2r-mamae-bebe-640.jpg", apple: "/brand/achadinhos-2r-mamae-bebe-640.jpg" },
-  robots: { index: true, follow: true },
-};
+const URL_NICHO = `${urlDoNicho("mamae-bebe")}/`;
+
+export const metadata: Metadata = metaPagina({
+  url: URL_NICHO,
+  titulo: TITULO,
+  descricao: DESCRICAO,
+  tituloSocial: "Ofertas de bebê de mãe pra mãe 💗",
+  imagem: OG_BEBE,
+  imagemAlt: "Achadinhos 2R · Mamãe & Bebê",
+  icone: "bebe",
+});
 
 export const viewport: Viewport = { themeColor: "#FFF6EC" };
 
@@ -114,8 +113,26 @@ export default async function MamaeBebePage() {
   );
 
   return (
+    <>
+    <JsonLd
+      grafo={[
+        ...grafoMarca(),
+        {
+          "@type": "WebPage",
+          "@id": `${URL_NICHO}#pagina`,
+          url: URL_NICHO,
+          name: TITULO,
+          description: DESCRICAO,
+          inLanguage: "pt-BR",
+          isPartOf: { "@id": `${URL_SITE}/#site` },
+          publisher: { "@id": `${URL_SITE}/#organizacao` },
+        },
+        trilha(`${URL_SITE}/`, [{ nome: "Mamãe & Bebê", url: URL_NICHO }]),
+        faqSchema(FAQ),
+      ]}
+    />
     <div className="mb">
-      <GrupoPixel pixelId={metaPixelId} />
+      <Rastreio pixelId={metaPixelId} nicho="bebe" />
 
       <p className="mb-faixa">💗 Ofertas de bebê de mãe pra mãe 💗</p>
 
@@ -235,10 +252,6 @@ export default async function MamaeBebePage() {
       </main>
 
       <footer className="mb-rodape">
-        <p>
-          Participamos do Programa de Afiliados do Mercado Livre: quando você compra pelo nosso link, recebemos uma
-          comissão e o preço pra você é o mesmo. Não somos o Mercado Livre. Preço e estoque podem mudar a qualquer momento.
-        </p>
         <p>© {new Date().getFullYear()} Achadinhos 2R</p>
       </footer>
 
@@ -246,6 +259,7 @@ export default async function MamaeBebePage() {
         <Botao />
       </GrupoFixo>
     </div>
+    </>
   );
 }
 

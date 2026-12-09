@@ -120,6 +120,7 @@ CENARIOS = {
  "farmacia": '<div class="bg" style="background:#E6F4EC"></div><div class="sign"><span style="background:#158C48">✚ FARMÁCIA</span></div>{SHELF}<div class="floor st"></div><div class="wl"></div><div class="counter" style="background:#8CC9A1"></div>',
  "loja": '<div class="bg" style="background:#FDEFF4"></div><div class="sign"><span style="background:#D9485F">MODA BEBÊ</span></div><i class="o" style="left:140px;top:600px;width:800px;height:16px;border:none;background:#4A2333"></i>{HANG}<div class="floor st"></div><div class="wl"></div><div class="counter" style="background:#F4A3A8"></div>',
  "mercado": '<div class="bg" style="background:#FFF6EC"></div><div class="sign"><span style="background:#6B3049">MERCADO</span></div>{SHELF}<div class="floor st"></div><div class="wl"></div><div class="counter" style="background:#FFD84D"></div>',
+ "brinquedos": '<div class="bg" style="background:#E6F2FB"></div><div class="sign"><span style="background:#2F7FB0">LOJA DE BRINQUEDOS</span></div>{SHELF}<div class="floor st"></div><div class="wl"></div><div class="counter" style="background:#FFD84D"></div>',
  "caixa": '<div class="bg" style="background:#FDF3E7"></div><div class="sign"><span style="background:#4A2333">CAIXA</span></div><div class="floor" style="background:#E9DCD0"></div><div class="wl"></div><div class="counter" style="background:#D9485F"></div>',
  "quarto": '<div class="bg" style="background:#3B3357"></div><i class="o" style="left:740px;top:300px;width:200px;height:240px;border-radius:24px;background:#1F1B33"></i><i class="o" style="left:800px;top:350px;width:70px;height:70px;border-radius:50%;background:#FFF6D6;border:none"></i><i class="o" style="left:80px;top:860px;width:460px;height:410px;border-radius:30px 30px 0 0;background:#BFA5D6;border-bottom:none"></i><div class="floor" style="background:#5A4E7A"></div><div class="wl"></div>',
 }
@@ -172,6 +173,10 @@ def montar(reg, W, dur_voz):
     for i in range(len(starts)):
         if starts[i] is None:
             starts[i] = starts[i - 1] + 1.0
+    # última cena "sem fala" (ex.: chamada rápida no fim): entra logo depois da voz e dura "duracao" segundos
+    if len(cenas) > 1 and not cenas[-1].get("fala") and cenas[-1].get("duracao"):
+        starts[-1] = round(fim_voz + 0.9, 3)
+        DUR = round(starts[-1] + float(cenas[-1]["duracao"]), 2)
     ends = starts[1:] + [DUR]
 
     def t_palavra(i, palavra, default):
@@ -194,6 +199,8 @@ def montar(reg, W, dur_voz):
     caps = []
     for i, c in enumerate(cenas):
         linhas = c.get("legendas")
+        if linhas is False:
+            continue  # cena sem legenda (texto na tela só com números, como no estudo das referências 3D)
         if not linhas:
             fala = c.get("fala", "").strip()
             linhas = [x.strip() for x in re.split(r"(?<=[.?!…])\s+|(?<=\.\.\.)\s*", fala) if x.strip()]
@@ -256,6 +263,13 @@ def montar(reg, W, dur_voz):
                 H.append(f'<div class="prod" id="{sid}-prod">{produto_html(p)}</div>')
                 js(f'tl.fromTo("#{sid}-prod", {{opacity: 0, y: -60}}, {{opacity: 1, y: 0, duration: 0.4, ease: "bounce.out", immediateRender: false}}, {tp});')
                 js(f'tl.set("#{sid}-prod", {{opacity: 0}}, 0);')
+            # vários produtos na mesma cena (ex.: pilha de coisas no balcão), cada um caindo na sua palavra
+            for k, p in enumerate(c.get("produtos", [])):
+                pid = f"{sid}-pr{k}"; tam = p.get("tam", 200)
+                tp = T(p.get("na_palavra"), s + 0.6 + 0.3 * k)
+                H.append(f'<div class="prod" id="{pid}" style="left:{p.get("x", 430)}px;top:{p.get("y", 770)}px;width:{tam}px;height:{tam}px">{produto_html(p)}</div>')
+                js(f'tl.fromTo("#{pid}", {{opacity: 0, y: -80}}, {{opacity: 1, y: 0, duration: 0.4, ease: "bounce.out", immediateRender: false}}, {tp});')
+                js(f'tl.set("#{pid}", {{opacity: 0}}, 0);'); ev(tp, "pop")
             for j, pp in enumerate(c.get("personagens", [])):
                 quem = pp["quem"]; cid = f"{sid}-c{j}"
                 left = POS.get(pp.get("pos", "esq"), 40)
@@ -302,6 +316,12 @@ def montar(reg, W, dur_voz):
                 H.append(f'<div class="pt" id="{eid}" style="left:{POS.get(lado, 40)}px"><small style="color:{cor}">{html.escape(et.get("rotulo", ""))}</small><span style="background:{cor}">{html.escape(et.get("valor", ""))}</span></div>')
                 te_ = T(et.get("na_palavra"), s + 0.7) + 0.1
                 js(f'show("#{eid}", {te_});'); ev(te_, "ding_alto" if et.get("cor") == "verde" else "ding_baixo")
+                if et.get("conta"):
+                    # o preço sobe de R$ 0 até o valor, com tique a cada passo
+                    vv = float(re.sub(r"[^0-9,]", "", et.get("valor", "0")).replace(",", ".") or 0)
+                    js(f'counter("#{eid} span", {vv}, {te_}, 1.1);')
+                    for n in range(10):
+                        ev(te_ + n * 0.1, "tique")
             if c.get("carimbo"):
                 cb = c["carimbo"]; cid = f"{sid}-stamp"
                 H.append(f'<div class="stamp" id="{cid}"><span>{html.escape(cb.get("texto", ""))}</span></div>')
@@ -320,9 +340,54 @@ def montar(reg, W, dur_voz):
                 H.append(f'<div class="toast" id="{cid}"><img src="assets/logo.jpg"><b>{html.escape(nt.get("titulo", "Achadinhos 2R · Mamãe & Bebê"))}</b><p>{html.escape(nt.get("texto", "🔥 Nova oferta no grupo"))}</p><i>agora</i></div>')
                 tn = T(nt.get("na_palavra"), s + 0.35)
                 js(f'tl.fromTo("#{cid}", {{opacity: 0, y: -160}}, {{opacity: 1, y: 0, duration: 0.5, ease: IN, immediateRender: false}}, {tn}); hide("#{cid}", {e - 0.4});')
+            if c.get("termometro"):
+                # termômetro ao lado do personagem: o vermelho sobe de "de" até "ate" graus a partir da palavra
+                tm = c["termometro"]; cid = f"{sid}-termo"
+                lado = tm.get("lado", "dir"); xl = {"esq": 120, "centro": 740, "dir": 470}.get(lado, 740)  # ao lado do personagem nessa posição
+                de_, ate_ = float(tm.get("de", 20)), float(tm.get("ate", 40))
+                H.append(f'<div id="{cid}" style="position:absolute;left:{xl}px;top:620px;width:150px;height:560px;z-index:40;opacity:0">'
+                         f'<div style="position:absolute;left:45px;top:0;width:60px;height:470px;background:#fff;border:9px solid #4A2333;border-radius:40px;overflow:hidden">'
+                         f'<div id="{cid}-f" style="position:absolute;left:0;right:0;bottom:0;height:20%;background:#D9485F"></div></div>'
+                         f'<div style="position:absolute;left:15px;top:420px;width:120px;height:120px;border-radius:50%;background:#D9485F;border:9px solid #4A2333"></div>'
+                         f'<b id="{cid}-n" style="position:absolute;left:-40px;top:-90px;width:230px;text-align:center;font-size:62px;font-weight:900;color:#D9485F;-webkit-text-stroke:2px #4A2333">{int(de_)}°C</b></div>')
+                t0 = T(tm.get("na_palavra"), s + 0.4); du = float(tm.get("duracao", 2.0))
+                js(f'show("#{cid}", {t0 - 0.2});')
+                js(f'tl.fromTo("#{cid}-f", {{height: "20%"}}, {{height: "92%", duration: {du}, ease: "power1.in", immediateRender: false}}, {t0});')
+                js(f'(() => {{ const o = {{ v: {de_} }}; tl.to(o, {{ v: {ate_}, duration: {du}, ease: "power1.in", onUpdate: () => {{ document.querySelector("#{cid}-n").textContent = Math.round(o.v) + "°C"; }} }}, {t0}); }})();')
+                for n in range(int(du / 0.25)):
+                    ev(t0 + n * 0.25, "tique")
             if c.get("tremer"):
                 tt_ = T(c["tremer"], s + 0.8)
                 js(f'shake({tt_}, 14);'); ev(tt_, "thud")
+            # câmera: cortes e closes dentro da cena. Lista de movimentos, cada um na sua palavra:
+            # {na_palavra, escala (1 = plano aberto, 1.6-2.2 = close), foco: esq|centro|dir|"x% y%", duracao (0 = corte seco)}
+            cam = c.get("camera", [])
+            if cam:
+                # o ponto de foco (rosto) vai para o centro da tela, sem mostrar a borda do cenário
+                FOCO = {"esq": (250, 820), "centro": (540, 820), "dir": (830, 820), "esq-pe": (250, 1180), "centro-pe": (540, 1180), "dir-pe": (830, 1180)}
+                def enq(m):
+                    sc = float(m.get("escala", 1.8)); f = m.get("foco", "centro")
+                    if f in FOCO:
+                        fx, fy = FOCO[f]
+                    else:
+                        px, py = (str(f).replace("%", "").split() + ["50"])[:2]
+                        fx, fy = float(px) * 10.8, float(py) * 19.2
+                    x = min(0, max(1080 - 1080 * sc, 540 - fx * sc)); y = min(0, max(1920 - 1920 * sc, 820 - fy * sc))
+                    return f'scale: {sc}, x: {round(x, 1)}, y: {round(y, 1)}, transformOrigin: "0px 0px"'
+                m0 = cam[0]
+                if m0.get("na_palavra") is None:
+                    js(f'tl.set("#{sid}", {{{enq(m0)}}}, {max(0, s - 0.5)});')
+                    cam = cam[1:]
+                else:
+                    js(f'tl.set("#{sid}", {{scale: 1, x: 0, y: 0, transformOrigin: "0px 0px"}}, {max(0, s - 0.5)});')
+                for m in cam:
+                    tm_ = T(m.get("na_palavra"), s + 1.0)
+                    du = float(m.get("duracao", 0.3))
+                    if du <= 0:
+                        js(f'tl.set("#{sid}", {{{enq(m)}}}, {tm_});')
+                    else:
+                        js(f'tl.to("#{sid}", {{{enq(m)}, duration: {du}, ease: "power3.out"}}, {tm_});')
+                    ev(tm_, "zoom")
             if c.get("zoom"):
                 z = c["zoom"]
                 js(f'tl.fromTo("#{sid}", {{scale: 1}}, {{scale: {z.get("escala", 1.08)}, transformOrigin: "{z.get("origem", "50% 60%")}", duration: {round(e - s, 2)}, ease: "sine.inOut", immediateRender: false}}, {s});')
@@ -352,6 +417,30 @@ def montar(reg, W, dur_voz):
                 js(f'bub("#{sid}-b{j}", {tb});')
             js(f'tl.set("#{sid}-feed", {{y: 0}}, 0);')
             js(f'if (H > 1500) tl.to("#{sid}-ph", {{scale: 1.12, y: -50, duration: 0.6, ease: MOVE}}, {s + 0.25 + (n - 1) * span / n + 0.5});')
+        elif tipo == "lista":
+            # checklist rolando (ex.: lista do enxoval) com contador de itens no topo
+            itens = c.get("itens", []); total = int(c.get("total", len(itens)))
+            H.append('<div class="bg" style="background:#FDEEE6"></div>')
+            rows = "".join(f'<div style="height:92px;display:flex;align-items:center;gap:26px;border-bottom:4px dashed #EAD3C6;font-size:50px;font-weight:800;color:#4A2333"><i style="flex:none;width:54px;height:54px;border:7px solid #4A2333;border-radius:12px;background:#fff"></i>{html.escape(it)}</div>' for it in itens)
+            tit = html.escape(c.get("titulo", "Lista do enxoval"))
+            H.append(f'<div id="{sid}-card" style="position:absolute;left:110px;top:250px;width:860px;height:1010px;background:#fff;border:10px solid #4A2333;border-radius:40px;overflow:hidden">'
+                     f'<div style="position:absolute;left:0;right:0;top:0;height:170px;background:#F4A3A8;border-bottom:10px solid #4A2333;display:flex;align-items:center;padding:0 44px;font-size:62px;font-weight:900;color:#4A2333">{tit}</div>'
+                     f'<div style="position:absolute;right:36px;top:196px;z-index:3;background:#D9485F;color:#fff;font-size:58px;font-weight:900;padding:8px 30px;border-radius:30px;border:7px solid #4A2333"><b id="{sid}-n">0</b> itens</div>'
+                     f'<div style="position:absolute;left:44px;right:44px;top:300px;bottom:0;overflow:hidden"><div id="{sid}-rows">{rows}</div></div></div>')
+            js(f'tl.fromTo("#{sid}-card", {{y: 900, rotation: 6}}, {{y: 0, rotation: 0, duration: 0.55, ease: "back.out(1.3)", immediateRender: false}}, {s - 0.3});')
+            n = max(1, len(itens)); span = max(1.0, (e - s) - 0.6)
+            vis = 7
+            for j in range(len(itens)):
+                tj = round(s + 0.2 + j * span / n, 3)
+                js(f'tl.fromTo("#{sid}-rows > div:nth-child({j + 1})", {{opacity: 0, x: -40}}, {{opacity: 1, x: 0, duration: 0.2, ease: IN, immediateRender: false}}, {tj});')
+                if j >= vis:
+                    js(f'tl.to("#{sid}-rows", {{y: {-(j - vis + 1) * 92}, duration: 0.2, ease: "power2.out"}}, {tj});')
+                if j % 2 == 0:
+                    ev(tj, "tique")
+            js(f'tl.set("#{sid}-rows > div", {{opacity: 0}}, 0); tl.set("#{sid}-rows", {{y: 0}}, 0);')
+            js(f'(() => {{ const o = {{ v: 0 }}; tl.to(o, {{ v: {total}, duration: {round(span, 2)}, ease: "power1.in", onUpdate: () => {{ document.querySelector("#{sid}-n").textContent = Math.round(o.v); }} }}, {s + 0.2}); }})();')
+            tc = T(c.get("total_na_palavra"), s + span)
+            js(f'tl.fromTo("#{sid}-n", {{scale: 1}}, {{scale: 1.35, duration: 0.18, yoyo: true, repeat: 1, ease: SOFT, immediateRender: false}}, {tc});'); ev(tc, "thud")
         elif tipo == "placar":
             v = float(c.get("valor", 0))
             H.append(f'<div class="bg" style="background:#4A2333"></div><div class="sv"><small>{html.escape(c.get("topo", "de diferença"))}</small><b id="{sid}-n">R$ 0</b><em>{html.escape(c.get("rodape", ""))}</em></div>')
@@ -373,6 +462,8 @@ def montar(reg, W, dur_voz):
                 H.append(f'<div id="{cid}" class="chr" style="left:{x0 + j * (w + gap)}px;top:900px;width:{w}px;height:420px">{svg_personagem(quem)}</div>')
                 js(f'face("#{cid}", 0, "{quem}", "feliz");')
                 js(f'tl.fromTo("#{cid}", {{opacity: 0, scale: 0.4}}, {{opacity: 1, scale: 1, transformOrigin: "50% 100%", duration: 0.5, ease: IN, immediateRender: false}}, {s + 0.4 + j * 0.15});')
+                js(f'tl.set("#{cid}", {{opacity: 0}}, 0);')  # sem isso o boneco aparece na entrada da cena e "reaparece" na animação
+            js(f'tl.set(["#{sid}-logo", "#{sid}-cmt"], {{opacity: 0}}, 0);')
             js(f'tl.fromTo("#{sid}-logo", {{opacity: 0, scale: 0.6}}, {{opacity: 1, scale: 1, duration: 0.5, ease: IN, immediateRender: false}}, {s});')
             js(f'tl.fromTo("#{sid}-cmt", {{opacity: 0, scale: 0.7}}, {{opacity: 1, scale: 1, duration: 0.45, ease: IN, immediateRender: false}}, {s + 0.3});')
             js(f'gsap.utils.toArray("#{sid}-cmt .tx span").forEach((el, k) => tl.set(el, {{opacity: 1}}, {s + 0.75} + k * 0.12));')
@@ -411,6 +502,43 @@ def tempos_estimados(reg):
         t += 0.25
     return {"motor": "estimado (sem voz)", "duracao_s": round(t, 2), "palavras": ws}
 
+def aplicar_seguras(reg, W, voz, out):
+    """cena com "segura": N -> N segundos de silêncio depois da última palavra da cena (a imagem fica no ar, ex.: close no choque)."""
+    cenas = reg["cenas"]
+    if not any(c.get("segura") for c in cenas):
+        return W, voz
+    ws = W.get("palavras") or W.get("words")
+    idx_ok = [k for k, x in enumerate(ws) if norm(str(x.get("palavra", x.get("word", ""))).replace("R$", ""))]
+    cortes, n = [], 0
+    for c in cenas:
+        n += sum(1 for w in c.get("fala", "").split() if norm(w.replace("R$", "")))
+        if c.get("segura") and n:
+            x = ws[idx_ok[n - 1]]
+            cortes.append((float(x.get("fim", x.get("end"))) + 0.05, float(c["segura"])))
+    desl = 0.0
+    for t, d in cortes:
+        for x in ws:
+            k = "inicio" if "inicio" in x else "start"
+            if float(x[k]) >= t + desl:
+                x[k] = round(float(x[k]) + d, 3)
+                k2 = "fim" if "fim" in x else "end"
+                x[k2] = round(float(x[k2]) + d, 3)
+        desl += d
+    # áudio: corta nos pontos e põe silêncio
+    fil, partes, ant = [], [], 0.0
+    for j, (t, d) in enumerate(cortes):
+        fil.append(f"[0]atrim={ant}:{t},asetpts=PTS-STARTPTS,aformat=sample_rates=44100:channel_layouts=mono[p{j}]")
+        fil.append(f"anullsrc=r=44100:cl=mono,atrim=0:{d}[s{j}]")
+        partes += [f"[p{j}]", f"[s{j}]"]; ant = t
+    fil.append(f"[0]atrim=start={ant},asetpts=PTS-STARTPTS,aformat=sample_rates=44100:channel_layouts=mono[fim]")
+    partes.append("[fim]")
+    fil.append("".join(partes) + f"concat=n={len(partes)}:v=0:a=1[a]")
+    nova = str(out / "voz-com-pausas.wav")
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", voz, "-filter_complex", ";".join(fil), "-map", "[a]", nova], check=True)
+    if "duracao_s" in W:
+        W["duracao_s"] = round(W["duracao_s"] + desl, 2)
+    return W, nova
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("registro"); ap.add_argument("args", nargs="+", help="VOZ TEMPOS SAIDA  ou  SAIDA com --previa")
@@ -431,6 +559,7 @@ def main():
         json.dump(W, open(out / "tempos-estimados.json", "w"), ensure_ascii=False, indent=1)
     else:
         W = json.loads(open(a.tempos).read())
+    W, a.voz = aplicar_seguras(reg, W, a.voz, out)
     dur_voz = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", a.voz], capture_output=True, text=True).stdout.strip() or 0)
     cenas_html, caps_html, js, DUR, info = montar(reg, W, dur_voz)
     tpl = (AQUI / "template.html").read_text()
@@ -448,7 +577,7 @@ def main():
             shutil.copy(pathlib.Path(a.registro).parent / f, d / "assets" / pathlib.Path(f).name)
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", a.voz, "-af", "loudnorm=I=-16:TP=-1.5:LRA=11", "-ar", "44100", "-ac", "1", str(d / "assets" / "voz.wav")], check=True)
         subprocess.run([sys.executable, str(sfx), str(d / "assets" / "sfx.wav"), str(DUR), json.dumps(info["starts"]), json.dumps([c.get("tipo", "lugar") for c in reg["cenas"]]), json.dumps(info["ev"])], check=True)
-        h = tpl.replace("{{H}}", str(Hh)).replace("{{OFF}}", str(OFF)).replace("{{CAPTOP}}", str(CAPTOP)).replace("{{DUR}}", str(DUR))
+        h = tpl.replace('data-track-index="21" data-volume="0.5"', f'data-track-index="21" data-volume="{reg.get("volume_sfx", 0.5)}"').replace("{{H}}", str(Hh)).replace("{{OFF}}", str(OFF)).replace("{{CAPTOP}}", str(CAPTOP)).replace("{{DUR}}", str(DUR))
         h = h.replace("{{CENAS}}", cenas_html).replace("{{CAPS}}", caps_html).replace("{{JS}}", js).replace("{{TITULO}}", html.escape(reg.get("titulo", "")))
         (d / "index.html").write_text(h)
     json.dump(dict(dur=DUR, cenas=info["starts"], legendas=info["caps"]), open(out / "tempos-montagem.json", "w"), ensure_ascii=False, indent=1)

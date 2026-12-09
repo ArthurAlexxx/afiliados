@@ -1,5 +1,5 @@
 import { log } from "@/lib/db";
-import { destinoDaCategoria, removerCategoria, salvarCategoria, ofertasDaCategoria, pedidoFeito, pedidoOfertas, pedirOfertas, planoRobo, registrarRodada, resumoOfertas, salvarOfertas, setRoboOfertas, varrerHub, ofertasNaFila, type Oferta } from "@/lib/ofertas";
+import { saudeRobo, destinoDaCategoria, removerCategoria, salvarCategoria, ofertasDaCategoria, pedidoFeito, pedidoOfertas, pedirOfertas, planoRobo, registrarRodada, resumoOfertas, salvarOfertas, setRoboOfertas, varrerHub, ofertasNaFila, type Oferta } from "@/lib/ofertas";
 import { setState } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
@@ -17,12 +17,26 @@ export const maxDuration = 300;
  * POST {acao:"pedidoFeito", id}                         app terminou o pedido
  * POST {acao:"categoria", cat, nome?, maxPaginas?, cadaHoras?, ativo?, destino?}  cria/altera uma categoria do robô
  * POST {acao:"removerCategoria", cat}
+ * GET ?saude=1      → o robô da VPS está lendo? (sininho do painel)
  * GET ?pedido=1      → só o pedido pendente (o app consulta a cada minuto)
  * GET ?cat=MLB1234   → ofertas lidas dessa categoria
  */
-export function GET(req: Request) {
+/** App do PC (Windows): o robô de Ofertas roda só na VPS (Linux); versões antigas do app do PC ainda tentam ler. */
+const ehAppDoPc = (req: Request) => {
+  const ua = req.headers.get("user-agent") || "";
+  return /Electron\//.test(ua) && /Windows/.test(ua);
+};
+
+export async function GET(req: Request) {
   const q = new URL(req.url).searchParams;
+  if (ehAppDoPc(req) && (q.get("pedido") || !q.toString())) return Response.json({ ...resumoOfertas(), plano: { paginas: [], pedido: null }, pedido: null });
   if (q.get("pedido")) return Response.json({ pedido: pedidoOfertas() });
+  if (q.get("saude")) {
+    // sininho: todas as coletas (Ofertas, página do produto, Mais vendidos)
+    const { alertasAtivos } = await import("@/lib/alertas");
+    const alertas = await alertasAtivos();
+    return Response.json({ ...saudeRobo(), alertas, motivo: alertas[0]?.motivo || null });
+  }
   const cat = q.get("cat");
   if (cat) return Response.json(ofertasDaCategoria(cat === "todas" ? cat : cat.toUpperCase()));
   return Response.json({ ...resumoOfertas(), plano: planoRobo() });
@@ -30,6 +44,8 @@ export function GET(req: Request) {
 
 export async function POST(req: Request) {
   const b = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+  // o que o robô manda (status, páginas, fim) só vale da VPS; o app do PC não lê mais
+  if (ehAppDoPc(req) && ["status", "pagina", "fim", "pedidoFeito"].includes(String(b.acao))) return Response.json({ ok: true, ignorado: true });
   switch (b.acao) {
     case "status":
       setRoboOfertas({ estado: String(b.estado || "?").slice(0, 30), detalhe: b.detalhe ? String(b.detalhe).slice(0, 300) : undefined, versao: b.versao ? String(b.versao).slice(0, 20) : undefined });

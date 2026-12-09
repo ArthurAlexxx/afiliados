@@ -1,7 +1,7 @@
 import sharp, { type OverlayOptions } from "sharp";
 
 export type BrandOptions = {
-  /** ex: 32 → etiqueta "-32%" no canto inferior esquerdo. Sem desconto, a etiqueta não aparece. */
+  /** ex: 32 → etiqueta "-32%" no canto inferior direito. Sem desconto, a etiqueta não aparece. */
   discountPct?: number | null;
   groupName: string;
   instagram?: string;
@@ -13,6 +13,8 @@ export type BrandOptions = {
   card?: { top: string; main: string } | null;
   /** lado da imagem final quadrada (px). Todos os posts saem do mesmo tamanho. */
   maxSize?: number;
+  /** mantém o formato da foto (já preparada pelo chamador, ex.: vertical 3:4 inteira) em vez de forçar o quadrado */
+  keepAspect?: boolean;
 };
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -46,18 +48,19 @@ async function tintFor(base: Buffer, x: number, y: number, w: number, h: number)
 }
 
 /** Brilho, borda e sombra do vidro + conteúdo (SVG por cima do tile desfocado). */
-function glassChrome(w: number, h: number, r: number, inner: string, s: number, tint = 0.18) {
+function glassChrome(w: number, h: number, r: number, inner: string, s: number, tint = 0.18, dark = false) {
+  const k = dark ? 0.35 : 1;
   return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">
   <defs>
     <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#ffffff" stop-opacity="0.38"/>
-      <stop offset="0.55" stop-color="#ffffff" stop-opacity="0.14"/>
-      <stop offset="1" stop-color="#ffffff" stop-opacity="0.08"/>
+      <stop offset="0" stop-color="#ffffff" stop-opacity="${(0.38 * k).toFixed(2)}"/>
+      <stop offset="0.55" stop-color="#ffffff" stop-opacity="${(0.14 * k).toFixed(2)}"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="${(0.08 * k).toFixed(2)}"/>
     </linearGradient>
     <linearGradient id="b" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#ffffff" stop-opacity="0.85"/>
-      <stop offset="0.5" stop-color="#ffffff" stop-opacity="0.25"/>
-      <stop offset="1" stop-color="#ffffff" stop-opacity="0.55"/>
+      <stop offset="0" stop-color="#ffffff" stop-opacity="${(0.85 * k).toFixed(2)}"/>
+      <stop offset="0.5" stop-color="#ffffff" stop-opacity="${(0.25 * k).toFixed(2)}"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="${(0.55 * k).toFixed(2)}"/>
     </linearGradient>
     <filter id="t" x="-20%" y="-50%" width="140%" height="200%">
       <feDropShadow dx="0" dy="${1.5 * s}" stdDeviation="${2.5 * s}" flood-color="#000" flood-opacity="0.35"/>
@@ -104,7 +107,7 @@ async function textWidth(text: string, size: number, weight: number) {
 
 /**
  * Aplica a identidade do grupo na foto:
- * - canto inferior esquerdo: etiqueta de vidro com o desconto (-32%)
+ * - canto inferior direito: etiqueta com o desconto (-32%)
  * - canto superior direito: etiqueta de vidro com foto do grupo, nome e @ do Instagram
  */
 /**
@@ -215,51 +218,66 @@ export async function standardImage(input: Buffer, size = 1080) {
 export async function brandImage(input: Buffer, o: BrandOptions): Promise<Buffer> {
   const maxSize = o.maxSize || 1080;
   // formato padrão: quadrado com a foto inteira (nada do perfume é cortado)
-  const base = await squareCanvas(input, maxSize);
+  const base = o.keepAspect
+    ? await sharp(input, { failOn: "none" }).rotate().flatten({ background: "#ffffff" }).resize(maxSize, maxSize, { fit: "inside" }).png().toBuffer()
+    : await squareCanvas(input, maxSize);
   const { width: W = 1080, height: H = 1080 } = await sharp(base).metadata();
   const s = Math.min(W, H) / 1080; // escala relativa a uma imagem de 1080px
   const margin = Math.round(36 * s);
   const layers: OverlayOptions[] = [];
   const font = `font-family="Inter, DejaVu Sans, sans-serif"`;
 
-  // ---------- etiqueta do grupo (superior direita)
+  // ---------- etiqueta do grupo (superior direita), estilo "perfil verificado" (Arthur, 08/dez):
+  // vidro escuro arredondado, avatar redondo, nome em negrito com selo azul e @ em cinza embaixo
   {
-    const nameSize = Math.round(30 * s);
-    const igSize = Math.round(23 * s);
-    const avatarSize = Math.round(68 * s);
-    const padX = Math.round(16 * s);
-    const gap = Math.round(14 * s);
-    const name = o.groupName.length > 26 ? o.groupName.slice(0, 25) + "…" : o.groupName;
+    const nameSize = Math.round(31 * s);
+    const igSize = Math.round(24 * s);
+    const avatarSize = Math.round(70 * s);
+    const padL = Math.round(14 * s);
+    const padR = Math.round(26 * s);
+    const gap = Math.round(16 * s);
+    const seal = Math.round(nameSize * 0.92);
+    const sealGap = Math.round(8 * s);
+    const name = o.groupName.length > 24 ? o.groupName.slice(0, 23) + "…" : o.groupName;
     const ig = o.instagram ? (o.instagram.startsWith("@") ? o.instagram : `@${o.instagram}`) : "";
-    const tw = Math.max(await textWidth(name, nameSize, 700), ig ? await textWidth(ig, igSize, 500) : 0);
-    const h = Math.round(avatarSize + 2 * 12 * s);
-    const w = Math.min(W - 2 * margin, Math.round(padX + avatarSize + gap + tw + padX * 1.6));
-    const r = Math.round(h / 2);
+    const nameW = await textWidth(name, nameSize, 700);
+    const tw = Math.max(nameW + sealGap + seal, ig ? await textWidth(ig, igSize, 400) : 0);
+    const h = Math.round(avatarSize + 2 * 14 * s);
+    const w = Math.min(W - 2 * margin, Math.round(padL + avatarSize + gap + tw + padR));
+    const r = Math.round(h * 0.36);
     const x = W - margin - w;
     const y = margin;
-    const textX = padX + avatarSize + gap;
-    const inner = ig
-      ? `<text x="${textX}" y="${h / 2 - 4 * s}" ${font} font-size="${nameSize}" font-weight="700" fill="#fff">${esc(name)}</text>
-         <text x="${textX}" y="${h / 2 + igSize + 2 * s}" ${font} font-size="${igSize}" font-weight="500" fill="#fff" fill-opacity="0.9">${esc(ig)}</text>`
-      : `<text x="${textX}" y="${h / 2 + nameSize * 0.36}" ${font} font-size="${nameSize}" font-weight="700" fill="#fff">${esc(name)}</text>`;
+    const textX = padL + avatarSize + gap;
+    const nameY = ig ? h / 2 - 3 * s : h / 2 + nameSize * 0.36;
+    // selo de verificado: círculo ondulado azul com o check branco
+    const sx = textX + nameW + sealGap;
+    const sy = nameY - nameSize * 0.36 - seal / 2;
+    const badge = `<g transform="translate(${sx},${sy}) scale(${seal / 24})">
+        <path d="M22.25 12c0-1.43-.88-2.67-2.19-3.34.46-1.39.2-2.9-.81-3.91s-2.52-1.27-3.91-.81c-.66-1.31-1.91-2.19-3.34-2.19s-2.67.88-3.33 2.19c-1.4-.46-2.91-.2-3.92.81s-1.26 2.52-.8 3.91c-1.31.67-2.2 1.91-2.2 3.34s.89 2.67 2.2 3.34c-.46 1.39-.21 2.9.8 3.91s2.52 1.26 3.91.81c.67 1.31 1.91 2.19 3.34 2.19s2.68-.88 3.34-2.19c1.39.45 2.9.2 3.91-.81s1.27-2.52.81-3.91c1.31-.67 2.19-1.91 2.19-3.34z" fill="#3897f0"/>
+        <path d="M7.6 12.3l3 3 5.8-6.2" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>`;
+    const inner = `<text x="${textX}" y="${nameY}" ${font} font-size="${nameSize}" font-weight="700" fill="#fff">${esc(name)}</text>${badge}${
+      ig ? `<text x="${textX}" y="${h / 2 + igSize + 3 * s}" ${font} font-size="${igSize}" font-weight="500" fill="#fff" fill-opacity="0.88">${esc(ig)}</text>` : ""
+    }`;
     const sh = dropShadow(w, h, r, s);
     layers.push({ input: sh.svg, left: Math.max(0, x - sh.pad), top: Math.max(0, y - sh.pad) });
     layers.push({ input: await glassTile(base, x, y, w, h, r), left: x, top: y });
+    // vidro claro e translúcido (Arthur, 08/dez: "mais estilo glass, não escuro"); só escurece um pouco em foto clara
     layers.push({ input: glassChrome(w, h, r, inner, s, await tintFor(base, x, y, w, h)), left: x, top: y });
     const av = o.avatar ? await circleAvatar(o.avatar, avatarSize).catch(() => null) : null;
     const ay = y + Math.round((h - avatarSize) / 2);
     if (av) {
-      layers.push({ input: av, left: x + padX, top: ay });
+      layers.push({ input: av, left: x + padL, top: ay });
       layers.push({
         input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${avatarSize}" height="${avatarSize}"><circle cx="${avatarSize / 2}" cy="${avatarSize / 2}" r="${avatarSize / 2 - s}" fill="none" stroke="#fff" stroke-opacity="0.8" stroke-width="${2 * s}"/></svg>`),
-        left: x + padX,
+        left: x + padL,
         top: ay,
       });
     } else {
       const initials = esc(o.groupName.replace(/[^\p{L}\p{N} ]/gu, "").split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join("").toUpperCase() || "★");
       layers.push({
         input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${avatarSize}" height="${avatarSize}"><circle cx="${avatarSize / 2}" cy="${avatarSize / 2}" r="${avatarSize / 2}" fill="#ffffff" fill-opacity="0.9"/><text x="50%" y="50%" dy="0.35em" text-anchor="middle" ${font} font-size="${avatarSize * 0.38}" font-weight="800" fill="#111">${initials}</text></svg>`),
-        left: x + padX,
+        left: x + padL,
         top: ay,
       });
     }
@@ -283,7 +301,7 @@ export async function brandImage(input: Buffer, o: BrandOptions): Promise<Buffer
     const h = rowY + rowH + Math.round(18 * s);
     const w = Math.round(padX + arrow + gap + tw + padX * 1.1);
     const r = Math.round(28 * s);
-    const x = margin;
+    const x = W - margin - w; // canto inferior direito (Arthur, 08/dez)
     const y = H - margin - h;
     const ay = rowY + (rowH - arrow) / 2;
     const inner = `
@@ -307,7 +325,7 @@ export async function brandImage(input: Buffer, o: BrandOptions): Promise<Buffer
       </g>
       <text x="${padX + arrow + gap}" y="${rowY + rowH * 0.86}" ${font} font-size="${big}" font-weight="800" letter-spacing="${-1 * s}" fill="#fff">${esc(label)}</text>`;
       // etiqueta presa na borda de baixo da foto (Arthur, 05/dez: "encostada só na parte de baixo"),
-      // afastada da esquerda; os dois cantos de cima arredondados. Cor vinho → laranja.
+      // afastada da direita; os dois cantos de cima arredondados. Cor vinho → laranja.
       const th = h + Math.round(6 * s);
       const tr = Math.round(r * 1.1);
       layers.push({

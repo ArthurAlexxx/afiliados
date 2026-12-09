@@ -1,0 +1,148 @@
+/**
+ * Frase do post (Arthur, 09/dez: "achamos, vai ser assim!"): uma frase curta e engraçada, no tom de mãe,
+ * que sai logo abaixo do nome do produto, numa citação em itálico ("> _frase_").
+ *
+ * - Um agente barato (Haiku) escreve a frase UMA vez por produto; ela fica guardada (tabela frase_post)
+ *   e nunca é gerada de novo para o mesmo produto.
+ * - No máximo 48 letras (2 linhas no WhatsApp do celular).
+ * - Teto de custo por dia (US$ FRASE_TETO_USD, padrão 0,20). Passou do teto, ou a IA falhou: o post sai sem frase.
+ */
+import { trackClaude } from "./costs.ts";
+import { db, log } from "./db.ts";
+import { getSettings } from "./settings.ts";
+
+const MODELO = "claude-haiku-5-5";
+/** US$ por 1 milhão de tokens do Haiku 5 (entrada, saída), igual à tabela de custos */
+const PRECO = { in: 0.1, out: 0.5 };
+/** Arthur, 09/dez: a frase cabe em no máximo 2 linhas no WhatsApp do celular (citação em itálico ≈ 25 letras por linha). */
+const MAX = 48;
+const tetoUsd = () => Number(process.env.FRASE_TETO_USD || 0.2);
+
+let pronto = false;
+function t() {
+  const d = db();
+  if (!pronto) {
+    d.exec(`CREATE TABLE IF NOT EXISTS frase_post (
+      pkey   TEXT PRIMARY KEY,
+      titulo TEXT NOT NULL,
+      frase  TEXT,                          -- NULL = a IA não devolveu frase boa (não tenta de novo)
+      at     TEXT NOT NULL DEFAULT (datetime('now'))
+    )`);
+    pronto = true;
+  }
+  return d;
+}
+
+/** Frase guardada do produto, ou null (ainda não feita, falhou ou foi descartada). */
+export function fraseDoProduto(pkey: string): string | null {
+  try {
+    return (t().prepare("SELECT frase FROM frase_post WHERE pkey = ?").get(pkey) as { frase: string | null } | undefined)?.frase || null;
+  } catch {
+    return null;
+  }
+}
+
+/** Quanto o agente da frase já gastou hoje (US$, dia de São Paulo). */
+function gastoHoje(): number {
+  try {
+    const r = db()
+      .prepare(
+        `SELECT COALESCE(SUM(input_tokens),0) i, COALESCE(SUM(output_tokens),0) o FROM ai_usage
+         WHERE feature = 'frase-post' AND date(datetime(created_at,'-3 hours')) = date(datetime('now','-3 hours'))`,
+      )
+      .get() as { i: number; o: number };
+    return (r.i * PRECO.in + r.o * PRECO.out) / 1e6;
+  } catch {
+    return 0;
+  }
+}
+
+/** Limpa e confere a frase: curta, uma linha, sem preço/percentual/link (isso já está no post). */
+function limpa(f: unknown): string | null {
+  let s = String(f || "")
+    .replace(/[\r\n]+/g, " ")
+    .replace(/^[\s>_*"“”'`-]+|[\s_*"“”'`]+$/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!s || s.length > MAX) return null;
+  if (/R\$|\d+\s*%|https?:|www\.|\bfrete\b|\bcupom\b/i.test(s)) return null;
+  // primeira letra maiúscula, resto como veio
+  s = s.charAt(0).toUpperCase() + s.slice(1);
+  return s;
+}
+
+async function lote(itens: { pkey: string; titulo: string }[], key: string) {
+  const linhas = itens.map((i, k) => `${k + 1}. ${i.titulo.replace(/\s+/g, " ").slice(0, 160)}`).join("\n");
+  const prompt = `Você escreve uma frase curta e engraçada para cada produto de um grupo de ofertas no WhatsApp para mães (bebê, maternidade, brinquedos).
+A frase vai logo abaixo do nome do produto, como um comentário de mãe pra mãe.
+
+Regras:
+- NO MÁXIMO 45 letras contando espaços (tem que caber em 2 linhas no celular), uma frase só, português do Brasil, tom leve e informal de mãe (pode usar gíria leve: "salva", "socorro", "pra ontem").
+- Fale da situação do dia a dia que o produto resolve ou da reação de quem usa. Ex.: escova de mamadeira → "Acabou a luta pra lavar o fundo da mamadeira"; moisés com balanço → "O cantinho do soninho que vai da sala pro quarto".
+- Não prometa nada que o título não garante (nada de "o bebê dorme a noite toda", "cura", "100% seguro").
+- Não fale de preço, desconto, frete, cupom ou loja. Sem emoji, sem hashtag, sem aspas.
+
+Produtos:
+${linhas}
+
+Responda APENAS um JSON, na mesma ordem: [{"n":1,"frase":"..."}, ...]`;
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+    body: JSON.stringify({ model: MODELO, max_tokens: 8000, output_config: { effort: "low" }, messages: [{ role: "user", content: prompt }] }),
+    signal: AbortSignal.timeout(60000),
+  });
+  if (!res.ok) throw new Error(`Claude HTTP ${res.status} ${(await res.text().catch(() => "")).slice(0, 160)}`);
+  const j = (await res.json()) as { content?: { type: string; text?: string }[]; stop_reason?: string };
+  trackClaude("frase-post", j);
+  const m = (j.content?.find((c) => c.type === "text")?.text || "").match(/\[[\s\S]*\]/);
+  if (!m) throw new Error(`resposta sem JSON (stop_reason ${j.stop_reason || "?"})`);
+  const out = new Map<string, string | null>();
+  for (const x of JSON.parse(m[0]) as { n?: number; frase?: string }[]) {
+    const i = itens[(x.n || 0) - 1];
+    if (i) out.set(i.pkey, limpa(x.frase));
+  }
+  return out;
+}
+
+/** Escreve (e guarda) a frase dos produtos que ainda não têm. Cada produto vai ao Claude uma vez só. */
+export async function gerarFrases(itens: { pkey: string; titulo: string }[]) {
+  const d = t();
+  // frase de antes do limite de 2 linhas: é refeita uma vez
+  d.prepare("DELETE FROM frase_post WHERE frase IS NOT NULL AND length(frase) > ?").run(MAX);
+  const tem = d.prepare("SELECT 1 FROM frase_post WHERE pkey = ?");
+  const vistos = new Set<string>();
+  const novos = itens.filter((i) => i.pkey && i.titulo && !vistos.has(i.pkey) && vistos.add(i.pkey) && !tem.get(i.pkey));
+  if (!novos.length) return { novos: 0, feitas: 0 };
+  const key = getSettings().anthropicApiKey || process.env.ANTHROPIC_API_KEY || "";
+  if (!key) return { novos: novos.length, feitas: 0 };
+  const salvar = d.prepare("INSERT INTO frase_post (pkey, titulo, frase) VALUES (?, ?, ?) ON CONFLICT(pkey) DO NOTHING");
+  let feitas = 0;
+  for (let k = 0; k < novos.length; k += 25) {
+    if (gastoHoje() >= tetoUsd()) {
+      log("info", `Frases dos posts: teto do dia atingido (US$ ${tetoUsd().toFixed(2)}); o resto sai sem frase até amanhã`);
+      break;
+    }
+    const parte = novos.slice(k, k + 25);
+    try {
+      const r = await lote(parte, key);
+      for (const i of parte) {
+        if (!r.has(i.pkey)) continue; // não veio na resposta: tenta numa próxima passada
+        const f = r.get(i.pkey) ?? null;
+        if (f) feitas++;
+        salvar.run(i.pkey, i.titulo, f);
+      }
+    } catch (e) {
+      log("warn", `Frases dos posts: ${(e as Error).message}; esses saem sem frase por enquanto`);
+      break;
+    }
+  }
+  if (feitas) log("info", `Frases dos posts: ${feitas} novas (de ${novos.length} produtos)`);
+  return { novos: novos.length, feitas };
+}
+
+/** Frase de toda a fila do dia que ainda não saiu. */
+export async function frasesDaFila(jid: string, day: string) {
+  const rows = db().prepare("SELECT pkey, title FROM grade WHERE day = ? AND jid = ? AND status IN ('queued','extra')").all(day, jid) as { pkey: string; title: string }[];
+  return gerarFrases(rows.map((r) => ({ pkey: r.pkey, titulo: r.title })));
+}

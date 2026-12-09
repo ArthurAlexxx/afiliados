@@ -9,9 +9,13 @@
  *   2 min antes do boa noite do grupo, com um respiro mínimo entre dois posts.
  * - O robô de cada grupo começa desligado; liga na tela /grade.
  */
-import { codigoDoProduto, comCupom, cuponsNosPosts } from "./cuponsrobo.ts";
-import { cupomDeSiteParaProduto, regraCurta } from "./cuponssites.ts";
+import { codigoDoProduto, comCupom, comSelo } from "./cuponsrobo.ts";
 import { db, log } from "./db.ts";
+import { estrategia, estrategiaLigada, tipoProduto } from "./estrategia.ts";
+import { tituloDoPost } from "./nomescurtos.ts";
+import { extrasDoProduto } from "./ofertas.ts";
+import { extrasDaPagina } from "./detalhes.ts";
+import { fraseDoProduto } from "./frases.ts";
 import { getSettings, getState, setState } from "./settings.ts";
 import { formatPrice, manchete, renderTemplate } from "./parser.ts";
 import { coverFor, saveGallery } from "./gradephotos.ts";
@@ -75,7 +79,7 @@ export type GradeConfig = {
   peakHours: string[];
 };
 
-export const DEFAULT_GRADE_CONFIG: GradeConfig = { minGapSec: 45, marginMin: 2, repeatDays: 3, lateMaxMin: 10, peakHours: ["12:00", "17:00", "21:00"] };
+export const DEFAULT_GRADE_CONFIG: GradeConfig = { minGapSec: 300, marginMin: 2, repeatDays: 3, lateMaxMin: 10, peakHours: ["12:00", "17:00", "21:00"] };
 
 export function gradeConfig(): GradeConfig {
   try {
@@ -166,7 +170,7 @@ export function randomSlots(
   if (n <= 0 || end <= start) return [];
   const maxN = Math.floor((end - start) / gapMs) + 1;
   if (n > maxN) n = maxN;
-  const { peaks = [], peakBoost = 4, peakSigmaMs = 50 * 60e3, pinStart = true, pinEnd = true } = opts;
+  const { peaks = [], peakBoost = 1.5, peakSigmaMs = 50 * 60e3, pinStart = true, pinEnd = true } = opts;
   // curva de densidade num grid de 1 min e a CDF dela
   const step = 60e3;
   const cells = Math.max(1, Math.ceil((end - start) / step));
@@ -202,7 +206,7 @@ export function randomSlots(
 }
 
 /** Assinatura do jeito de sortear: se mudar (ex.: novos picos), a grade do dia é sorteada de novo uma vez. */
-const SHAPE_VERSION = "picos-1";
+const SHAPE_VERSION = "respiro-5min"; // 08/dez: 5 min entre posts (antes 45 s); antes "picos-2" // picos mais suaves (08/dez): com 4x o vale da tarde ficou 1h sem post
 const shapeSig = () => `${SHAPE_VERSION}:${gradeConfig().peakHours.join(",")}`;
 const shapeKey = (jid: string, day: string) => `gradeShape:${jid}:${day}`;
 
@@ -234,7 +238,7 @@ const CAT_EMOJI: Record<string, string> = {
  * Post da grade no mesmo formato dos outros posts (Arthur, 05/dez: "quero que seja nesse estilo"):
  * o template do painel (Template e teste), com "📉 Baixou X%", DE/POR, LOJA e "LINK DO PRODUTO".
  */
-export function buildText(i: GradeInput, cupom = ""): string {
+export function buildText(i: GradeInput, cupom = "", extras: { frete?: boolean; parcelas?: string | null; frase?: string | null } = {}): string {
   const pct = i.pct ?? (i.de && i.por && i.de > i.por ? Math.round((1 - i.por / i.de) * 100) : null);
   const d: Record<string, string> = {
     titulo: i.title.trim(),
@@ -247,34 +251,38 @@ export function buildText(i: GradeInput, cupom = ""): string {
     links: (i.link || "").trim(),
     historico: "",
     cupom,
+    // só o que o card do ML mostrou (nada inventado)
+    frete_tag: extras.frete ? "(frete grátis)" : "",
+    // frase do agente (lib/frases.ts): citação em itálico logo abaixo do nome (Arthur, 09/dez)
+    frase: extras.frase ? `> _${extras.frase.replace(/[_*~`]/g, "").trim()}_` : "",
+    parcelamento: extras.parcelas ? `PARCELADO SEM JUROS (${extras.parcelas.replace(/\s*sem juros\s*/i, "").replace(/^em\s+/i, "").trim()})` : "",
   };
   d.manchete = manchete(d);
-  return renderTemplate(getSettings().template, d);
+  let tpl = getSettings().template;
+  // o modelo não tem linha de parcelamento: entra logo abaixo do POR
+  if (d.parcelamento && !/\{parcelamento\??\}/.test(tpl)) tpl = tpl.replace(/^(.*\{preco\}.*)$/m, "$1\n💳 {parcelamento}");
+  // o modelo não tem {frase}: entra depois do nome, com uma linha em branco antes
+  if (d.frase && !/\{frase\??\}/.test(tpl)) tpl = tpl.replace(/^(.*\{titulo\}.*)$/m, "$1\n\n{frase}");
+  return renderTemplate(tpl, d);
 }
 
 /** Texto do post na hora de enviar: com título, preço e link, monta no formato padrão (espaçado); senão, a legenda pronta. */
 export function rowText(r: GradeRow): string {
-  // cupom que o robô de cupons (app do PC) viu na página do produto nas últimas 12h (Arthur, 07/dez):
-  // com código, entra na linha "Cupom" do modelo (nome, De/Por, cupom, link); sem código, linha de "Aplicar".
-  // Sem o robô: código dos sites de cupons (Promobit, Cuponomia, Méliuz) da mesma categoria do produto.
-  let codigo = codigoDoProduto(r.pkey);
-  let regra = "";
-  if (!codigo && cuponsNosPosts()) {
-    const c = cupomDeSiteParaProduto({ title: r.title, category: r.category, por: r.por });
-    if (c) {
-      codigo = c.code;
-      regra = regraCurta(c);
-    }
-  }
-  let texto = r.title && r.por && r.link ? buildText({ ...r, image: r.image_url }, codigo) : r.text;
-  if (codigo && regra) {
-    const linhas = texto.split("\n");
-    const i = linhas.findIndex((l) => l.includes(codigo));
-    if (i >= 0) linhas[i] = `${linhas[i]} _(${regra})_`;
-    else linhas.splice(Math.max(0, linhas.findIndex((l) => /LOJA:|LINK DO PRODUTO|https?:\/\//i.test(l))), 0, `🏷️ Cupom: \`${codigo}\` _(${regra})_`, "");
-    texto = linhas.join("\n");
-  }
-  return comCupom(texto, r.pkey);
+  // Cupom só quando o robô de cupons (app do PC) viu, na página DESTE produto e perto do envio, um cupom
+  // valendo (Arthur, 08/dez: o MUNDOINFANTIL dos sites saiu em todos os posts já esgotado).
+  // Código de site de cupons (Promobit, Cuponomia, Méliuz) nunca entra sozinho no post de um produto.
+  const codigo = codigoDoProduto(r.pkey, r.por);
+  // nome curto do produto (agente de nomes, guardado por produto; sem ele, regra)
+  // frete grátis, parcelas sem juros e loja: só quando o card das Ofertas do dia mostrou (Arthur, 08/dez)
+  // a página do produto (robô da VPS) vale mais; o card das Ofertas do dia completa o que faltar
+  const pg = extrasDaPagina(r.pkey);
+  const card = extrasDoProduto(r.pkey);
+  const ex = pg || card ? { loja: pg?.loja || card?.loja || null, frete: (pg?.frete ?? card?.frete) || false, parcelas: pg?.parcelas || card?.parcelas || null } : null;
+  const texto =
+    r.title && r.por && r.link
+      ? buildText({ ...r, title: tituloDoPost(r.pkey, r.title), image: r.image_url, store: r.store || ex?.loja || null }, codigo, { frete: ex?.frete, parcelas: ex?.parcelas, frase: fraseDoProduto(r.pkey) })
+      : r.text;
+  return comSelo(comCupom(texto, r.pkey, r.por), r.pkey);
 }
 
 function keyOf(i: GradeInput) {
@@ -406,6 +414,7 @@ export async function importGrade(
     last: slots.length ? fmtTime(new Date(slots[slots.length - 1]).toISOString()) : null,
     cortados,
   };
+  if (estrategiaLigada()) espacarTipos(jid, day);
   log("info", `Grade de ${day} em ${groupName(jid)}: ${r.added} produtos de ${r.first} a ${r.last} (${repeated} repetidos e ${duplicated} duplicados ficaram de fora${cortados ? `, ${cortados} cortados pelo teto do dia` : ""})`);
   return r;
 }
@@ -422,7 +431,46 @@ export async function reshuffle(jid: string, day = todayTz()) {
   setState(shapeKey(jid, day), shapeSig());
   const up = d.prepare("UPDATE grade SET slot_at = ?, status = ? WHERE id = ?");
   rows.forEach((r, k) => up.run(slots[k] ? new Date(slots[k]).toISOString() : null, slots[k] ? "queued" : "extra", r.id));
+  if (estrategiaLigada()) espacarTipos(jid, day);
   return { scheduled: slots.length, extra: rows.length - slots.length };
+}
+
+/**
+ * Mesmo tipo de produto (bicicleta, trocador...) com pelo menos espacoTipoH horas entre os posts:
+ * troca o horário do post que está perto demais com o de outro tipo que ainda vai sair.
+ */
+export function espacarTipos(jid: string, day = todayTz()) {
+  const d = db();
+  const gap = (estrategia("bebe", day).espacoTipoH ?? 3) * 3600e3;
+  const limite = Date.now() + 5 * 60e3;
+  const rows = d
+    .prepare("SELECT id, title, slot_at, status FROM grade WHERE day = ? AND jid = ? AND status IN ('queued','sent','sending') AND slot_at IS NOT NULL ORDER BY slot_at")
+    .all(day, jid) as { id: number; title: string; slot_at: string; status: string }[];
+  const it = rows.map((r) => ({ id: r.id, tipo: tipoProduto(r.title), t: Date.parse(r.slot_at), t0: Date.parse(r.slot_at), movel: r.status === "queued" && Date.parse(r.slot_at) > limite }));
+  const ok = (x: (typeof it)[number], t: number) => !x.tipo || it.every((o) => o === x || o.tipo !== x.tipo || Math.abs(o.t - t) >= gap);
+  let trocas = 0;
+  for (let volta = 0; volta < 4; volta++) {
+    let mudou = false;
+    for (const x of it) {
+      if (!x.movel || ok(x, x.t)) continue;
+      let alvo: (typeof it)[number] | null = null;
+      for (const y of it) {
+        if (y === x || !y.movel || y.tipo === x.tipo || !ok(x, y.t)) continue;
+        if (ok(y, y.t) && !ok(y, x.t)) continue; // não cria conflito novo
+        if (!alvo || Math.abs(y.t - x.t) < Math.abs(alvo.t - x.t)) alvo = y;
+      }
+      if (!alvo) continue;
+      [x.t, alvo.t] = [alvo.t, x.t];
+      trocas++;
+      mudou = true;
+    }
+    if (!mudou) break;
+  }
+  if (trocas) {
+    const up = d.prepare("UPDATE grade SET slot_at = ? WHERE id = ?");
+    for (const x of it) if (x.t !== x.t0) up.run(new Date(x.t).toISOString(), x.id);
+  }
+  return trocas;
 }
 
 export function listGrade(jid: string, day = todayTz()): GradeRow[] {
@@ -455,15 +503,31 @@ export async function gradeTick(): Promise<string> {
       const missed = d.prepare("UPDATE grade SET status = 'missed', error = 'Passou do horário (painel fora do ar ou robô desligado)' WHERE day = ? AND jid = ? AND status = 'queued' AND slot_at < ?").run(day, jid, lateCut);
       if (missed.changes) log("warn", `Grade: ${missed.changes} post(s) pularam o horário em ${groupName(jid)}`);
       if (!groupOpen(jid)) continue;
-      const row = d.prepare("SELECT * FROM grade WHERE day = ? AND jid = ? AND status = 'queued' AND slot_at <= ? ORDER BY slot_at LIMIT 1").get(day, jid, new Date().toISOString()) as GradeRow | undefined;
-      if (!row) continue;
-      const motivo = precoMudou(row);
-      if (motivo) {
-        d.prepare("UPDATE grade SET status = 'removed', error = ? WHERE id = ?").run(motivo, row.id);
-        log("info", `Grade: pulado em ${groupName(jid)} · ${row.title.slice(0, 60)}: ${motivo}`);
-        continue;
+      // Arthur, 08/dez: "2 promoções no mesmo horário e outra 1 minuto depois... isso tira a pessoa do grupo".
+      // Nunca sai post antes do respiro mínimo desde o último enviado (vale para pico, substituto de pulado e atraso).
+      const ultimo = (d.prepare("SELECT MAX(sent_at) t FROM grade WHERE jid = ? AND status = 'sent'").get(jid) as { t: string | null }).t;
+      if (ultimo && Date.now() - Date.parse(ultimo.replace(" ", "T") + "Z") < c.minGapSec * 1000) continue;
+      let row = d.prepare("SELECT * FROM grade WHERE day = ? AND jid = ? AND status = 'queued' AND slot_at <= ? ORDER BY slot_at LIMIT 1").get(day, jid, new Date().toISOString()) as GradeRow | undefined;
+      // Arthur, 08/dez: post pulado (oferta acabou, preço subiu, sem foto) não pode deixar buraco no grupo:
+      // o próximo da fila (até 30 min à frente) sai no lugar dele, na mesma hora. No máximo 4 tentativas por rodada.
+      for (let tent = 0; row && tent < 4; tent++) {
+        const motivo = precoMudou(row);
+        if (motivo) {
+          d.prepare("UPDATE grade SET status = 'removed', error = ? WHERE id = ?").run(motivo, row.id);
+          log("info", `Grade: pulado em ${groupName(jid)} · ${row.title.slice(0, 60)}: ${motivo}`);
+        } else {
+          await sendRow(row);
+          const st = (d.prepare("SELECT status FROM grade WHERE id = ?").get(row.id) as { status: string } | undefined)?.status;
+          if (st !== "removed") break; // enviado ou falhou no WhatsApp: não puxa outro
+        }
+        const ate = new Date(Date.now() + 30 * 60e3).toISOString();
+        row = d.prepare("SELECT * FROM grade WHERE day = ? AND jid = ? AND status = 'queued' AND slot_at <= ? ORDER BY slot_at LIMIT 1").get(day, jid, ate) as GradeRow | undefined;
+        if (row) {
+          const agora = new Date().toISOString();
+          d.prepare("UPDATE grade SET slot_at = ? WHERE id = ?").run(agora, row.id);
+          row = { ...row, slot_at: agora };
+        }
       }
-      await sendRow(row);
     }
     return "ok";
   } finally {
@@ -473,8 +537,8 @@ export async function gradeTick(): Promise<string> {
 
 /**
  * Conferência na hora do envio, só com o que os robôs já leram (sem chamar o ML):
- * - Oferta do dia que sumiu da página: houve leitura de Bebês na última hora e o produto não aparece há 2h+;
- * - preço subiu 5%+ numa leitura mais nova que a montagem do post.
+ * - Oferta do dia que sumiu da página: houve leitura de Bebês na última hora e o produto não aparece há 8h+;
+ * - preço: nunca pula; se há leitura mais nova que a montagem do post, o POR e o % saem com o preço novo.
  * Devolve o motivo para pular, ou null.
  */
 export function precoMudou(row: GradeRow): string | null {
@@ -484,10 +548,19 @@ export function precoMudou(row: GradeRow): string | null {
     if ((row.source || "").startsWith("Ofertas do dia")) {
       const of = d.prepare("SELECT last_seen FROM mv_items WHERE cat = 'OFERTAS' AND id = ?").get(row.pkey) as { last_seen: string } | undefined;
       const leitura = d.prepare("SELECT 1 FROM ofertas_runs WHERE fonte = 'pagina' AND cat = 'MLB1384' AND status = 'ok' AND at >= datetime('now','-1 hour') LIMIT 1").get();
-      if (of && leitura && of.last_seen < (d.prepare("SELECT datetime('now','-2 hours') t").get() as { t: string }).t) return "A oferta do dia acabou (saiu da página do ML)";
+      // 08/dez: o robô lê só as 5–6 primeiras páginas e a ordem muda o dia todo; sumir delas por 2h não quer dizer que acabou
+      // (15 posts pulados à toa). Só pula se não aparece há 8h+.
+      if (of && leitura && of.last_seen < (d.prepare("SELECT datetime('now','-8 hours') t").get() as { t: string }).t) return "A oferta do dia acabou (sumiu da página do ML há 8h ou mais)";
     }
     const novo = d.prepare("SELECT por FROM mv_items WHERE id = ? AND last_seen > ? AND por IS NOT NULL ORDER BY last_seen DESC LIMIT 1").get(row.pkey, row.created_at) as { por: number } | undefined;
-    if (novo && novo.por > row.por * 1.05) return `O preço subiu de R$ ${row.por.toFixed(2)} para R$ ${novo.por.toFixed(2)}`;
+    // Arthur, 08/dez: mudança de preço entre a coleta e o envio não pula o post ("pode postar do mesmo jeito");
+    // se há preço mais novo lido, o post sai com ele (POR e % recalculados).
+    if (novo && novo.por !== row.por && (!row.de || row.de > novo.por)) {
+      const pct = row.de && row.de > novo.por ? Math.round((1 - novo.por / row.de) * 100) : null;
+      d.prepare("UPDATE grade SET por = ?, pct = ? WHERE id = ?").run(novo.por, pct ?? row.pct, row.id);
+      row.por = novo.por;
+      if (pct != null) row.pct = pct;
+    }
   } catch {
     /* tabela das ofertas ainda não criada: manda como está */
   }
@@ -499,12 +572,35 @@ export async function sendRow(row: GradeRow) {
   d.prepare("UPDATE grade SET status = 'sending' WHERE id = ?").run(row.id);
   try {
     const { sendProductPost } = await import("./productpost.ts");
-    try {
-      await sendProductPost(row.jid, rowText(row), { imageUrl: row.image_url, discountPct: row.pct });
-    } catch (e) {
-      // foto que não baixa não segura o post: vai só o texto
-      if (!row.image_url || !/^imagem/.test((e as Error).message)) throw e;
-      await sendProductPost(row.jid, rowText(row), { discountPct: row.pct });
+    // Arthur, 08/dez: post nunca sai sem foto. Tenta a capa, depois as outras fotos do produto; sem nenhuma, pula.
+    const fotos = [
+      ...new Set(
+        [
+          row.image_url,
+          ...(d.prepare("SELECT url FROM grade_photos WHERE pkey = ? ORDER BY pos, id").all(row.pkey) as { url: string }[]).map((x) => x.url),
+          ...(d.prepare("SELECT foto FROM mv_items WHERE id = ? AND foto IS NOT NULL").all(row.pkey) as { foto: string }[]).map((x) =>
+            /^https?:/.test(x.foto) ? x.foto : `https://http2.mlstatic.com/D_NQ_NP_2X_${x.foto}-F.jpg`,
+          ),
+        ].filter((u): u is string => !!u),
+      ),
+    ].slice(0, 4);
+    let enviado = false;
+    let ultimoErro: Error | null = null;
+    for (const foto of fotos) {
+      try {
+        await sendProductPost(row.jid, rowText(row), { imageUrl: foto, discountPct: row.pct });
+        enviado = true;
+        break;
+      } catch (e) {
+        ultimoErro = e as Error;
+        if (!/^imagem/.test(ultimoErro.message)) throw e; // erro do WhatsApp: não tenta de novo aqui
+      }
+    }
+    if (!enviado) {
+      const motivo = fotos.length ? `Sem foto: nenhuma das ${fotos.length} fotos baixou (${ultimoErro?.message || "?"})` : "Sem foto: o produto veio sem foto";
+      d.prepare("UPDATE grade SET status = 'removed', error = ? WHERE id = ?").run(motivo.slice(0, 300), row.id);
+      log("warn", `Grade: pulado em ${groupName(row.jid)} · ${row.title.slice(0, 60)}: ${motivo}`);
+      return;
     }
     d.prepare("UPDATE grade SET status = 'sent', sent_at = datetime('now'), error = NULL WHERE id = ?").run(row.id);
     log("info", `Grade: enviado em ${groupName(row.jid)} · ${row.title.slice(0, 60)}`);

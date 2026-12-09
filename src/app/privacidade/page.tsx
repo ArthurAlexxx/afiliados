@@ -4,14 +4,14 @@ import { ehSite } from "@/lib/nichos";
 import { MenuSite } from "../site/menu";
 import { MovimentoSite } from "../site/movimento";
 import { INSTAGRAM, LogoSite, RodapeSite } from "../site/partes";
+import { metaPagina, URL_SITE } from "@/lib/seo";
 import "../site/site.css";
 
-export const metadata: Metadata = {
-  title: "Política de privacidade | Achadinhos 2R",
-  description: "Como o Achadinhos 2R trata os seus dados no site, nos grupos de WhatsApp e no Instagram.",
-  icons: { icon: "/brand/logo-mark.png" },
-  robots: { index: true, follow: true },
-};
+export const metadata: Metadata = metaPagina({
+  url: `${URL_SITE}/privacidade`,
+  titulo: "Política de privacidade | Achadinhos 2R",
+  descricao: "Como o Achadinhos 2R trata os seus dados no site, nos grupos de WhatsApp e no Instagram.",
+});
 
 /* Política de privacidade do site da marca (exigida pelo Meta para anúncios e pelo
    Instagram). Texto simples, do jeito que a gente opera hoje: não pedimos cadastro,

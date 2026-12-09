@@ -413,7 +413,7 @@ export default function FotosPage() {
       </div>
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex rounded-full bg-card p-1">
+        <div className="flex max-w-full overflow-x-auto rounded-full bg-card p-1 [scrollbar-width:none]">
           {(
             [
               ["todos", "Todos"],
@@ -426,13 +426,13 @@ export default function FotosPage() {
             <button
               key={k}
               onClick={() => setFilter(k)}
-              className={cn("rounded-full px-4 py-2 text-[13px] font-medium transition-colors", filter === k ? "bg-primary text-white" : "text-gray-600 hover:text-foreground")}
+              className={cn("shrink-0 rounded-full px-3.5 py-2 text-[13px] font-medium whitespace-nowrap transition-colors sm:px-4", filter === k ? "bg-primary text-white" : "text-gray-600 hover:text-foreground")}
             >
               {l}
             </button>
           ))}
         </div>
-        <label className="flex w-full max-w-xs items-center gap-2 rounded-full bg-card px-4 py-2.5">
+        <label className="flex w-full items-center gap-2 rounded-full bg-card px-4 py-2.5 sm:max-w-xs">
           <Search className="size-4 text-muted-foreground" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar produto" className="w-full bg-transparent text-[13px] outline-none placeholder:text-muted-foreground" />
         </label>

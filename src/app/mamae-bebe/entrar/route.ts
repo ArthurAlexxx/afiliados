@@ -3,6 +3,7 @@ import { getSettings, getState, setState } from "@/lib/settings";
 import { Evolution } from "@/lib/evolution";
 import { db } from "@/lib/db";
 import { nichoDoHost } from "@/lib/nichos";
+import { cliqueDoPedido } from "@/lib/lpeventos";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +16,7 @@ const VALIDADE = 6 * 3600_000;
  * 2) senão, o painel pede o convite do grupo Mamãe & Bebê à Evolution (o número
  *    é admin do grupo) e guarda por 6 h. Grupo lotou e trocou? Os anúncios no ar
  *    seguem iguais, só muda o destino aqui.
- * Cada clique é contado (lpBebeCliques), para comparar com os cliques do anúncio.
+ * Cada clique é gravado com a origem da visita (tela Análise: funil anúncio → landing → grupo).
  */
 async function convite(): Promise<string | null> {
   const s = getSettings();
@@ -43,9 +44,7 @@ async function convite(): Promise<string | null> {
 
 export async function GET(req: Request) {
   enviarLeadCapi(req, "mamae-bebe");
-  try {
-    setState("lpBebeCliques", String(Number(getState("lpBebeCliques") || 0) + 1));
-  } catch {}
+  cliqueDoPedido(req, "bebe");
   const url = await convite();
   if (!url) {
     const volta = nichoDoHost(req.headers.get("host")) ? "/#entrar" : "/mamae-bebe#entrar";

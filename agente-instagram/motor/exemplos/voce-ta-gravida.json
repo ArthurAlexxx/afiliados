@@ -1,0 +1,547 @@
+{
+ "id": "2026-12-09-voce-ta-gravida",
+ "data_post": "2026-12-09T12:00:00-03:00",
+ "historia_id": 20,
+ "titulo": "Você tá grávida",
+ "marca_quem": "a amiga que tá grávida",
+ "palavra_chave": "GRUPO",
+ "referencia": {
+  "perfil": "ideia do Arthur (08/12)",
+  "url": null,
+  "arquivo": null,
+  "molde": "gancho que fala direto com quem assiste ('Você tá grávida… sim, você mesma'), visto pelo Arthur em vários Reels virais; grupo no meio; trocadilho no fim que volta ao gancho"
+ },
+ "estrutura": "gancho em 2ª pessoa direto em quem assiste (close na mãe desesperada) → descobriu hoje e já abriu a lista do enxoval → amiga manda o grupo no meio → virada → trocadilho que volta ao gancho ('só falta contar pro seu marido… ah, ele não sabia?', close no marido em choque) → chamada",
+ "narrador": "2ª pessoa do começo ao fim, falando com a grávida que assiste",
+ "ofertas": [
+  {
+   "titulo": "Fraldas Personal Baby Pants 44 un",
+   "de": 129.79,
+   "por": 71.72,
+   "svg": "fralda",
+   "emoji": "👶",
+   "mlb": "MLB6783195714",
+   "link": "https://meli.la/12hCCAH",
+   "hora": "09:12"
+  },
+  {
+   "titulo": "Lenço Umedecido Pluma Baby 480 un",
+   "de": 43.9,
+   "por": 26.29,
+   "svg": "lenco",
+   "emoji": "🧻",
+   "mlb": "MLB7805142700",
+   "link": "https://meli.la/1CEwNUo",
+   "hora": "11:40"
+  },
+  {
+   "titulo": "Bomba Tira Leite Elétrica Portátil",
+   "de": 115.99,
+   "por": 59.9,
+   "svg": "bomba",
+   "emoji": "🍼",
+   "mlb": "MLB4260596585",
+   "link": "https://meli.la/2qJgxpf",
+   "hora": "12:30"
+  }
+ ],
+ "cenas": [
+  {
+   "tipo": "lugar",
+   "cenario": "quarto",
+   "fala": "Você tá grávida. Sim, você mesma que tá vendo esse vídeo.",
+   "legendas": [
+    "Você tá *grávida.*",
+    "Sim, você *mesma* 👀"
+   ],
+   "personagens": [
+    {
+     "quem": "mari",
+     "pos": "centro",
+     "expressao": "neutra",
+     "reacoes": [
+      {
+       "na_palavra": "grávida",
+       "expressao": "surpresa"
+      },
+      {
+       "na_palavra": "mesma",
+       "expressao": "triste",
+       "acao": "suor",
+       "forca": 1.7
+      }
+     ]
+    }
+   ],
+   "camera": [
+    {
+     "na_palavra": "grávida",
+     "escala": 1.45,
+     "foco": "centro",
+     "duracao": 0.35
+    },
+    {
+     "na_palavra": "mesma",
+     "escala": 2.1,
+     "foco": "centro",
+     "duracao": 0
+    }
+   ]
+  },
+  {
+   "tipo": "lugar",
+   "cenario": "quarto",
+   "fala": "Descobriu hoje cedo...",
+   "legendas": [
+    "Descobriu *hoje* cedo..."
+   ],
+   "personagens": [
+    {
+     "quem": "mari",
+     "pos": "centro",
+     "expressao": "surpresa",
+     "reacoes": [
+      {
+       "na_palavra": "hoje",
+       "acao": "celular",
+       "expressao": "sorrindo"
+      }
+     ]
+    }
+   ],
+   "selo": {
+    "texto": "descobriu hoje",
+    "na_palavra": "hoje"
+   },
+   "camera": [
+    {
+     "escala": 1.5,
+     "foco": "centro"
+    }
+   ]
+  },
+  {
+   "tipo": "lista",
+   "titulo": "Lista do enxoval",
+   "total": 47,
+   "total_na_palavra": "itens",
+   "fala": "e já abriu a lista do enxoval. Quarenta e sete itens.",
+   "legendas": false,
+   "itens": [
+    "Berço",
+    "Carrinho",
+    "Bebê conforto",
+    "Banheira",
+    "Fraldas RN",
+    "Fraldas P",
+    "Lenço umedecido",
+    "Pomada",
+    "Body (10)",
+    "Mijão (8)",
+    "Manta",
+    "Naninha",
+    "Bomba tira leite",
+    "Mamadeira"
+   ]
+  },
+  {
+   "tipo": "lugar",
+   "cenario": "quarto",
+   "fala": "E você acabou de ver quanto custa um pacote de fralda.",
+   "legendas": [
+    "1 pacote de *fralda*"
+   ],
+   "personagens": [
+    {
+     "quem": "mari",
+     "pos": "esq",
+     "expressao": "neutra",
+     "olha": "dir",
+     "reacoes": [
+      {
+       "na_palavra": "ver",
+       "acao": "celular"
+      },
+      {
+       "na_palavra": "fralda",
+       "expressao": "surpresa",
+       "acao": "suor",
+       "forca": 1.6
+      }
+     ]
+    }
+   ],
+   "produtos": [
+    {
+     "svg": "fralda",
+     "na_palavra": "pacote",
+     "x": 650,
+     "y": 1040,
+     "tam": 240
+    }
+   ],
+   "etiquetas": [
+    {
+     "lado": "dir",
+     "rotulo": "FARMÁCIA",
+     "valor": "R$ 129,79",
+     "cor": "vermelho",
+     "na_palavra": "fralda",
+     "conta": true
+    }
+   ],
+   "tremer": "fralda"
+  },
+  {
+   "tipo": "lugar",
+   "cenario": "farmacia",
+   "fala": "Fralda, lenço, pomada, bomba tira leite...",
+   "legendas": false,
+   "personagens": [
+    {
+     "quem": "mari",
+     "pos": "esq",
+     "expressao": "desconfiada",
+     "olha": "dir",
+     "reacoes": [
+      {
+       "na_palavra": "pomada",
+       "expressao": "triste"
+      },
+      {
+       "na_palavra": "bomba",
+       "expressao": "surpresa",
+       "acao": "suor",
+       "forca": 1.5
+      }
+     ]
+    }
+   ],
+   "produtos": [
+    {
+     "svg": "fralda",
+     "na_palavra": "fralda",
+     "x": 520,
+     "y": 1100,
+     "tam": 210
+    },
+    {
+     "svg": "lenco",
+     "na_palavra": "lenço",
+     "x": 750,
+     "y": 1100,
+     "tam": 200
+    },
+    {
+     "svg": "caixa",
+     "na_palavra": "pomada",
+     "x": 540,
+     "y": 900,
+     "tam": 180
+    },
+    {
+     "svg": "bomba",
+     "na_palavra": "bomba",
+     "x": 770,
+     "y": 890,
+     "tam": 200
+    }
+   ],
+   "camera": [
+    {
+     "na_palavra": "pomada",
+     "escala": 1.25,
+     "foco": "62% 55%",
+     "duracao": 0.5
+    },
+    {
+     "na_palavra": "bomba",
+     "escala": 1.7,
+     "foco": "esq",
+     "duracao": 0
+    }
+   ]
+  },
+  {
+   "tipo": "placar",
+   "valor": 1000,
+   "topo": "só o básico do 1º mês",
+   "rodape": "e já passa disso",
+   "fala": "Só o básico do primeiro mês já passa de mil reais.",
+   "legendas": false
+  },
+  {
+   "tipo": "lugar",
+   "cenario": "sala",
+   "fala": "Aí uma amiga te manda o link de um grupo de mães no WhatsApp.",
+   "legendas": [
+    "Aí uma *amiga* te manda",
+    "o link de um *grupo* de mães"
+   ],
+   "personagens": [
+    {
+     "quem": "julia",
+     "pos": "esq",
+     "expressao": "sorrindo",
+     "olha": "dir",
+     "reacoes": [
+      {
+       "na_palavra": "amiga",
+       "acao": "celular"
+      },
+      {
+       "na_palavra": "link",
+       "expressao": "feliz",
+       "acao": "aponta"
+      }
+     ]
+    },
+    {
+     "quem": "mari",
+     "pos": "dir",
+     "expressao": "triste",
+     "olha": "esq",
+     "reacoes": [
+      {
+       "na_palavra": "link",
+       "acao": "celular"
+      },
+      {
+       "na_palavra": "grupo",
+       "expressao": "desconfiada"
+      }
+     ]
+    }
+   ],
+   "notificacao": {
+    "titulo": "Júlia",
+    "texto": "Entra nesse grupo, amiga 👇",
+    "na_palavra": "link"
+   },
+   "camera": [
+    {
+     "escala": 1.6,
+     "foco": "esq"
+    },
+    {
+     "na_palavra": "link",
+     "escala": 1,
+     "foco": "centro",
+     "duracao": 0
+    },
+    {
+     "na_palavra": "grupo",
+     "escala": 1.6,
+     "foco": "dir",
+     "duracao": 0.4
+    }
+   ]
+  },
+  {
+   "tipo": "celular",
+   "membros": "Ana, Bia, Júlia, Mari, você",
+   "hora": "12:31",
+   "fala": "Todo dia cai promoção de fralda, lenço e enxoval. É a mesma marca e a mesma loja, com até metade do preço.",
+   "legendas": [
+    "Todo dia cai *promoção*",
+    "a *mesma* marca, a *mesma* loja,",
+    "com até *metade* do preço"
+   ]
+  },
+  {
+   "tipo": "lugar",
+   "cenario": "sala",
+   "fala": "Você compra a fralda pela metade, sobra dinheiro pro carrinho...",
+   "legendas": false,
+   "personagens": [
+    {
+     "quem": "mari",
+     "pos": "centro",
+     "expressao": "desconfiada",
+     "reacoes": [
+      {
+       "na_palavra": "metade",
+       "expressao": "sorrindo"
+      },
+      {
+       "na_palavra": "carrinho",
+       "expressao": "feliz",
+       "acao": "comemora",
+       "forca": 1.4
+      }
+     ]
+    }
+   ],
+   "etiquetas": [
+    {
+     "lado": "esq",
+     "rotulo": "FARMÁCIA",
+     "valor": "R$ 129,79",
+     "cor": "vermelho",
+     "na_palavra": "fralda"
+    },
+    {
+     "lado": "dir",
+     "rotulo": "GRUPO",
+     "valor": "R$ 71,72",
+     "cor": "verde",
+     "na_palavra": "metade"
+    }
+   ],
+   "camera": [
+    {
+     "na_palavra": "carrinho",
+     "escala": 1.35,
+     "foco": "centro",
+     "duracao": 0.35
+    }
+   ]
+  },
+  {
+   "tipo": "lugar",
+   "cenario": "sala",
+   "fala": "Pronto: o enxoval tá resolvido.",
+   "legendas": [
+    "Pronto: o enxoval tá *resolvido.*"
+   ],
+   "personagens": [
+    {
+     "quem": "mari",
+     "pos": "centro",
+     "expressao": "feliz",
+     "reacoes": [
+      {
+       "na_palavra": "resolvido",
+       "acao": "acena"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "tipo": "lugar",
+   "cenario": "sala",
+   "fala": "Agora só falta contar pro seu marido que você tá grávida.",
+   "legendas": [
+    "Agora só falta contar pro seu *marido*",
+    "que você tá *grávida.*"
+   ],
+   "personagens": [
+    {
+     "quem": "mari",
+     "pos": "esq",
+     "expressao": "sorrindo",
+     "olha": "dir",
+     "reacoes": [
+      {
+       "na_palavra": "marido",
+       "expressao": "desconfiada",
+       "acao": "suor",
+       "forca": 1.4
+      }
+     ]
+    },
+    {
+     "quem": "pai",
+     "pos": "dir",
+     "expressao": "feliz",
+     "olha": "esq",
+     "reacoes": [
+      {
+       "na_palavra": "grávida",
+       "expressao": "neutra"
+      }
+     ]
+    }
+   ],
+   "camera": [
+    {
+     "escala": 1.7,
+     "foco": "esq"
+    },
+    {
+     "na_palavra": "grávida",
+     "escala": 1,
+     "foco": "centro",
+     "duracao": 0.5
+    }
+   ]
+  },
+  {
+   "tipo": "lugar",
+   "cenario": "sala",
+   "fala": "Ah, ele não sabia?",
+   "legendas": [
+    "Ah, ele não *sabia?*"
+   ],
+   "personagens": [
+    {
+     "quem": "mari",
+     "pos": "esq",
+     "expressao": "sorrindo",
+     "olha": "dir",
+     "reacoes": [
+      {
+       "na_palavra": "sabia",
+       "acao": "suor"
+      }
+     ]
+    },
+    {
+     "quem": "pai",
+     "pos": "dir",
+     "expressao": "neutra",
+     "olha": "esq",
+     "reacoes": [
+      {
+       "na_palavra": "ele",
+       "expressao": "surpresa",
+       "acao": "suor",
+       "forca": 2
+      }
+     ]
+    }
+   ],
+   "camera": [
+    {
+     "escala": 2.1,
+     "foco": "dir"
+    }
+   ],
+   "tremer": "sabia"
+  },
+  {
+   "tipo": "chamada",
+   "personagens": [
+    "mari",
+    "pai",
+    "julia"
+   ],
+   "marca_na_palavra": "manda",
+   "fala": "Comenta GRUPO que eu te mando o link. E se você não tá grávida... manda pra quem tá.",
+   "legendas": [
+    "Comenta *GRUPO* que eu te mando o link.",
+    "Não tá grávida? *Manda* pra quem tá."
+   ]
+  }
+ ],
+ "narracao": "Você tá grávida. Sim, você mesma que tá vendo esse vídeo. Descobriu hoje cedo... e já abriu a lista do enxoval. Quarenta e sete itens. E você acabou de ver quanto custa um pacote de fralda. Fralda, lenço, pomada, bomba tira leite... Só o básico do primeiro mês já passa de mil reais. Aí uma amiga te manda o link de um grupo de mães no WhatsApp. Todo dia cai promoção de fralda, lenço e enxoval. É a mesma marca e a mesma loja, com até metade do preço. Você compra a fralda pela metade, sobra dinheiro pro carrinho... Pronto: o enxoval tá resolvido. Agora só falta contar pro seu marido que você tá grávida. Ah, ele não sabia? Comenta GRUPO que eu te mando o link. E se você não tá grávida... manda pra quem tá.",
+ "gancho_tela": "Você tá grávida. Sim, você mesma 👀",
+ "legenda_post": "Você tá grávida? Sim, você mesma 👀🤰\nO enxoval dá pra resolver por bem menos: fralda, lenço e bomba tira leite caem em promoção todo dia no grupo. Comenta GRUPO que eu te mando o link do Achadinhos 2R · Mamãe & Bebê 💗\nE se você não tá grávida… manda pra quem tá 😅\n#gravidez #enxovaldebebe #maternidade #achadinhos",
+ "hashtags": [
+  "#gravidez",
+  "#enxovaldebebe",
+  "#maternidade",
+  "#achadinhos"
+ ],
+ "personagens": [
+  "você (mari)",
+  "a amiga (Júlia)",
+  "o marido"
+ ],
+ "duracao_estimada_s": 45,
+ "status": "roteiro",
+ "regenerar": false,
+ "erro": null,
+ "volume_sfx": 0.22
+}

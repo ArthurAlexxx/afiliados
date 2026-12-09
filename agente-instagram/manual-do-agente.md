@@ -17,12 +17,12 @@ Arquivos que o agente lê sempre:
 5. Registrar as 7 pautas no calendário (status "ideia").
 
 > **Fluxo (Arthur, 06/12):** os roteiros nascem da engenharia reversa de Reels que deram certo (`referencias.md`).
-> O Arthur aprova o roteiro e a prévia em motion sem áudio é gerada na hora (fila de no máximo 2, `GERAR-VIDEO.md`).
-> Ele aprova a prévia e só então a voz da Bea e o vídeo final são gerados; o post já fica agendado. Onde este manual diverge, vale a `ROTINA.md`.
+> Desde 09/12 o roteiro entra aprovado sozinho e o vídeo é gerado direto com a voz da Bea (fila de no máximo 2, `GERAR-VIDEO.md`).
+> O vídeo pronto chega no app do Arthur, que aceita a postagem ou pede para refazer. Onde este manual diverge, vale a `ROTINA.md`.
 
 ## Rotina 2 · Diária: produção
 1. Pegar a pauta do dia seguinte e conferir os preços na grade do dia. Se uma oferta acabou ou subiu, trocar por outra parecida.
-2. Escrever o registro completo: narração (take única, 30 a 40 s, gancho em 2 s, fim "Comenta GRUPO que eu te mando o link" + "marca [alguém]") e cenas usando só o que o motor sabe fazer.
+2. Escrever o registro completo: narração (take única, 55 a 70 s, gancho em 2ª pessoa escrito na cena 1, escalada em cadeia, o nosso grupo só como um momento no meio, final que fecha a história SEM chamada; o "comenta GRUPO" vai só na legenda do post; regras completas em formato-video-diario.md) e cenas usando só o que o motor sabe fazer.
 3. Revisar o registro contra cada lição de `licoes-videos-virais.md`, item por item.
 4. Prévia sem áudio, conferir os quadros (pés no chão, nada cortado, um destaque por vez, preços legíveis) e subir para o Arthur aprovar.
 5. Prévia aprovada: voz da Bea (take única), vídeo final, subir; o post já nasce agendado.
@@ -38,6 +38,6 @@ Arquivos que o agente lê sempre:
 6. Mandar ao Arthur um resumo curto da semana: o que funcionou, o que vai mudar e o que vai ser testado.
 
 ## Limites
-- Não gerar vídeo sem o roteiro aprovado e não gerar voz sem a prévia aprovada.
+- Nunca publicar nem aceitar o post: o aceite é só do Arthur.
 - Não usar pessoas reais, marcas de terceiros na arte (o nome do produto pode aparecer no texto) nem preço que não esteja na grade.
 - Não repetir a mesma história dentro de 30 dias.

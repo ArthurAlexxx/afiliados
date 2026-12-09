@@ -65,13 +65,11 @@ export function RodapeSite({ inicio = "", bebe }: { inicio?: string; bebe?: stri
               <h3>Ajuda</h3>
               <a href={`${inicio}#duvidas`}>Dúvidas</a>
               <a href="/privacidade">Privacidade</a>
+              {/* vitrine indexável (SEO): na coluna que tinha 2 links, então o rodapé não muda de altura */}
+              <a href={`${bebe ?? "https://mamaebebe.achadinhos2r.com.br"}/ofertas`}>Ofertas de bebê</a>
             </div>
           </nav>
         </div>
-        <p className="s-rodape__aviso">
-          Participamos do Programa de Afiliados do Mercado Livre: quando você compra pelo nosso link, recebemos uma comissão e o
-          preço pra você é o mesmo. Não somos o Mercado Livre. Preço e estoque podem mudar a qualquer momento.
-        </p>
         <p className="s-rodape__copy">© {new Date().getFullYear()} Achadinhos 2R</p>
       </div>
     </footer>

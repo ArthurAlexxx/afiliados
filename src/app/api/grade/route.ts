@@ -1,3 +1,5 @@
+import { getSettings } from "@/lib/settings";
+import { nomeCurto } from "@/lib/nomescurtos";
 import { ourGroups } from "@/lib/daily";
 import { db } from "@/lib/db";
 import { capDoGrupo, estrategia, estrategiaLigada, salvarEstrategia, setEstrategiaLigada, type Estrategia } from "@/lib/estrategia";
@@ -7,6 +9,7 @@ import {
   importGrade,
   listGrade,
   reshuffle,
+  rowText,
   robotOn,
   saveGradeConfig,
   sendRow,
@@ -21,6 +24,12 @@ export const dynamic = "force-dynamic";
 /** Grade do dia de um grupo: lista, horários e se o robô está ligado. */
 export async function GET(req: Request) {
   const u = new URL(req.url);
+  // prévia do texto exato que vai para o grupo (?texto=<id da linha>)
+  const tid = Number(u.searchParams.get("texto") || 0);
+  if (tid) {
+    const row = db().prepare("SELECT * FROM grade WHERE id = ?").get(tid) as GradeRow | undefined;
+    return row ? Response.json({ id: tid, texto: rowText(row) }) : Response.json({ error: "não achei" }, { status: 404 });
+  }
   const groups = ourGroups();
   const jid = u.searchParams.get("jid") || groups.find((g) => g.role === "baby")?.jid || groups[0]?.jid || "";
   const day = u.searchParams.get("day") || todayTz();
@@ -38,7 +47,8 @@ export async function GET(req: Request) {
     estrategia: { ligada: estrategiaLigada(), ...estrategia() },
     stats: { total: rows.length, queued: count("queued"), sent: count("sent"), failed: count("failed"), missed: count("missed"), extra: count("extra") },
     next: next ? { id: next.id, slot_at: next.slot_at, title: next.title } : null,
-    rows,
+    // nome que vai no post (curto, do agente de nomes)
+    rows: rows.map((r) => ({ ...r, curto: nomeCurto(r.pkey) })),
   });
 }
 
@@ -101,6 +111,18 @@ export async function POST(req: Request) {
       await sendRow(r);
       const after = db().prepare("SELECT status, error FROM grade WHERE id = ?").get(r.id) as { status: string; error: string | null };
       if (after.status !== "sent") throw new Error(after.error || "não foi enviado");
+      return Response.json({ ok: true });
+    }
+    if (b.action === "previa") {
+      // manda o post de um produto da grade (texto e foto iguais aos do grupo) para um número, sem mexer na grade
+      const r = db().prepare("SELECT * FROM grade WHERE id = ?").get(Number(b.id)) as GradeRow | undefined;
+      if (!r || !r.image_url) throw new Error("produto não encontrado na grade");
+      const numero = String((b as { number?: string }).number || "").replace(/\D/g, "");
+      if (numero.length < 10) throw new Error("informe o número");
+      const { brandedPostPhoto, fetchMlPhoto, withBaixou } = await import("@/lib/productpost");
+      const { Evolution } = await import("@/lib/evolution");
+      const foto = await brandedPostPhoto(r.jid, await fetchMlPhoto(r.image_url), r.pct);
+      await new Evolution(getSettings()).sendImage(numero.startsWith("55") ? numero : `55${numero}`, foto.toString("base64"), "image/jpeg", withBaixou(rowText(r), r.pct));
       return Response.json({ ok: true });
     }
     if (b.action === "config") {

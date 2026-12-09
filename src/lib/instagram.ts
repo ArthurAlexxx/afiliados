@@ -1,4 +1,4 @@
-import { trackClaude } from "./costs.ts";
+import { trackClaude, claudeErro } from "./costs.ts";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -360,6 +360,44 @@ export function deleteVideo(id: number) {
 
 export type CaptionVariant = { caption: string; firstComment: string; angle: string };
 
+/** Linha "vazia" que o Instagram não apaga (U+2800). */
+const LINHA_VAZIA = "\u2800";
+
+/**
+ * Arthur, 08/dez: a legenda saía grudada ("tudo sem espaçamento, de uma linha do título com a parte de baixo e #").
+ * Separa em blocos com uma linha em branco entre eles: gancho (1ª frase), corpo/chamada, hashtags.
+ * A linha em branco leva um caractere invisível para o Instagram não juntar os blocos.
+ */
+export function formatarLegenda(caption: string): string {
+  const linhas = caption
+    .replace(/\u2800|\u2063|\u200b/g, "")
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  const tags: string[] = [];
+  const texto: string[] = [];
+  for (const l of linhas) {
+    if (/^(#[\p{L}\p{N}_]+\s*)+$/u.test(l)) tags.push(l);
+    else {
+      // hashtags no fim de uma linha de texto vão para o bloco das hashtags
+      const m = l.match(/^(.*?[^#\s].*?)\s+((?:#[\p{L}\p{N}_]+\s*)+)$/u);
+      if (m) {
+        texto.push(m[1].trim());
+        tags.push(m[2].trim());
+      } else texto.push(l);
+    }
+  }
+  // tudo numa linha só: a 1ª frase (até ? ! ou ...) vira o gancho
+  if (texto.length === 1) {
+    const m = texto[0].match(/^(.+?(?:\?|!|\.\.\.|…)(?:\s*\p{Extended_Pictographic}[\u{FE0F}\u{200D}\p{Extended_Pictographic}]*)*)\s+(\S.*)$/u);
+    // só separa se o resto tiver texto (não um emoji solto do fim da frase)
+    if (m && /\p{L}/u.test(m[2])) texto.splice(0, 1, m[1], m[2]);
+  }
+  const blocos = [...texto];
+  if (tags.length) blocos.push(tags.join(" "));
+  return blocos.join(`\n${LINHA_VAZIA}\n`);
+}
+
 /** A sugestão de legenda que vem no roteiro.md (seção "Legenda do post"). */
 function hintFromScript(script: string) {
   const m = /^#+\s*legenda[^\n]*\n([\s\S]*?)(?=\n#+\s|(?![\s\S]))/im.exec(script);
@@ -371,7 +409,7 @@ function fallbackCaption(v: IgVideo, kw: string): CaptionVariant {
     v.caption_hint.trim() ||
     hintFromScript(v.script) ||
     `${v.title}...\n\nMarca aquele amigo que precisa ver isso 👇\n\n#humor #historiaanimada #achadinhos`;
-  return { caption, firstComment: `Comenta ${kw} aqui embaixo que eu te mando o link no direct 💌`, angle: "sugestão do roteiro" };
+  return { caption: formatarLegenda(caption), firstComment: `Comenta ${kw} aqui embaixo que eu te mando o link no direct 💌`, angle: "sugestão do roteiro" };
 }
 
 /** Pede ao Claude três versões de legenda + comentário fixado. Sem chave, usa a sugestão do roteiro. */
@@ -400,6 +438,7 @@ Siga o padrão de legendas de Reels que viralizaram (estudo de 12 vídeos virais
 - 0 a 2 emojis, com função (👇 na chamada, ou um ligado ao tema). Nenhuma @menção.
 - 3 a 5 hashtags no fim, minúsculas: a maioria do nicho do assunto do vídeo (ex.: #humordecasal #casal #sogra #amigas), mais 1 genérica (#humor ou #curiosidades) e, se couber, #historiaanimada. Nada de hashtag de mãe/maternidade a não ser que o vídeo seja sobre isso.
 - Não invente preços.
+- Formato em blocos, separados por uma linha em branco: 1) o gancho (1 frase); 2) o resto do texto/chamada, se houver; 3) as hashtags. Nunca tudo grudado.
 Escreva 3 versões com ganchos de fórmulas diferentes.
 Para cada versão escreva também o comentário que vamos fixar no post, curto, com a chamada do funil: "Comenta ${kw} que eu te mando o link no direct 💌" (pode adaptar ao tema do vídeo).
 
@@ -411,6 +450,7 @@ Responda APENAS um JSON: [{"angle": "...", "caption": "...", "firstComment": "..
       body: JSON.stringify({ model: process.env.IG_AI_MODEL || "claude-sonnet-5-5", max_tokens: 2000, messages: [{ role: "user", content: prompt }] }),
       signal: AbortSignal.timeout(60000),
     });
+    if (!res.ok) await claudeErro(res);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const j = (await res.json()) as { content?: { type: string; text?: string }[] };
     trackClaude("instagram-legenda", j);
@@ -418,7 +458,7 @@ Responda APENAS um JSON: [{"angle": "...", "caption": "...", "firstComment": "..
     const arr = safeJson<CaptionVariant[]>(text.slice(text.indexOf("["), text.lastIndexOf("]") + 1), []);
     const ok = arr.filter((x) => x && typeof x.caption === "string" && x.caption.trim()).map((x) => ({
       angle: String(x.angle || ""),
-      caption: x.caption.trim().slice(0, 2200),
+      caption: formatarLegenda(x.caption).slice(0, 2200),
       firstComment: String(x.firstComment || base.firstComment).trim().slice(0, 300),
     }));
     if (!ok.length) throw new Error("resposta sem legendas");
@@ -452,7 +492,7 @@ export type PriceCheck = { ok: boolean; notes: string[] };
 
 /**
  * Compara as ofertas faladas no vídeo com a grade mais recente (últimos 3 dias).
- * Segura o post se alguma oferta ficou mais cara (mais de 3%); só avisa se não achou a oferta.
+ * Só informa (não segura mais o post desde 08/12): oferta que ficou mais cara (mais de 3%) ou que não achou.
  */
 export function checkPrices(v: IgVideo): PriceCheck {
   const offers = safeJson<Offer[]>(v.offers_json, []);
@@ -530,12 +570,12 @@ export function listPosts(opts: { from?: string; to?: string; status?: string[] 
 
 const getPost = (id: number) => db().prepare("SELECT * FROM ig_posts WHERE id = ?").get(id) as IgPost | undefined;
 
-/** Novo post para um vídeo: a IA escreve a legenda; status draft (modo aprovação) ou scheduled (automático). */
-export async function createPost(videoId: number, scheduledAt?: string | null, opts: { approved?: boolean } = {}) {
+/** Novo post para um vídeo: a IA escreve a legenda; status draft (modo aprovação ou draft) ou scheduled (automático ou approved). */
+export async function createPost(videoId: number, scheduledAt?: string | null, opts: { approved?: boolean; draft?: boolean } = {}) {
   const v = getVideo(videoId);
   if (!v) throw new Error("vídeo não encontrado");
   const variants = await writeCaptions(v);
-  const status = opts.approved || igConfig().mode === "auto" ? "scheduled" : "draft";
+  const status = !opts.draft && (opts.approved || igConfig().mode === "auto") ? "scheduled" : "draft";
   const r = db()
     .prepare("INSERT INTO ig_posts (video_id, caption, first_comment, variants_json, scheduled_at, status) VALUES (?,?,?,?,?,?)")
     .run(videoId, variants[0].caption, variants[0].firstComment, JSON.stringify(variants), scheduledAt || null, status);
@@ -558,7 +598,7 @@ export async function updatePost(
   if (!p) throw new Error("post não encontrado");
   if (["publishing", "published"].includes(p.status) && b.action !== "cancel") throw new Error("post já publicado ou publicando");
   const up = (sql: string, ...args: (string | number | null)[]) => db().prepare(`UPDATE ig_posts SET ${sql} WHERE id = ?`).run(...args, id);
-  if (b.caption !== undefined) up("caption = ?", b.caption.slice(0, 2200));
+  if (b.caption !== undefined) up("caption = ?", formatarLegenda(b.caption).slice(0, 2200));
   if (b.firstComment !== undefined) up("first_comment = ?", b.firstComment.slice(0, 300));
   if (b.scheduledAt !== undefined) up("scheduled_at = ?", b.scheduledAt ? new Date(b.scheduledAt).toISOString() : null);
   if (b.variant !== undefined) {
@@ -684,13 +724,10 @@ function fail(p: IgPost, e: unknown) {
 async function startPublish(p: IgPost) {
   const v = getVideo(p.video_id);
   if (!v?.reels_path || !fs.existsSync(v.reels_path)) throw new Error("arquivo do vídeo sumiu");
+  // Arthur (08/12): o vídeo sempre sai no horário, mesmo com preço diferente da grade (a oferta pode ter vindo do grupo
+  // e o preço fica desatualizado com o tempo de qualquer jeito). A conferência só fica registrada como aviso.
   const check = checkPrices(v);
-  if (!check.ok) {
-    db().prepare("UPDATE ig_posts SET status = 'held', error = ? WHERE id = ?").run(check.notes.join(" · "), p.id);
-    log("warn", `Instagram: post #${p.id} segurado, preço mudou (${check.notes.join(" · ")})`);
-    notify("Post do Instagram segurado", "Um preço do vídeo mudou na grade");
-    return;
-  }
+  if (!check.ok) log("info", `Instagram: post #${p.id} sai mesmo com preço diferente da grade (${check.notes.join(" · ")})`);
   const acc = igAccount();
   if (igConfig().dryRun || !acc) {
     db()
@@ -702,7 +739,7 @@ async function startPublish(p: IgPost) {
   const q = new URLSearchParams({
     media_type: "REELS",
     video_url: publicMediaUrl(v.id, "reels"),
-    caption: p.caption,
+    caption: formatarLegenda(p.caption),
     share_to_feed: "true",
     access_token: acc.token,
   });
