@@ -1,5 +1,5 @@
 import { createPost, deleteVideo, saveVideo } from "@/lib/instagram";
-import { getPlan, linkPlan, planPostAlive } from "@/lib/igplan";
+import { getPlan, linkPlan, planDescartado, planPostAlive } from "@/lib/igplan";
 
 export const dynamic = "force-dynamic";
 
@@ -15,6 +15,8 @@ export async function POST(req: Request) {
     const planId = String(fd.get("planId") || "");
     const plan = planId ? getPlan(planId) : null;
     if (planId && !plan) throw new Error("registro da pauta não encontrado");
+    // vídeo descartado pelo Arthur não volta para o app (ex.: sessão antiga terminando depois do Recusar)
+    if (plan && planDescartado(planId)) throw new Error(`o registro ${planId} foi recusado pelo Arthur; o vídeo não sobe`);
     if (plan) {
       const p = plan as Record<string, unknown>;
       if (!fd.get("title")) fd.set("title", String(p.titulo || planId));
