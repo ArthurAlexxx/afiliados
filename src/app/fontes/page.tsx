@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronDown, ExternalLink, ImageOff, ShieldCheck, TriangleAlert } from "lucide-react";
+import { Ban, Camera, ChevronDown, ExternalLink, ImageOff, ShieldCheck, TriangleAlert } from "lucide-react";
 import { useApi } from "@/lib/client";
 import { cn } from "@/lib/utils";
 import { Skel } from "@/components/ui/skeleton";
@@ -20,6 +20,12 @@ const PERIODOS = [
   { h: 48, label: "48 h" },
 ];
 const ATUALIZA_MS = 10_000;
+const FOTO_POR: Record<string, string> = {
+  agente: "Foto do anúncio escolhida pelo agente de fotos",
+  cena: "Foto de cena nossa",
+  arthur: "Capa escolhida por você na tela Fotos",
+  anuncio: "Foto principal do anúncio no ML",
+};
 
 const brl = (n: number | null) => (n == null ? "" : n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }));
 
@@ -58,15 +64,22 @@ function Oferta({ it, destino, nova, agora }: { it: PreviaItem; destino: string 
         </div>
         {nova ? <span className="shrink-0 rounded-full bg-primary px-2.5 py-1 text-[10.5px] font-bold text-white">Nova</span> : null}
       </header>
+      {it.nicho && !it.nicho.ok ? (
+        <div className="mb-3 flex items-start gap-2 rounded-2xl bg-danger/10 px-3 py-2 text-[12px] text-danger">
+          <Ban className="mt-0.5 size-3.5 shrink-0" />
+          <p className="min-w-0 [overflow-wrap:anywhere]">
+            <b className="font-semibold">Fora do nicho</b> · {it.nicho.motivo || "não é de bebê, mãe ou criança"}
+          </p>
+        </div>
+      ) : null}
 
       {it.ok ? (
         <>
           <WaPreview text={it.texto} image={foto} time={horaDe(it.quando)} className="p-3" />
-          {!foto ? (
-            <p className="mt-2 flex items-center gap-1.5 text-[11.5px] text-muted-foreground">
-              <ImageOff className="size-3.5 shrink-0" /> Sem foto oficial do ML para este anúncio
-            </p>
-          ) : null}
+          <p className="mt-2 flex items-center gap-1.5 text-[11.5px] text-muted-foreground">
+            {foto ? <Camera className="size-3.5 shrink-0" /> : <ImageOff className="size-3.5 shrink-0" />}
+            {foto ? FOTO_POR[it.fotoPor || "anuncio"] : "Sem foto oficial do ML para este anúncio"}
+          </p>
           <dl className="mt-3 grid grid-cols-3 gap-2 text-[11.5px]">
             <div className="min-w-0 rounded-2xl bg-muted px-3 py-2">
               <dt className="text-muted-foreground">De</dt>
@@ -136,6 +149,7 @@ function OfertaSkeleton() {
 export default function FontesAoVivo() {
   const [horas, setHoras] = React.useState(24);
   const [grupo, setGrupo] = React.useState<string | null>(null);
+  const [verFora, setVerFora] = React.useState(false);
   const { data, loading } = useApi<Previa>(`/api/fontes-previa?horas=${horas}`, ATUALIZA_MS);
   const [agora, setAgora] = React.useState(() => Date.now());
   // ofertas que chegaram depois que a tela abriu ganham o selo "Nova"
@@ -165,9 +179,10 @@ export default function FontesAoVivo() {
   }, [data]);
 
   const carregando = loading || !data || !data.horas || data.horas !== horas;
-  const itens = (data?.itens || []).filter((i) => !grupo || i.grupoJid === grupo);
+  const fora = (data?.itens || []).filter((i) => i.nicho && !i.nicho.ok);
+  const itens = (data?.itens || []).filter((i) => (!grupo || i.grupoJid === grupo) && (verFora || !(i.nicho && !i.nicho.ok)));
   const total = data?.itens.length || 0;
-  const montados = data?.itens.filter((i) => i.ok).length || 0;
+  const montados = data?.itens.filter((i) => i.ok && i.nicho?.ok !== false).length || 0;
   const outras = data?.grupos.reduce((a, g) => a + g.outras, 0) || 0;
 
   return (
@@ -206,12 +221,12 @@ export default function FontesAoVivo() {
           </div>
         </div>
 
-        <section className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <section className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-4">
           {[
             { k: "Ofertas do ML", v: total },
-            { k: "Posts montados", v: montados },
+            { k: "Entrariam no grupo", v: montados },
+            { k: "Fora do nicho", v: fora.length },
             { k: "Outras lojas (fora)", v: outras },
-            { k: "Grupos lidos", v: data?.grupos.length || 0 },
           ].map((c) => (
             <div key={c.k} className="min-w-0 rounded-[22px] bg-card px-4 py-3">
               <p className="truncate text-[11.5px] text-muted-foreground">{c.k}</p>
@@ -220,7 +235,8 @@ export default function FontesAoVivo() {
           ))}
         </section>
 
-        <div className="scroll-thin -m-1 mb-5 flex max-w-full gap-2 overflow-x-auto p-1">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div className="scroll-thin -m-1 flex min-w-0 max-w-full gap-2 overflow-x-auto p-1">
           {carregando ? (
             [140, 180, 160].map((w) => <Skel key={w} w={w} h={40} />)
           ) : (
@@ -249,6 +265,19 @@ export default function FontesAoVivo() {
               ))}
             </>
           )}
+        </div>
+        <label className="flex shrink-0 cursor-pointer items-center gap-2.5 text-[12.5px] font-semibold">
+          <button
+            type="button"
+            role="switch"
+            aria-checked={verFora}
+            onClick={() => setVerFora((v) => !v)}
+            className={cn("relative h-6 w-11 shrink-0 rounded-full transition-colors", verFora ? "bg-primary" : "bg-border")}
+          >
+            <span className={cn("absolute top-0.5 size-5 rounded-full bg-white shadow transition-[left]", verFora ? "left-[22px]" : "left-0.5")} />
+          </button>
+          Mostrar os de fora do nicho {carregando ? null : `(${fora.length})`}
+        </label>
         </div>
 
         {carregando ? (

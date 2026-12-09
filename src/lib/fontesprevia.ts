@@ -5,7 +5,9 @@
  * Só LÊ: as mensagens guardadas pela Evolution nos grupos marcados como fonte. Não grava post,
  * não põe nada na fila e não chama nenhum envio. O texto sai no mesmo formato da grade (buildText:
  * nome curto, frase guardada, DE/POR, loja, nosso link) com o "📉 Baixou X%" do envio, e a foto é a
- * oficial do anúncio no Mercado Livre (nunca a do grupo de origem, que costuma ter marca d'água).
+ * oficial do anúncio no Mercado Livre (nunca a do grupo de origem, que costuma ter marca d'água): a melhor da
+ * galeria, escolhida pelo agente de fotos, ou a capa/foto de cena já guardada. O agente do nicho marca o que
+ * ficaria de fora do Mamãe & Bebê.
  */
 import { db, log } from "./db.ts";
 import { Evolution } from "./evolution.ts";
@@ -21,6 +23,9 @@ import { fraseDoProduto, gerarFrases } from "./frases.ts";
 import { encurtar, tituloDoPost } from "./nomescurtos.ts";
 import { withBaixou } from "./productpost.ts";
 import { PERFUME_ATIVO } from "./ativos.ts";
+import { verificarNicho } from "./nichofiltro.ts";
+import { escolherFotoDoProduto } from "./fotoagente.ts";
+import { covers, galleries, normKey, saveGallery } from "./gradephotos.ts";
 
 export type PreviaItem = {
   id: string;
@@ -37,14 +42,18 @@ export type PreviaItem = {
   pct: number | null;
   linkOriginal: string;
   linkNosso: string | null;
+  /** foto oficial escolhida (mlstatic ou foto de cena nossa) e de onde ela veio */
   foto: string | null;
+  fotoPor: "arthur" | "cena" | "agente" | "anuncio" | null;
+  /** agente do nicho (Mamãe & Bebê): null = não deu para julgar (sem link convertido) */
+  nicho: { ok: boolean; motivo: string } | null;
   texto: string;
 };
 
 export type PreviaGrupo = { jid: string; nome: string; lidas: number; ml: number; outras: number; semLink: number; erro: string | null };
 export type Previa = { geradoEm: number; horas: number; destino: string | null; grupos: PreviaGrupo[]; itens: PreviaItem[] };
 
-type Base = Omit<PreviaItem, "texto" | "titulo"> & { tituloML: string };
+type Base = Omit<PreviaItem, "texto" | "titulo" | "fotoPor" | "nicho"> & { tituloML: string; canonical: string | null };
 
 type G = typeof globalThis & { __previaCache?: Map<string, { at: number; v: Base }>; __previaRodando?: Map<string, Promise<Previa>> };
 const g = globalThis as G;
@@ -82,8 +91,8 @@ async function converter(id: string, grupo: { jid: string; name: string }, quand
   }
   if (de && por && de <= por) de = null;
   const pct = de && por ? Math.round((1 - por / de) * 100) : null;
-  let foto = c.image && /^https:\/\/http2\.mlstatic\.com\//.test(c.image) ? c.image : null;
-  if (!foto && c.productKey) foto = await fotoPelaApi(c.productKey, c.canonical || "");
+  // foto principal do anúncio (og:image); a melhor da galeria sai depois, pelo agente de fotos
+  const foto = c.image && /^https:\/\/http2\.mlstatic\.com\//.test(c.image) ? c.image : null;
   const v: Base = {
     id,
     grupo: grupo.name,
@@ -93,6 +102,7 @@ async function converter(id: string, grupo: { jid: string; name: string }, quand
     ok: Boolean(c.ok && c.affiliateUrl),
     erro: c.ok ? null : c.error || "falha ao converter",
     pkey: c.productKey || null,
+    canonical: c.canonical || null,
     tituloML: (c.title || "").replace(/\s*[|-]\s*Mercado Liv?re.*$/i, "").trim() || parsed.titulo || telegramTitle(text) || "",
     de,
     por,
@@ -105,16 +115,49 @@ async function converter(id: string, grupo: { jid: string; name: string }, quand
   return v;
 }
 
-/** Sem og:image na página (verificação do ML): fotos oficiais pela API do ML, se o app estiver ligado. */
-async function fotoPelaApi(pkey: string, canonical: string): Promise<string | null> {
-  try {
-    const { fotosAnuncios, fotosCatalogo, mlAppConfigurado } = await import("./mlapi.ts");
-    if (!mlAppConfigurado()) return null;
-    if (/\/p\//.test(canonical)) return (await fotosCatalogo(pkey))[0] || null;
-    return (await fotosAnuncios([pkey])).get(pkey)?.[0] || null;
-  } catch {
-    return null;
+type FotoEscolhida = { url: string; por: PreviaItem["fotoPor"] };
+type GF = typeof globalThis & { __previaFotos?: Map<string, { at: number; v: FotoEscolhida | null }> };
+const fotosCache = ((globalThis as GF).__previaFotos ??= new Map());
+
+/**
+ * Melhor foto do produto, pelo mesmo caminho da grade: capa já escolhida (Arthur, foto de cena ou agente);
+ * senão a galeria oficial do anúncio (guardada em grade_photos ou lida pela API do ML) passa pelo agente de fotos.
+ * Nunca usa a foto do grupo de origem.
+ */
+async function melhorFoto(b: Base): Promise<FotoEscolhida | null> {
+  const pkey = normKey(b.pkey || "");
+  const hit = fotosCache.get(pkey);
+  if (hit && Date.now() - hit.at < TTL) return hit.v;
+  const capa = () => {
+    const c = covers([pkey]).get(pkey);
+    return c ? { url: c.url, por: (c.by === "arthur" || c.by === "cena" ? c.by : "agente") as FotoEscolhida["por"] } : null;
+  };
+  let v: FotoEscolhida | null = capa();
+  if (!v) {
+    let gal = galleries([pkey]).get(pkey) || [];
+    if (!gal.length) {
+      try {
+        const { fotosAnuncios, fotosCatalogo, mlStatus } = await import("./mlapi.ts");
+        if (mlStatus().autorizado) {
+          gal = /\/p\//.test(b.canonical || "") ? await fotosCatalogo(pkey) : (await fotosAnuncios([pkey])).get(pkey) || [];
+          if (gal.length) saveGallery(pkey, gal);
+        }
+      } catch (e) {
+        log("warn", `Prévia das fontes: galeria de ${pkey}: ${(e as Error).message.slice(0, 120)}`);
+      }
+    }
+    const principal = b.foto || gal[0] || null;
+    if (principal) {
+      try {
+        await escolherFotoDoProduto({ pkey, title: b.tituloML, image_url: principal });
+      } catch (e) {
+        log("warn", `Prévia das fontes: agente de fotos em ${pkey}: ${(e as Error).message.slice(0, 120)}`);
+      }
+      v = capa() || { url: principal, por: "anuncio" };
+    }
   }
+  fotosCache.set(pkey, { at: Date.now(), v });
+  return v;
 }
 
 async function emLotes<T, R>(xs: T[], k: number, f: (x: T) => Promise<R>): Promise<R[]> {
@@ -182,7 +225,7 @@ async function montar(opts: { horas?: number; porGrupo?: number }): Promise<Prev
 
   const bases = await emLotes(fila, 4, (x) =>
     converter(x.id, x.g, x.quando, x.text, x.link).catch(
-      (e): Base => ({ id: x.id, grupo: x.g.name, grupoJid: x.g.jid, quando: x.quando, original: x.text, ok: false, erro: (e as Error).message, pkey: null, tituloML: telegramTitle(x.text) || "", de: null, por: null, pct: null, linkOriginal: x.link, linkNosso: null, foto: null }),
+      (e): Base => ({ id: x.id, grupo: x.g.name, grupoJid: x.g.jid, quando: x.quando, original: x.text, ok: false, erro: (e as Error).message, pkey: null, canonical: null, tituloML: telegramTitle(x.text) || "", de: null, por: null, pct: null, linkOriginal: x.link, linkNosso: null, foto: null }),
     ),
   );
 
@@ -191,17 +234,35 @@ async function montar(opts: { horas?: number; porGrupo?: number }): Promise<Prev
   await encurtar(comChave).catch((e) => log("warn", `Prévia das fontes: nomes curtos: ${(e as Error).message}`));
   await gerarFrases(comChave).catch((e) => log("warn", `Prévia das fontes: frases: ${(e as Error).message}`));
 
+  // agente do nicho: o mesmo da grade (julga cada produto uma vez e guarda)
+  const vereditos = await verificarNicho(
+    "bebe",
+    bases.filter((b) => b.ok && b.pkey).map((b) => ({ key: b.pkey!, titulo: b.tituloML })),
+  ).catch((e) => {
+    log("warn", `Prévia das fontes: agente do nicho: ${(e as Error).message}`);
+    return new Map<string, { ok: boolean; motivo: string }>();
+  });
+  // agente de fotos só nos que entrariam no grupo (os de fora não gastam)
+  const fotos = new Map<string, FotoEscolhida | null>();
+  await emLotes(
+    bases.filter((b) => b.ok && b.pkey && vereditos.get(b.pkey)?.ok !== false),
+    2,
+    async (b) => void fotos.set(b.id, await melhorFoto(b)),
+  );
+
   const destino = feedGroup("baby");
   const itens: PreviaItem[] = bases
     .sort((a, b) => b.quando - a.quando)
-    .map(({ tituloML, ...b }) => {
+    .map(({ tituloML, canonical: _c, ...b }) => {
+      const f = fotos.get(b.id);
+      const v = b.pkey ? vereditos.get(b.pkey) : undefined;
       const titulo = b.pkey ? tituloDoPost(b.pkey, tituloML) : tituloML;
       let texto = "";
       if (b.ok && b.pkey && b.linkNosso) {
         texto = buildText({ key: b.pkey, title: titulo, de: b.de, por: b.por, pct: b.pct, link: b.linkNosso }, "", { frase: fraseDoProduto(b.pkey) });
         texto = withBaixou(comSelo(comCupom(texto, b.pkey, b.por), b.pkey), b.pct);
       }
-      return { ...b, titulo, texto };
+      return { ...b, titulo, texto, foto: f?.url || b.foto, fotoPor: f?.por || (b.foto ? "anuncio" : null), nicho: v ? { ok: v.ok, motivo: v.motivo } : null };
     });
   return { geradoEm: Date.now(), horas, destino: destino?.jid || null, grupos, itens };
 }
