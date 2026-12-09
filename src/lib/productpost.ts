@@ -3,7 +3,9 @@
  * "📉 Baixou X%" em cima do nome, etiqueta de desconto na foto e a marca d'água do grupo
  * (no Mamãe & Bebê, a logo Achadinhos 2R). Usado pelo teste de envio e pelo robô da grade.
  */
+import fs from "node:fs";
 import sharp from "sharp";
+import { arquivoDaCena } from "./cenas.ts";
 import { db } from "./db.ts";
 import { Evolution } from "./evolution.ts";
 import { getSettings, type Settings } from "./settings.ts";
@@ -17,9 +19,17 @@ export function withBaixou(text: string, pct: number | null): string {
   return `📉 *Baixou ${pct}%*\n\n${text}`;
 }
 
-/** Baixa a foto grande do mlstatic (a pequena vem comprida e o WhatsApp amplia). */
-export async function fetchMlPhoto(imageUrl: string): Promise<Buffer> {
-  if (!/^https:\/\/http2\.mlstatic\.com\//.test(imageUrl)) throw new Error("imagem só do mlstatic");
+/**
+ * Foto do post: a grande do mlstatic (a pequena vem comprida e o WhatsApp amplia) ou uma foto de cena nossa,
+ * guardada no volume (lib/cenas). Nunca baixa de outro endereço.
+ */
+export async function fetchPostPhoto(imageUrl: string): Promise<Buffer> {
+  const cena = arquivoDaCena(imageUrl);
+  if (cena) {
+    if (!fs.existsSync(cena)) throw new Error("imagem: foto de cena não encontrada");
+    return fs.readFileSync(cena);
+  }
+  if (!/^https:\/\/http2\.mlstatic\.com\//.test(imageUrl)) throw new Error("imagem só do mlstatic ou de cena");
   const big = imageUrl.replace(/D_NQ_NP_(?!2X_)/, "D_NQ_NP_2X_").replace(/-[A-Z]\.(webp|jpg|jpeg|png)$/i, "-F.jpg");
   try {
     const img = await fetch(big, { signal: AbortSignal.timeout(15000) }).then((r) => (r.ok ? r : fetch(imageUrl, { signal: AbortSignal.timeout(15000) })));
@@ -110,7 +120,7 @@ export async function sendProductPost(
   const pct = Number(opts.discountPct) || Number(parsePromo(text || "").desconto_pct) || null;
   const caption = withBaixou(text, pct);
   if (opts.imageUrl) {
-    const raw = await fetchMlPhoto(opts.imageUrl);
+    const raw = await fetchPostPhoto(opts.imageUrl);
     const sq = opts.brand !== false ? await brandedPostPhoto(jid, raw, pct, s) : await sharp(await quadradoDoGrupo(raw)).jpeg({ quality: 88 }).toBuffer();
     await evo.sendImage(jid, sq.toString("base64"), "image/jpeg", caption || "");
     return { image: true };

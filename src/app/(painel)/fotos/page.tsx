@@ -235,7 +235,7 @@ function ProductRow({ it, onPick, onClear, onZoom, i }: { it: Item; onPick: (url
           <div className="flex flex-wrap items-center gap-1.5">
             <StatusTag it={it} />
             {it.chosen ? (
-              <span className="rounded-full bg-accent px-2.5 py-1 text-[11px] font-bold text-accent-foreground">{it.chosen.by === "agente" ? "agente" : "escolhida"}</span>
+              <span className="rounded-full bg-accent px-2.5 py-1 text-[11px] font-bold text-accent-foreground">{it.chosen.by === "agente" ? "agente" : it.chosen.by === "cena" ? "cena" : "escolhida"}</span>
             ) : null}
           </div>
           <a href={mlUrl(it.pkey, it.link) || undefined} target="_blank" rel="noreferrer" className="mt-1.5 line-clamp-2 text-[14px] leading-snug font-bold hover:text-primary hover:underline" title={`${it.title} · abrir no Mercado Livre`}>

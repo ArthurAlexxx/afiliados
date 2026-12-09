@@ -119,9 +119,9 @@ export async function POST(req: Request) {
       if (!r || !r.image_url) throw new Error("produto não encontrado na grade");
       const numero = String((b as { number?: string }).number || "").replace(/\D/g, "");
       if (numero.length < 10) throw new Error("informe o número");
-      const { brandedPostPhoto, fetchMlPhoto, withBaixou } = await import("@/lib/productpost");
+      const { brandedPostPhoto, fetchPostPhoto, withBaixou } = await import("@/lib/productpost");
       const { Evolution } = await import("@/lib/evolution");
-      const foto = await brandedPostPhoto(r.jid, await fetchMlPhoto(r.image_url), r.pct);
+      const foto = await brandedPostPhoto(r.jid, await fetchPostPhoto(r.image_url), r.pct);
       await new Evolution(getSettings()).sendImage(numero.startsWith("55") ? numero : `55${numero}`, foto.toString("base64"), "image/jpeg", withBaixou(rowText(r), r.pct));
       return Response.json({ ok: true });
     }
@@ -132,9 +132,9 @@ export async function POST(req: Request) {
       const r = db().prepare("SELECT * FROM grade WHERE id = ?").get(Number(x.id)) as GradeRow | undefined;
       if (!r || !r.image_url) throw new Error("produto não encontrado na grade");
       if (!/^https:\/\/(export-download\.canva\.com|media\.canva\.com)\//.test(x.depois || "")) throw new Error("foto nova só do Canva");
-      const { fetchMlPhoto, quadradoDoGrupo } = await import("@/lib/productpost");
+      const { fetchPostPhoto, quadradoDoGrupo } = await import("@/lib/productpost");
       const sharp = (await import("sharp")).default;
-      const antes = await sharp(await quadradoDoGrupo(await fetchMlPhoto(r.image_url))).resize(1080, 1080).png().toBuffer();
+      const antes = await sharp(await quadradoDoGrupo(await fetchPostPhoto(r.image_url))).resize(1080, 1080).png().toBuffer();
       const res = await fetch(x.depois!, { signal: AbortSignal.timeout(20000) });
       if (!res.ok) throw new Error(`foto nova: HTTP ${res.status}`);
       const depois = await sharp(Buffer.from(await res.arrayBuffer())).resize(1080, 1080, { fit: "cover" }).png().toBuffer();

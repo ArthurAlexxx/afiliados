@@ -3,7 +3,7 @@ import { isValidSession, SESSION_COOKIE } from "@/lib/auth";
 import { ehSite, nichoDoHost } from "@/lib/nichos";
 
 // Rotas públicas: login e o webhook (protegido pelo WEBHOOK_TOKEN).
-const PUBLIC = ["/robots.txt", "/sitemap.xml", "/manifest.webmanifest", "/sw.js", "/icons/", "/lp/", "/login", "/api/auth/login", "/api/webhook", "/api/health", "/api/mv-ponte", "/api/fragram", "/api/instagram/media/", "/brand/"];
+const PUBLIC = ["/robots.txt", "/sitemap.xml", "/manifest.webmanifest", "/sw.js", "/icons/", "/lp/", "/login", "/api/auth/login", "/api/webhook", "/api/health", "/api/mv-ponte", "/api/fragram", "/api/instagram/media/", "/api/cenas/", "/brand/"];
 
 // Landing page do anúncio: /grupo e o que mora embaixo dela (/grupo/entrar, /grupo/foto/123).
 // Comparação exata, não startsWith("/grupo"): isso abriria também /grupos, que é do painel.
