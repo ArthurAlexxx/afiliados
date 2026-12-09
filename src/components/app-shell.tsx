@@ -26,7 +26,10 @@ import {
   Flame,
   BellRing,
   ChartColumnIncreasing,
+  Menu,
+  X,
 } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { WindowControls } from "@/components/window-controls";
 import { CountBadge, UnreadProvider, useUnread } from "@/components/inbox/unread";
@@ -280,32 +283,124 @@ function Header() {
   );
 }
 
-/** Celular e janela estreita: a barra lateral vira uma barra flutuante embaixo. */
-function BottomBar() {
+/** Celular e janela estreita: barra fixa embaixo com os atalhos principais e um "Menu" que abre a gaveta com o resto. */
+const MAIN_HREFS = ["/", "/custos", "/fila", "/videos"];
+const ALL_PAGES: Item[] = [...SIDE.flat().filter((i) => i.ready), { href: "/configuracoes", label: "Configurações", icon: Settings, ready: true }];
+const MAIN_PAGES = MAIN_HREFS.map((h) => ALL_PAGES.find((i) => i.href === h)!).map((i) => (i.href === "/fila" ? { ...i, label: "Fila" } : i));
+const MENU_PAGES = ALL_PAGES.filter((i) => !MAIN_HREFS.includes(i.href));
+
+const TAB = "flex h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-2xl text-[11px] font-semibold [touch-action:manipulation] [-webkit-tap-highlight-color:transparent] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
+
+function TabIcon({ icon: Icon, active, badge }: { icon: React.ElementType; active: boolean; badge?: number }) {
+  return (
+    <span className={cn("relative flex h-7 w-12 items-center justify-center rounded-full transition-colors", active ? "bg-primary-soft text-primary" : "text-gray-500")}>
+      <Icon className="size-[20px]" strokeWidth={active ? 2.2 : 1.9} aria-hidden="true" />
+      {badge ? <CountBadge n={badge} className="!-top-1 !right-0.5" /> : null}
+    </span>
+  );
+}
+
+function MobileNav() {
   const pathname = usePathname();
   const { total } = useUnread();
-  const items: Item[] = [...SIDE.flat().filter((i) => i.ready), { href: "/configuracoes", label: "Configurações", icon: Settings, ready: true }];
+  const [open, setOpen] = React.useState(false);
+  const reduce = useReducedMotion();
+  const menuActive = MENU_PAGES.some((i) => isActive(pathname, i.href));
+
+  // Fecha a gaveta ao trocar de página e com Esc; trava a rolagem do fundo enquanto aberta.
+  React.useEffect(() => setOpen(false), [pathname]);
+  React.useEffect(() => {
+    if (!open) return;
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("keydown", esc);
+    return () => document.removeEventListener("keydown", esc);
+  }, [open]);
+
   return (
-    <nav className="fixed inset-x-0 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 flex justify-center lg:hidden" aria-label="Navegação">
-      <div className="flex max-w-[calc(100vw-24px)] items-center gap-1 overflow-x-auto rounded-full bg-card p-2 [scrollbar-width:none] shadow-[0_8px_24px_-8px_rgb(16_24_20/0.25)]">
-        {items.map((it) => {
-          const active = isActive(pathname, it.href);
-          const Icon = it.icon;
-          return (
-            <Link
-              key={it.href}
-              href={it.href}
-              aria-label={it.label}
-              className={cn("relative flex h-10 shrink-0 items-center gap-2 rounded-full px-3 text-[12.5px] font-semibold transition-colors", active ? "bg-primary text-white" : "text-gray-500 hover:bg-muted")}
+    <>
+      <nav
+        className="fixed inset-x-0 bottom-0 z-40 px-[calc(0.75rem+env(safe-area-inset-left))] pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:hidden"
+        aria-label="Navegação principal"
+      >
+        <div className="mx-auto grid max-w-md grid-cols-5 gap-1 rounded-[24px] border border-border bg-card/95 p-1.5 shadow-[0_10px_30px_-12px_rgb(16_24_20/0.3)] backdrop-blur">
+          {MAIN_PAGES.map((it) => {
+            const active = isActive(pathname, it.href);
+            return (
+              <Link key={it.href} href={it.href} aria-current={active ? "page" : undefined} className={cn(TAB, active ? "text-primary" : "text-gray-500")}>
+                <TabIcon icon={it.icon} active={active} />
+                <span className="max-w-full truncate">{it.label}</span>
+              </Link>
+            );
+          })}
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            aria-haspopup="dialog"
+            aria-expanded={open}
+            aria-label={total ? `Menu (${total} mensagens novas)` : "Menu"}
+            className={cn(TAB, menuActive || open ? "text-primary" : "text-gray-500")}
+          >
+            <TabIcon icon={Menu} active={menuActive || open} badge={total} />
+            <span>Menu</span>
+          </button>
+        </div>
+      </nav>
+
+      <AnimatePresence>
+        {open && (
+          <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Todas as páginas">
+            <motion.div
+              className="absolute inset-0 bg-black/40 backdrop-blur-[2px]"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: reduce ? 0 : 0.2 }}
+              onClick={() => setOpen(false)}
+            />
+            <motion.div
+              className="absolute inset-x-0 bottom-0 flex max-h-[85dvh] flex-col rounded-t-[28px] bg-card shadow-[0_-12px_40px_-12px_rgb(16_24_20/0.35)]"
+              initial={reduce ? { opacity: 0 } : { y: "100%" }}
+              animate={reduce ? { opacity: 1 } : { y: 0 }}
+              exit={reduce ? { opacity: 0 } : { y: "100%" }}
+              transition={{ type: "tween", ease: [0.32, 0.72, 0, 1], duration: reduce ? 0 : 0.32 }}
             >
-              <Icon className="size-[18px]" strokeWidth={1.9} />
-              {it.badge ? <CountBadge n={total} className="!top-0 !right-0" /> : null}
-              {active ? <span className="hidden sm:inline">{it.label.split(" ")[0]}</span> : null}
-            </Link>
-          );
-        })}
-      </div>
-    </nav>
+              <div className="mx-auto mt-2.5 h-1.5 w-10 shrink-0 rounded-full bg-border" aria-hidden="true" />
+              <div className="flex shrink-0 items-center justify-between px-5 pt-3 pb-2">
+                <h2 className="text-[17px] font-bold tracking-tight">Todas as páginas</h2>
+                <button type="button" onClick={() => setOpen(false)} className={cn(ROUND, "size-9")} aria-label="Fechar menu" autoFocus>
+                  <X className="size-[18px]" strokeWidth={2} aria-hidden="true" />
+                </button>
+              </div>
+              <ul className="grid grid-cols-2 gap-2 overflow-y-auto overscroll-contain px-4 pt-1 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+                {MENU_PAGES.map((it) => {
+                  const active = isActive(pathname, it.href);
+                  const Icon = it.icon;
+                  return (
+                    <li key={it.href} className="min-w-0">
+                      <Link
+                        href={it.href}
+                        onClick={() => setOpen(false)}
+                        aria-current={active ? "page" : undefined}
+                        className={cn(
+                          "relative flex min-h-[64px] items-center gap-3 rounded-2xl border px-3 py-2.5 text-[13.5px] leading-tight font-semibold transition-colors [touch-action:manipulation] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+                          active ? "border-primary bg-primary-soft text-primary" : "border-border bg-card text-foreground active:bg-muted",
+                        )}
+                      >
+                        <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-full", active ? "bg-primary text-white" : "bg-muted text-foreground/70")}>
+                          <Icon className="size-[18px]" strokeWidth={1.9} aria-hidden="true" />
+                        </span>
+                        <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{it.label}</span>
+                        {it.badge ? <CountBadge n={total} className="!top-2 !right-2" /> : null}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+    </>
   );
 }
 
@@ -317,9 +412,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <Header />
       <div className="flex min-h-0 flex-1 gap-4 pt-5 pr-[calc(0.75rem+env(safe-area-inset-right))] pl-[calc(0.75rem+env(safe-area-inset-left))] sm:pr-[calc(1rem+env(safe-area-inset-right))] sm:pl-[calc(1rem+env(safe-area-inset-left))]">
         <Sidebar />
-        <main className="scroll-thin min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-x-none pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-6">{children}</main>
+        <main className="scroll-thin min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-x-none pb-[calc(6.5rem+env(safe-area-inset-bottom))] lg:pb-6">{children}</main>
       </div>
-      <BottomBar />
+      <MobileNav />
     </div>
     </UnreadProvider>
   );
