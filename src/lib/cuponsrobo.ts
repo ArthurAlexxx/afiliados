@@ -15,6 +15,7 @@
 import { db, log } from "./db.ts";
 import { getState, setState } from "./settings.ts";
 import { saveBabyCoupons, type BabyCoupon } from "./cuponsliberados.ts";
+import { cuponsDaPagina } from "./detalhes.ts";
 
 export type CupomProduto = {
   pkey: string;
@@ -24,6 +25,10 @@ export type CupomProduto = {
   codigo: string | null;
   minimo: number | null;
   texto: string | null;
+  /** preço final com o cupom, como a página mostra ("R$ 126,47 com cupom") */
+  final?: number | null;
+  /** condição do cupom em poucas palavras ("seguindo a loja") */
+  condicao?: string | null;
   campanhas: string;
   raw: string | null;
   checked_at: string;
@@ -257,18 +262,31 @@ export function roboStatus(): RoboStatus | null {
 }
 
 /**
- * Cupom que vale para o produto, visto perto do envio:
- * 1. o robô do app do PC viu na página do produto há menos de 2h;
- * 2. senão, o selo do card nas Ofertas do dia ("R$5,20 OFF com Cupom", "8% OFF com Cupom"), lido há menos de 3h30
- *    (a leitura das Ofertas do dia roda a cada 3h). Esse cupom do ML não tem código: é tocar em Aplicar.
+ * Cupom que vale para o produto, visto perto do envio, na ordem:
+ * 1. a página do produto lida pelo robô de detalhes da VPS há até 6h (Arthur, 09/dez: "R$ 126,47 com Cupom por
+ *    seguir a loja"); se ela foi lida e não tinha cupom, o post sai sem cupom;
+ * 2. o robô de cupons do app do PC viu na página do produto há menos de 2h;
+ * 3. o selo do card nas Ofertas do dia ("R$5,20 OFF com Cupom", "8% OFF com Cupom"), lido há menos de 3h30.
+ * Com o preço do post (`por`), um preço final com cupom só vale se for menor que ele (cupom de outro preço não entra).
  */
-export function cupomDoProduto(pkey: string): CupomProduto | null {
+export function cupomDoProduto(pkey: string, por?: number | null): CupomProduto | null {
   if (!pkey) return null;
+  const id = pkey.toUpperCase();
+  const valeFinal = (c: CupomProduto | null) => (c && c.final && por ? (c.final < por && c.final > por * 0.3 ? c : c.pct || c.valor ? { ...c, final: null } : null) : c);
+  const pagina = cuponsDaPagina(id);
+  if (pagina) {
+    // o melhor: menor preço final; sem preço final, o maior desconto
+    const cs = pagina
+      .map((c) => valeFinal({ pkey: id, url: "", pct: c.pct, valor: c.valor, codigo: null, minimo: null, texto: c.texto, final: c.final, condicao: c.condicao, campanhas: "", raw: null, checked_at: "" }))
+      .filter((c): c is CupomProduto => !!c);
+    const off = (c: CupomProduto) => (c.final && por ? por - c.final : c.valor ? c.valor : c.pct && por ? (por * c.pct) / 100 : c.pct || 0);
+    return cs.sort((a, b) => Number(!!b.final) - Number(!!a.final) || off(b) - off(a))[0] || null;
+  }
   const r = t()
     .prepare(`SELECT * FROM product_coupons WHERE pkey = ? AND checked_at > datetime('now','-2 hours')`)
-    .get(pkey.toUpperCase()) as CupomProduto | undefined;
+    .get(id) as CupomProduto | undefined;
   if (r) return r.pct || r.valor || r.codigo ? r : null; // o robô viu a página: vale o que ele viu, mesmo "sem cupom"
-  return seloOfertas(pkey.toUpperCase());
+  return valeFinal(seloOfertas(id));
 }
 
 /** Selo de cupom do card das Ofertas do dia (conversa "Ofertas do dia no servidor"). */
@@ -293,7 +311,9 @@ export function seloOfertas(pkey: string): CupomProduto | null {
     valor: off ? num(off[1]) : null,
     codigo: null,
     minimo: null,
-    texto: final ? `R$ ${final[1]} com cupom` : o.cupom,
+    texto: o.cupom,
+    final: final ? num(final[1]) : null,
+    condicao: null,
     campanhas: "",
     raw: null,
     checked_at: o.last_seen,
@@ -344,23 +364,25 @@ const brl = (n: number) => n.toLocaleString("pt-BR", { minimumFractionDigits: n 
 
 /** Linha do post: com código, o código; sem código, onde tocar. */
 export function linhaCupom(c: CupomProduto): string {
+  // preço final com cupom, como a página mostra: "🎟️ *R$ 126,47 com cupom* (seguindo a loja)"
+  if (c.final && !c.codigo) return `🎟️ *R$ ${brl(c.final)} com cupom* (${c.condicao || "toque em _Aplicar_ na página"})`;
   if (!c.pct && !c.valor && !c.codigo && c.texto) return `🎟️ *${c.texto}*: toque em _Aplicar_ na página do produto`;
   const off = c.pct ? `${c.pct}% OFF` : c.valor ? `R$ ${brl(c.valor)} OFF` : "";
-  const min = c.minimo ? ` em compras acima de R$ ${brl(c.minimo)}` : "";
+  const min = c.minimo ? ` em compras acima de R$ ${brl(c.minimo)}` : c.condicao ? ` ${c.condicao}` : "";
   if (c.codigo) return `🎟️ Cupom: *${c.codigo}*${off ? ` (${off}${min})` : ""}`;
   return `🎟️ *Cupom de ${off}*${min}: toque em _Aplicar_ na página do produto`;
 }
 
 /** Código do cupom do produto (para a linha "Cupom" do modelo), se a chave dos posts estiver ligada. */
-export function codigoDoProduto(pkey: string): string {
+export function codigoDoProduto(pkey: string, por?: number | null): string {
   if (!cuponsNosPosts()) return "";
-  return cupomDoProduto(pkey)?.codigo || "";
+  return cupomDoProduto(pkey, por)?.codigo || "";
 }
 
 /** Põe a linha do cupom antes da loja/link (o modelo não tem lugar para cupom sem código). */
-export function comCupom(texto: string, pkey: string): string {
+export function comCupom(texto: string, pkey: string, por?: number | null): string {
   if (!cuponsNosPosts()) return texto;
-  const c = cupomDoProduto(pkey);
+  const c = cupomDoProduto(pkey, por);
   if (!c) return texto;
   const linha = linhaCupom(c);
   if (c.codigo && texto.includes(c.codigo)) return texto;

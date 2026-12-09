@@ -271,7 +271,7 @@ export function rowText(r: GradeRow): string {
   // Cupom só quando o robô de cupons (app do PC) viu, na página DESTE produto e perto do envio, um cupom
   // valendo (Arthur, 08/dez: o MUNDOINFANTIL dos sites saiu em todos os posts já esgotado).
   // Código de site de cupons (Promobit, Cuponomia, Méliuz) nunca entra sozinho no post de um produto.
-  const codigo = codigoDoProduto(r.pkey);
+  const codigo = codigoDoProduto(r.pkey, r.por);
   // nome curto do produto (agente de nomes, guardado por produto; sem ele, regra)
   // frete grátis, parcelas sem juros e loja: só quando o card das Ofertas do dia mostrou (Arthur, 08/dez)
   // a página do produto (robô da VPS) vale mais; o card das Ofertas do dia completa o que faltar
@@ -282,7 +282,7 @@ export function rowText(r: GradeRow): string {
     r.title && r.por && r.link
       ? buildText({ ...r, title: tituloDoPost(r.pkey, r.title), image: r.image_url, store: r.store || ex?.loja || null }, codigo, { frete: ex?.frete, parcelas: ex?.parcelas, frase: fraseDoProduto(r.pkey) })
       : r.text;
-  return comSelo(comCupom(texto, r.pkey), r.pkey);
+  return comSelo(comCupom(texto, r.pkey, r.por), r.pkey);
 }
 
 function keyOf(i: GradeInput) {

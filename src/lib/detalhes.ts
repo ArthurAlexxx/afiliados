@@ -9,7 +9,6 @@
  * sair nas próximas horas (perto do envio), e o robô lê devagar.
  */
 import { db } from "./db.ts";
-import { extrasDoProduto } from "./ofertas.ts";
 import { saveGallery } from "./gradephotos.ts";
 
 let pronto = false;
@@ -30,7 +29,7 @@ function t() {
         lido_at      TEXT
       );
     `);
-    for (const sql of ["ALTER TABLE produto_detalhes ADD COLUMN frete INTEGER", "ALTER TABLE produto_detalhes ADD COLUMN parcelas TEXT"])
+    for (const sql of ["ALTER TABLE produto_detalhes ADD COLUMN frete INTEGER", "ALTER TABLE produto_detalhes ADD COLUMN parcelas TEXT", "ALTER TABLE produto_detalhes ADD COLUMN cupons TEXT"])
       try {
         db().exec(sql);
       } catch {
@@ -66,6 +65,24 @@ export function pendentes(limite = 20) {
     .all(new Date().toISOString(), limite) as { id: string; url: string }[];
 }
 
+/** Cupom visto na página do produto (Arthur, 09/dez: "R$ 126,47 com Cupom por seguir a loja"). */
+export type CupomDaPagina = { final: number | null; pct: number | null; valor: number | null; condicao: string | null; texto: string | null };
+
+const numOk = (v: unknown, max: number) => (typeof v === "number" && Number.isFinite(v) && v > 0 && v < max ? Math.round(v * 100) / 100 : null);
+
+/** Só o que faz sentido de um cupom lido (o robô roda fora do painel). */
+function limparCupons(v: unknown): CupomDaPagina[] {
+  if (!Array.isArray(v)) return [];
+  return v
+    .map((c) => {
+      const x = (c || {}) as Record<string, unknown>;
+      const str = (s: unknown, n: number) => (typeof s === "string" && s.trim() ? s.replace(/\s+/g, " ").trim().slice(0, n) : null);
+      return { final: numOk(x.final, 1e6), pct: numOk(x.pct, 100), valor: numOk(x.valor, 1e5), condicao: str(x.condicao, 50), texto: str(x.texto, 120) };
+    })
+    .filter((c) => c.final || c.pct || c.valor)
+    .slice(0, 4);
+}
+
 export type Leitura = {
   id: string;
   loja?: string | null;
@@ -78,6 +95,8 @@ export type Leitura = {
   /** parcelamento da página, ex. "10x R$ 4,51 sem juros" (só guarda se for sem juros) */
   parcelas?: string | null;
   erro?: string | null;
+  /** cupons que a página mostra: preço final com cupom e condição ("seguindo a loja"), ou o desconto do cupom */
+  cupons?: CupomDaPagina[] | null;
   /** galeria de fotos do anúncio (URLs do mlstatic), para o agente de fotos */
   fotos?: string[] | null;
 };
@@ -85,7 +104,7 @@ export type Leitura = {
 export function salvarDetalhes(lista: Leitura[]): number {
   const d = t();
   const up = d.prepare(
-    `UPDATE produto_detalhes SET status = ?, loja = ?, loja_oficial = ?, comissao = ?, nota = ?, vendidos = ?, frete = ?, parcelas = ?, erro = ?, lido_at = datetime('now') WHERE id = ?`,
+    `UPDATE produto_detalhes SET status = ?, loja = ?, loja_oficial = ?, comissao = ?, nota = ?, vendidos = ?, frete = ?, parcelas = ?, cupons = ?, erro = ?, lido_at = datetime('now') WHERE id = ?`,
   );
   const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : v != null && v !== "" && Number.isFinite(Number(String(v).replace(",", "."))) ? Number(String(v).replace(",", ".")) : null);
   let n = 0;
@@ -108,6 +127,7 @@ export function salvarDetalhes(lista: Leitura[]): number {
       x.vendidos ? String(x.vendidos).slice(0, 30) : null,
       x.frete == null ? null : x.frete ? 1 : 0,
       x.parcelas && /sem juros/i.test(String(x.parcelas)) ? String(x.parcelas).replace(/\s+/g, " ").trim().slice(0, 60) : null,
+      x.cupons === undefined ? null : JSON.stringify(limparCupons(x.cupons)), // robô sem leitura de cupom: não diz "sem cupom"
       x.erro ? String(x.erro).slice(0, 200) : null,
       String(x.id),
     ).changes);
@@ -137,8 +157,8 @@ export function pedirProximos(jid: string, day: string, horas = 3): number {
     .prepare("SELECT pkey, link FROM grade WHERE day = ? AND jid = ? AND status = 'queued' AND slot_at <= ? ORDER BY slot_at")
     .all(day, jid, ate) as { pkey: string; link: string | null }[];
   const url = (id: string) => `https://produto.mercadolivre.com.br/${id.replace(/^MLB/, "MLB-")}`;
-  // menos acessos ao ML: o que o card das Ofertas do dia já mostrou (frete, parcelas, loja) não precisa da página
-  return pedirDetalhes(rows.filter((r) => /^MLB\d+$/.test(r.pkey) && !extrasDoProduto(r.pkey)).map((r) => ({ id: r.pkey, url: url(r.pkey) })));
+  // todos os posts: o cupom da página (ex. "com Cupom por seguir a loja") não aparece no card das Ofertas do dia (Arthur, 09/dez)
+  return pedirDetalhes(rows.filter((r) => /^MLB\d+$/.test(r.pkey)).map((r) => ({ id: r.pkey, url: url(r.pkey) })));
 }
 
 /** O que a página do produto mostrou (lida há até 6h; mais velha, o post sai sem essas linhas): loja, frete grátis e parcelas sem juros. */
@@ -148,6 +168,22 @@ export function extrasDaPagina(pkey: string): { loja: string | null; frete: bool
       .prepare("SELECT loja, frete, parcelas FROM produto_detalhes WHERE id = ? AND status = 'ok' AND lido_at > datetime('now','-6 hours')")
       .get(pkey) as { loja: string | null; frete: number | null; parcelas: string | null } | undefined;
     return r ? { loja: r.loja, frete: r.frete == null ? null : r.frete === 1, parcelas: r.parcelas } : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Cupons que a página do produto mostrou, lida há até 6h (o robô relê perto do envio). `null` quando a página
+ * não foi lida nesse prazo; `[]` quando foi lida e não tinha cupom.
+ */
+export function cuponsDaPagina(pkey: string): CupomDaPagina[] | null {
+  try {
+    const r = t()
+      .prepare("SELECT cupons FROM produto_detalhes WHERE id = ? AND status = 'ok' AND lido_at > datetime('now','-6 hours')")
+      .get(pkey) as { cupons: string | null } | undefined;
+    if (!r || r.cupons == null) return null; // lida antes do robô ler cupons
+    return limparCupons(JSON.parse(r.cupons));
   } catch {
     return null;
   }
