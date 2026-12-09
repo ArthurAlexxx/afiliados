@@ -15,6 +15,7 @@ import { estrategia, estrategiaLigada, tipoProduto } from "./estrategia.ts";
 import { tituloDoPost } from "./nomescurtos.ts";
 import { extrasDoProduto } from "./ofertas.ts";
 import { extrasDaPagina } from "./detalhes.ts";
+import { fraseDoProduto } from "./frases.ts";
 import { getSettings, getState, setState } from "./settings.ts";
 import { formatPrice, manchete, renderTemplate } from "./parser.ts";
 import { coverFor, saveGallery } from "./gradephotos.ts";
@@ -237,7 +238,7 @@ const CAT_EMOJI: Record<string, string> = {
  * Post da grade no mesmo formato dos outros posts (Arthur, 05/dez: "quero que seja nesse estilo"):
  * o template do painel (Template e teste), com "📉 Baixou X%", DE/POR, LOJA e "LINK DO PRODUTO".
  */
-export function buildText(i: GradeInput, cupom = "", extras: { frete?: boolean; parcelas?: string | null } = {}): string {
+export function buildText(i: GradeInput, cupom = "", extras: { frete?: boolean; parcelas?: string | null; frase?: string | null } = {}): string {
   const pct = i.pct ?? (i.de && i.por && i.de > i.por ? Math.round((1 - i.por / i.de) * 100) : null);
   const d: Record<string, string> = {
     titulo: i.title.trim(),
@@ -252,12 +253,16 @@ export function buildText(i: GradeInput, cupom = "", extras: { frete?: boolean; 
     cupom,
     // só o que o card do ML mostrou (nada inventado)
     frete_tag: extras.frete ? "(frete grátis)" : "",
+    // frase do agente (lib/frases.ts): citação em itálico logo abaixo do nome (Arthur, 09/dez)
+    frase: extras.frase ? `> _${extras.frase.replace(/[_*~`]/g, "").trim()}_` : "",
     parcelamento: extras.parcelas ? `PARCELADO SEM JUROS (${extras.parcelas.replace(/\s*sem juros\s*/i, "").replace(/^em\s+/i, "").trim()})` : "",
   };
   d.manchete = manchete(d);
   let tpl = getSettings().template;
   // o modelo não tem linha de parcelamento: entra logo abaixo do POR
   if (d.parcelamento && !/\{parcelamento\??\}/.test(tpl)) tpl = tpl.replace(/^(.*\{preco\}.*)$/m, "$1\n💳 {parcelamento}");
+  // o modelo não tem {frase}: entra depois do nome, com uma linha em branco antes
+  if (d.frase && !/\{frase\??\}/.test(tpl)) tpl = tpl.replace(/^(.*\{titulo\}.*)$/m, "$1\n\n{frase}");
   return renderTemplate(tpl, d);
 }
 
@@ -275,7 +280,7 @@ export function rowText(r: GradeRow): string {
   const ex = pg || card ? { loja: pg?.loja || card?.loja || null, frete: (pg?.frete ?? card?.frete) || false, parcelas: pg?.parcelas || card?.parcelas || null } : null;
   const texto =
     r.title && r.por && r.link
-      ? buildText({ ...r, title: tituloDoPost(r.pkey, r.title), image: r.image_url, store: r.store || ex?.loja || null }, codigo, { frete: ex?.frete, parcelas: ex?.parcelas })
+      ? buildText({ ...r, title: tituloDoPost(r.pkey, r.title), image: r.image_url, store: r.store || ex?.loja || null }, codigo, { frete: ex?.frete, parcelas: ex?.parcelas, frase: fraseDoProduto(r.pkey) })
       : r.text;
   return comSelo(comCupom(texto, r.pkey), r.pkey);
 }

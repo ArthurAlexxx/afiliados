@@ -138,5 +138,9 @@ export async function encurtar(itens: { pkey: string; titulo: string }[]) {
 /** Nome curto de toda a fila do dia que ainda não saiu. */
 export async function encurtarFila(jid: string, day: string) {
   const rows = db().prepare("SELECT pkey, title FROM grade WHERE day = ? AND jid = ? AND status IN ('queued','extra')").all(day, jid) as { pkey: string; title: string }[];
-  return encurtar(rows.map((r) => ({ pkey: r.pkey, titulo: r.title })));
+  const r = await encurtar(rows.map((r) => ({ pkey: r.pkey, titulo: r.title })));
+  // frase do post (lib/frases.ts), uma vez por produto, na mesma passada
+  const { gerarFrases } = await import("./frases.ts");
+  await gerarFrases(rows.map((x) => ({ pkey: x.pkey, titulo: x.title }))).catch((e) => log("warn", `Frases dos posts: ${(e as Error).message}`));
+  return r;
 }
