@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { IconeWhats } from "../../site/partes";
-import { GrupoPixel } from "../../grupo/grupo-pixel";
+import { Rastreio } from "../../grupo/rastreio";
 import { GrupoFixo } from "../../grupo/grupo-fixo";
 import { getSettings } from "@/lib/settings";
 import { nichoDoHost } from "@/lib/nichos";
@@ -71,7 +71,7 @@ export function Moldura({ c, children }: { c: Caminhos; children: React.ReactNod
   const { metaPixelId } = getSettings();
   return (
     <div className="mb vt">
-      <GrupoPixel pixelId={metaPixelId} />
+      <Rastreio pixelId={metaPixelId} nicho="bebe" />
       <p className="mb-faixa">💗 Ofertas de bebê de mãe pra mãe 💗</p>
       <Topo c={c} />
       <main className="mb-col vt-col">{children}</main>

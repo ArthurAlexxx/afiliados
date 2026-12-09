@@ -230,6 +230,9 @@ export class Evolution {
     return r.profilePictureUrl || null;
   }
 
+  /** Eventos que o painel recebe: mensagens (fila de posts) e entradas/saídas dos grupos (análise grupo x anúncios). */
+  static readonly WEBHOOK_EVENTS = ["MESSAGES_UPSERT", "GROUP_PARTICIPANTS_UPDATE"];
+
   setWebhook(url: string) {
     return this.call("POST", `/webhook/set/${this.inst}`, {
       webhook: {
@@ -237,12 +240,12 @@ export class Evolution {
         url,
         webhookByEvents: false,
         webhookBase64: true,
-        events: ["MESSAGES_UPSERT"],
+        events: Evolution.WEBHOOK_EVENTS,
       },
     });
   }
 
   findWebhook() {
-    return this.call<{ url?: string; enabled?: boolean }>("GET", `/webhook/find/${this.inst}`);
+    return this.call<{ url?: string; enabled?: boolean; events?: string[] }>("GET", `/webhook/find/${this.inst}`);
   }
 }

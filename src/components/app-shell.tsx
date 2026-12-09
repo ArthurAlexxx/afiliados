@@ -25,6 +25,7 @@ import {
   Clapperboard,
   Flame,
   BellRing,
+  ChartColumnIncreasing,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { WindowControls } from "@/components/window-controls";
@@ -37,6 +38,7 @@ const SIDE: Item[][] = [
   [
     { href: "/", label: "Dashboard", icon: LayoutGrid, ready: true },
     { href: "/custos", label: "Custos", icon: Wallet, ready: true },
+    { href: "/analise", label: "Análise grupo x anúncios", icon: ChartColumnIncreasing, ready: true },
     { href: "/fila", label: "Fila de posts", icon: ListOrdered, ready: true },
     { href: "/grade", label: "Grade do dia", icon: CalendarRange, ready: true },
     { href: "/mensagens", label: "Mensagens do dia", icon: MessagesSquare, ready: true },

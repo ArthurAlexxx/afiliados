@@ -13,5 +13,8 @@ export async function register() {
     // coletas paradas: sininho + aviso no celular (a cada 5 min)
     const { startAlertas } = await import("./lib/alertas");
     startAlertas();
+    // entradas e saídas dos nossos grupos (conferência de 5 em 5 min; o webhook pega na hora)
+    const { startMembros } = await import("./lib/membros");
+    startMembros();
   }
 }
