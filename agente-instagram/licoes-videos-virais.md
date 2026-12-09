@@ -62,3 +62,12 @@ Vale para os próximos roteiros (primeiro vídeo: "Você tá grávida", 09/12 12
 - Ele entra **só no final**, como chamada com o link ("Comenta GRUPO que eu te mando o link"), igual ao @amaternidadecuriosa.
 - A história inteira fica no tema (gancho de baque → situação → piada que volta ao gancho). Os produtos podem aparecer na história, sem falar do grupo.
 - Vale para os próximos roteiros. Os já agendados não mudam sem perguntar ao Arthur.
+
+## Regra do Arthur (09/12): tudo na caixa 3D, molde de curiosidade, um dia por vez
+Substitui a regra de 08/12 acima (gancho "Você tá grávida", grupo no meio) e os vídeos 2D.
+1. **Visual:** todo vídeo é na caixa 3D (`motor/caixa/`). O motor 2D (`motor/gerar.py`) não é mais usado para vídeos novos.
+2. **Roteiro:** molde de curiosidade/informação (`/mnt/project-files/referencias-videos/molde-curiosidade.md`): gancho de contradição, "é que" + fonte com nome
+   (pílula na tela), o dado vira objeto, "então" + o que fazer (a avó como aliada), virada curta, chamada fixa. Cerca de 40 s.
+   Às 20h30, o vídeo do casal (Júlia e o marido dividindo a tarefa), no jeito do @bebetemmanual (`referencias-videos/estudos/bebetemmanual/`).
+3. **O grupo só na chamada final.** Produto e preço só na legenda do post.
+4. **Calendário:** roteiros da semana no domingo; os vídeos de cada dia são gerados na madrugada do próprio dia (nunca adiantar outro dia).

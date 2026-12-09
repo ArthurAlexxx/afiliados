@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1080, height=1920" />
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; background: #FBE3D6; }
+  #root { position: absolute; inset: 0; overflow: hidden; font-family: "Nunito", sans-serif; }
+  #gl { position: absolute; inset: 0; width: 1080px; height: 1920px; }
+  .ui { position: absolute; inset: 0; pointer-events: none; }
+  .st { -webkit-text-stroke: 16px #4A2333; paint-order: stroke fill; font-weight: 900; }
+  .ttl { position: absolute; left: 0; right: 0; top: 190px; text-align: center; font-weight: 900; line-height: .92; letter-spacing: -0.02em;
+         -webkit-text-stroke: 18px #4A2333; paint-order: stroke fill; opacity: 0; }
+  .ttl .a { font-size: 104px; color: #fff; display: block; }
+  .ttl .b { font-size: 150px; color: #F0567A; display: block; }
+  .cap { position: absolute; left: 0; right: 0; top: 1150px; text-align: center; font-size: 92px; font-weight: 900; color: #fff;
+         -webkit-text-stroke: 16px #4A2333; paint-order: stroke fill; opacity: 0; }
+  .tag { position: absolute; font-size: 64px; font-weight: 900; color: #F0567A; -webkit-text-stroke: 12px #fff; paint-order: stroke fill; opacity: 0; transform: rotate(-6deg); white-space: nowrap; }
+  .tag.gr { color: #2FA866; }
+  .q { position: absolute; left: 720px; top: 560px; font-size: 170px; font-weight: 900; color: #F0567A; -webkit-text-stroke: 14px #fff; paint-order: stroke fill; opacity: 0; }
+  .badge { position: absolute; left: 0; right: 0; margin: 0 auto; top: 1330px; width: fit-content; gap: 24px; display: flex; align-items: center; justify-content: space-between; background: #fff;
+           border-radius: 60px; padding: 14px 18px 14px 40px; box-shadow: 0 10px 30px rgba(160,80,80,.25); opacity: 0; white-space: nowrap; }
+  .badge small { font-size: 30px; font-weight: 900; letter-spacing: .06em; color: #4A2333; }
+  .badge b { width: 74px; height: 74px; border-radius: 50%; background: #F0567A; color: #fff; font-size: 40px; font-weight: 900; display: flex; align-items: center; justify-content: center; }
+  .src { position: absolute; left: 0; right: 0; top: 150px; text-align: center; opacity: 0; }
+  .src span { display: inline-flex; align-items: center; gap: 18px; background: #2F7FD0; color: #fff; border-radius: 60px; padding: 14px 40px 16px 18px; box-shadow: 0 10px 30px rgba(40,90,160,.3); text-align: left; }
+  .src i { width: 58px; height: 58px; border-radius: 50%; background: #fff; color: #2F7FD0; font-style: normal; font-weight: 900; font-size: 40px; display: flex; align-items: center; justify-content: center; }
+  .src b { display: block; font-size: 40px; font-weight: 900; line-height: 1; }
+  .src small { display: block; font-size: 26px; font-weight: 700; opacity: .9; }
+  .stamp { position: absolute; left: 0; right: 0; top: 430px; text-align: center; opacity: 0; }
+  .stamp span { display: inline-block; border: 10px solid #E2445F; color: #E2445F; background: #fff; border-radius: 22px; padding: 6px 40px 12px; font-size: 96px; font-weight: 900; transform: rotate(-7deg); box-shadow: 0 12px 30px rgba(160,40,60,.25); }
+  .ok { position: absolute; left: 0; right: 0; text-align: center; opacity: 0; }
+  .ok span { display: inline-block; background: #2FA866; color: #fff; border-radius: 50px; padding: 10px 36px 14px; font-size: 52px; font-weight: 900; box-shadow: 0 10px 24px rgba(30,120,70,.3); }
+  .chk { position: absolute; left: 50px; top: 120px; background: #fff; border-radius: 34px; padding: 22px 34px 24px; opacity: 0; box-shadow: 0 10px 30px rgba(160,80,80,.25); }
+  .chk b { display: block; font-size: 32px; letter-spacing: .06em; color: #4A2333; font-weight: 900; margin-bottom: 6px; }
+  .chk p { font-size: 50px; font-weight: 900; line-height: 1.22; opacity: 0; }
+  .chk .v { color: #2FA866; } .chk .n { color: #E2445F; }
+  .faixa { position: absolute; left: 0; right: 0; top: 150px; text-align: center; opacity: 0; }
+  .faixa span { display: inline-block; background: #FFD84D; color: #4A2333; border: 8px solid #4A2333; border-radius: 30px; padding: 12px 50px 18px; font-size: 76px; font-weight: 900; box-shadow: 0 12px 0 #4A2333; }
+  .marca { position: absolute; left: 0; right: 0; margin: 0 auto; top: 1470px; width: fit-content; display: flex; align-items: center; gap: 18px; background: #fff; border-radius: 60px; padding: 10px 30px 10px 10px; opacity: 0; box-shadow: 0 10px 30px rgba(160,80,80,.25); }
+  .marca img { width: 86px; height: 86px; border-radius: 50%; object-fit: cover; }
+  .marca b { font-size: 38px; font-weight: 900; color: #4A2333; line-height: 1; } .marca small { display: block; font-size: 26px; color: #C9506A; font-weight: 900; }
+  .bal { position: absolute; background: #fff; border-radius: 40px; padding: 18px 34px 22px; font-size: 54px; font-weight: 900; color: #4A2333; opacity: 0; box-shadow: 0 10px 30px rgba(160,80,80,.25); white-space: nowrap; }
+  .preco { position: absolute; opacity: 0; text-align: center; }
+  .preco span { display: inline-block; background: #fff; border-radius: 30px; padding: 10px 30px 14px; box-shadow: 0 10px 30px rgba(160,80,80,.25); font-weight: 900; color: #4A2333; font-size: 60px; }
+  .preco s { display: block; font-size: 38px; color: #B07A8A; } .preco b { color: #2FA866; }
+  .notif { position: absolute; left: 60px; right: 60px; top: 120px; background: #fff; border-radius: 34px; padding: 22px 30px; display: flex; gap: 22px; align-items: center; opacity: 0; box-shadow: 0 14px 40px rgba(80,40,60,.25); }
+  .notif img { width: 96px; height: 96px; border-radius: 50%; } .notif b { display: block; font-size: 38px; color: #1F8F5F; font-weight: 900; } .notif small { display: block; font-size: 34px; color: #4A2333; font-weight: 700; }
+{{CSS}}
+</style>
+<script type="importmap">{ "imports": { "three": "./assets/three.module.js" } }</script>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="{{DUR}}" data-width="1080" data-height="1920" data-fps="30">
+  <audio id="voz" src="assets/voz.wav" data-start="0" data-duration="{{DUR}}" data-track-index="20" data-volume="1"></audio>
+  <canvas id="gl" width="1080" height="1920"></canvas>
+  <img id="logoimg" src="assets/logo.jpg" style="display:none">
+  <div class="ui">
+    {{UI}}
+    <div class="faixa" id="faixa"><span>COMENTA GRUPO 👇</span></div>
+    <div class="marca" id="marca"><img src="assets/logo.jpg"><div><b>Achadinhos 2R</b><small>Mamãe &amp; Bebê</small></div></div>
+    {{CAPS}}
+  </div>
+</div>
+<script type="module">
+import { criarCaixa } from "./kit.js";
+import cena from "./cena.js";
+window.__timelines = window.__timelines || {};
+const tl = gsap.timeline({ paused: true });
+const DUR = {{DUR}};
+const K = criarCaixa({ tl, DUR, W: {{W}} });
+cena(K);
+const CAPS = {{CAPSJS}};
+CAPS.forEach(([id, a, b]) => { K.pop(id, a, 0.16); tl.to(id, { opacity: 0, duration: 0.05 }, b - 0.06); });
+K.fechar();
+window.__timelines["main"] = tl;
+</script>
+</body>
+</html>

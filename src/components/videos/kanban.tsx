@@ -2,13 +2,13 @@
 
 import * as React from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { CalendarDays, Check, CheckCircle2, CircleAlert, Clock, ExternalLink, FileText, Mic, PencilLine, RefreshCw, SkipForward, Sparkles, X } from "lucide-react";
+import { CalendarDays, Check, CheckCircle2, CircleAlert, Clock, ExternalLink, FileText, Mic, PencilLine, RefreshCw, Sparkles, Trash2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Skel } from "@/components/ui/skeleton";
 import { when } from "@/components/videos/showcase";
 
 /** Registro do agente diário (formato em instagram/formato-video-diario.md), servido por GET/POST /api/instagram/plan. */
-export type Stage = "ideia" | "aprovado" | "gerando" | "renderizado" | "agendado" | "publicado" | "erro" | "pulado";
+export type Stage = "ideia" | "aprovado" | "gerando" | "renderizado" | "agendado" | "publicado" | "erro" | "recusado" | "pulado";
 type Cena = { ordem: number; lugar?: string; fala: string; acao?: string; texto_tela?: string; duracao_aprox_s?: number };
 type Oferta = { mlb?: string; titulo: string; de?: number | null; por: number; link?: string; imagem?: string };
 export type PlanItem = {
@@ -69,19 +69,41 @@ function statusLine(it: PlanItem): { text: string; spin?: boolean; ok?: boolean 
 
 const big = "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full font-semibold transition-colors disabled:opacity-60";
 
-/** Aceitar a postagem ou pedir para refazer (com o motivo). Só para o vídeo pronto, esperando o Arthur. */
+/** Confirmação de recusar: o vídeo é descartado de vez, sem refazer. */
+function ConfirmReject({ busy, onBack, onConfirm, size }: { busy: boolean; onBack: () => void; onConfirm: () => void; size: "card" | "sheet" | "row" }) {
+  return (
+    <div className="flex flex-col gap-2 rounded-[16px] bg-red-50 p-3 text-left font-normal" onClick={(e) => e.stopPropagation()}>
+      <p className="text-[13px] font-bold leading-snug text-danger">Recusar este vídeo?</p>
+      <p className="text-[12.5px] leading-snug text-foreground/75">Ele é descartado e não vai ser refeito. O horário fica livre para um vídeo novo.</p>
+      <div className={cn("mt-0.5 grid gap-2", size === "card" ? "grid-cols-1" : "grid-cols-2")}>
+        <button onClick={onBack} disabled={busy} className={cn(big, "h-11 bg-card text-[13px] text-foreground/80 hover:bg-muted")}>
+          Voltar
+        </button>
+        <button onClick={onConfirm} disabled={busy} className={cn(big, "h-11 bg-danger text-[13px] text-white hover:bg-danger/90")}>
+          {busy ? <RefreshCw className="size-4 animate-spin" /> : <Trash2 className="size-4" />} {busy ? "Recusando…" : "Recusar"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * O vídeo pronto, esperando o Arthur: aceitar a postagem, refazer (volta para a fila com o motivo)
+ * ou recusar (descarta de vez, sem gerar de novo; pede confirmação).
+ */
 export function AcceptActions({ it, onAct, size = "card" }: { it: PlanItem; onAct: Act; size?: "card" | "sheet" | "row" }) {
   const [busy, setBusy] = React.useState<string | null>(null);
-  const [redo, setRedo] = React.useState(false);
+  const [mode, setMode] = React.useState<"redo" | "reject" | null>(null);
   const [motivo, setMotivo] = React.useState("");
   const run = async (a: string, extra?: Record<string, unknown>) => {
     setBusy(a);
     const ok = await onAct(it.id, a, extra);
     setBusy(null);
-    if (ok) setRedo(false);
+    if (ok) setMode(null);
   };
   const stop = (e: React.SyntheticEvent) => e.stopPropagation();
-  if (redo)
+  if (mode === "reject") return <ConfirmReject size={size} busy={busy === "reject"} onBack={() => setMode(null)} onConfirm={() => run("reject")} />;
+  if (mode === "redo")
     return (
       <div className="flex flex-col gap-2" onClick={stop}>
         <textarea
@@ -93,25 +115,48 @@ export function AcceptActions({ it, onAct, size = "card" }: { it: PlanItem; onAc
           className="scroll-thin w-full resize-y rounded-[14px] border border-border bg-muted px-3 py-2 text-[13px] leading-relaxed outline-none focus:border-primary"
         />
         <div className="grid grid-cols-2 gap-2">
-          <button onClick={() => setRedo(false)} className={cn(big, "h-11 text-[13px] text-muted-foreground hover:bg-muted")}>
+          <button onClick={() => setMode(null)} className={cn(big, "h-11 text-[13px] text-muted-foreground hover:bg-muted")}>
             Voltar
           </button>
-          <button onClick={() => run("redo", { motivo })} disabled={!!busy || !motivo.trim()} className={cn(big, "h-11 bg-danger text-[13px] text-white hover:bg-danger/90")}>
+          <button onClick={() => run("redo", { motivo })} disabled={!!busy || !motivo.trim()} className={cn(big, "h-11 bg-primary text-[13px] text-white hover:bg-primary-strong")}>
             <RefreshCw className={cn("size-4", busy && "animate-spin")} /> Refazer
           </button>
         </div>
       </div>
     );
+  const second = cn(big, "h-11 w-full border border-border px-3 text-[13px] text-foreground/80", size !== "card" && "sm:h-12");
   return (
-    <div className={cn("flex gap-2", size === "row" ? "flex-row-reverse" : "flex-col", size === "sheet" && "sm:flex-row-reverse")} onClick={stop}>
-      <button onClick={() => run("accept")} disabled={!!busy} className={cn(big, "h-12 w-full bg-primary px-4 text-[14.5px] text-white shadow-sm hover:bg-primary-strong", size !== "card" && "sm:flex-1", size === "row" && "flex-[1.4]")}>
+    <div className="flex flex-col gap-2" onClick={stop}>
+      <button onClick={() => run("accept")} disabled={!!busy} className={cn(big, "h-12 w-full bg-primary px-4 text-[14.5px] text-white shadow-sm hover:bg-primary-strong")}>
         {busy === "accept" ? <RefreshCw className="size-4 animate-spin" /> : <Check className="size-[18px]" strokeWidth={2.6} />}
         {busy === "accept" ? "Aceitando…" : "Aceitar postagem"}
       </button>
-      <button onClick={() => setRedo(true)} disabled={!!busy} className={cn(big, "h-11 w-full border border-border px-4 text-[13px] text-foreground/80 hover:border-danger/50 hover:text-danger", size === "sheet" && "sm:h-12 sm:flex-1", size === "row" && "h-12 flex-1")}>
-        <PencilLine className="size-4" /> Refazer
-      </button>
+      <div className={cn("grid gap-2", size === "card" ? "grid-cols-1" : "grid-cols-2")}>
+        <button onClick={() => setMode("redo")} disabled={!!busy} className={cn(second, "hover:border-primary/50 hover:text-primary")}>
+          <PencilLine className="size-4" /> Refazer
+        </button>
+        <button onClick={() => setMode("reject")} disabled={!!busy} className={cn(second, "hover:border-danger/50 hover:text-danger")}>
+          <Trash2 className="size-4" /> Recusar
+        </button>
+      </div>
     </div>
+  );
+}
+
+/** Recusar num item que ainda não está esperando o aceite (erro, na fila, agendado): link discreto + a mesma confirmação. */
+function RejectLink({ it, onAct, onDone }: { it: PlanItem; onAct: Act; onDone?: () => void }) {
+  const [ask, setAsk] = React.useState(false);
+  const [busy, setBusy] = React.useState(false);
+  if (ask)
+    return (
+      <div className="w-full">
+        <ConfirmReject size="sheet" busy={busy} onBack={() => setAsk(false)} onConfirm={async () => (setBusy(true), (await onAct(it.id, "reject")) ? onDone?.() : setBusy(false))} />
+      </div>
+    );
+  return (
+    <button onClick={() => setAsk(true)} className="inline-flex items-center gap-1 hover:text-danger">
+      <Trash2 className="size-3" /> Recusar o vídeo
+    </button>
   );
 }
 
@@ -248,7 +293,7 @@ function Sheet({ it, onClose, onAct }: { it: PlanItem; onClose: () => void; onAc
   }, [onClose]);
   const total = Math.round((it.cenas || []).reduce((s, x) => s + (x.duracao_aprox_s || 0), 0));
   const video = it.reels_url;
-  const canMore = !["publicado", "pulado", "gerando"].includes(it.status);
+  const canMore = !["publicado", "recusado", "pulado", "gerando"].includes(it.status);
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 flex items-end justify-end bg-black/40 backdrop-blur-[2px] md:items-stretch md:p-3" onClick={onClose}>
       <motion.aside
@@ -342,9 +387,8 @@ function Sheet({ it, onClose, onAct }: { it: PlanItem; onClose: () => void; onAc
                   <RefreshCw className="size-3" /> Escrever outro roteiro
                 </button>
               ) : null}
-              <button onClick={() => onAct(it.id, "skip").then((ok) => ok && onClose())} className="inline-flex items-center gap-1 hover:text-danger">
-                <SkipForward className="size-3" /> Pular este horário
-              </button>
+              {/* o vídeo pronto já tem Recusar nos botões de cima */}
+              {it.status !== "renderizado" ? <RejectLink it={it} onAct={onAct} onDone={onClose} /> : null}
             </div>
           ) : null}
         </div>
