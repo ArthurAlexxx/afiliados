@@ -4,6 +4,7 @@ import * as React from "react";
 import { ChevronLeft, ChevronRight, CircleCheck, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Skel } from "@/components/ui/skeleton";
+import { DownloadButton } from "@/components/videos/download";
 import { AcceptActions, sai, type Act, type PlanItem } from "@/components/videos/kanban";
 
 /**
@@ -98,6 +99,12 @@ export function ParaAceitar({ items, onAct, onOpen }: { items: PlanItem[] | null
                       <button onClick={() => onOpen(it.id)} className="font-semibold text-primary hover:underline">
                         roteiro e legenda
                       </button>
+                      {it.reels_url ? (
+                        <span className="whitespace-nowrap">
+                          {" · "}
+                          <DownloadButton url={it.reels_url} title={it.titulo} label="Baixar" className="align-middle" />
+                        </span>
+                      ) : null}
                     </p>
                   </div>
                   <AcceptActions key={it.id} it={it} onAct={onAct} size="row" />

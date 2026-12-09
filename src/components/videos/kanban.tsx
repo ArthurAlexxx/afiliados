@@ -6,6 +6,7 @@ import { CalendarDays, Check, CheckCircle2, CircleAlert, Clock, ExternalLink, Fi
 import { cn } from "@/lib/utils";
 import { Skel } from "@/components/ui/skeleton";
 import { when } from "@/components/videos/showcase";
+import { DownloadButton } from "@/components/videos/download";
 
 /** Registro do agente diário (formato em instagram/formato-video-diario.md), servido por GET/POST /api/instagram/plan. */
 export type Stage = "ideia" | "aprovado" | "gerando" | "renderizado" | "agendado" | "publicado" | "erro" | "recusado" | "pulado";
@@ -322,7 +323,9 @@ function Sheet({ it, onClose, onAct }: { it: PlanItem; onClose: () => void; onAc
           {video ? (
             <div className="flex flex-col items-center gap-1">
               <video key={video} src={video} poster={it.thumb_url || undefined} controls playsInline preload="metadata" className="aspect-[9/16] max-h-[52dvh] w-auto rounded-[18px] bg-foreground object-cover" />
-              <span className="text-[11px] text-muted-foreground">Vídeo com a voz da Bea · {sai(it.data_post)}</span>
+              <span className="flex flex-wrap items-center justify-center gap-x-2 text-[11px] text-muted-foreground">
+                Vídeo com a voz da Bea · {sai(it.data_post)} · <DownloadButton url={video} title={it.titulo} />
+              </span>
             </div>
           ) : null}
           {it.gancho_tela ? (
