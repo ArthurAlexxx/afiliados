@@ -36,16 +36,19 @@ export async function fetchMlPhoto(imageUrl: string): Promise<Buffer> {
  * - se as bordas que vão crescer são lisas (fundo branco de estúdio, o caso comum no ML), completa com a mesma cor,
  *   produto inteiro no centro: fica igual a uma foto quadrada do ML;
  * - senão (cenário), foto inteira no centro e o resto com a cor média das bordas. Nunca zoom, recorte nem borrado.
- * Foto de resolução baixa não é ampliada além de 80% do lado: ganha uma borda lisa em vez de ficar pixelada.
+ * Foto a partir de 720 px ocupa o quadrado todo; menor que isso cresce até 1,5x e ganha uma borda lisa em vez de ficar pixelada.
  */
 export async function quadradoDoGrupo(raw: Buffer, size = 1080): Promise<Buffer> {
   const src = await sharp(raw, { failOn: "none" }).rotate().flatten({ background: "#ffffff" }).png().toBuffer();
   const m = await sharp(src).metadata();
   const W = m.width || size, H = m.height || size;
   const r = W / H;
-  // Arthur, 08/dez ("qualidade horrível, parece um zoom gigante"): foto pequena não é ampliada até o tamanho do post.
-  // Ela cresce no máximo até ocupar 80% do lado e o resto vira borda lisa ("pode ter borda, desde que não seja muito").
-  const alvo = Math.min(size, Math.max(W, H, Math.round(size * 0.8)));
+  // Arthur, 08/dez ("qualidade horrível, parece um zoom gigante"): foto pequena de verdade não é esticada até o post.
+  // Mas a foto comum do ML (900 a 1079 px) ocupa o quadrado todo: ampliar até 1,5x não perde qualidade visível, e antes
+  // ela ganhava uma moldura grossa (Arthur, 09/dez, Patinete Luppy 915 px: "pq a foto saiu assim").
+  // Só abaixo de 720 px ela cresce até 1,5x (no mínimo 80% do lado) e o resto vira borda lisa.
+  const lado = Math.max(W, H);
+  const alvo = lado >= size / 1.5 ? size : Math.min(size, Math.max(Math.round(lado * 1.5), Math.round(size * 0.8)));
   const pequena = alvo < size;
   if (!pequena && r >= 0.97 && r <= 1.03) return sharp(src).resize(size, size, { fit: "fill" }).png().toBuffer();
   // Arthur, 08/dez ("essa daria pra postar por inteira"): de 3:4 a 4:3 o WhatsApp mostra bem; vai inteira, no formato do ML
