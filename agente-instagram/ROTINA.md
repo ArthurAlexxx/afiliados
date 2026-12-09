@@ -25,6 +25,12 @@ Status: `roteiro` → `aprovado` → `gerando` → `previa` → `previa_aprovada
 Prévia recusada volta para a fila com "refazer prévia: motivo". Geração que falhou: `erro` com "geração falhou: motivo".
 **A voz nunca é gerada antes do Arthur aprovar a prévia** (o painel recusa vídeo final sem prévia aprovada).
 
+## Formato dos roteiros (Arthur, 08/12)
+- Molde: `/mnt/project-files/referencias-videos/molde-curiosidade.md` (6 batidas, cerca de 40 s, 95 a 110 palavras).
+- O grupo **só na chamada final**, nunca no meio da história. O produto e o preço ficam só na legenda do post.
+- Legenda do post em blocos separados por linha em branco (gancho, corpo com a chamada, hashtags).
+- Ver também as regras de 08/12 em `licoes-videos-virais.md`.
+
 ## Passo a passo desta rotina
 Ler a pauta dos próximos 7 dias: `GET $PAINEL/api/instagram/plan?from=HOJE&to=HOJE+7`.
 
@@ -35,7 +41,7 @@ Ler a pauta dos próximos 7 dias: `GET $PAINEL/api/instagram/plan?from=HOJE&to=H
    (ver `referencias.md`) e escrever o roteiro com a mesma ideia, usando só os **produtos da semana**, com os preços da grade
    (`GET /api/grade?day=AAAA-MM-DD`, campo `rows`; de madrugada a grade do dia está vazia, usar a do dia anterior).
    Gravar com `POST /api/instagram/plan {"action":"upsert","registro":{...,"status":"roteiro","referencia":{...}}}`.
-   Dois posts por dia, às 12:00 e às 17:30 de Brasília (horários fixos). Revisar o roteiro contra cada lição antes de gravar.
+   **Três posts por dia, às 11:30, 16:00 e 20:30 de Brasília** (horários fixos desde 09/12, iguais aos do @amaternidadecuriosa; antes eram 12:00 e 17:30). Revisar o roteiro contra cada lição antes de gravar.
    Escrever as cenas já no formato do motor, para a geração não precisar inventar nada.
    Itens `roteiro` sem `referencia` que saem daqui a mais de 48 h: reescrever a partir de uma desmontagem.
 3. **Fila sem disparo automático**: se a resposta da pauta vier com `fila.automatica = false` (o painel ainda não tem o disparo
@@ -44,7 +50,7 @@ Ler a pauta dos próximos 7 dias: `GET $PAINEL/api/instagram/plan?from=HOJE&to=H
 4. Nunca gerar vídeo de roteiro não aprovado, nunca gerar voz sem a prévia aprovada, nunca publicar nem aprovar post.
 
 ## Rotinas semanais
-- **Domingo**: a semana começa no domingo. Até o fim do domingo, a pauta da semana inteira (domingo a sábado, 12:00 e 17:30)
+- **Domingo**: a semana começa no domingo. Até o fim do domingo, a pauta da semana inteira (domingo a sábado, 11:30, 16:00 e 20:30)
   tem que estar com todos os roteiros escritos (status `roteiro`, para o Arthur aprovar), cada um vindo de uma desmontagem (`engenharia-reversa/`).
   **Produtos da semana**: escolher de 5 a 6 produtos entre os mais vendidos da grade (`source` "Mais vendidos #N") com o maior
   desconto (`pct` ≥ 40 de preferência). Todos os vídeos da semana usam só esses produtos; eles mudam só no domingo seguinte.
