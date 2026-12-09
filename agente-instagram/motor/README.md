@@ -1,5 +1,7 @@
 # Motor de vídeo · Instagram Achadinhos 2R · Mamãe & Bebê
 
+> **09/12: este motor 2D não é mais usado para vídeos novos.** O estilo padrão é a caixa 3D: ver `caixa/README.md`.
+
 Transforma **registro + voz + tempos do Whisper** em dois vídeos prontos: Reels 9:16 e Feed 4:5, ambos em 60 fps.
 
 ```bash
