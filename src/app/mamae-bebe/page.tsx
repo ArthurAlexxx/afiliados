@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import { dadosBebe, type Oferta } from "@/lib/landing";
 import { getSettings } from "@/lib/settings";
 import { nichoDoHost } from "@/lib/nichos";
-import { GrupoPixel } from "../grupo/grupo-pixel";
+import { Rastreio } from "../grupo/rastreio";
 import { GrupoFixo } from "../grupo/grupo-fixo";
 import { metaPagina, urlDoNicho, OG_BEBE, URL_SITE, JsonLd, grafoMarca, faqSchema, trilha } from "@/lib/seo";
 import "./bebe.css";
@@ -132,7 +132,7 @@ export default async function MamaeBebePage() {
       ]}
     />
     <div className="mb">
-      <GrupoPixel pixelId={metaPixelId} />
+      <Rastreio pixelId={metaPixelId} nicho="bebe" />
 
       <p className="mb-faixa">💗 Ofertas de bebê de mãe pra mãe 💗</p>
 

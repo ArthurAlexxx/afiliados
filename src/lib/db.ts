@@ -373,6 +373,44 @@ function migrate(db: DatabaseSync) {
     );
     CREATE INDEX IF NOT EXISTS idx_ai_usage_at ON ai_usage(created_at);
 
+    -- movimento dos nossos grupos (análise grupo x anúncios): quem está no grupo e cada entrada/saída
+    CREATE TABLE IF NOT EXISTS group_members (
+      jid        TEXT NOT NULL,
+      member     TEXT NOT NULL,           -- número (@s.whatsapp.net) ou @lid quando o WhatsApp não mostra o número
+      in_group   INTEGER NOT NULL DEFAULT 1,
+      first_seen TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%S', 'now')),
+      changed_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%S', 'now')),
+      PRIMARY KEY (jid, member)
+    );
+    CREATE TABLE IF NOT EXISTS group_events (
+      id      INTEGER PRIMARY KEY AUTOINCREMENT,
+      jid     TEXT NOT NULL,
+      member  TEXT NOT NULL,
+      action  TEXT NOT NULL,              -- entrou | saiu | removido
+      author  TEXT,
+      source  TEXT NOT NULL,              -- webhook (na hora) | conferencia (achado na conferência de 5 em 5 min)
+      at      TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%S', 'now'))
+    );
+    CREATE INDEX IF NOT EXISTS idx_group_events ON group_events(jid, at);
+    CREATE TABLE IF NOT EXISTS group_size (
+      jid  TEXT NOT NULL,
+      at   TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%S', 'now')),
+      size INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_group_size ON group_size(jid, at);
+    -- landing pages: cada visita (beacon da página) e cada clique em "entrar no grupo"
+    CREATE TABLE IF NOT EXISTS lp_events (
+      id       INTEGER PRIMARY KEY AUTOINCREMENT,
+      kind     TEXT NOT NULL,             -- visita | clique
+      nicho    TEXT NOT NULL DEFAULT '',  -- bebe | perfume
+      page     TEXT,
+      src      TEXT NOT NULL DEFAULT 'direto', -- meta | google | busca | direto | outro
+      campaign TEXT,
+      visitor  TEXT,
+      at       TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%S', 'now'))
+    );
+    CREATE INDEX IF NOT EXISTS idx_lp_events ON lp_events(at, kind);
+
     CREATE TABLE IF NOT EXISTS logs (
       id         INTEGER PRIMARY KEY AUTOINCREMENT,
       level      TEXT NOT NULL,

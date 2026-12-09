@@ -113,7 +113,8 @@ export async function ensureEvolution(): Promise<string> {
   if (!url) return "sem URL pública para o webhook";
   try {
     const current = await evo.findWebhook().catch(() => null);
-    if (!current || current.url !== url || current.enabled === false) {
+    const faltaEvento = Evolution.WEBHOOK_EVENTS.some((e) => !(current?.events || []).includes(e));
+    if (!current || current.url !== url || current.enabled === false || faltaEvento) {
       await evo.setWebhook(url);
       log("info", `Webhook da Evolution configurado para ${url.replace(/token=.*/, "token=•••")}`);
     }

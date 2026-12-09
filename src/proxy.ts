@@ -12,7 +12,7 @@ const isLanding = (p: string) =>
 
 // No subdomínio de um nicho (ex.: mamaebebe.achadinhos2r.com.br) só existe a landing dele:
 // "/" é a página, "/entrar" é o botão. Fotos, fontes e logos passam; o resto volta pra "/".
-const LP_ARQUIVOS = ["/robots.txt", "/sitemap.xml", "/grupo/foto/", "/lp/", "/brand/", "/icons/", "/favicon.ico", "/icon.png", "/_next/"];
+const LP_ARQUIVOS = ["/robots.txt", "/sitemap.xml", "/grupo/foto/", "/grupo/visita", "/lp/", "/brand/", "/icons/", "/favicon.ico", "/icon.png", "/_next/"];
 
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;

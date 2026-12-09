@@ -192,7 +192,11 @@ export function extractText(m?: WAMessage): string {
 
 export async function handleWebhook(payload: unknown): Promise<{ ok: boolean; info: string }> {
   const p = payload as { event?: string; data?: UpsertData | UpsertData[] };
-  const event = String(p.event || "").toLowerCase().replace(/_/g, ".");
+  const event = String(p.event || "").toLowerCase().replace(/[_-]/g, ".");
+  if (event === "group.participants.update") {
+    const { webhookParticipantes } = await import("./membros.ts");
+    return { ok: true, info: webhookParticipantes(p.data) };
+  }
   if (event && event !== "messages.upsert") return { ok: true, info: `evento ignorado: ${p.event}` };
 
   const items = Array.isArray(p.data) ? p.data : p.data ? [p.data] : [];
