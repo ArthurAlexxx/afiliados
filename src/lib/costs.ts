@@ -17,11 +17,25 @@ export function trackClaude(feature: string, resp: unknown) {
     const r = resp as { model?: string; usage?: Usage };
     const u = r?.usage;
     if (!u) return;
+    if (getState("claudeSemCredito")) setState("claudeSemCredito", "");
     db()
       .prepare("INSERT INTO ai_usage (provider, model, feature, input_tokens, output_tokens, cache_read, cache_write) VALUES ('anthropic', ?, ?, ?, ?, ?, ?)")
       .run(String(r.model || ""), feature, u.input_tokens || 0, u.output_tokens || 0, u.cache_read_input_tokens || 0, u.cache_creation_input_tokens || 0);
   } catch {
     /* registro de custo nunca atrapalha o fluxo */
+  }
+}
+
+/** Chamado quando a API da Anthropic responde com erro: marca "sem crédito" para o alerta de saldo (saldos.ts). */
+export async function claudeErro(res: Response) {
+  try {
+    const t = await res.clone().text();
+    if (/credit balance/i.test(t)) {
+      if (!getState("claudeSemCredito")) log("error", "Claude sem crédito: a API recusou a chamada (credit balance is too low)");
+      setState("claudeSemCredito", new Date().toISOString());
+    }
+  } catch {
+    /* nunca atrapalha */
   }
 }
 
@@ -36,7 +50,7 @@ const PRICES: [RegExp, number, number][] = [
   [/fable-5-2|mythos-5-2/, 8, 40],
   [/fable|mythos/, 10, 50],
 ];
-function price(model: string): [number, number] {
+export function price(model: string): [number, number] {
   const hit = PRICES.find(([re]) => re.test(model));
   return hit ? [hit[1], hit[2]] : [2, 10];
 }

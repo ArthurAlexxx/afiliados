@@ -7,7 +7,7 @@
  * - a qualidade do post (nosso link, preço, foto).
  * Com ANTHROPIC_API_KEY configurada, o Claude dá a palavra final em cima dessas informações.
  */
-import { trackClaude } from "./costs.ts";
+import { trackClaude, claudeErro } from "./costs.ts";
 import { db, log } from "./db.ts";
 import type { Settings } from "./settings.ts";
 import { nameTokens } from "./perfume.ts";
@@ -159,6 +159,7 @@ Responda só um JSON: {"aprovar": true|false, "motivo": "frase curta em portugu�
       body: JSON.stringify({ model: s.aiModel || "claude-haiku-5-5", max_tokens: 200, messages: [{ role: "user", content: prompt }] }),
       signal: AbortSignal.timeout(20000),
     });
+    if (!res.ok) await claudeErro(res);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const j = (await res.json()) as { content?: { type: string; text?: string }[] };
     trackClaude("agente", j);

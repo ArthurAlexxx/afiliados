@@ -11,7 +11,7 @@
  *
  * Para um nicho novo basta acrescentar uma entrada em NICHO_FILTRO e o papel do grupo em PAPEL_NICHO.
  */
-import { trackClaude } from "./costs.ts";
+import { trackClaude, claudeErro } from "./costs.ts";
 import { db, log } from "./db.ts";
 import { getSettings } from "./settings.ts";
 
@@ -109,6 +109,7 @@ Responda APENAS um JSON, uma entrada por produto, na mesma ordem:
       body: JSON.stringify({ model, max_tokens: 8000, output_config: { effort: "low" }, messages: [{ role: "user", content: prompt }] }),
       signal: AbortSignal.timeout(60000),
     });
+    if (!res.ok) await claudeErro(res);
     if (!res.ok) {
       log("error", `Agente do nicho: Claude respondeu HTTP ${res.status} ${(await res.text().catch(() => "")).slice(0, 200)}`);
       return null;

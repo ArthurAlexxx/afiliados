@@ -7,7 +7,7 @@
  * tão resumido, alguns detalhes podem entrar"); a resposta fica guardada por
  * produto (tabela nome_curto), então cada produto custa uma vez só. Se a IA falhar, vale uma regra.
  */
-import { trackClaude } from "./costs.ts";
+import { trackClaude, claudeErro } from "./costs.ts";
 import { db, log } from "./db.ts";
 import { getSettings } from "./settings.ts";
 
@@ -86,6 +86,7 @@ Responda APENAS um JSON, na mesma ordem: [{"n":1,"nome":"..."}, ...]`;
     body: JSON.stringify({ model, max_tokens: 16000, output_config: { effort: "low" }, messages: [{ role: "user", content: prompt }] }),
     signal: AbortSignal.timeout(60000),
   });
+  if (!res.ok) await claudeErro(res);
   if (!res.ok) throw new Error(`Claude HTTP ${res.status} ${(await res.text().catch(() => "")).slice(0, 160)}`);
   const j = (await res.json()) as { content?: { type: string; text?: string }[]; stop_reason?: string };
   trackClaude("nome-curto", j);

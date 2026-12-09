@@ -1,4 +1,4 @@
-import { trackClaude } from "./costs.ts";
+import { trackClaude, claudeErro } from "./costs.ts";
 import { db, log } from "./db.ts";
 import { graph, ig, igAccount, igConfig, sendIgText } from "./instagram.ts";
 import { getSettings, getState, setState } from "./settings.ts";
@@ -64,6 +64,7 @@ Responda APENAS um JSON: [{"n": 1, "dm": "sim"}, ...]`;
       body: JSON.stringify({ model: process.env.IG_DM_AI_MODEL || "claude-haiku-5-5", max_tokens: 1000, messages: [{ role: "user", content: prompt }] }),
       signal: AbortSignal.timeout(45000),
     });
+    if (!res.ok) await claudeErro(res);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const j = (await res.json()) as { content?: { type: string; text?: string }[] };
     trackClaude("instagram-dm", j);

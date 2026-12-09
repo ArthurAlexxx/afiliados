@@ -1,4 +1,4 @@
-import { trackClaude } from "./costs.ts";
+import { trackClaude, claudeErro } from "./costs.ts";
 import type { Settings } from "./settings.ts";
 
 /**
@@ -37,6 +37,7 @@ ${text.slice(0, 3000)}
       }),
       signal: AbortSignal.timeout(20000),
     });
+    if (!res.ok) await claudeErro(res);
     if (!res.ok) return null;
     const j = (await res.json()) as { content?: { type: string; text?: string }[] };
     trackClaude("extracao", j);
