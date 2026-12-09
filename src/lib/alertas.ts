@@ -48,6 +48,11 @@ export async function alertasAtivos(): Promise<Alerta[]> {
       }
     }
   } catch {}
+  // 4) Saldo dos serviços pagos (Claude, Meta Ads, ElevenLabs, Apify) abaixo do limite de alerta
+  try {
+    const { alertasDeSaldo } = await import("./saldos.ts");
+    out.push(...(await alertasDeSaldo()));
+  } catch {}
   return out;
 }
 
@@ -58,14 +63,23 @@ export async function checarAlertas() {
   const novo: Record<string, string> = {};
   const { sendPush } = await import("./push.ts");
   for (const a of agora) {
-    novo[a.chave] = a.motivo;
-    if (antes[a.chave] !== a.motivo) {
+    // saldo: o valor muda a cada gasto; só avisa de novo se mudar o tipo (acabando → sem crédito)
+    const marca = a.chave.startsWith("saldo-") ? a.titulo : a.motivo;
+    novo[a.chave] = marca;
+    if (antes[a.chave] !== marca) {
       log("error", `${a.titulo}: ${a.motivo}`);
-      await sendPush({ title: `⚠️ ${a.titulo}`, body: a.motivo, url: "/", tag: `coleta-${a.chave}` });
+      const saldo = a.chave.startsWith("saldo-");
+      await sendPush({ title: `${saldo ? "💳" : "⚠️"} ${a.titulo}`, body: a.motivo, url: saldo ? "/custos" : "/", tag: `coleta-${a.chave}` });
     }
   }
   for (const k of Object.keys(antes)) {
     if (!novo[k]) {
+      if (k.startsWith("saldo-")) {
+        const nome = { "saldo-claude": "Claude", "saldo-meta": "Meta Ads", "saldo-eleven": "ElevenLabs", "saldo-apify": "Apify" }[k] || k;
+        log("info", `Saldo do ${nome} normalizado`);
+        await sendPush({ title: `✅ Saldo do ${nome} ok`, body: "Saldo acima do limite de alerta de novo.", url: "/custos", tag: `coleta-${k}` });
+        continue;
+      }
       log("info", `Coleta voltou ao normal (${k})`);
       await sendPush({ title: "✅ Coleta voltou a funcionar", body: { ofertas: "Ofertas do dia", detalhes: "Página do produto", mv: "Mais vendidos" }[k] || k, url: "/", tag: `coleta-${k}` });
     }

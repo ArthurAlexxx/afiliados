@@ -13,7 +13,7 @@
  * - Só baixa fotos do mlstatic (CDN de imagens), nunca páginas do ML: não mexe no risco de captcha.
  */
 import sharp from "sharp";
-import { trackClaude } from "./costs.ts";
+import { trackClaude, claudeErro } from "./costs.ts";
 import { db, log } from "./db.ts";
 import { chooseCover } from "./gradephotos.ts";
 import { fetchMlPhoto } from "./productpost.ts";
@@ -170,6 +170,7 @@ export async function avaliarFotos(titulo: string, fotos: string[]): Promise<Ava
     body: JSON.stringify({ model: MODELO, max_tokens: 4000, output_config: { effort: "low" }, messages: [{ role: "user", content }] }),
     signal: AbortSignal.timeout(60000),
   });
+  if (!res.ok) await claudeErro(res);
   if (!res.ok) throw new Error(`Claude HTTP ${res.status} ${(await res.text().catch(() => "")).slice(0, 160)}`);
   const j = (await res.json()) as { content?: { type: string; text?: string }[]; stop_reason?: string };
   trackClaude("agente-fotos", j);

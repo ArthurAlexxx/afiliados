@@ -1,4 +1,4 @@
-import { trackClaude } from "./costs.ts";
+import { trackClaude, claudeErro } from "./costs.ts";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -450,6 +450,7 @@ Responda APENAS um JSON: [{"angle": "...", "caption": "...", "firstComment": "..
       body: JSON.stringify({ model: process.env.IG_AI_MODEL || "claude-sonnet-5-5", max_tokens: 2000, messages: [{ role: "user", content: prompt }] }),
       signal: AbortSignal.timeout(60000),
     });
+    if (!res.ok) await claudeErro(res);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const j = (await res.json()) as { content?: { type: string; text?: string }[] };
     trackClaude("instagram-legenda", j);
