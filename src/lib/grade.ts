@@ -79,7 +79,7 @@ export type GradeConfig = {
   peakHours: string[];
 };
 
-export const DEFAULT_GRADE_CONFIG: GradeConfig = { minGapSec: 300, marginMin: 2, repeatDays: 3, lateMaxMin: 10, peakHours: ["12:00", "17:00", "21:00"] };
+export const DEFAULT_GRADE_CONFIG: GradeConfig = { minGapSec: 300, marginMin: 2, repeatDays: 3, lateMaxMin: 10, peakHours: ["12:00", "13:00", "20:00", "21:00"] };
 
 export function gradeConfig(): GradeConfig {
   try {
@@ -154,59 +154,74 @@ export async function groupWindow(jid: string, day: string) {
 }
 
 /**
- * Sorteia n horários entre start e end, todos diferentes e com pelo menos gapMs entre eles.
- * Os intervalos ficam bem variados, sem padrão de "a cada X minutos" (Arthur).
- * Picos (Arthur, 05/dez): mais posts perto do meio-dia e das 17h. Cada pico é um "morro" (gaussiana)
- * somado a uma base constante; os horários são sorteados por essa curva.
- * O primeiro sai logo depois do bom dia e o último logo antes do boa noite (pinStart/pinEnd).
+ * Horários do dia (Arthur, 09/dez: "120 posts dia, bem distribuído com os horários de pico").
+ * Primeiro reparte os `n` posts pelas horas da janela, com peso por hora: 1 para uma hora comum,
+ * +0,7 na hora de cada pico e +0,2 nas horas vizinhas, proporcional ao pedaço da hora que está dentro
+ * da janela; cada hora leva no máximo o que cabe com o respiro. Depois sorteia os minutos dentro de
+ * cada hora e garante o respiro mínimo entre um post e o próximo. Assim nenhuma hora fica vazia e os
+ * picos recebem mais, sem o acaso juntar posts num lugar só.
  */
 export function randomSlots(
   n: number,
   start: number,
   end: number,
   gapMs: number,
-  opts: { peaks?: number[]; peakBoost?: number; peakSigmaMs?: number; pinStart?: boolean; pinEnd?: boolean } = {},
+  opts: { peaks?: number[]; pinStart?: boolean; pinEnd?: boolean } = {},
 ): number[] {
   if (n <= 0 || end <= start) return [];
   const maxN = Math.floor((end - start) / gapMs) + 1;
   if (n > maxN) n = maxN;
-  const { peaks = [], peakBoost = 1.5, peakSigmaMs = 50 * 60e3, pinStart = true, pinEnd = true } = opts;
-  // curva de densidade num grid de 1 min e a CDF dela
-  const step = 60e3;
-  const cells = Math.max(1, Math.ceil((end - start) / step));
-  const cdf: number[] = new Array(cells);
-  let acc = 0;
-  for (let i = 0; i < cells; i++) {
-    const t = start + (i + 0.5) * step;
-    let w = 1;
-    for (const p of peaks) w += peakBoost * Math.exp(-((t - p) ** 2) / (2 * peakSigmaMs ** 2));
-    acc += w;
-    cdf[i] = acc;
-  }
-  const sample = () => {
-    const u = Math.random() * acc;
-    let lo = 0,
-      hi = cells - 1;
-    while (lo < hi) {
-      const mid = (lo + hi) >> 1;
-      if (cdf[mid] < u) lo = mid + 1;
-      else hi = mid;
+  const { peaks = [], pinStart = true, pinEnd = true } = opts;
+  const H = 3600e3;
+  // faixas de 1 hora cheia (no relógio), cortadas pela janela
+  const faixas: { de: number; ate: number; peso: number; cabe: number; n: number }[] = [];
+  for (let h = Math.floor(start / H) * H; h < end; h += H) {
+    const de = Math.max(h, start);
+    const ate = Math.min(h + H, end);
+    if (ate <= de) continue;
+    let peso = 1;
+    for (const p of peaks) {
+      const dist = Math.floor(p / H) - h / H;
+      peso += dist === 0 ? 0.7 : Math.abs(dist) === 1 ? 0.2 : 0;
     }
-    const prev = lo ? cdf[lo - 1] : 0;
-    return start + (lo + (u - prev) / (cdf[lo] - prev)) * step;
-  };
-  const pts = Array.from({ length: n }, sample).sort((a, b) => a - b);
+    faixas.push({ de, ate, peso: peso * ((ate - de) / H), cabe: Math.max(1, Math.floor((ate - de) / gapMs)), n: 0 });
+  }
+  // maiores restos, respeitando o que cabe em cada hora
+  let resta = n;
+  while (resta > 0) {
+    const abertas = faixas.filter((f) => f.n < f.cabe);
+    if (!abertas.length) break;
+    const soma = abertas.reduce((a, f) => a + f.peso, 0);
+    const alvo = abertas.map((f) => ({ f, q: (f.peso / soma) * resta }));
+    let dado = 0;
+    for (const { f, q } of alvo) {
+      const k = Math.min(Math.floor(q), f.cabe - f.n);
+      f.n += k;
+      dado += k;
+    }
+    if (dado === 0) {
+      alvo.sort((x, y) => (y.q % 1) - (x.q % 1));
+      alvo[0].f.n++;
+      dado = 1;
+    }
+    resta -= dado;
+  }
+  const pts: number[] = [];
+  for (const f of faixas) for (let i = 0; i < f.n; i++) pts.push(f.de + Math.random() * (f.ate - f.de));
+  pts.sort((a, b) => a - b);
+  const m = pts.length;
+  if (!m) return [];
   if (pinStart) pts[0] = start;
-  if (pinEnd && n >= 2) pts[n - 1] = end;
+  if (pinEnd && m >= 2) pts[m - 1] = end;
   // respiro mínimo: empurra para frente e, se estourar o fim, puxa de volta
-  for (let i = 1; i < n; i++) pts[i] = Math.max(pts[i], pts[i - 1] + gapMs);
-  pts[n - 1] = Math.min(pts[n - 1], end);
-  for (let i = n - 2; i >= 0; i--) pts[i] = Math.min(pts[i], pts[i + 1] - gapMs);
+  for (let i = 1; i < m; i++) pts[i] = Math.max(pts[i], pts[i - 1] + gapMs);
+  pts[m - 1] = Math.min(pts[m - 1], end);
+  for (let i = m - 2; i >= 0; i--) pts[i] = Math.min(pts[i], pts[i + 1] - gapMs);
   return pts.map((p) => Math.round(p / 1000) * 1000);
 }
 
 /** Assinatura do jeito de sortear: se mudar (ex.: novos picos), a grade do dia é sorteada de novo uma vez. */
-const SHAPE_VERSION = "respiro-5min"; // 08/dez: 5 min entre posts (antes 45 s); antes "picos-2" // picos mais suaves (08/dez): com 4x o vale da tarde ficou 1h sem post
+const SHAPE_VERSION = "horas-120"; // 09/dez: 120 posts repartidos por hora, picos 12h, 13h, 20h e 21h; antes "respiro-5min" // 08/dez: 5 min entre posts (antes 45 s); antes "picos-2" // picos mais suaves (08/dez): com 4x o vale da tarde ficou 1h sem post
 const shapeSig = () => `${SHAPE_VERSION}:${gradeConfig().peakHours.join(",")}`;
 const shapeKey = (jid: string, day: string) => `gradeShape:${jid}:${day}`;
 
