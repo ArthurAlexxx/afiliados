@@ -13,6 +13,7 @@ Não gerar vídeo de outro dia (o de sexta não é feito na quarta).
 
 ## Para cada item de hoje (em ordem de horário)
 - `renderizado` ou `agendado` com `estilo: "caixa-3d"`: já está pronto, pular.
+- `gerando`: outra sessão está refazendo (rotina "Refazer vídeos pedidos no app"), pular.
 - `renderizado` sem `estilo: "caixa-3d"` (vídeo 2D antigo): `{"action":"regenerate","id":...,"motivo":"refazer na caixa 3D"}` e seguir como item sem vídeo.
 - `erro` começando com "refazer:" ou `vídeo recusado:`: é o pedido do Arthur. Aplicar o pedido (no roteiro ou na cena) e anotar a lição geral em `licoes-videos-virais.md`.
 - Item sem roteiro no molde (`ideia` sem `narracao`, ou roteiro no formato antigo com o grupo no meio): escrever o roteiro agora, seguindo `ROTINA.md` (molde de curiosidade).
@@ -30,6 +31,11 @@ Não gerar vídeo de outro dia (o de sexta não é feito na quarta).
 5. Subir: `POST $PAINEL/api/instagram/videos` multipart com `planId`, `reels=@reels-9x16.mp4` e `cover=@capa.jpg`.
    O item vira `renderizado`, o post nasce em rascunho no horário e o Arthur recebe o aviso no celular.
 6. Guardar o `video.json` e o `cena.js` em `motor/caixa/exemplos/<slug>/` quando o vídeo trouxer algo novo (sala, objeto, pose), para os próximos.
+
+## Refazer pedido no app
+Quando o Arthur toca em Refazer, o item volta para a fila (`aprovado`, `erro` = "refazer: motivo"). A rotina "Refazer vídeos pedidos no app"
+(de hora em hora, 7h37 às 23h37) pega o item com `claim` e segue "Gerar um item" acima, na caixa 3D, aplicando o pedido.
+O disparo antigo do painel (rotina "Gerador de vídeo do Instagram") está pausado e gerava 2D: não usar.
 
 ## Se não der
 Falha que você não consegue resolver: `POST /api/instagram/plan {"action":"fail","id":"ID","motivo":"..."}` e seguir para o próximo item.
