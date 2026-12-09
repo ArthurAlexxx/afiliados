@@ -17,7 +17,8 @@ import { trackClaude } from "./costs.ts";
 import { db, log } from "./db.ts";
 import { chooseCover } from "./gradephotos.ts";
 import { fetchMlPhoto } from "./productpost.ts";
-import { getSettings } from "./settings.ts";
+import { createHash } from "node:crypto";
+import { getSettings, getState, setState } from "./settings.ts";
 
 const MODELO = "claude-haiku-5-5";
 const MAX_FOTOS = 8;
@@ -42,9 +43,45 @@ function t() {
       motivo  TEXT,
       at      TEXT NOT NULL DEFAULT (datetime('now'))
     )`);
+    try {
+      d.exec("ALTER TABLE foto_agente ADD COLUMN sig TEXT"); // assinatura das fotos avaliadas (cache)
+    } catch {
+      /* já existe */
+    }
     pronto = true;
   }
   return d;
+}
+
+/**
+ * Teto diário de avaliações (Arthur, 09/dez: "consumindo tokens absurdamente descontrolado").
+ * ~US$ 0,0004 por produto: 250 por dia ≈ US$ 0,10/dia. Passou disso, para até o dia seguinte e avisa no celular.
+ */
+const TETO_DIA = 250;
+function chamadasHoje(): number {
+  try {
+    return (
+      db()
+        .prepare("SELECT COUNT(*) n FROM ai_usage WHERE feature = 'agente-fotos' AND date(created_at, '-3 hours') = date('now', '-3 hours')")
+        .get() as { n: number }
+    ).n;
+  } catch {
+    return 0;
+  }
+}
+function avisarTeto() {
+  const k = `fotoAgenteTeto:${new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10)}`;
+  if (getState(k)) return;
+  setState(k, "1");
+  log("warn", `Agente de fotos: teto de ${TETO_DIA} avaliações no dia; parado até amanhã`);
+  void import("./push.ts")
+    .then((m) => m.sendPush({ title: "⚠️ Agente de fotos parado hoje", body: `Chegou no teto de ${TETO_DIA} avaliações do dia (≈ US$ 0,10). Volta amanhã.`, url: "/fotos", tag: "agente-fotos-teto" }))
+    .catch(() => {});
+}
+
+/** Assinatura do conjunto de fotos (sem ordem): o mesmo produto com as mesmas fotos nunca é avaliado duas vezes. */
+function assinatura(fotos: string[]): string {
+  return createHash("sha1").update([...new Set(fotos)].sort().join("\n")).digest("hex").slice(0, 16);
 }
 
 export type Avaliacao = { escolha: number; notas: number[]; motivo: string; fotos: string[] };
@@ -160,6 +197,9 @@ type Linha = { pkey: string; title: string; image_url: string | null };
 
 /** Fotos candidatas de um produto: a capa atual primeiro, depois a galeria na ordem do ML. */
 function candidatas(row: Linha): string[] {
+  // a principal é a do anúncio (antes do agente), não a capa que ele já escolheu
+  const antes = (db().prepare("SELECT antes FROM foto_agente WHERE pkey = ?").get(row.pkey) as { antes: string | null } | undefined)?.antes;
+  if (antes) row = { ...row, image_url: antes };
   const gal = (db().prepare("SELECT url FROM grade_photos WHERE pkey = ? ORDER BY pos, id").all(row.pkey) as { url: string }[]).map((x) => x.url);
   return [...new Set([row.image_url, ...gal].filter((u): u is string => !!u && /^https:\/\/http2\.mlstatic\.com\//.test(u)))].slice(0, MAX_FOTOS);
 }
@@ -180,11 +220,11 @@ export async function escolherFotosDaFila(jid: string, day: string, opts: { hora
        GROUP BY pkey ORDER BY prox`,
     )
     .all(day, jid, ate) as (Linha & { prox: string })[];
-  const feitos = d.prepare("SELECT n FROM foto_agente WHERE pkey = ?");
+  const feitos = d.prepare("SELECT sig FROM foto_agente WHERE pkey = ?");
   const manual = d.prepare("SELECT by FROM grade_cover WHERE pkey = ?");
   const salvar = d.prepare(
-    `INSERT INTO foto_agente (pkey, n, escolha, url, antes, notas, motivo) VALUES (?, ?, ?, ?, ?, ?, ?)
-     ON CONFLICT(pkey) DO UPDATE SET n = excluded.n, escolha = excluded.escolha, url = excluded.url, antes = excluded.antes, notas = excluded.notas, motivo = excluded.motivo, at = datetime('now')`,
+    `INSERT INTO foto_agente (pkey, n, escolha, url, antes, notas, motivo, sig) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT(pkey) DO UPDATE SET n = excluded.n, escolha = excluded.escolha, url = excluded.url, antes = excluded.antes, notas = excluded.notas, motivo = excluded.motivo, sig = excluded.sig, at = datetime('now')`,
   );
   const out: { pkey: string; titulo: string; antes: string; depois: string; trocou: boolean; notas: number[]; motivo: string }[] = [];
   let erros = 0;
@@ -205,15 +245,29 @@ export async function escolherFotosDaFila(jid: string, day: string, opts: { hora
     }
     const fotos = candidatas(row);
     if (fotos.length < 2) continue;
-    const ja = feitos.get(row.pkey) as { n: number } | undefined;
-    if (aplicar && ja && ja.n >= Math.min(fotos.length, MAX_FOTOS)) continue;
+    // cache: mesmo produto com as mesmas fotos não volta ao modelo (o bug de 08/dez reavaliava a cada rodada)
+    const sig = assinatura(fotos);
+    const ja = feitos.get(row.pkey) as { sig: string | null } | undefined;
+    if (aplicar && ja && (ja.sig === sig || ja.sig == null)) {
+      // avaliado antes da assinatura existir: vale como cache (não paga de novo)
+      if (ja.sig == null) d.prepare("UPDATE foto_agente SET sig = ? WHERE pkey = ?").run(sig, row.pkey);
+      continue;
+    }
+    if (chamadasHoje() >= TETO_DIA) {
+      avisarTeto();
+      break;
+    }
     try {
       const a = await avaliarFotos(row.title, fotos);
-      if (!a) continue;
+      if (!a) {
+        // nenhuma alternativa boa (pequenas/não quadradas): guarda para não baixar de novo a cada rodada
+        if (aplicar) salvar.run(row.pkey, fotos.length, 0, fotos[0], fotos[0], "[]", "sem alternativa quadrada em alta resolução", sig);
+        continue;
+      }
       const depois = a.fotos[a.escolha];
       const antes = a.fotos[0];
       if (aplicar) {
-        salvar.run(row.pkey, a.fotos.length, a.escolha, depois, antes, JSON.stringify(a.notas), a.motivo);
+        salvar.run(row.pkey, fotos.length, a.escolha, depois, antes, JSON.stringify(a.notas), a.motivo, sig);
         if (a.escolha > 0) chooseCover(row.pkey, depois, "agente");
       }
       out.push({ pkey: row.pkey, titulo: row.title, antes, depois, trocou: a.escolha > 0, notas: a.notas, motivo: a.motivo });
