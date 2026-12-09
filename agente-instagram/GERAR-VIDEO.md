@@ -22,6 +22,8 @@ e sobe. O post nasce em rascunho e chega no app do Arthur, que aceita a postagem
 4. `python3 agente-instagram/motor/gerar.py REG.json SAIDA/voz/narracao.mp3 SAIDA/voz/tempos.json SAIDA/final --render`.
 5. Conferir quadros com ffmpeg e olhar: pés no chão, nada cortado, um destaque por vez, preços legíveis, a voz batendo com a tela.
    Corrigir e gerar de novo se precisar.
+   Se ajustar algo visual (posição de produto, personagem), regravar o registro com `upsert` mandando o `status` atual junto:
+   `upsert` sem `status` volta o item para `aprovado` (fila). Depois do envio do vídeo, o status atual é `renderizado`.
 6. Subir: `POST /api/instagram/videos` multipart com `planId`, `reels` (reels-9x16.mp4), `feed` (feed-4x5.mp4) e `cover` (frame em t=1.5 s, jpg).
    O item vira `renderizado`, o post nasce em rascunho esperando o aceite do Arthur, ele recebe um aviso no celular e o painel dispara o próximo da fila.
 
