@@ -8,7 +8,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import sharp from "sharp";
-import { MEDIA_DIR } from "./db.ts";
+import { db, MEDIA_DIR } from "./db.ts";
 import { chooseCover } from "./gradephotos.ts";
 
 export const CENA_DIR = path.join(/*turbopackIgnore: true*/ MEDIA_DIR, "cenas");
@@ -40,5 +40,10 @@ export async function salvarCena(pkey: string, raw: Buffer, origem: string) {
   fs.mkdirSync(CENA_DIR, { recursive: true });
   fs.writeFileSync(path.join(CENA_DIR, nome), jpg);
   const url = `${origem.replace(/\/$/, "")}${ROTA}${nome}`;
+  // produto sem galeria minerada: guarda a foto do anúncio como a primeira, para o "desfazer" voltar para ela
+  const d = db();
+  const temGaleria = d.prepare("SELECT 1 FROM grade_photos WHERE pkey = ? AND url NOT LIKE ? LIMIT 1").get(pkey, `%${ROTA}%`);
+  const doAnuncio = (d.prepare("SELECT image_url FROM grade WHERE pkey = ? AND image_url LIKE 'https://http2.mlstatic.com/%' ORDER BY id DESC LIMIT 1").get(pkey) as { image_url: string } | undefined)?.image_url;
+  if (!temGaleria && doAnuncio) d.prepare("INSERT OR IGNORE INTO grade_photos (pkey, url, pos) VALUES (?, ?, 0)").run(pkey, doAnuncio);
   return { url, posts: chooseCover(pkey, url, "cena") };
 }
