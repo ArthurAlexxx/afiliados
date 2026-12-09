@@ -1,0 +1,388 @@
+{
+ "id": "2026-12-09-black-friday-falsa",
+ "data_post": "2026-12-09T17:30:00-03:00",
+ "historia_id": 21,
+ "titulo": "Você vai ter gêmeos",
+ "marca_quem": "a amiga que vai ter gêmeos (ou ainda não sabe)",
+ "palavra_chave": "GRUPO",
+ "referencia": {
+  "perfil": "molde do Arthur (08/12)",
+  "url": null,
+  "arquivo": null,
+  "molde": "gancho de baque em 2ª pessoa ('Você vai ter gêmeos. Sim, você mesma.'), igual ao 'Você tá grávida'; grupo no meio; trocadilho do fim volta ao gancho"
+ },
+ "estrutura": "baque (gêmeos) → tudo em dobro → naninha x2 → amiga manda o grupo → as duas por menos que uma → marido acorda → 'leve dois, pague um… o seu veio' → chamada",
+ "narrador": "2ª pessoa, falando com quem assiste",
+ "ofertas": [
+  {
+   "titulo": "Naninha Ursinho Antialérgica",
+   "de": 59.9,
+   "por": 27.06,
+   "svg": "naninha",
+   "emoji": "🧸",
+   "mlb": "MLB7191489506",
+   "link": "https://meli.la/1piVvAk",
+   "hora": "17:12"
+  }
+ ],
+ "cenas": [
+  {
+   "tipo": "lugar",
+   "cenario": "sala",
+   "fala": "Você vai ter gêmeos. Sim, você mesma. Dois.",
+   "legendas": [
+    "Você vai ter *gêmeos.*",
+    "Sim, você *mesma.*",
+    "*Dois.*"
+   ],
+   "personagens": [
+    {
+     "quem": "mari",
+     "pos": "esq",
+     "expressao": "neutra",
+     "olha": "dir",
+     "reacoes": [
+      {
+       "na_palavra": "gêmeos",
+       "expressao": "surpresa"
+      },
+      {
+       "na_palavra": "mesma",
+       "expressao": "triste",
+       "acao": "suor",
+       "forca": 1.7
+      }
+     ]
+    },
+    {
+     "quem": "pai",
+     "pos": "dir",
+     "expressao": "feliz",
+     "olha": "esq",
+     "reacoes": [
+      {
+       "na_palavra": "dois",
+       "expressao": "surpresa",
+       "acao": "suor",
+       "forca": 2
+      },
+      {
+       "na_palavra": "dois",
+       "expressao": "triste",
+       "forca": 1.2
+      }
+     ]
+    }
+   ],
+   "camera": [
+    {
+     "na_palavra": "gêmeos",
+     "escala": 1.4,
+     "foco": "esq",
+     "duracao": 0.35
+    },
+    {
+     "na_palavra": "mesma",
+     "escala": 2.0,
+     "foco": "esq",
+     "duracao": 0
+    },
+    {
+     "na_palavra": "dois",
+     "escala": 2.0,
+     "foco": "dir",
+     "duracao": 0
+    }
+   ],
+   "tremer": "dois",
+   "segura": 1.6
+  },
+  {
+   "tipo": "lista",
+   "titulo": "Enxoval x2",
+   "total": 94,
+   "total_na_palavra": "dobro",
+   "fala": "E aí cai a ficha: tudo vem em dobro. Dois berços, dois carrinhos, duas naninhas...",
+   "legendas": [
+    "Tudo vem em *dobro.*"
+   ],
+   "itens": [
+    "Berço (x2)",
+    "Carrinho (x2)",
+    "Bebê conforto (x2)",
+    "Banheira (x2)",
+    "Fraldas (x2)",
+    "Body (x20)",
+    "Mamadeira (x2)",
+    "Manta (x2)",
+    "Naninha (x2)",
+    "Chupeta (x2)",
+    "Babador (x2)",
+    "Mijão (x16)"
+   ]
+  },
+  {
+   "tipo": "lugar",
+   "cenario": "brinquedos",
+   "fala": "Só a naninha antialérgica: cinquenta e nove e noventa. Vezes dois.",
+   "legendas": false,
+   "personagens": [
+    {
+     "quem": "mari",
+     "pos": "esq",
+     "expressao": "desconfiada",
+     "olha": "dir",
+     "reacoes": [
+      {
+       "na_palavra": "vezes",
+       "expressao": "surpresa",
+       "acao": "suor",
+       "forca": 1.6
+      }
+     ]
+    }
+   ],
+   "produto": {
+    "svg": "naninha",
+    "na_palavra": "naninha"
+   },
+   "etiquetas": [
+    {
+     "lado": "esq",
+     "rotulo": "1 NANINHA",
+     "valor": "R$ 59,90",
+     "cor": "vermelho",
+     "na_palavra": "cinquenta",
+     "conta": true
+    },
+    {
+     "lado": "dir",
+     "rotulo": "x2",
+     "valor": "R$ 119,80",
+     "cor": "vermelho",
+     "na_palavra": "vezes"
+    }
+   ],
+   "tremer": "dois"
+  },
+  {
+   "tipo": "lugar",
+   "cenario": "sala",
+   "fala": "Aí a sua amiga manda o link de um grupo de mães no WhatsApp.",
+   "legendas": [
+    "Aí a sua *amiga* manda o link",
+    "de um *grupo* de mães"
+   ],
+   "personagens": [
+    {
+     "quem": "julia",
+     "pos": "esq",
+     "expressao": "sorrindo",
+     "olha": "dir",
+     "reacoes": [
+      {
+       "na_palavra": "amiga",
+       "acao": "celular"
+      },
+      {
+       "na_palavra": "link",
+       "expressao": "feliz",
+       "acao": "aponta"
+      }
+     ]
+    },
+    {
+     "quem": "mari",
+     "pos": "dir",
+     "expressao": "triste",
+     "olha": "esq",
+     "reacoes": [
+      {
+       "na_palavra": "link",
+       "acao": "celular"
+      },
+      {
+       "na_palavra": "grupo",
+       "expressao": "desconfiada"
+      }
+     ]
+    }
+   ],
+   "notificacao": {
+    "titulo": "Júlia",
+    "texto": "Entra nesse grupo, amiga 👇",
+    "na_palavra": "link"
+   },
+   "camera": [
+    {
+     "escala": 1.6,
+     "foco": "esq"
+    },
+    {
+     "na_palavra": "link",
+     "escala": 1,
+     "foco": "centro",
+     "duracao": 0
+    },
+    {
+     "na_palavra": "grupo",
+     "escala": 1.6,
+     "foco": "dir",
+     "duracao": 0.4
+    }
+   ]
+  },
+  {
+   "tipo": "celular",
+   "membros": "Ana, Bia, Júlia, Mari, você",
+   "hora": "17:13",
+   "fala": "A mesma naninha, de cinquenta e nove e noventa por vinte e sete e seis.",
+   "legendas": [
+    "de *R$* *59,90* por *R$* *27,06*"
+   ]
+  },
+  {
+   "tipo": "placar",
+   "valor": 54.12,
+   "topo": "as duas naninhas",
+   "rodape": "menos que uma na loja",
+   "fala": "As duas saem por cinquenta e quatro e doze. Menos que uma na loja.",
+   "legendas": false
+  },
+  {
+   "tipo": "lugar",
+   "cenario": "sala",
+   "fala": "O seu marido, que tava desmaiado até agora, acordou só pra perguntar se no grupo tem berço também.",
+   "legendas": [
+    "O seu marido, que tava *desmaiado*…",
+    "acordou só pra perguntar",
+    "se no grupo tem *berço* também."
+   ],
+   "personagens": [
+    {
+     "quem": "pai",
+     "pos": "centro",
+     "expressao": "triste",
+     "reacoes": [
+      {
+       "na_palavra": "acordou",
+       "expressao": "surpresa",
+       "forca": 1.5
+      },
+      {
+       "na_palavra": "berço",
+       "expressao": "feliz",
+       "acao": "aponta"
+      }
+     ]
+    }
+   ],
+   "camera": [
+    {
+     "escala": 1.5,
+     "foco": "centro"
+    },
+    {
+     "na_palavra": "acordou",
+     "escala": 1,
+     "foco": "centro",
+     "duracao": 0
+    },
+    {
+     "na_palavra": "berço",
+     "escala": 1.7,
+     "foco": "centro",
+     "duracao": 0.35
+    }
+   ]
+  },
+  {
+   "tipo": "lugar",
+   "cenario": "sala",
+   "fala": "Dizem que bebê não vem em promoção de leve dois, pague um... Ah, espera. O seu veio.",
+   "legendas": [
+    "Bebê não vem em promoção",
+    "de *leve 2, pague 1*…",
+    "Ah, espera. O *seu* veio."
+   ],
+   "personagens": [
+    {
+     "quem": "mari",
+     "pos": "centro",
+     "expressao": "neutra",
+     "reacoes": [
+      {
+       "na_palavra": "espera",
+       "expressao": "surpresa",
+       "forca": 1.5
+      },
+      {
+       "na_palavra": "veio",
+       "expressao": "feliz",
+       "acao": "comemora",
+       "forca": 1.4
+      }
+     ]
+    }
+   ],
+   "produtos": [
+    {
+     "svg": "naninha",
+     "na_palavra": "veio",
+     "x": 250,
+     "y": 1000,
+     "tam": 200
+    },
+    {
+     "svg": "naninha",
+     "na_palavra": "veio",
+     "x": 630,
+     "y": 1000,
+     "tam": 200
+    }
+   ],
+   "camera": [
+    {
+     "na_palavra": "espera",
+     "escala": 1.5,
+     "foco": "centro",
+     "duracao": 0
+    }
+   ]
+  },
+  {
+   "tipo": "chamada",
+   "personagens": [
+    "mari",
+    "pai",
+    "julia"
+   ],
+   "marca_na_palavra": "marca",
+   "fala": "Comenta GRUPO que eu te mando o link. E marca aquela amiga que vai ter gêmeos... e ainda não sabe.",
+   "legendas": [
+    "Comenta *GRUPO* que eu te mando o link.",
+    "E *marca* a amiga que vai ter gêmeos…",
+    "e ainda não sabe."
+   ]
+  }
+ ],
+ "gancho_tela": "Você vai ter gêmeos. Sim, você mesma.",
+ "legenda_post": "Você vai ter gêmeos. Sim, você mesma 👀👶👶\n\nNo grupo, as duas naninhas antialérgicas saíram por R$ 54,12, menos que uma na loja. Comenta GRUPO que eu te mando o link do Achadinhos 2R · Mamãe & Bebê 💗\n\nE marca aquela amiga que vai ter gêmeos… e ainda não sabe 😅\n\n#gemeos #gravidez #enxovaldebebe #achadinhos",
+ "hashtags": [
+  "#gemeos",
+  "#gravidez",
+  "#enxovaldebebe",
+  "#achadinhos"
+ ],
+ "personagens": [
+  "você (mari)",
+  "o marido",
+  "a amiga (Júlia)"
+ ],
+ "duracao_estimada_s": 48,
+ "status": "roteiro",
+ "regenerar": false,
+ "erro": null,
+ "volume_sfx": 0.22,
+ "narracao": "Você vai ter gêmeos. Sim, você mesma. Dois. E aí cai a ficha: tudo vem em dobro. Dois berços, dois carrinhos, duas naninhas... Só a naninha antialérgica: cinquenta e nove e noventa. Vezes dois. Aí a sua amiga manda o link de um grupo de mães no WhatsApp. A mesma naninha, de cinquenta e nove e noventa por vinte e sete e seis. As duas saem por cinquenta e quatro e doze. Menos que uma na loja. O seu marido, que tava desmaiado até agora, acordou só pra perguntar se no grupo tem berço também. Dizem que bebê não vem em promoção de leve dois, pague um... Ah, espera. O seu veio. Comenta GRUPO que eu te mando o link. E marca aquela amiga que vai ter gêmeos... e ainda não sabe."
+}
