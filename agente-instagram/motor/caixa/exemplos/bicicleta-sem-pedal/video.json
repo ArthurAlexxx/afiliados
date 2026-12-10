@@ -1,0 +1,10 @@
+{
+  "fim": 2.4,
+  "cores": {
+    "rosa": ["rodinha", "difícil", "lugar"],
+    "verde": ["pedal", "equilíbrio", "sozinha", "baixo", "inteiro", "chão", "capacete", "nenhuma", "sabe"],
+    "azul": ["fabricantes", "ano", "meio"],
+    "amarelo": ["grupo", "ofertas", "garimpa"]
+  },
+  "ui": "<div class=\"ttl\" id=\"ttl\"><span class=\"a\">BICICLETA</span><span class=\"b\">SEM PEDAL?</span></div><div class=\"tag\" id=\"tRod\" style=\"left:100px;top:360px;font-size:68px\">RODINHA = MAIS FÁCIL?</div><div class=\"tag gr\" id=\"tSem\" style=\"left:200px;top:360px;font-size:90px\">SEM PEDAL ✓</div><div class=\"stamp\" id=\"equi\" style=\"top:330px\"><span style=\"font-size:72px;border-color:#2FA866;color:#2FA866\">O DIFÍCIL É O EQUILÍBRIO</span></div><div class=\"tag\" id=\"tLugar\" style=\"left:90px;top:560px;font-size:56px\">RODINHA EQUILIBRA POR ELA</div><div class=\"tag gr\" id=\"tSoz\" style=\"left:160px;top:360px;font-size:80px\">SE SEGURA SOZINHA</div><div class=\"src\" id=\"src\"><span><i>i</i><span style=\"padding:0;box-shadow:none;display:block\"><b>FABRICANTES</b><small>bicicleta de equilíbrio</small></span></span></div><div class=\"ok\" id=\"okIdade\" style=\"top:300px\"><span style=\"background:#2F7FD0\">A PARTIR DE 1 ANO E MEIO</span></div><div class=\"ok\" id=\"okBanco\" style=\"top:300px\"><span>✓ BANCO BAIXO</span></div><div class=\"ok\" id=\"okPe\" style=\"top:410px\"><span>✓ PÉ INTEIRO NO CHÃO</span></div><div class=\"ok\" id=\"okCap\" style=\"top:520px\"><span>✓ CAPACETE DESDE O 1º DIA</span></div><div class=\"stamp\" id=\"nenhuma\" style=\"top:330px\"><span style=\"font-size:80px\">RODINHA? NENHUMA</span></div>"
+}
