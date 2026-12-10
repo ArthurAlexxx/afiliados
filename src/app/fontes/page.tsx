@@ -282,7 +282,7 @@ export default function FontesAoVivo() {
               </span>
             </p>
           </div>
-          <div className="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-3">
+          <div className="ml-auto flex max-w-full min-w-0 flex-wrap items-center justify-end gap-3">
           <label className="flex h-11 cursor-pointer items-center gap-2.5 rounded-full bg-card pr-4 pl-2 text-[13px] font-semibold">
             <button
               type="button"
