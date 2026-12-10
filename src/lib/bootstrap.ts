@@ -24,6 +24,9 @@ async function learnAffiliate(s: Settings) {
   log("info", `Afiliado configurado: etiqueta ${r.tag}, links encurtados`);
 }
 
+/** Mesmo critério da prévia das fontes (fontesprevia.ts) para grupo de mamãe e bebê. */
+const NOME_BEBE = /mam[ãa]e|mamy|m[ãa]ezinha|beb[êe]|baby|fralda|matern|gestante|gr[áa]vida|infantil|kids|crian[çc]a|enxoval/i;
+
 /**
  * Atualiza a lista de grupos e guarda em `via` quais números estão em cada grupo (o leitor só nos grupos já conhecidos).
  * Um número que não respondeu (desconectado, fora do ar) mantém o que já estava guardado.
@@ -50,9 +53,9 @@ export async function syncGroups(s: Settings = getSettings()) {
   const conhecido = db().prepare("SELECT 1 FROM groups WHERE jid = ?");
   for (const [inst, list] of lidos)
     for (const g of list) {
-      // o leitor é o WhatsApp pessoal do Arthur: os grupos dele só marcam presença nos grupos que o painel já conhece
-      // (família e amigos não entram na lista do painel)
-      if (inst !== principal && !conhecido.get(g.id)) continue;
+      // o leitor é o WhatsApp pessoal do Arthur: dos grupos dele, só entram na lista os que o painel já conhece e os de
+      // mamãe e bebê (fontes possíveis, que a prévia das fontes lê); família e amigos ficam de fora
+      if (inst !== principal && !conhecido.get(g.id) && !NOME_BEBE.test(g.subject || "")) continue;
       upsert.run(g.id, g.subject || g.id, g.size || 0);
       (vistos.get(g.id) || vistos.set(g.id, new Set()).get(g.id)!).add(inst);
     }
