@@ -26,7 +26,7 @@ export function setFontesNaGrade(on: boolean) {
  * Só entra na fila a oferta que o grupo mandou há poucos minutos: o post sai assim que fica pronto (Arthur, 10/dez:
  * "como vier a gente posta"), e um deploy ou a chave ligada não despejam o que chegou antes.
  */
-const RECENTE_MS = 5 * 60e3;
+const RECENTE_MS = 8 * 60e3; // a prévia leva 2 a 3 min para ficar pronta (link, nicho, nome e frase) quando chegam várias juntas
 /**
  * E só a que chegou depois que o painel subiu e a chave foi ligada: deploy ou chave ligada nunca postam o que já tinha
  * chegado (Arthur, 10/dez: "a partir de agora só, se não vai spamar muito").
