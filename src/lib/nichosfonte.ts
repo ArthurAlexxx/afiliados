@@ -63,6 +63,12 @@ export function nichoDoPapel(role: string | null | undefined): NichoFonte | null
 
 const logos = new Map<string, Buffer | null>();
 /** Logo do nicho para a marca d'água da foto (lida uma vez). */
+/** Nicho do grupo (pelo papel dele em groups); grupo de fora dos nichos conta como Mamãe & Bebê. */
+export function nichoDoGrupo(jid: string): NichoFonteId {
+  const r = db().prepare("SELECT role FROM groups WHERE jid = ?").get(jid) as { role: string | null } | undefined;
+  return nichoDoPapel(r?.role)?.id || "bebe";
+}
+
 export function logoDoNicho(n: NichoFonte): Buffer | null {
   if (!logos.has(n.logo)) {
     try {
