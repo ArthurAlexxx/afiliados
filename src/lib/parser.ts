@@ -219,10 +219,21 @@ export function parsePromo(text: string): ParsedPromo {
   // ---- cupom
   let cupom = "";
   const BAD = /^(de|do|da|no|na|para|off|desconto|aplicado|automatico|automático|resgate|ative|ativar|esgotado|surpresa|hoje|pegue|use|dispon[ií]vel|link|abaixo|exclusivo|mercado|meli|livre|ml|shopee|amazon|magalu|loja|v[áa]lido|ativo|gr[áa]tis|para|agora)$/i; // 10/dez: "TEM CUPOM MERCADO LIVRE" virou "Cupom: MERCADO"
-  const cm =
-    text.match(/cupom(?:\s+de\s+desconto)?\s*[:\-–]?\s*[*_`"']*([A-Z0-9][A-Z0-9_-]{2,24})[*_`"']*/i) ||
-    text.match(/(?:use|c[óo]digo)\s*[:\-–]?\s*[*_`"']*([A-Z0-9][A-Z0-9_-]{3,24})/i);
-  if (cm && !BAD.test(cm[1]) && /\d|^[A-Z0-9_-]+$/.test(cm[1])) cupom = cm[1].toUpperCase();
+  // do mais explícito ao mais solto (10/dez: "COM CUPOM APROVEITA" no título e o código de verdade em "Código do Cupom: HORADABRINCADEIRA")
+  const Q = `[*_\`"']*`;
+  const padroes = [
+    new RegExp(`c[óo]digo(?:\\s+do\\s+cupom)?\\s*[:\\-–]\\s*${Q}([A-Z0-9][A-Z0-9_-]{2,24})`, "i"),
+    new RegExp(`cupom(?:\\s+de\\s+desconto)?\\s*[:\\-–]\\s*${Q}([A-Z0-9][A-Z0-9_-]{2,24})`, "i"),
+    new RegExp(`cupom(?:\\s+de\\s+desconto)?\\s+${Q}([A-Z0-9][A-Z0-9_-]{2,24})`, "i"),
+    new RegExp(`(?:use|c[óo]digo)\\s+${Q}([A-Z0-9][A-Z0-9_-]{3,24})`, "i"),
+  ];
+  for (const re of padroes) {
+    const cm = text.match(re);
+    if (cm && !BAD.test(cm[1]) && /\d|^[A-Z0-9_-]+$/.test(cm[1])) {
+      cupom = cm[1].toUpperCase();
+      break;
+    }
+  }
 
   // ---- frete
   let frete = "";
