@@ -8,7 +8,7 @@ o formato que o gerar.py já lê. Precisa de ELEVENLABS_API_KEY no ambiente.
 """
 import base64, json, os, pathlib, sys, urllib.request
 
-VOICE = os.environ.get("ELEVEN_VOICE_ID", "cabLxBh81HurPAAJfEHo")  # Bea
+VOICE = os.environ.get("ELEVEN_VOICE_ID", "plASsyS7JE6GCAvx9uIc")  # Marcio, narrador masculino brasileiro (Arthur, 10/12: voz de homem no padrão de vídeo narrado)
 MODEL = os.environ.get("ELEVEN_MODEL", "eleven_v4")
 
 def palavras(al):

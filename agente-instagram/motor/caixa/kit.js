@@ -270,9 +270,9 @@ export function criarCaixa({ tl, DUR, W }) {
     if (!o.dur) tl.set(C, v, t); else tl.to(C, { ...v, duration: o.dur, ease: o.ease || "sine.inOut" }, t); }
 
   // ---------- câmera que vai até a parte do corpo que a narração cita e acompanha a parte mesmo com ela se mexendo:
-  // foco(t, leo, "pulso", { fov, dur, ease, ey, az }). Partes: corpo, rosto, cabelo, barba, pescoco, camiseta, calca, bolso, barra, pe, pes, pulso (o do relógio), pulsoD (o do perfume), maoE, maoD.
+  // foco(t, leo, "pulso", { fov, dur, ease, ey, az }). Partes: corpo, rosto, cabelo, barba, pescoco, camiseta, calca, bolso, barra, pe, pes, pulso (o do relógio), pulsoD (o do perfume), cotoveloD, maoE, maoD.
   // Também aceita um objeto qualquer no lugar da parte: foco(t, null, frasco, { fov: 3 }). Um foco depois do outro passa direto de uma parte à outra.
-  const FOV_PARTE = { corpo: 5.5, rosto: 1.8, cabelo: 2.2, barba: 1.3, pescoco: 1.5, corrente: 1.2, camiseta: 2.2, calca: 2.6, bolso: 1.1, barra: 1.3, pe: 1.0, pes: 1.6, pulso: 0.75, pulsoD: 0.75, maoE: 0.9, maoD: 0.9 };
+  const FOV_PARTE = { corpo: 5.5, rosto: 1.8, cabelo: 2.2, barba: 1.3, pescoco: 1.5, corrente: 1.2, camiseta: 2.2, calca: 2.6, bolso: 1.1, barra: 1.3, pe: 1.0, pes: 1.6, pulso: 0.75, pulsoD: 0.75, cotoveloD: 1.0, maoE: 0.9, maoD: 0.9 };
   const EY_PARTE = { rosto: 0.38, barba: 0.4, cabelo: 0.6, pescoco: 0.45, corrente: 0.5, pe: 0.6, pes: 0.6 }; // olhar mais baixo para o cabelo não tampar o rosto
   const focos = []; let ultimoFoco = null;
   function foco(t, pessoa, parte, o = {}) {

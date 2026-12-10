@@ -157,7 +157,7 @@ export function criarPecas(THREE, { mesh, rbox, MOD }) {
     // pontos de foco da câmera: K.foco(t, pessoa, "pulso") etc.
     const foco = { corpo: ancora(g, 0, 0.68, 0), rosto: ancora(h, 0, -0.02, 0.2), cabelo: ancora(h, 0, 0.22, 0.05), barba: ancora(h, 0, -0.13, 0.2),
       pescoco: ancora(g, 0, 0.8, 0.08), camiseta: ancora(g, 0, 0.64, 0.12), corrente: ancora(g, 0, 0.74, 0.13), calca: ancora(g, 0, 0.3, 0.08), bolso: ancora(g, 0.12, 0.42, 0.11), barra: ancora(g, 0, 0.17, 0.06),
-      pe: ancora(g, 0.088, 0.07, 0.06), pes: ancora(g, 0, 0.07, 0.06), pulso: ancora(bE.punho, 0, 0, 0.05), pulsoD: ancora(bD.punho, 0, 0, -0.035), maoE: ancora(bE.mao, 0, -0.05, 0.01), maoD: ancora(bD.mao, 0, -0.05, 0.01) };
+      pe: ancora(g, 0.088, 0.07, 0.06), pes: ancora(g, 0, 0.07, 0.06), pulso: ancora(bE.punho, 0, 0, 0.05), pulsoD: ancora(bD.punho, 0, 0, -0.035), cotoveloD: ancora(bD.cot, 0, -0.01, -0.03), maoE: ancora(bE.mao, 0, -0.05, 0.01), maoD: ancora(bD.mao, 0, -0.05, 0.01) };
     g.userData = { cabeca: h, rosto: r, bE, bD, pernas, pes, oculosSol: sol, foco };
     aplicarPose(g, "parada");
     return g;
