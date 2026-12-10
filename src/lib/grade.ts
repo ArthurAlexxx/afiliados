@@ -148,8 +148,7 @@ export async function groupWindow(jid: string, day: string) {
   const { getDaily } = await import("./daily.ts");
   // o grupo espelho de teste não tem Mensagens do dia: segue a janela do grupo de destino das fontes
   const fontes = await import("./fontesgrade.ts");
-  const { previaPronta } = await import("./fontesprevia.ts");
-  const ref = jid === fontes.espelhoJid() ? previaPronta()?.destino || jid : jid;
+  const ref = jid === fontes.espelhoJid() ? fontes.destinoDasFontes() || jid : jid;
   const list = (getDaily().groups[ref] || []).filter((m) => m.enabled);
   const morning = list.find((m) => m.kind === "morning")?.time || "07:30";
   const night = list.find((m) => m.kind === "night")?.time || "22:00";
