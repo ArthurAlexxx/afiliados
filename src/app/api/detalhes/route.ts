@@ -22,12 +22,7 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   const b = (await req.json().catch(() => ({}))) as { acao?: string; itens?: unknown[] };
   const itens = Array.isArray(b.itens) ? b.itens : [];
-  if (b.acao === "ler") {
-    const salvos = salvarDetalhes(itens as Leitura[]);
-    // galeria nova: a prévia das fontes refaz na hora para o agente de fotos escolher e o post sair
-    void import("@/lib/fontesprevia").then((m) => m.ofertaChegou());
-    return Response.json({ ok: true, salvos });
-  }
+  if (b.acao === "ler") return Response.json({ ok: true, salvos: salvarDetalhes(itens as Leitura[]) });
   if (b.acao === "estado") {
     const { setRoboDetalhes } = await import("@/lib/alertas");
     const e = b as { estado?: string; detalhe?: string };
