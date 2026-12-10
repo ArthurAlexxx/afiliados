@@ -30,12 +30,12 @@ export function arquivoDaCena(url: string): string | null {
 }
 
 /**
- * Grava a foto (quadrada 1080, JPEG) e põe como capa do produto. `origem` é o endereço do painel
+ * Grava a foto (quadrada 1080, JPEG, inteira: o produto nunca é cortado; sobra vira fundo branco) e põe como capa do produto. `origem` é o endereço do painel
  * (ex.: https://painel...), para a URL da capa abrir também na tela de Fotos.
  */
 export async function salvarCena(pkey: string, raw: Buffer, origem: string) {
   if (!/^[A-Za-z0-9-]+$/.test(pkey)) throw new Error("produto inválido");
-  const jpg = await sharp(raw, { failOn: "none" }).rotate().flatten({ background: "#ffffff" }).resize(1080, 1080, { fit: "cover" }).jpeg({ quality: 90 }).toBuffer();
+  const jpg = await sharp(raw, { failOn: "none" }).rotate().flatten({ background: "#ffffff" }).resize(1080, 1080, { fit: "contain", background: "#ffffff" }).jpeg({ quality: 90 }).toBuffer();
   const nome = `${pkey}-${createHash("sha1").update(jpg).digest("hex").slice(0, 10)}.jpg`;
   fs.mkdirSync(CENA_DIR, { recursive: true });
   fs.writeFileSync(path.join(CENA_DIR, nome), jpg);

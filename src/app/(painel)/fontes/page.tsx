@@ -8,19 +8,15 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Skel } from "@/components/ui/skeleton";
 import { WaPreview } from "@/components/wa-preview";
+import { Abas, GRUPOS, useGrupo } from "@/components/grupo-tabs";
 import type { Previa, PreviaItem } from "@/lib/fontesprevia";
 
 /**
- * Tela à parte (fora do menu do painel), em tempo real: as promoções do Mercado Livre que chegam nos
- * grupos de fonte, já no nosso formato e com a foto oficial do anúncio. Só prévia: nada é enviado.
+ * Fontes, em tempo real: as promoções do Mercado Livre que chegam nos grupos fonte de cada nicho, já no nosso formato,
+ * com a chave de postar no grupo e o motivo de cada oferta que não vai. Uma aba por grupo, no canto direito.
  */
 const EASE = [0.23, 1, 0.32, 1] as const;
 /** Um nicho por vez: cada um tem os seus grupos fonte, o seu grupo e a sua chave de postar (lib/nichosfonte). */
-const NICHOS = [
-  { id: "bebe", label: "Mamãe & Bebê" },
-  { id: "masculino", label: "Acessórios masc." },
-] as const;
-type NichoId = (typeof NICHOS)[number]["id"];
 
 const PERIODOS = [
   { h: 6, label: "6 h" },
@@ -198,7 +194,7 @@ function OfertaSkeleton() {
 }
 
 export default function FontesAoVivo() {
-  const [nicho, setNicho] = React.useState<NichoId>("bebe");
+  const [nicho, setNicho] = useGrupo();
   const [horas, setHoras] = React.useState(24);
   const [grupo, setGrupo] = React.useState<string | null>(null);
   const [verFora, setVerFora] = React.useState(false);
@@ -237,7 +233,7 @@ export default function FontesAoVivo() {
     setTrocando(true);
     try {
       const r = await api<{ ligado: boolean }>("/api/fontes-previa", { method: "POST", json: { nicho, ligado: !ligado } });
-      toast.success(r.ligado ? "Postando no grupo: cada oferta pronta sai na hora no grupo" : "Desligado: o grupo volta a postar a grade minerada");
+      toast.success(r.ligado ? "Postando no grupo: cada oferta pronta sai na hora no grupo" : "Desligado: as ofertas das fontes param de ir ao grupo");
       reload();
     } catch (e) {
       toast.error((e as Error).message);
@@ -254,13 +250,11 @@ export default function FontesAoVivo() {
   const mensagensMl = data?.grupos.reduce((a, g) => a + g.ml, 0) || 0;
 
   return (
-    <main className="min-h-dvh bg-background">
-      <div className="mx-auto w-full max-w-[1320px] px-4 pt-6 pb-10 sm:px-6 lg:px-8">
+    <div className="pr-1">
+      <div>
         <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
-            <h1 className="text-[28px] leading-tight font-semibold tracking-tight sm:text-[34px]">
-              Ofertas das fontes <span className="text-muted-foreground">ao vivo</span>
-            </h1>
+            <h1 className="text-[34px] leading-tight font-semibold tracking-tight">Fontes</h1>
             <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-muted-foreground">
               <span className="inline-flex items-center gap-1.5">
                 <span className="relative flex size-2">
@@ -272,7 +266,7 @@ export default function FontesAoVivo() {
               <span className="inline-flex items-center gap-1.5">
                 {ligado ? (
                   <>
-                    <Send className="size-3.5 text-primary" /> Postando: cada oferta pronta sai na hora no grupo; a mineração não posta
+                    <Send className="size-3.5 text-primary" /> Postando: cada oferta pronta sai na hora no grupo
                   </>
                 ) : (
                   <>
@@ -309,19 +303,7 @@ export default function FontesAoVivo() {
               </button>
             ))}
           </div>
-          <div role="tablist" aria-label="Nicho" className="flex shrink-0 gap-1 rounded-full bg-card p-1">
-            {NICHOS.map((n) => (
-              <button
-                key={n.id}
-                role="tab"
-                aria-selected={nicho === n.id}
-                onClick={() => setNicho(n.id)}
-                className={cn("h-9 rounded-full px-4 text-[13px] font-semibold whitespace-nowrap transition-colors", nicho === n.id ? "bg-primary text-white" : "hover:text-primary")}
-              >
-                {n.label}
-              </button>
-            ))}
-          </div>
+          <Abas value={nicho} onChange={setNicho} options={GRUPOS} />
           </div>
         </div>
 
@@ -403,6 +385,6 @@ export default function FontesAoVivo() {
           </div>
         )}
       </div>
-    </main>
+    </div>
   );
 }

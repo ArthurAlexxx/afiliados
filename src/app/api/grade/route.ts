@@ -19,7 +19,7 @@ import {
   type GradeRow,
 } from "@/lib/grade";
 
-import { grupoDoNicho, LISTA_NICHOS_FONTE } from "@/lib/nichosfonte";
+import { ehNichoFonte, grupoDoNicho, LISTA_NICHOS_FONTE, NICHOS_FONTE } from "@/lib/nichosfonte";
 
 export const dynamic = "force-dynamic";
 
@@ -41,13 +41,17 @@ export async function GET(req: Request) {
     return row ? Response.json({ id: tid, texto: rowText(row) }) : Response.json({ error: "não achei" }, { status: 404 });
   }
   const groups = gruposDaGrade();
-  const jid = u.searchParams.get("jid") || groups.find((g) => g.role === "baby")?.jid || groups[0]?.jid || "";
+  // ?nicho=bebe|masculino → o grupo nosso do nicho (tela Posts)
+  const nicho = u.searchParams.get("nicho");
+  const doNicho = ehNichoFonte(nicho) ? grupoDoNicho(NICHOS_FONTE[nicho])?.jid : null;
+  const jid = u.searchParams.get("jid") || doNicho || groups.find((g) => g.role === "baby")?.jid || groups[0]?.jid || "";
   const day = u.searchParams.get("day") || todayTz();
   const rows = jid ? listGrade(jid, day) : [];
   const count = (st: string) => rows.filter((r) => r.status === st).length;
   const w = jid ? await groupWindow(jid, day) : null;
   const next = rows.find((r) => r.status === "queued" && r.slot_at && r.slot_at > new Date().toISOString()) || null;
   return Response.json({
+    nicho,
     day,
     jid,
     groups: groups.map((g) => ({ ...g, on: robotOn(g.jid) })),

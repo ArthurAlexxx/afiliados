@@ -3,18 +3,17 @@
 /**
  * Shell do painel (app do PC): cabeçalho branco com logo, abas em pílula no centro e
  * botões redondos; barra lateral flutuante de ícones em grupos. Branco e verde (70/20/10).
- * Por enquanto só o Dashboard existe: os outros itens aparecem como "em breve".
+ * Menu no modelo das fontes (Arthur, 10/dez): Dashboard, Fontes, Posts e Biblioteca de produtos primeiro.
  */
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { WaitingWatch } from "./waiting-watch";
 import {
   LayoutGrid,
   ListOrdered,
+  Radar,
   Camera,
   UsersRound,
-  CalendarRange,
   MessagesSquare,
   Ticket,
   Images,
@@ -40,20 +39,19 @@ type Item = { href: string; label: string; icon: React.ElementType; ready?: bool
 const SIDE: Item[][] = [
   [
     { href: "/", label: "Dashboard", icon: LayoutGrid, ready: true },
-    { href: "/custos", label: "Custos", icon: Wallet, ready: true },
-    { href: "/analise", label: "Análise grupo x anúncios", icon: ChartColumnIncreasing, ready: true },
-    { href: "/fila", label: "Fila de posts", icon: ListOrdered, ready: true },
-    { href: "/grade", label: "Grade do dia", icon: CalendarRange, ready: true },
+    { href: "/fontes", label: "Fontes", icon: Radar, ready: true },
+    { href: "/posts", label: "Posts", icon: ListOrdered, ready: true },
+    { href: "/fotos", label: "Biblioteca de produtos", icon: Images, ready: true },
     { href: "/mensagens", label: "Mensagens do dia", icon: MessagesSquare, ready: true },
-    { href: "/cupons", label: "Cupons", icon: Ticket, ready: true },
     { href: "/grupos", label: "Grupos", icon: UsersRound, ready: true },
+    { href: "/cupons", label: "Cupons", icon: Ticket, ready: true },
     { href: "/atendimento", label: "Mensagens no privado", icon: MessageCircle, ready: true, badge: "msgs" },
     { href: "/videos", label: "Vídeos", icon: Clapperboard, ready: true },
     { href: "/instagram", label: "Instagram", icon: Camera, ready: true },
-    { href: "/fotos", label: "Fotos dos produtos", icon: Images, ready: true },
+    { href: "/custos", label: "Custos", icon: Wallet, ready: true },
+    { href: "/analise", label: "Análise grupo x anúncios", icon: ChartColumnIncreasing, ready: true },
   ],
 ];
-
 function isActive(pathname: string, href: string) {
   return href === "/" ? pathname === "/" : pathname.startsWith(href);
 }
@@ -284,9 +282,9 @@ function Header() {
 }
 
 /** Celular e janela estreita: barra fixa embaixo com os atalhos principais e um "Menu" que abre a gaveta com o resto. */
-const MAIN_HREFS = ["/", "/custos", "/fila", "/videos"];
+const MAIN_HREFS = ["/", "/fontes", "/posts", "/fotos"];
 const ALL_PAGES: Item[] = [...SIDE.flat().filter((i) => i.ready), { href: "/configuracoes", label: "Configurações", icon: Settings, ready: true }];
-const MAIN_PAGES = MAIN_HREFS.map((h) => ALL_PAGES.find((i) => i.href === h)!).map((i) => (i.href === "/fila" ? { ...i, label: "Fila" } : i));
+const MAIN_PAGES = MAIN_HREFS.map((h) => ALL_PAGES.find((i) => i.href === h)!).map((i) => (i.href === "/fotos" ? { ...i, label: "Produtos" } : i));
 const MENU_PAGES = ALL_PAGES.filter((i) => !MAIN_HREFS.includes(i.href));
 
 const TAB = "flex h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-2xl text-[11px] font-semibold [touch-action:manipulation] [-webkit-tap-highlight-color:transparent] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
@@ -408,7 +406,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <UnreadProvider>
     <div className="flex h-dvh flex-col overflow-hidden bg-background">
-      <WaitingWatch />
       <Header />
       <div className="flex min-h-0 flex-1 gap-4 pt-5 pr-[calc(0.75rem+env(safe-area-inset-right))] pl-[calc(0.75rem+env(safe-area-inset-left))] sm:pr-[calc(1rem+env(safe-area-inset-right))] sm:pl-[calc(1rem+env(safe-area-inset-left))]">
         <Sidebar />

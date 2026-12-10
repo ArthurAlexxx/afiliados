@@ -6,8 +6,8 @@ export default function manifest(): MetadataRoute.Manifest {
     id: "/",
     name: "Achadinhos 2R · Painel",
     short_name: "Achadinhos 2R",
-    description: "Painel do Achadinhos 2R: fila de posts, grade, cupons, grupos, mensagens, vídeos e Instagram",
-    start_url: "/fila",
+    description: "Painel do Achadinhos 2R: posts dos grupos, fontes, fotos, cupons, mensagens, vídeos e Instagram",
+    start_url: "/posts",
     scope: "/",
     display: "standalone",
     display_override: ["standalone", "minimal-ui"],
@@ -25,10 +25,10 @@ export default function manifest(): MetadataRoute.Manifest {
       { src: "/icons/maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
     shortcuts: [
-      { name: "Fila de posts", short_name: "Fila", url: "/fila", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
-      { name: "Grade do dia", short_name: "Grade", url: "/grade", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
+      { name: "Posts", short_name: "Posts", url: "/posts", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
+      { name: "Fontes", short_name: "Fontes", url: "/fontes", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
       { name: "Mensagens no privado", short_name: "Mensagens", url: "/atendimento", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
-      { name: "Fotos dos produtos", short_name: "Fotos", url: "/fotos", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
+      { name: "Biblioteca de produtos", short_name: "Produtos", url: "/fotos", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
     ],
   };
 }

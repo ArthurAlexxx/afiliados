@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { BellRing, MessageCircleHeart, Moon, Phone, Plus, RotateCcw, Save, Send, Sun, Trash2 } from "lucide-react";
 import { api, useApi } from "@/lib/client";
 import { cn } from "@/lib/utils";
+import { Abas } from "@/components/grupo-tabs";
 import { Skel } from "@/components/ui/skeleton";
 
 type Kind = "morning" | "lead" | "night";
@@ -18,7 +19,7 @@ const KIND: Record<Kind, { label: string; icon: React.ElementType; tone: string 
   lead: { label: "Chamada para o privado", icon: MessageCircleHeart, tone: "bg-primary-soft text-primary" },
   night: { label: "Boa noite", icon: Moon, tone: "bg-foreground text-white" },
 };
-const ROLE: Record<string, string> = { baby: "Mamãe & Bebê", general: "Geral", destination: "Perfumes" };
+const ROLE: Record<string, string> = { baby: "Mamãe & Bebê", men: "Acessórios Masculinos" };
 const sortMsgs = (l: Msg[]) => [...l].sort((a, b) => a.time.localeCompare(b.time));
 const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
 
@@ -254,7 +255,8 @@ export default function MensagensPage() {
   const [jid, setJid] = React.useState<string | null>(null);
   const [dirty, setDirty] = React.useState(false);
   const [saving, setSaving] = React.useState(false);
-  const groups = data?.list || [];
+  const ORDEM = ["baby", "men"];
+  const groups = [...(data?.list || [])].sort((a, b) => ORDEM.indexOf(a.role) - ORDEM.indexOf(b.role));
   const cur = jid || groups.find((g) => g.role === "baby")?.jid || groups[0]?.jid || "";
   const msgs = data ? sortMsgs(data.groups[cur] || []) : null;
 
@@ -308,27 +310,16 @@ export default function MensagensPage() {
           >
             <Save className="size-4" /> {saving ? "Salvando…" : dirty ? "Salvar mudanças" : "Salvo"}
           </button>
+          {data ? (
+            <Abas value={cur} onChange={setJid} options={groups.map((g) => ({ id: g.jid, label: ROLE[g.role] || g.name }))} />
+          ) : (
+            <Skel w={330} h={44} />
+          )}
         </div>
       </div>
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="scroll-thin -m-1 flex max-w-full gap-2 overflow-x-auto p-1">
-          {!data
-            ? [150, 190].map((w) => <Skel key={w} w={w} h={40} />)
-            : groups.map((g) => (
-                <button
-                  key={g.jid}
-                  onClick={() => setJid(g.jid)}
-                  className={cn(
-                    "flex h-10 shrink-0 items-center gap-2 rounded-full px-4 text-[13px] font-semibold transition-colors",
-                    g.jid === cur ? "bg-primary text-white" : "bg-card hover:text-primary",
-                  )}
-                >
-                  {g.name}
-                  <span className={cn("rounded-full px-2 py-0.5 text-[10.5px]", g.jid === cur ? "bg-white/20" : "bg-muted text-muted-foreground")}>{ROLE[g.role] || g.role}</span>
-                </button>
-              ))}
-        </div>
+        <p className="min-w-0 truncate text-[13px] text-muted-foreground">{data ? groups.find((g) => g.jid === cur)?.name : <Skel w={200} h={11} />}</p>
         <label className="flex h-10 items-center gap-2 rounded-full bg-card px-4 text-[12.5px]">
           <Phone className="size-4 text-muted-foreground" />
           <span className="whitespace-nowrap text-muted-foreground">WhatsApp do privado</span>

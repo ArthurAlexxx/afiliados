@@ -3,16 +3,17 @@
 import * as React from "react";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
-import { Camera, Crown, Lock, Megaphone, Save, Stamp, UsersRound } from "lucide-react";
+import { Camera, Lock, Megaphone, Save, Stamp, UsersRound } from "lucide-react";
 import { api, useApi } from "@/lib/client";
 import { cn } from "@/lib/utils";
 import { Skel } from "@/components/ui/skeleton";
+import { Abas } from "@/components/grupo-tabs";
 
 type Group = { jid: string; name: string; size: number | null; role: string; watermark: number; promo: number; follow: number; photo_priority: number; offers: number; photos: number; captured: number; sent: number };
 type Info = { ok: boolean; subject?: string; description?: string; announce?: boolean; restrict?: boolean; size?: number; admins?: number; error?: string };
 
 const EASE = [0.23, 1, 0.32, 1] as const;
-const OURS = ["baby", "men", "general", "destination", "deals"];
+const OURS = ["baby", "men"];
 /** perfume desligado (Arthur, 06/dez): só dá para marcar fonte de bebê; promoções e cópia de posts eram só de perfume */
 const ROLE: Record<string, string> = {
   baby: "Mamãe & Bebê",
@@ -21,7 +22,7 @@ const ROLE: Record<string, string> = {
   deals: "Ofertas boas",
   source: "Fonte de perfumes",
   babysource: "Fonte de bebê",
-  men: "Acessórios masculinos",
+  men: "Acessórios Masculinos",
   mensource: "Fonte de acessórios masculinos",
   none: "Sem uso",
 };
@@ -283,29 +284,20 @@ function OurSkeleton() {
 
 export default function GruposPage() {
   const { data, reload } = useApi<{ rows: Group[] }>("/api/groups");
-  const ours = (data?.rows || []).filter((g) => OURS.includes(g.role));
+  const ours = (data?.rows || []).filter((g) => OURS.includes(g.role)).sort((a, b) => OURS.indexOf(a.role) - OURS.indexOf(b.role));
   const [jid, setJid] = React.useState<string | null>(null);
   const cur = ours.find((g) => g.jid === jid) || ours[0];
   return (
     <div className="pr-1">
-      <div className="mb-6">
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <h1 className="text-[34px] font-semibold tracking-tight">
           Grupos <span className="text-muted-foreground">do WhatsApp</span>
         </h1>
-      </div>
-      <div className="scroll-thin -m-1 mb-3 flex max-w-full gap-2 overflow-x-auto p-1">
-        {!data
-          ? [220].map((w) => <Skel key={w} w={w} h={40} />)
-          : ours.map((g) => (
-              <button
-                key={g.jid}
-                onClick={() => setJid(g.jid)}
-                className={cn("flex h-10 shrink-0 items-center gap-2 rounded-full px-4 text-[13px] font-semibold transition-colors", g.jid === cur?.jid ? "bg-primary text-white" : "bg-card hover:text-primary")}
-              >
-                <Crown className="size-3.5" />
-                {g.name}
-              </button>
-            ))}
+        {!data ? (
+          <Skel w={330} h={44} />
+        ) : ours.length ? (
+          <Abas value={cur?.jid || ""} onChange={setJid} options={ours.map((g) => ({ id: g.jid, label: ROLE[g.role] || g.name }))} />
+        ) : null}
       </div>
       {cur ? <OurGroup key={cur.jid} g={cur} onSaved={reload} /> : data ? <p className="rounded-[26px] bg-card p-10 text-center text-[13px] text-muted-foreground">Nenhum grupo nosso marcado.</p> : <OurSkeleton />}
     </div>

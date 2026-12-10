@@ -14,7 +14,7 @@ import sharp from "sharp";
 import { claudeErro, trackClaude } from "./costs.ts";
 import { db, log } from "./db.ts";
 import { pedirDetalhes } from "./detalhes.ts";
-import { galleries, normKey } from "./gradephotos.ts";
+import { capaManual, galleries, normKey } from "./gradephotos.ts";
 import { fetchPostPhoto } from "./productpost.ts";
 import { getSettings } from "./settings.ts";
 
@@ -149,6 +149,15 @@ export async function decidirFotos(ids: string[]) {
  * Decidida, troca a foto do post pela escolhida.
  */
 export function segurarPelaFoto(row: { id: number; pkey: string; image_url: string | null }): boolean {
+  // foto da Biblioteca de produtos manda: não espera o agente nem troca pela da galeria
+  const manual = capaManual(row.pkey);
+  if (manual) {
+    if (manual !== row.image_url) {
+      db().prepare("UPDATE grade SET image_url = ? WHERE id = ?").run(manual, row.id);
+      row.image_url = manual;
+    }
+    return false;
+  }
   const p = pedido(row.pkey);
   if (!p) return false;
   if (p.url) {
