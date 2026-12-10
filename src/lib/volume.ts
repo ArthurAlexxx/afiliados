@@ -4,7 +4,7 @@
  */
 import { db, log } from "./db.ts";
 import { getSettings } from "./settings.ts";
-import { Evolution } from "./evolution.ts";
+import { evoDoGrupo } from "./evolution.ts";
 
 type Row = { jid: string; name: string; yesterday: number; today: number; yHours: Record<string, number>; activeHoursY: number };
 
@@ -17,7 +17,6 @@ function tzParts(tz: string, d: Date) {
 export async function groupVolume(onlyJid?: string): Promise<{ rows: Row[]; hoursToday: number }> {
   const s = getSettings();
   const tz = s.timezone || "America/Sao_Paulo";
-  const evo = new Evolution(s);
   const now = new Date();
   const today = tzParts(tz, now).day;
   const yDay = tzParts(tz, new Date(now.getTime() - 24 * 3600e3)).day;
@@ -29,6 +28,7 @@ export async function groupVolume(onlyJid?: string): Promise<{ rows: Row[]; hour
   for (const g of groups) {
     if (onlyJid && g.jid !== onlyJid) continue;
     const r: Row = { jid: g.jid, name: g.name, yesterday: 0, today: 0, yHours: {}, activeHoursY: 0 };
+    const evo = await evoDoGrupo(g.jid, s);
     const seen = new Set<string>();
     for (let page = 1; page <= 20; page++) {
       let res;

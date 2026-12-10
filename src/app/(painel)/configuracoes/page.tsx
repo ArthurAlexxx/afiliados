@@ -3,21 +3,25 @@
 import * as React from "react";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
-import { CheckCircle2, Loader2, LogOut, QrCode, RefreshCw, Save, Smartphone, Webhook, Clock } from "lucide-react";
+import { CheckCircle2, Eye, Loader2, LogOut, QrCode, RefreshCw, Save, Smartphone, Webhook, Clock } from "lucide-react";
 import { api, useApi } from "@/lib/client";
 import { cn } from "@/lib/utils";
 import { Skel } from "@/components/ui/skeleton";
 import { InstagramHealthCard } from "@/components/instagram/health";
 
-type EvoStatus = {
-  configured: boolean;
-  managed: boolean;
-  instance?: string;
-  state?: string;
+type Papel = "principal" | "leitor";
+type Numero = {
+  papel: Papel;
+  instance: string;
+  criado: boolean;
+  state: string;
   error?: string;
-  webhookUrl?: string;
-  webhook?: { url?: string; enabled?: boolean } | null;
+  profile?: { name: string | null; pic: string | null; numero: string | null };
+  webhook: boolean;
+  grupos: number;
+  fontes: number;
 };
+type EvoStatus = { configured: boolean; managed: boolean; webhookUrl?: string; numeros: Numero[] };
 type Connect = { ok: boolean; base64?: string; code?: string; pairingCode?: string; state?: string; error?: string };
 type GradeCfg = { minGapSec: number; marginMin: number; repeatDays: number; lateMaxMin: number; peakHours: string[] };
 
@@ -86,17 +90,48 @@ function GhostBtn({ children, onClick, disabled, className }: { children: React.
   );
 }
 
-/* ---------------- WhatsApp ---------------- */
+/* ---------------- WhatsApp: dois números ---------------- */
+
+const PAPEL: Record<Papel, { title: string; sub: string; help: string }> = {
+  principal: {
+    title: "Número principal",
+    sub: "Posta nos nossos grupos e atende o privado",
+    help: "É o número do Achadinhos 2R. Se cair, gere um QR code novo e leia no celular do número dos grupos.",
+  },
+  leitor: {
+    title: "Número leitor",
+    sub: "Entra nos grupos de fonte e só lê as ofertas",
+    help: "Seu WhatsApp pessoal, conectado como aparelho vinculado. O painel só lê as ofertas dos grupos de fonte em que você está: nunca envia, não marca como lido e não mexe em nome, foto ou grupos.",
+  },
+};
+
+function fmtNumero(n: string | null | undefined) {
+  if (!n) return null;
+  const m = n.match(/^55(\d{2})(\d{4,5})(\d{4})$/);
+  return m ? `(${m[1]}) ${m[2]}-${m[3]}` : `+${n}`;
+}
 
 function WhatsApp() {
   const { data: st, reload } = useApi<EvoStatus>("/api/evolution", 10000);
+  return (
+    <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+      {(["principal", "leitor"] as const).map((p, i) => (
+        <NumeroCard key={p} papel={p} configured={st?.configured} numero={st ? st.numeros.find((n) => n.papel === p) || null : undefined} reload={reload} delay={i * 0.04} />
+      ))}
+    </div>
+  );
+}
+
+function NumeroCard({ papel, numero: n, configured, reload, delay }: { papel: Papel; numero: Numero | null | undefined; configured?: boolean; reload: () => void; delay: number }) {
+  const info = PAPEL[papel];
   const [qr, setQr] = React.useState<Connect | null>(null);
   const [number, setNumber] = React.useState("");
-  const [busy, setBusy] = React.useState<null | "qr" | "code" | "logout">(null);
+  const [busy, setBusy] = React.useState<null | "qr" | "code" | "logout" | "sync">(null);
   const [confirm, setConfirm] = React.useState(false);
-  const open = st?.state === "open";
+  const loading = n === undefined;
+  const open = n?.state === "open";
 
-  // QR na tela: confere a conexão a cada 3 s e some quando conectar
+  // QR na tela: confere a conexão a cada 3 s e some quando conectar; o QR do WhatsApp vence em ~40 s
   React.useEffect(() => {
     if (!qr) return;
     const t = setInterval(reload, 3000);
@@ -105,16 +140,20 @@ function WhatsApp() {
   React.useEffect(() => {
     if (open && qr) {
       setQr(null);
-      toast.success("WhatsApp conectado");
+      toast.success(`${info.title} conectado`);
     }
-  }, [open, qr]);
+  }, [open, qr, info.title]);
 
+  async function post<T>(json: Record<string, unknown>) {
+    return api<T>("/api/evolution", { method: "POST", json: { papel, ...json } });
+  }
   async function connect(mode: "qr" | "code") {
     setBusy(mode);
     try {
-      const r = await api<Connect>("/api/evolution", { method: "POST", json: { action: "connect", number: mode === "code" ? number.replace(/\D/g, "") : undefined } });
+      const r = await post<Connect>({ action: "connect", number: mode === "code" ? number.replace(/\D/g, "") : undefined });
       if (r.state === "open") toast.success("Já está conectado");
       else setQr(r);
+      reload();
     } catch (e) {
       toast.error((e as Error).message);
     } finally {
@@ -124,8 +163,8 @@ function WhatsApp() {
   async function logout() {
     setBusy("logout");
     try {
-      await api("/api/evolution", { method: "POST", json: { action: "logout" } });
-      toast.success("WhatsApp desconectado");
+      await post({ action: "logout" });
+      toast.success(`${info.title} desconectado`);
       setConfirm(false);
       reload();
     } catch (e) {
@@ -134,35 +173,57 @@ function WhatsApp() {
       setBusy(null);
     }
   }
+  async function sync() {
+    setBusy("sync");
+    try {
+      const r = await post<{ count: number }>({ action: "syncGroups" });
+      toast.success(`${r.count} grupos sincronizados`);
+      reload();
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  }
 
-  const stateChip = !st ? (
+  const chip = loading ? (
     <Skel w={96} h={26} />
   ) : open ? (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-accent px-3 py-1 text-[12px] font-bold text-accent-foreground">
+    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-accent px-3 py-1 text-[12px] font-bold text-accent-foreground">
       <span className="size-2 rounded-full bg-primary" /> Conectado
     </span>
+  ) : papel === "leitor" && n && !n.criado ? (
+    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-muted px-3 py-1 text-[12px] font-bold text-muted-foreground">
+      <span className="size-2 rounded-full bg-muted-foreground/50" /> Não conectado
+    </span>
   ) : (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-red-50 px-3 py-1 text-[12px] font-bold text-danger">
-      <span className="size-2 rounded-full bg-danger" /> {st.configured ? "Desconectado" : "Sem Evolution"}
+    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-red-50 px-3 py-1 text-[12px] font-bold text-danger">
+      <span className="size-2 rounded-full bg-danger" /> {configured === false ? "Sem Evolution" : n?.error ? "Erro" : "Desconectado"}
     </span>
   );
 
-  return (
-    <Card className="flex h-full flex-col">
-      <Head icon={Smartphone} title="WhatsApp" sub={st ? `Instância ${st.instance || "—"} na Evolution API` : <Skel w={150} h={10} />} right={stateChip} />
+  const qrSrc = qr?.base64 ? (qr.base64.startsWith("data:") ? qr.base64 : `data:image/png;base64,${qr.base64}`) : null;
+  const pode = Boolean(configured) && !open;
 
-      <div className="mt-5 grid flex-1 gap-5 md:grid-cols-[minmax(220px,0.8fr)_1fr]">
-        <div className="flex aspect-square w-full max-w-[260px] items-center justify-center overflow-hidden rounded-[22px] border border-dashed border-border bg-muted md:aspect-auto md:h-full md:min-h-[220px] md:max-w-none">
-          {!st ? (
+  return (
+    <Card delay={delay} className="flex h-full flex-col">
+      <Head icon={papel === "principal" ? Smartphone : Eye} title={info.title} sub={info.sub} right={chip} />
+
+      <div className="mt-5 grid flex-1 gap-5 sm:grid-cols-[200px_minmax(0,1fr)]">
+        <div className="mx-auto flex aspect-square w-full max-w-[240px] items-center justify-center overflow-hidden rounded-[22px] border border-dashed border-border bg-muted sm:max-w-none">
+          {loading ? (
             <Skel w="100%" h="100%" round="xl" className="!block" />
-          ) : qr?.base64 ? (
+          ) : qrSrc ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={qr.base64} alt="QR code do WhatsApp" className="size-full bg-white object-contain p-3" />
+            <img src={qrSrc} alt={`QR code do ${info.title.toLowerCase()}`} className="size-full bg-white object-contain p-3" />
           ) : qr?.pairingCode ? (
-            <div className="px-4 text-center">
+            <div className="px-3 text-center">
               <div className="text-[11px] text-muted-foreground uppercase">Código de pareamento</div>
-              <div className="mt-2 font-mono text-[26px] font-extrabold tracking-[0.15em] text-primary">{qr.pairingCode}</div>
+              <div className="mt-2 font-mono text-[22px] font-extrabold tracking-[0.12em] break-all text-primary">{qr.pairingCode}</div>
             </div>
+          ) : open && n?.profile?.pic ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={n.profile.pic} alt="" className="size-full object-cover" />
           ) : open ? (
             <div className="flex flex-col items-center gap-2 text-primary">
               <CheckCircle2 className="size-10" strokeWidth={1.6} />
@@ -176,39 +237,63 @@ function WhatsApp() {
           )}
         </div>
 
-        <div className="flex flex-col justify-between gap-4">
-          {qr ? (
+        <div className="flex min-w-0 flex-col justify-between gap-4">
+          {loading ? (
+            <div className="flex flex-col gap-2">
+              <Skel w="90%" h={12} />
+              <Skel w="70%" h={12} />
+              <Skel w="50%" h={12} />
+            </div>
+          ) : open ? (
+            <div className="min-w-0">
+              <div className="truncate text-[15px] font-bold">{n?.profile?.name || "Sem nome no perfil"}</div>
+              <div className="text-[12.5px] text-muted-foreground">{fmtNumero(n?.profile?.numero) || n?.instance}</div>
+              <div className="mt-2 text-[12.5px] text-foreground/80">
+                Em <b>{n?.grupos ?? 0}</b> grupos{papel === "leitor" ? <>, <b>{n?.fontes ?? 0}</b> de fonte</> : null}
+              </div>
+              {papel === "leitor" ? (
+                <p className="mt-2 text-[12px] leading-relaxed text-muted-foreground">
+                  Nos grupos de fonte em que este número está, as ofertas chegam por ele e o principal deixa de ler esses grupos. O painel só lê: nada é enviado nem marcado como lido por este número.
+                </p>
+              ) : null}
+            </div>
+          ) : qr ? (
             <div className="rounded-[18px] bg-primary-soft p-4 text-[12.5px] leading-relaxed text-primary-strong">
-              No celular: WhatsApp → <b>Dispositivos conectados</b> → <b>Conectar dispositivo</b>
+              No celular {papel === "leitor" ? "do seu número pessoal" : "do número dos grupos"}: WhatsApp → <b>Dispositivos conectados</b> → <b>Conectar dispositivo</b>
               {qr.pairingCode ? " → Conectar com número de telefone, e digite o código." : " e aponte para o QR."} A tela atualiza sozinha quando conectar.
             </div>
           ) : (
-            <p className="text-[12.5px] leading-relaxed text-muted-foreground">
-              O robô posta pelo WhatsApp conectado aqui. Se cair, gere um QR code novo e leia no celular do número dos grupos.
-            </p>
+            <p className="text-[12.5px] leading-relaxed text-muted-foreground">{info.help}</p>
           )}
-          <div className="flex flex-wrap gap-2">
-            <PrimaryBtn onClick={() => connect("qr")} busy={busy === "qr"} disabled={!st?.configured || open}>
-              <QrCode className="size-4" /> {qr?.base64 ? "Gerar outro QR" : "Conectar com QR code"}
-            </PrimaryBtn>
-            <GhostBtn onClick={reload} disabled={!st}>
-              <RefreshCw className="size-4" /> Atualizar
-            </GhostBtn>
-          </div>
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <input value={number} onChange={(e) => setNumber(e.target.value)} placeholder="Ou com código: 55 11 99999-9999" className={INPUT} disabled={!st?.configured || open} />
-            <GhostBtn onClick={() => connect("code")} disabled={!st?.configured || open || number.replace(/\D/g, "").length < 12} className="shrink-0">
-              Gerar código
-            </GhostBtn>
-          </div>
+
+          {!open && (
+            <div className="flex flex-col gap-2">
+              <div className="flex flex-wrap gap-2">
+                <PrimaryBtn onClick={() => connect("qr")} busy={busy === "qr"} disabled={!pode}>
+                  {busy !== "qr" && <QrCode className="size-4" />} {qrSrc ? "Gerar outro QR" : "Conectar com QR code"}
+                </PrimaryBtn>
+                <GhostBtn onClick={reload} disabled={loading}>
+                  <RefreshCw className="size-4" /> Atualizar
+                </GhostBtn>
+              </div>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <input value={number} onChange={(e) => setNumber(e.target.value)} placeholder="Ou com código: 55 15 99999-9999" inputMode="numeric" className={INPUT} disabled={!pode} />
+                <GhostBtn onClick={() => connect("code")} disabled={!pode || number.replace(/\D/g, "").length < 12} className="shrink-0">
+                  Gerar código
+                </GhostBtn>
+              </div>
+            </div>
+          )}
 
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 text-[12px] text-muted-foreground">
             <span className="flex min-w-0 items-center gap-1.5">
               <Webhook className="size-3.5 shrink-0" />
-              {!st ? (
-                <Skel w={200} h={10} />
-              ) : st.webhook?.url ? (
-                <span className="truncate">Recebendo mensagens (webhook ativo)</span>
+              {loading ? (
+                <Skel w={180} h={10} />
+              ) : n?.webhook ? (
+                <span className="truncate">Recebendo mensagens</span>
+              ) : papel === "leitor" && !n?.criado ? (
+                <span className="truncate">Liga sozinho ao conectar</span>
               ) : (
                 <span className="text-warning">Webhook não configurado</span>
               )}
@@ -225,9 +310,14 @@ function WhatsApp() {
                   </button>
                 </span>
               ) : (
-                <button onClick={() => setConfirm(true)} className="inline-flex items-center gap-1.5 font-semibold hover:text-danger">
-                  <LogOut className="size-3.5" /> Desconectar
-                </button>
+                <span className="flex items-center gap-4">
+                  <button onClick={sync} disabled={busy === "sync"} className="inline-flex items-center gap-1.5 font-semibold hover:text-foreground disabled:opacity-60">
+                    <RefreshCw className={cn("size-3.5", busy === "sync" && "animate-spin")} /> Sincronizar grupos
+                  </button>
+                  <button onClick={() => setConfirm(true)} className="inline-flex items-center gap-1.5 font-semibold hover:text-danger">
+                    <LogOut className="size-3.5" /> Desconectar
+                  </button>
+                </span>
               ))}
           </div>
         </div>
@@ -313,10 +403,10 @@ export default function ConfiguracoesPage() {
         </h1>
       </div>
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
-        <div className="xl:col-span-7">
+        <div className="xl:col-span-12">
           <WhatsApp />
         </div>
-        <div className="xl:col-span-5">
+        <div className="xl:col-span-12">
           <GradeRules />
         </div>
         <div className="xl:col-span-12">

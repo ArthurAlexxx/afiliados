@@ -1,5 +1,5 @@
 import { db, log } from "./db.ts";
-import { Evolution } from "./evolution.ts";
+import { AJUSTES_LEITOR, Evolution, PAPEIS, evoDe, leitorConectado, esquecerEstadoLeitor } from "./evolution.ts";
 import { getSettings, getState, setState, webhookUrl, type Settings } from "./settings.ts";
 
 /**
@@ -24,15 +24,47 @@ async function learnAffiliate(s: Settings) {
   log("info", `Afiliado configurado: etiqueta ${r.tag}, links encurtados`);
 }
 
-/** Atualiza a lista de grupos da instância. */
+/**
+ * Atualiza a lista de grupos e guarda em `via` quais números estão em cada grupo (o leitor só nos grupos já conhecidos).
+ * Um número que não respondeu (desconectado, fora do ar) mantém o que já estava guardado.
+ */
 export async function syncGroups(s: Settings = getSettings()) {
-  const list = await new Evolution(s).fetchAllGroups();
-  const stmt = db().prepare(
+  const lidos = new Map<string, { id: string; subject: string; size?: number }[]>();
+  for (const papel of PAPEIS) {
+    if (papel === "leitor" && !(await leitorConectado(s))) continue;
+    const evo = evoDe(papel, s);
+    try {
+      const list = await evo.fetchAllGroups();
+      if (Array.isArray(list)) lidos.set(evo.instance, list);
+    } catch (e) {
+      if (papel === "principal") throw e;
+      log("warn", `Grupos do número leitor: ${(e as Error).message}`);
+    }
+  }
+  const upsert = db().prepare(
     `INSERT INTO groups (jid, name, size, updated_at) VALUES (?, ?, ?, datetime('now'))
      ON CONFLICT(jid) DO UPDATE SET name = excluded.name, size = excluded.size, updated_at = excluded.updated_at`,
   );
-  for (const g of Array.isArray(list) ? list : []) stmt.run(g.id, g.subject || g.id, g.size || 0);
-  return Array.isArray(list) ? list.length : 0;
+  const vistos = new Map<string, Set<string>>();
+  const principal = s.evolutionInstance;
+  const conhecido = db().prepare("SELECT 1 FROM groups WHERE jid = ?");
+  for (const [inst, list] of lidos)
+    for (const g of list) {
+      // o leitor é o WhatsApp pessoal do Arthur: os grupos dele só marcam presença nos grupos que o painel já conhece
+      // (família e amigos não entram na lista do painel)
+      if (inst !== principal && !conhecido.get(g.id)) continue;
+      upsert.run(g.id, g.subject || g.id, g.size || 0);
+      (vistos.get(g.id) || vistos.set(g.id, new Set()).get(g.id)!).add(inst);
+    }
+  const setVia = db().prepare("UPDATE groups SET via = ? WHERE jid = ?");
+  for (const g of db().prepare("SELECT jid, via FROM groups").all() as { jid: string; via: string }[]) {
+    // instâncias lidas agora valem pelo que veio; as que não foram lidas ficam como estavam
+    const via = new Set(g.via.split(",").filter((i) => i && !lidos.has(i)));
+    for (const i of vistos.get(g.jid) || []) via.add(i);
+    const v = [...via].sort().join(",");
+    if (v !== g.via) setVia.run(v, g.jid);
+  }
+  return vistos.size;
 }
 
 function re(v?: string) {
@@ -57,7 +89,7 @@ async function autoSetupGroups(s: Settings) {
   const sig = [src, dest, wm].map(String).join("|");
   if (getState("autoGroups") === sig) return;
 
-  const state = await new Evolution(s).connectionState().catch(() => null);
+  const state = await evoDe("principal", s).connectionState().catch(() => null);
   if (state?.instance?.state !== "open") return;
   const n = await syncGroups(s);
   if (!n) return;
@@ -86,15 +118,25 @@ async function autoSetupGroups(s: Settings) {
   }
 }
 
+/** Aponta o webhook de uma instância para este painel (só se estiver diferente). */
+async function ensureWebhook(evo: Evolution, url: string, quem: string) {
+  const current = await evo.findWebhook().catch(() => null);
+  const faltaEvento = evo.webhookEvents.some((e) => !(current?.events || []).includes(e));
+  if (!current || current.url !== url || current.enabled === false || faltaEvento) {
+    await evo.setWebhook(url);
+    log("info", `Webhook do ${quem} configurado para ${url.replace(/token=.*/, "token=•••")}`);
+  }
+}
+
 /**
  * Deixa a Evolution pronta sem nenhuma configuração manual:
- * 1) cria a instância se ela não existir;
- * 2) aponta o webhook da instância para este painel.
+ * 1) cria a instância do número principal se ela não existir;
+ * 2) aponta o webhook dos dois números para este painel (o leitor só se já foi criado na tela de Configurações).
  * Roda na inicialização e é repetido a cada 10 minutos (idempotente).
  */
 export async function ensureEvolution(): Promise<string> {
   const s = getSettings();
-  const evo = new Evolution(s);
+  const evo = evoDe("principal", s);
   if (!evo.configured) return "evolution não configurada";
 
   try {
@@ -112,16 +154,25 @@ export async function ensureEvolution(): Promise<string> {
   const url = webhookUrl(s);
   if (!url) return "sem URL pública para o webhook";
   try {
-    const current = await evo.findWebhook().catch(() => null);
-    const faltaEvento = Evolution.WEBHOOK_EVENTS.some((e) => !(current?.events || []).includes(e));
-    if (!current || current.url !== url || current.enabled === false || faltaEvento) {
-      await evo.setWebhook(url);
-      log("info", `Webhook da Evolution configurado para ${url.replace(/token=.*/, "token=•••")}`);
-    }
+    await ensureWebhook(evo, url, "número principal");
   } catch (e) {
     log("warn", `Não consegui configurar o webhook: ${(e as Error).message}`);
     return "falha no webhook";
   }
+  esquecerEstadoLeitor();
+  const leitor = evoDe("leitor", s);
+  const existe = await leitor.connectionState().then(() => true, () => false);
+  if (existe) {
+    await ensureWebhook(leitor, url, "número leitor").catch((e) => log("warn", `Webhook do número leitor: ${(e as Error).message}`));
+    // WhatsApp pessoal: nunca marca como lido nem fica online pelo painel
+    const atual = await leitor.findSettings().catch(() => null);
+    if (!atual || (Object.keys(AJUSTES_LEITOR) as (keyof typeof AJUSTES_LEITOR)[]).some((k) => atual[k] !== AJUSTES_LEITOR[k]))
+      await leitor.setSettings(AJUSTES_LEITOR).then(
+        () => log("info", "Número leitor: sem marcar como lido, sem ficar online"),
+        (e) => log("warn", `Ajustes do número leitor: ${(e as Error).message}`),
+      );
+  }
+
   await learnAffiliate(s).catch((e) => log("warn", `Link de afiliado de exemplo: ${(e as Error).message}`));
   await autoSetupGroups(s).catch((e) => log("warn", `Configuração automática dos grupos: ${(e as Error).message}`));
   return "ok";

@@ -6,7 +6,7 @@ import { extractUrls, isMeliUrl, UA } from "./links.ts";
 import { convertMeliLink, type ConvertResult } from "./affiliate.ts";
 import { manchete, parsePromo, renderTemplate, withSourceNotes, type PromoData } from "./parser.ts";
 import { aiExtract } from "./ai.ts";
-import { Evolution } from "./evolution.ts";
+import { Evolution, leitorLeOGrupo, midiaDaMensagem, papelDaInstancia, viaDoGrupo } from "./evolution.ts";
 import { evaluateInstant, recordOffer } from "./curation.ts";
 import { handlePrivateMessage, handleWishMessage, notifyWishes } from "./wishes.ts";
 import { couponForProduct } from "./coupons.ts";
@@ -191,9 +191,12 @@ export function extractText(m?: WAMessage): string {
 }
 
 export async function handleWebhook(payload: unknown): Promise<{ ok: boolean; info: string }> {
-  const p = payload as { event?: string; data?: UpsertData | UpsertData[] };
+  const p = payload as { event?: string; instance?: string; data?: UpsertData | UpsertData[] };
   const event = String(p.event || "").toLowerCase().replace(/[_-]/g, ".");
+  const papel = papelDaInstancia(p.instance);
   if (event === "group.participants.update") {
+    // entradas e saídas dos nossos grupos: só o número principal está neles
+    if (papel === "leitor") return { ok: true, info: "evento ignorado: participantes vistos pelo número leitor" };
     const { webhookParticipantes } = await import("./membros.ts");
     return { ok: true, info: webhookParticipantes(p.data) };
   }
@@ -201,16 +204,32 @@ export async function handleWebhook(payload: unknown): Promise<{ ok: boolean; in
 
   const items = Array.isArray(p.data) ? p.data : p.data ? [p.data] : [];
   const results: string[] = [];
-  for (const d of items) results.push(await ingestMessage(d));
+  for (const d of items) results.push(await ingestMessage(d, p.instance || ""));
+  // número leitor = WhatsApp pessoal do Arthur: o que não é grupo de fonte nem vai para o log
+  if (papel === "leitor" && results.every((r) => r.startsWith("ignorado"))) return { ok: true, info: "evento ignorado: número leitor" };
   if (results.some((r) => r.startsWith("queued"))) void processQueue();
   return { ok: true, info: results.join("; ") || "sem mensagens" };
 }
 
-async function ingestMessage(d: UpsertData): Promise<string> {
+/**
+ * Uma mensagem que chegou por um dos números. Dois números (Arthur, 10/dez): o leitor só serve para os grupos de
+ * fonte; o principal cuida do privado e dos nossos grupos, e lê as fontes em que o leitor não está (ou se ele cair).
+ */
+async function ingestMessage(d: UpsertData, instance: string): Promise<string> {
   const s = getSettings();
   const jid = d.key?.remoteJid || "";
   const messageId = d.key?.id || "";
   if (d.key?.fromMe && s.ignoreFromMe) return "ignorado: fromMe";
+  const fonte = jid.endsWith("@g.us") && ["source", "babysource"].includes((db().prepare("SELECT role FROM groups WHERE jid = ?").get(jid) as { role: string } | undefined)?.role || "");
+  if (papelDaInstancia(instance, s) === "leitor") {
+    if (!fonte) return "ignorado: número leitor só lê grupos de fonte";
+    // a mensagem prova que o leitor está no grupo: a partir de agora o principal não lê mais esse grupo
+    const via = viaDoGrupo(jid);
+    if (!via.includes(instance)) db().prepare("UPDATE groups SET via = ? WHERE jid = ?").run([...via, instance].sort().join(","), jid);
+  } else if (fonte && (await leitorLeOGrupo(jid, s))) {
+    return "ignorado: grupo lido pelo número leitor";
+  }
+  const baixarFoto = () => midiaDaMensagem(messageId, { instance }, s);
   if (!jid.endsWith("@g.us")) {
     // privado: só serve para "parar" os avisos do "me avisa quando baixar"
     const who = [jid, d.key?.remoteJidAlt].find((x) => x && x.endsWith("@s.whatsapp.net")) || jid;
@@ -241,7 +260,7 @@ async function ingestMessage(d: UpsertData): Promise<string> {
     if (d.message?.imageMessage) {
       try {
         let b64 = d.message?.base64 || "";
-        if (!b64 && messageId) b64 = (await new Evolution(s).getBase64FromMediaMessage(messageId)).base64 || "";
+        if (!b64 && messageId) b64 = (await baixarFoto()).base64 || "";
         if (b64) image = Buffer.from(b64.replace(/^data:[^,]+,/, ""), "base64");
       } catch (e) {
         log("warn", `Não consegui baixar a foto de "${group.name}": ${(e as Error).message}`);
@@ -277,7 +296,7 @@ async function ingestMessage(d: UpsertData): Promise<string> {
     if (hasImage && (!group.watermark || group.wm_remove)) {
       try {
         let b64 = d.message?.base64 || "";
-        if (!b64 && messageId) b64 = (await new Evolution(s).getBase64FromMediaMessage(messageId)).base64 || "";
+        if (!b64 && messageId) b64 = (await baixarFoto()).base64 || "";
         if (b64) image = Buffer.from(b64.replace(/^data:[^,]+,/, ""), "base64");
       } catch (e) {
         log("warn", `Não consegui baixar a foto de "${group.name}": ${(e as Error).message}`);
@@ -333,7 +352,7 @@ async function ingestMessage(d: UpsertData): Promise<string> {
         let b64 = d.message?.base64 || "";
         let mime = d.message?.imageMessage?.mimetype || "image/jpeg";
         if (!b64 && messageId) {
-          const r = await new Evolution(s).getBase64FromMediaMessage(messageId);
+          const r = await baixarFoto();
           b64 = r.base64 || "";
           mime = r.mimetype || mime;
         }

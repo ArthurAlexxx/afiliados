@@ -16,18 +16,18 @@ export type SurveyRow = {
 
 export async function surveyGroups(): Promise<SurveyRow[]> {
   const { getSettings, setState } = await import("./settings.ts");
-  const { Evolution } = await import("./evolution.ts");
+  const { evoDoGrupo } = await import("./evolution.ts");
   const { syncGroups } = await import("./bootstrap.ts");
   const { maskFromFiles } = await import("./unwatermark.ts");
   const s = getSettings();
   await syncGroups(s).catch(() => 0);
-  const evo = new Evolution(s);
   const groups = db().prepare("SELECT jid, name, role, promo FROM groups WHERE role != 'destination' ORDER BY name").all() as {
     jid: string; name: string; role: string; promo: number;
   }[];
   const dir = path.join(/*turbopackIgnore: true*/ MEDIA_DIR, "survey");
   const out: SurveyRow[] = [];
   for (const g of groups) {
+    const evo = await evoDoGrupo(g.jid, s);
     let msgs: { key?: { id?: string }; message?: { imageMessage?: unknown } }[] = [];
     try {
       msgs = (await evo.findMessages(g.jid, 120)) as typeof msgs;

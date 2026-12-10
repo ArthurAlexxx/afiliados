@@ -1,5 +1,5 @@
 import { db, log } from "@/lib/db";
-import { Evolution } from "@/lib/evolution";
+import { evoDe, viaDoGrupo } from "@/lib/evolution";
 import { getSettings } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
@@ -24,7 +24,9 @@ export function GET() {
  */
 export async function POST(req: Request) {
   const { codes, check } = (await req.json()) as { codes: string[]; check?: boolean };
-  const evo = new Evolution(getSettings());
+  const s = getSettings();
+  // quem entra é sempre o principal: o leitor é o WhatsApp pessoal do Arthur e nunca entra nem sai de grupo pelo painel
+  const evo = evoDe("principal", s);
   const out: { code: string; subject?: string; size?: number; jid?: string; status: string }[] = [];
   for (const raw of (codes || []).slice(0, 40)) {
     const code = raw.replace(/.*chat\.whatsapp\.com\/(invite\/)?/, "").replace(/[^A-Za-z0-9].*$/, "");
@@ -37,7 +39,8 @@ export async function POST(req: Request) {
         continue;
       }
       const known = jid ? (db().prepare("SELECT role FROM groups WHERE jid = ?").get(jid) as { role: string } | undefined) : undefined;
-      if (!known || known.role === "none") {
+      const entra = !known || known.role === "none";
+      if (entra) {
         await evo.acceptInvite(code);
         await new Promise((r) => setTimeout(r, 4000)); // devagar, para o WhatsApp não estranhar
       }
@@ -45,11 +48,13 @@ export async function POST(req: Request) {
         db()
           .prepare(
             `INSERT INTO groups (jid, name, role, promo, follow, watermark) VALUES (?, ?, 'source', 0, 0, 1)
-             ON CONFLICT(jid) DO UPDATE SET role = CASE WHEN groups.role IN ('destination','deals') THEN groups.role ELSE 'source' END, name = excluded.name`,
+             ON CONFLICT(jid) DO UPDATE SET role = CASE WHEN groups.role IN ('destination','deals','general','baby','babysource') THEN groups.role ELSE 'source' END, name = excluded.name`,
           )
           .run(jid, subject);
+        const via = viaDoGrupo(jid);
+        if (!via.includes(evo.instance)) db().prepare("UPDATE groups SET via = ? WHERE jid = ?").run([...via, evo.instance].sort().join(","), jid);
       }
-      out.push({ code, subject, size: Number(info.size) || undefined, jid, status: known && known.role !== "none" ? "já estava" : "entrou" });
+      out.push({ code, subject, size: Number(info.size) || undefined, jid, status: entra ? "entrou" : "já estava" });
     } catch (e) {
       out.push({ code, status: `erro: ${(e as Error).message.slice(0, 160)}` });
     }
