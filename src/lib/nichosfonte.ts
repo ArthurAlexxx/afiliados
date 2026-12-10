@@ -100,20 +100,19 @@ export function logoDoNicho(n: NichoFonte): Buffer | null {
 
 /**
  * Regras por fonte, acima do agente do nicho (Arthur, 10/dez):
- * - tema: "o grupo além dos relógios, se eles colocarem sapato lá, não precisa postar no nosso" (só o tema passa; o
- *   resto do julgamento continua com o agente);
+ * - tema: só o tema da fonte passa (Vitrine: tênis, smartwatch e óculos masculinos); o resto do julgamento continua
+ *   com o agente;
  * - livre: Clube do Homem e Radar do Homem postam tudo, menos suplemento (e o que claramente não é moda), item feminino
  *   e repetido.
  */
 const FONTES_COM_REGRA: { grupo: RegExp; modo: "tema" | "livre"; titulo?: RegExp; tema?: string }[] = [
-  // Arthur, 10/dez: só relógio; depois "acabou de postar colar masculino... vamos começar a aceitar tudo isso" (sapato e
-  // roupa continuam fora)
+  // Arthur, 10/dez: "vamos pegar do grupo vitrine... tênis masculino... pode pegar smart watch e óculos masculino também"
+  // (o Vitrine posta de tudo; só esses três temas passam, e só masculino ou unissex)
   {
-    grupo: /al[ée]m dos rel[óo]gios/i,
+    grupo: /\bvitrine\b/i,
     modo: "tema",
-    titulo:
-      /rel[óo]gio|smartwatch|smart ?band|colar|corrente|cord[ãa]o|pingente|pulseira|bracelete|anel|an[ée]is|alian[çc]a|brinco|semijoia|joia|abotoadura|[óo]culos|carteira|cinto|chaveiro|bon[ée]/i,
-    tema: "relógio, joia e acessório",
+    titulo: /t[êe]nis|smart ?watch|rel[óo]gio inteligente|smart ?band|[óo]culos/i,
+    tema: "tênis, smartwatch e óculos masculinos",
   },
   // Arthur, 10/dez: "considerar tudo que vem da RP Promos, menos alguma coisa escrito feminino ou que seja perfume feminino"
   { grupo: /\brp promos\b/i, modo: "livre" },
@@ -156,7 +155,10 @@ export function decisaoDaFonte(
     return { por: "fonte", ok: true, motivo: "Fonte que posta tudo de moda masculina" };
   }
   const tema = regras.every((r) => r?.modo === "tema") ? regras[0]! : null;
-  // título curto sem a palavra ("Versace Eau Fraîche 200ml"): vale também o que o agente do nicho disse do produto
-  if (tema && !tema.titulo!.test(titulo) && !(agente?.ok && tema.titulo!.test(agente.motivo))) return { por: "fonte", ok: false, motivo: `Dessa fonte só vai ${tema.tema}` };
+  if (tema) {
+    // título curto sem a palavra ("Versace Eau Fraîche 200ml"): vale também o que o agente do nicho disse do produto
+    if (!tema.titulo!.test(titulo) && !(agente?.ok && tema.titulo!.test(agente.motivo))) return { por: "fonte", ok: false, motivo: `Dessa fonte só vai ${tema.tema}` };
+    if (NAO_MASCULINO.test(titulo) && !/unissex|unisex|masculin/i.test(titulo)) return { por: "fonte", ok: false, motivo: "Não é masculino" };
+  }
   return { por: "agente" };
 }
