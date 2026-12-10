@@ -61,8 +61,8 @@ export async function quadradoDoGrupo(raw: Buffer, size = 1080): Promise<Buffer>
   const alvo = lado >= size / 1.5 ? size : Math.min(size, Math.max(Math.round(lado * 1.5), Math.round(size * 0.8)));
   const pequena = alvo < size;
   if (!pequena && r >= 0.97 && r <= 1.03) return sharp(src).resize(size, size, { fit: "fill" }).png().toBuffer();
-  // Arthur, 08/dez ("essa daria pra postar por inteira"): de 3:4 a 4:3 o WhatsApp mostra bem; vai inteira, no formato do ML
-  if (!pequena && r >= 0.75 && r <= 1.34) return sharp(src).resize(size, size, { fit: "inside" }).png().toBuffer();
+  // Arthur, 10/dez ("nossos posts com tamanho igual no whats"): toda foto sai quadrada 1080x1080. A de 3:4 a 4:3 vai
+  // inteira, como antes (08/dez: "essa daria pra postar por inteira"), e o que falta do quadrado vira a cor lisa da borda.
   // bordas que vão aparecer: em cima/embaixo (foto larga), dos lados (foto alta) ou todas (foto pequena)
   const n = 240;
   const w = r >= 1 ? n : Math.max(8, Math.round(n * r));
