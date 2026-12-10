@@ -118,7 +118,8 @@ export async function quadradoDoGrupo(raw: Buffer, size = 1080): Promise<Buffer>
  * e "melhorar a qualidade da imagem"). Nicho com NichoFonte.fotoCheia; o Mamãe & Bebê segue com quadradoDoGrupo.
  * - Fundo liso (estúdio, o comum no ML): corta o fundo em volta do produto e amplia o produto até quase a borda, no
  *   mesmo fundo. O produto fica inteiro e grande, sem faixa sobrando.
- * - Foto com cenário: preenche o quadrado e corta o que sobra pelo lado de menos interesse (sharp "attention").
+ * - Foto com cenário: no máximo um corte leve (12% do lado comprido, no centro) e o resto do quadrado na cor das bordas;
+ *   nada de zoom que corte o produto (Arthur, 10/dez: "algumas imagens estão vindo bem ampliadas").
  * Ampliação com lanczos3 e um pouco de nitidez quando a foto cresce.
  */
 export async function quadradoCheio(raw: Buffer, size = 1080): Promise<Buffer> {
@@ -139,8 +140,14 @@ export async function quadradoCheio(raw: Buffer, size = 1080): Promise<Buffer> {
   const liso = px.filter((p) => Math.abs(p[0] - med[0]) + Math.abs(p[1] - med[1]) + Math.abs(p[2] - med[2]) < 30).length / px.length >= 0.9;
   const nitido = (img: ReturnType<typeof sharp>, cresceu: boolean) => (cresceu ? img.sharpen({ sigma: 0.7 }) : img);
   if (!liso) {
-    const cresceu = Math.min(W, H) < size * 0.95;
-    return nitido(sharp(src).resize(size, size, { fit: "cover", position: sharp.strategy.attention, kernel: "lanczos3" }), cresceu).png().toBuffer();
+    // Arthur, 10/dez (Technos no pulso cortado): cenário não leva zoom. Corta no máximo 12% do lado comprido, no centro,
+    // e o que ainda faltar do quadrado vira a cor lisa das bordas (quadradoDoGrupo). O produto nunca sai cortado.
+    const r = W / H;
+    const cw = r > 1 ? Math.max(H, Math.round(W * 0.88)) : W;
+    const ch = r < 1 ? Math.max(W, Math.round(H * 0.88)) : H;
+    const recorte = await sharp(src).extract({ left: Math.round((W - cw) / 2), top: Math.round((H - ch) / 2), width: cw, height: ch }).png().toBuffer();
+    const cresceu = Math.max(cw, ch) < size * 0.95;
+    return quadradoDoGrupo(await nitido(sharp(recorte), cresceu).png().toBuffer(), size);
   }
   const bg = { r: med[0], g: med[1], b: med[2] };
   // só o produto (sem o fundo em volta); se o corte falhar ou sobrar quase nada, a foto inteira
