@@ -16,6 +16,7 @@ import { tituloDoPost } from "./nomescurtos.ts";
 import { extrasDoProduto } from "./ofertas.ts";
 import { extrasDaPagina } from "./detalhes.ts";
 import { fraseDoProduto } from "./frases.ts";
+import { nichoDoGrupo } from "./nichosfonte.ts";
 import { getSettings, getState, setState } from "./settings.ts";
 import { formatPrice, manchete, renderTemplate } from "./parser.ts";
 import { coverFor, saveGallery } from "./gradephotos.ts";
@@ -300,7 +301,7 @@ export function rowText(r: GradeRow): string {
   const ex = pg || card ? { loja: pg?.loja || card?.loja || null, frete: (pg?.frete ?? card?.frete) || false, parcelas: pg?.parcelas || card?.parcelas || null } : null;
   const texto =
     r.title && r.por && r.link
-      ? buildText({ ...r, title: tituloDoPost(r.pkey, r.title), image: r.image_url, store: r.store || ex?.loja || null }, codigo, { frete: ex?.frete, parcelas: ex?.parcelas, frase: fraseDoProduto(r.pkey) })
+      ? buildText({ ...r, title: tituloDoPost(r.pkey, r.title), image: r.image_url, store: r.store || ex?.loja || null }, codigo, { frete: ex?.frete, parcelas: ex?.parcelas, frase: fraseDoProduto(r.pkey, nichoDoGrupo(r.jid)) })
       : r.text;
   return comSelo(comCupom(texto, r.pkey, r.por), r.pkey);
 }

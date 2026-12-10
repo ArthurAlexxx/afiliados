@@ -1,14 +1,17 @@
 /**
- * Frase do post (Arthur, 09/dez: "achamos, vai ser assim!"): uma frase curta e engraçada, no tom de mãe,
+ * Frase do post (Arthur, 09/dez: "achamos, vai ser assim!"): uma frase curta e engraçada, no tom do nicho,
  * que sai logo abaixo do nome do produto, numa citação em itálico ("> _frase_").
  *
- * - Um agente barato (Haiku) escreve a frase UMA vez por produto; ela fica guardada (tabela frase_post)
- *   e nunca é gerada de novo para o mesmo produto.
+ * - Cada nicho tem o seu tom (TOM abaixo): Mamãe & Bebê fala de mãe pra mãe; Acessórios masculinos fala direto
+ *   com o homem, de "você" (Arthur, 10/dez: "não se trata mais de pai e sim do homem... você vai ficar..").
+ * - Um agente barato (Haiku) escreve a frase UMA vez por produto e nicho; ela fica guardada (tabela frase_nicho)
+ *   e nunca é gerada de novo para o mesmo produto no mesmo nicho.
  * - No máximo 48 letras (2 linhas no WhatsApp do celular).
  * - Teto de custo por dia (US$ FRASE_TETO_USD, padrão 0,20). Passou do teto, ou a IA falhou: o post sai sem frase.
  */
 import { trackClaude } from "./costs.ts";
 import { db, log } from "./db.ts";
+import type { NichoFonteId } from "./nichosfonte.ts";
 import { getSettings } from "./settings.ts";
 
 const MODELO = "claude-haiku-5-5";
@@ -18,25 +21,51 @@ const PRECO = { in: 0.1, out: 0.5 };
 const MAX = 48;
 const tetoUsd = () => Number(process.env.FRASE_TETO_USD || 0.2);
 
+/** Tom da frase de cada nicho: para quem o grupo fala, como fala e exemplos. */
+const TOM: Record<NichoFonteId, string> = {
+  bebe: `Você escreve uma frase curta e engraçada para cada produto de um grupo de ofertas no WhatsApp para mães (bebê, maternidade, brinquedos).
+A frase vai logo abaixo do nome do produto, como um comentário de mãe pra mãe.
+
+Regras:
+- NO MÁXIMO 45 letras contando espaços (tem que caber em 2 linhas no celular), uma frase só, português do Brasil, tom leve e informal de mãe (pode usar gíria leve: "salva", "socorro", "pra ontem").
+- Fale da situação do dia a dia que o produto resolve ou da reação de quem usa. Ex.: escova de mamadeira → "Acabou a luta pra lavar o fundo da mamadeira"; moisés com balanço → "O cantinho do soninho que vai da sala pro quarto".
+- Não prometa nada que o título não garante (nada de "o bebê dorme a noite toda", "cura", "100% seguro").`,
+  masculino: `Você escreve uma frase curta e engraçada para cada produto de um grupo de ofertas no WhatsApp para homens (relógios, semijoias, acessórios, camisetas e perfumes masculinos).
+A frase vai logo abaixo do nome do produto e fala direto com o homem que está lendo, chamando de "você".
+
+Regras:
+- NO MÁXIMO 45 letras contando espaços (tem que caber em 2 linhas no celular), uma frase só, português do Brasil, tom leve, confiante e bem-humorado de amigo, com gíria leve ("brabo", "na régua", "chave").
+- Fale de como ele vai ficar, de onde ele vai usar ou da reação de quem vê. Ex.: relógio de aço → "Você vai ficar com o pulso mais brabo da firma"; perfume amadeirado → "Você passa e todo mundo pergunta qual é"; corrente de prata → "Você vai ficar na régua até de camiseta".
+- Nunca fale de pai, filho, bebê ou família, nem de mulher conquistada. Não prometa nada que o título não garante (nada de "à prova d'água" se o título não disser).`,
+};
+
 let pronto = false;
 function t() {
   const d = db();
   if (!pronto) {
-    d.exec(`CREATE TABLE IF NOT EXISTS frase_post (
-      pkey   TEXT PRIMARY KEY,
+    d.exec(`CREATE TABLE IF NOT EXISTS frase_nicho (
+      nicho  TEXT NOT NULL,
+      pkey   TEXT NOT NULL,
       titulo TEXT NOT NULL,
       frase  TEXT,                          -- NULL = a IA não devolveu frase boa (não tenta de novo)
-      at     TEXT NOT NULL DEFAULT (datetime('now'))
+      at     TEXT NOT NULL DEFAULT (datetime('now')),
+      PRIMARY KEY (nicho, pkey)
     )`);
+    // frases de antes dos nichos (tabela frase_post) eram todas do Mamãe & Bebê
+    const velha = d.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'frase_post'").get();
+    if (velha) {
+      d.exec(`INSERT OR IGNORE INTO frase_nicho (nicho, pkey, titulo, frase, at) SELECT 'bebe', pkey, titulo, frase, at FROM frase_post;
+              DROP TABLE frase_post;`);
+    }
     pronto = true;
   }
   return d;
 }
 
-/** Frase guardada do produto, ou null (ainda não feita, falhou ou foi descartada). */
-export function fraseDoProduto(pkey: string): string | null {
+/** Frase guardada do produto no nicho, ou null (ainda não feita, falhou ou foi descartada). */
+export function fraseDoProduto(pkey: string, nicho: NichoFonteId = "bebe"): string | null {
   try {
-    return (t().prepare("SELECT frase FROM frase_post WHERE pkey = ?").get(pkey) as { frase: string | null } | undefined)?.frase || null;
+    return (t().prepare("SELECT frase FROM frase_nicho WHERE nicho = ? AND pkey = ?").get(nicho, pkey) as { frase: string | null } | undefined)?.frase || null;
   } catch {
     return null;
   }
@@ -71,15 +100,9 @@ function limpa(f: unknown): string | null {
   return s;
 }
 
-async function lote(itens: { pkey: string; titulo: string }[], key: string) {
+async function lote(itens: { pkey: string; titulo: string }[], key: string, nicho: NichoFonteId) {
   const linhas = itens.map((i, k) => `${k + 1}. ${i.titulo.replace(/\s+/g, " ").slice(0, 160)}`).join("\n");
-  const prompt = `Você escreve uma frase curta e engraçada para cada produto de um grupo de ofertas no WhatsApp para mães (bebê, maternidade, brinquedos).
-A frase vai logo abaixo do nome do produto, como um comentário de mãe pra mãe.
-
-Regras:
-- NO MÁXIMO 45 letras contando espaços (tem que caber em 2 linhas no celular), uma frase só, português do Brasil, tom leve e informal de mãe (pode usar gíria leve: "salva", "socorro", "pra ontem").
-- Fale da situação do dia a dia que o produto resolve ou da reação de quem usa. Ex.: escova de mamadeira → "Acabou a luta pra lavar o fundo da mamadeira"; moisés com balanço → "O cantinho do soninho que vai da sala pro quarto".
-- Não prometa nada que o título não garante (nada de "o bebê dorme a noite toda", "cura", "100% seguro").
+  const prompt = `${TOM[nicho]}
 - Não fale de preço, desconto, frete, cupom ou loja. Sem emoji, sem hashtag, sem aspas.
 
 Produtos:
@@ -106,17 +129,15 @@ Responda APENAS um JSON, na mesma ordem: [{"n":1,"frase":"..."}, ...]`;
 }
 
 /** Escreve (e guarda) a frase dos produtos que ainda não têm. Cada produto vai ao Claude uma vez só. */
-export async function gerarFrases(itens: { pkey: string; titulo: string }[]) {
+export async function gerarFrases(itens: { pkey: string; titulo: string }[], nicho: NichoFonteId = "bebe") {
   const d = t();
-  // frase de antes do limite de 2 linhas: é refeita uma vez
-  d.prepare("DELETE FROM frase_post WHERE frase IS NOT NULL AND length(frase) > ?").run(MAX);
-  const tem = d.prepare("SELECT 1 FROM frase_post WHERE pkey = ?");
+  const tem = d.prepare("SELECT 1 FROM frase_nicho WHERE nicho = ? AND pkey = ?");
   const vistos = new Set<string>();
-  const novos = itens.filter((i) => i.pkey && i.titulo && !vistos.has(i.pkey) && vistos.add(i.pkey) && !tem.get(i.pkey));
+  const novos = itens.filter((i) => i.pkey && i.titulo && !vistos.has(i.pkey) && vistos.add(i.pkey) && !tem.get(nicho, i.pkey));
   if (!novos.length) return { novos: 0, feitas: 0 };
   const key = getSettings().anthropicApiKey || process.env.ANTHROPIC_API_KEY || "";
   if (!key) return { novos: novos.length, feitas: 0 };
-  const salvar = d.prepare("INSERT INTO frase_post (pkey, titulo, frase) VALUES (?, ?, ?) ON CONFLICT(pkey) DO NOTHING");
+  const salvar = d.prepare("INSERT INTO frase_nicho (nicho, pkey, titulo, frase) VALUES (?, ?, ?, ?) ON CONFLICT(nicho, pkey) DO NOTHING");
   let feitas = 0;
   for (let k = 0; k < novos.length; k += 25) {
     if (gastoHoje() >= tetoUsd()) {
@@ -125,12 +146,12 @@ export async function gerarFrases(itens: { pkey: string; titulo: string }[]) {
     }
     const parte = novos.slice(k, k + 25);
     try {
-      const r = await lote(parte, key);
+      const r = await lote(parte, key, nicho);
       for (const i of parte) {
         if (!r.has(i.pkey)) continue; // não veio na resposta: tenta numa próxima passada
         const f = r.get(i.pkey) ?? null;
         if (f) feitas++;
-        salvar.run(i.pkey, i.titulo, f);
+        salvar.run(nicho, i.pkey, i.titulo, f);
       }
     } catch (e) {
       log("warn", `Frases dos posts: ${(e as Error).message}; esses saem sem frase por enquanto`);
@@ -139,10 +160,4 @@ export async function gerarFrases(itens: { pkey: string; titulo: string }[]) {
   }
   if (feitas) log("info", `Frases dos posts: ${feitas} novas (de ${novos.length} produtos)`);
   return { novos: novos.length, feitas };
-}
-
-/** Frase de toda a fila do dia que ainda não saiu. */
-export async function frasesDaFila(jid: string, day: string) {
-  const rows = db().prepare("SELECT pkey, title FROM grade WHERE day = ? AND jid = ? AND status IN ('queued','extra')").all(day, jid) as { pkey: string; title: string }[];
-  return gerarFrases(rows.map((r) => ({ pkey: r.pkey, titulo: r.title })));
 }

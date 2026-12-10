@@ -142,6 +142,7 @@ export async function encurtarFila(jid: string, day: string) {
   const r = await encurtar(rows.map((r) => ({ pkey: r.pkey, titulo: r.title })));
   // frase do post (lib/frases.ts), uma vez por produto, na mesma passada
   const { gerarFrases } = await import("./frases.ts");
-  await gerarFrases(rows.map((x) => ({ pkey: x.pkey, titulo: x.title }))).catch((e) => log("warn", `Frases dos posts: ${(e as Error).message}`));
+  const { nichoDoGrupo } = await import("./nichosfonte.ts");
+  await gerarFrases(rows.map((x) => ({ pkey: x.pkey, titulo: x.title })), nichoDoGrupo(jid)).catch((e) => log("warn", `Frases dos posts: ${(e as Error).message}`));
   return r;
 }

@@ -414,7 +414,7 @@ async function montar(opts: Opts): Promise<Previa> {
     .map((b) => ({ pkey: b.pkey!, titulo: b.tituloML }));
   await Promise.all([
     encurtar(comChave).catch((e) => log("warn", `Prévia das fontes: nomes curtos: ${(e as Error).message}`)),
-    gerarFrases(comChave).catch((e) => log("warn", `Prévia das fontes: frases: ${(e as Error).message}`)),
+    gerarFrases(comChave, nicho.id).catch((e) => log("warn", `Prévia das fontes: frases: ${(e as Error).message}`)),
   ]);
   const t3 = Date.now();
   if (t3 - t0 > 20_000) log("info", `Prévia das fontes: lida em ${Math.round((t3 - t0) / 1000)} s (grupos e links ${Math.round((t1 - t0) / 1000)} s, nicho ${Math.round((t2 - t1) / 1000)} s, nome e frase ${Math.round((t3 - t2) / 1000)} s)`);
@@ -434,7 +434,7 @@ async function montar(opts: Opts): Promise<Previa> {
         texto = buildText(
           { key: b.pkey, title: titulo, de: b.de, por: b.por, pct: b.pct, link: b.linkNosso },
           "",
-          { frase: fraseDoProduto(b.pkey) },
+          { frase: fraseDoProduto(b.pkey, nicho.id) },
         );
         texto = comLinha(texto, b.cupom ? linhaCupomFonte(b.cupom, b.por) : null);
         texto = withBaixou(texto, b.pct);
