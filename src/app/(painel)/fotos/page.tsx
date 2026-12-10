@@ -3,17 +3,7 @@
 import * as React from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
-import {
-  Check,
-  Crop,
-  ExternalLink,
-  ImageOff,
-  ImagePlus,
-  RotateCcw,
-  Search,
-  Upload,
-  X,
-} from "lucide-react";
+import { Check, Clock, Crop, ExternalLink, ImageOff, ImagePlus, RotateCcw, Search, Upload, X } from "lucide-react";
 import { api, useApi } from "@/lib/client";
 import { mlUrl } from "@/lib/ml";
 import { cn } from "@/lib/utils";
@@ -27,6 +17,8 @@ import { Enquadrar } from "@/components/enquadrar";
  * próxima vez que o produto sair, o post usa essa foto (com a marca d'água do grupo) e nem pede a galeria ao ML.
  * A foto (escolhida, arrastada do Google para o produto ou a atual) passa pelo editor de enquadramento: o quadrado do post,
  * centralizado à mão, é o que vai para o grupo.
+ * "Para depois" (Arthur, 10/dez): produto separado para ajustar a foto mais tarde, numa lista própria. Não segura o post;
+ * sai da lista sozinho quando a foto é salva.
  */
 type Item = {
   pkey: string;
@@ -45,9 +37,13 @@ type Item = {
     em: string | null;
   } | null;
   fotos: string[];
+  depois: boolean;
 };
+type Lista = "todos" | "depois";
 type Biblioteca = {
   nicho: string;
+  lista: Lista;
+  paraDepois: number;
   grupo: string | null;
   jid?: string;
   itens: Item[];
@@ -61,15 +57,10 @@ const PERIODOS = [
   { d: 30, label: "30 dias" },
 ] as const;
 const TZ = "America/Sao_Paulo";
-const brl = (n: number | null) =>
-  n == null
-    ? ""
-    : n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const brl = (n: number | null) => (n == null ? "" : n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }));
 /** Busca do nome do produto no Google Imagens (Arthur, 10/dez: achar uma foto melhor para subir na biblioteca). */
-const googleImagens = (titulo: string) =>
-  `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(titulo)}`;
-const mostravel = (u: string | null | undefined): u is string =>
-  !!u && /^https?:\/\//.test(u);
+const googleImagens = (titulo: string) => `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(titulo)}`;
+const mostravel = (u: string | null | undefined): u is string => !!u && /^https?:\/\//.test(u);
 
 function quando(iso: string) {
   const d = new Date(iso);
@@ -80,9 +71,7 @@ function quando(iso: string) {
     minute: "2-digit",
     timeZone: TZ,
   });
-  return dia === hoje
-    ? `saiu às ${hora}`
-    : `saiu ${d.toLocaleDateString("pt-BR", { day: "2-digit", month: "short", timeZone: TZ })}, ${hora}`;
+  return dia === hoje ? `saiu às ${hora}` : `saiu ${d.toLocaleDateString("pt-BR", { day: "2-digit", month: "short", timeZone: TZ })}, ${hora}`;
 }
 
 /** Foto do celular/PC reduzida para no máximo 2000 px (JPEG), pronta para o editor. */
@@ -102,26 +91,18 @@ async function lerFoto(f: Blob): Promise<string> {
 /** O que foi solto no produto: um arquivo, ou os endereços que o navegador manda ao arrastar uma foto (Google Imagens). */
 type Solta = { arquivo: File | null; urls: string[] };
 function lerSolta(dt: DataTransfer): Solta {
-  const arquivo =
-    [...dt.files].find((f) => f.type.startsWith("image/")) || null;
+  const arquivo = [...dt.files].find((f) => f.type.startsWith("image/")) || null;
   const html = dt.getData("text/html");
-  const srcs = [...html.matchAll(/<img[^>]+src="([^"]+)"/gi)].map((m) =>
-    m[1].replace(/&amp;/g, "&"),
-  );
+  const srcs = [...html.matchAll(/<img[^>]+src="([^"]+)"/gi)].map((m) => m[1].replace(/&amp;/g, "&"));
   const lista = dt
     .getData("text/uri-list")
     .split(/\r?\n/)
     .filter((l) => l && !l.startsWith("#"));
   const texto = dt.getData("text/plain").trim();
-  const urls = [...lista, ...srcs, texto].filter((u) =>
-    /^(https?:|data:image\/)/.test(u),
-  );
+  const urls = [...lista, ...srcs, texto].filter((u) => /^(https?:|data:image\/)/.test(u));
   return { arquivo, urls: [...new Set(urls)] };
 }
-const temImagem = (dt: DataTransfer) =>
-  [...dt.types].some(
-    (t) => t === "Files" || t === "text/uri-list" || t === "text/html",
-  );
+const temImagem = (dt: DataTransfer) => [...dt.types].some((t) => t === "Files" || t === "text/uri-list" || t === "text/html");
 
 /** Abre o que foi solto como data URL: arquivo direto; endereço baixado pelo painel; miniatura em data: por último. */
 async function abrirSolta(d: Solta): Promise<string> {
@@ -140,9 +121,7 @@ async function abrirSolta(d: Solta): Promise<string> {
     }
   }
   if (embutida) return lerFoto(await (await fetch(embutida)).blob());
-  throw new Error(
-    "Não veio nenhuma imagem. Arraste a própria foto (não o link da página).",
-  );
+  throw new Error("Não veio nenhuma imagem. Arraste a própria foto (não o link da página).");
 }
 
 function Foto({ url, className }: { url: string | null; className?: string }) {
@@ -150,94 +129,88 @@ function Foto({ url, className }: { url: string | null; className?: string }) {
   React.useEffect(() => setErro(false), [url]);
   if (!mostravel(url) || erro)
     return (
-      <span
-        className={cn(
-          "flex items-center justify-center bg-muted text-muted-foreground",
-          className,
-        )}
-      >
+      <span className={cn("flex items-center justify-center bg-muted text-muted-foreground", className)}>
         <ImageOff className="size-5" />
       </span>
     );
   // eslint-disable-next-line @next/next/no-img-element
+  return <img src={url} alt="" loading="lazy" onError={() => setErro(true)} className={cn("bg-white object-contain", className)} />;
+}
+
+function BotaoDepois({ it, onDepois, grande }: { it: Item; onDepois: (v: boolean) => void; grande?: boolean }) {
+  const label = it.depois ? "Tirar de Para depois" : "Deixar para depois";
+  if (grande)
+    return (
+      <button
+        type="button"
+        onClick={() => onDepois(!it.depois)}
+        className={cn("inline-flex h-10 items-center gap-2 rounded-full px-4 text-[13px] font-semibold", it.depois ? "bg-primary text-white" : "bg-muted hover:text-primary")}
+      >
+        <Clock className="size-4" /> {label}
+      </button>
+    );
   return (
-    <img
-      src={url}
-      alt=""
-      loading="lazy"
-      onError={() => setErro(true)}
-      className={cn("bg-white object-contain", className)}
-    />
+    <button
+      type="button"
+      onClick={() => onDepois(!it.depois)}
+      title={label}
+      aria-label={label}
+      aria-pressed={it.depois}
+      className={cn(
+        "absolute top-2 right-2 flex size-8 items-center justify-center rounded-full shadow-sm ring-1 transition-colors",
+        it.depois ? "bg-primary text-white ring-primary" : "bg-white/95 text-foreground ring-border hover:text-primary",
+      )}
+    >
+      <Clock className="size-4" />
+    </button>
   );
 }
 
-function Cartao({
-  it,
-  novo,
-  onAbrir,
-  onSoltar,
-}: {
-  it: Item;
-  novo: boolean;
-  onAbrir: () => void;
-  onSoltar: (d: Solta) => void;
-}) {
+function Cartao({ it, novo, onAbrir, onSoltar, onDepois }: { it: Item; novo: boolean; onAbrir: () => void; onSoltar: (d: Solta) => void; onDepois: (v: boolean) => void }) {
   const capa = it.manual?.url || it.fotoDoPost;
   const [alvo, setAlvo] = React.useState(false);
   return (
-    <motion.li
-      layout
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3 }}
-      className="flex min-w-0 flex-col rounded-[24px] bg-card p-3"
-    >
-      <button
-        type="button"
-        onClick={onAbrir}
-        onDragOver={(e) => {
-          if (!temImagem(e.dataTransfer)) return;
-          e.preventDefault();
-          e.dataTransfer.dropEffect = "copy";
-          setAlvo(true);
-        }}
-        onDragLeave={() => setAlvo(false)}
-        onDrop={(e) => {
-          e.preventDefault();
-          setAlvo(false);
-          onSoltar(lerSolta(e.dataTransfer));
-        }}
-        className={cn(
-          "group relative block aspect-square w-full overflow-hidden rounded-[18px] ring-1 transition-shadow",
-          alvo ? "ring-2 ring-primary" : "ring-border",
-        )}
-        aria-label={`Trocar a foto de ${it.titulo}`}
-      >
-        <Foto
-          url={capa}
-          className="size-full transition-transform duration-300 group-hover:scale-[1.03]"
-        />
-        {alvo && (
-          <span className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-primary-soft/90 text-[12.5px] font-semibold text-primary">
-            <Upload className="size-5" /> Solte para enquadrar
+    <motion.li layout initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }} className="flex min-w-0 flex-col rounded-[24px] bg-card p-3">
+      <div className="relative">
+        <button
+          type="button"
+          onClick={onAbrir}
+          onDragOver={(e) => {
+            if (!temImagem(e.dataTransfer)) return;
+            e.preventDefault();
+            e.dataTransfer.dropEffect = "copy";
+            setAlvo(true);
+          }}
+          onDragLeave={() => setAlvo(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setAlvo(false);
+            onSoltar(lerSolta(e.dataTransfer));
+          }}
+          className={cn("group relative block aspect-square w-full overflow-hidden rounded-[18px] ring-1 transition-shadow", alvo ? "ring-2 ring-primary" : "ring-border")}
+          aria-label={`Trocar a foto de ${it.titulo}`}
+        >
+          <Foto url={capa} className="size-full transition-transform duration-300 group-hover:scale-[1.03]" />
+          {alvo && (
+            <span className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-primary-soft/90 text-[12.5px] font-semibold text-primary">
+              <Upload className="size-5" /> Solte para enquadrar
+            </span>
+          )}
+          <span className="absolute inset-x-2 bottom-2 flex items-center justify-center gap-1.5 rounded-full bg-foreground/80 py-1.5 text-[12px] font-semibold text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+            <ImagePlus className="size-3.5" /> Trocar foto
           </span>
-        )}
-        <span className="absolute inset-x-2 bottom-2 flex items-center justify-center gap-1.5 rounded-full bg-foreground/80 py-1.5 text-[12px] font-semibold text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
-          <ImagePlus className="size-3.5" /> Trocar foto
-        </span>
-        <span className="absolute top-2 left-2 flex flex-wrap gap-1">
-          {novo && (
-            <span className="rounded-full bg-accent px-2 py-0.5 text-[10.5px] font-bold text-accent-foreground">
-              Novo
-            </span>
-          )}
-          {it.manual && (
-            <span className="flex items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-[10.5px] font-bold text-white">
-              <Check className="size-3" /> Sua foto
-            </span>
-          )}
-        </span>
-      </button>
+          <span className="absolute top-2 left-2 flex flex-wrap gap-1">
+            {novo && <span className="rounded-full bg-accent px-2 py-0.5 text-[10.5px] font-bold text-accent-foreground">Novo</span>}
+            {it.manual && (
+              <span className="flex items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-[10.5px] font-bold text-white">
+                <Check className="size-3" /> Sua foto
+              </span>
+            )}
+            {it.depois && <span className="rounded-full bg-foreground/80 px-2 py-0.5 text-[10.5px] font-bold text-white">Para depois</span>}
+          </span>
+        </button>
+        <BotaoDepois it={it} onDepois={onDepois} />
+      </div>
       <div className="mt-3 min-w-0 px-1">
         <a
           href={googleImagens(it.titulo)}
@@ -251,11 +224,7 @@ function Cartao({
         <div className="mt-1.5 flex items-center justify-between gap-2 text-[12px]">
           <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
             <span className="font-bold tabular-nums">{brl(it.por)}</span>
-            {it.pct ? (
-              <span className="rounded-full bg-accent px-2 py-0.5 text-[10.5px] font-bold text-accent-foreground">
-                -{it.pct}%
-              </span>
-            ) : null}
+            {it.pct ? <span className="rounded-full bg-accent px-2 py-0.5 text-[10.5px] font-bold text-accent-foreground">-{it.pct}%</span> : null}
           </span>
           <a
             href={mlUrl(it.pkey, it.link) || undefined}
@@ -270,16 +239,9 @@ function Cartao({
         </div>
         <div className="mt-1.5 flex items-center justify-between gap-2 text-[11.5px] text-muted-foreground">
           <span className="truncate">{quando(it.saiuEm)}</span>
-          {it.vezes > 1 ? (
-            <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 tabular-nums">
-              {it.vezes}x
-            </span>
-          ) : null}
+          {it.vezes > 1 ? <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 tabular-nums">{it.vezes}x</span> : null}
         </div>
-        <div
-          className="mt-0.5 truncate text-[11.5px] text-muted-foreground"
-          title={it.fonte}
-        >
+        <div className="mt-0.5 truncate text-[11.5px] text-muted-foreground" title={it.fonte}>
           {it.fonte || "—"}
         </div>
       </div>
@@ -301,19 +263,7 @@ function CartaoSkel({ i }: { i: number }) {
   );
 }
 
-function Modal({
-  it,
-  jid,
-  solta,
-  onFechar,
-  onMudou,
-}: {
-  it: Item;
-  jid: string | null;
-  solta: Solta | null;
-  onFechar: () => void;
-  onMudou: () => void;
-}) {
+function Modal({ it, jid, solta, onFechar, onMudou, onDepois }: { it: Item; jid: string | null; solta: Solta | null; onFechar: () => void; onMudou: () => void; onDepois: (v: boolean) => void }) {
   const [busy, setBusy] = React.useState<string | null>(null);
   const [editando, setEditando] = React.useState<string | null>(null);
   const [arrastando, setArrastando] = React.useState(false);
@@ -327,8 +277,7 @@ function Modal({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [solta]);
   React.useEffect(() => {
-    const k = (e: KeyboardEvent) =>
-      e.key === "Escape" && (editando ? setEditando(null) : onFechar());
+    const k = (e: KeyboardEvent) => e.key === "Escape" && (editando ? setEditando(null) : onFechar());
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
   }, [onFechar, editando]);
@@ -363,25 +312,15 @@ function Modal({
   }
   function escolher(f: File | undefined) {
     if (!f) return;
-    if (!f.type.startsWith("image/"))
-      return void toast.error("Escolha uma imagem (JPG, PNG ou WEBP)");
+    if (!f.type.startsWith("image/")) return void toast.error("Escolha uma imagem (JPG, PNG ou WEBP)");
     abrir(() => lerFoto(f));
   }
   async function salvar(base64: string) {
-    if (
-      await acao(
-        "salvar",
-        { action: "cena", base64 },
-        "Enquadramento salvo: o próximo post deste produto sai com ele",
-      )
-    ) {
+    if (await acao("salvar", { action: "cena", base64 }, "Enquadramento salvo: o próximo post deste produto sai com ele")) {
       setEditando(null);
     }
   }
-  const previa =
-    mostravel(vendo) && jid
-      ? `/api/fontes-previa/foto?url=${encodeURIComponent(vendo)}&pct=${it.pct || ""}&jid=${encodeURIComponent(jid)}`
-      : null;
+  const previa = mostravel(vendo) && jid ? `/api/fontes-previa/foto?url=${encodeURIComponent(vendo)}&pct=${it.pct || ""}&jid=${encodeURIComponent(jid)}` : null;
 
   return (
     <motion.div
@@ -404,44 +343,25 @@ function Modal({
       >
         <div className="flex items-start justify-between gap-3 border-b border-border px-5 py-4">
           <div className="min-w-0">
-            <h2 className="line-clamp-2 text-[15px] leading-snug font-bold">
-              {it.titulo}
-            </h2>
+            <h2 className="line-clamp-2 text-[15px] leading-snug font-bold">{it.titulo}</h2>
             <p className="mt-0.5 truncate text-[12px] text-muted-foreground">
               {it.pkey} · {quando(it.saiuEm)} · {it.fonte}
             </p>
           </div>
-          <button
-            onClick={onFechar}
-            aria-label="Fechar"
-            className="flex size-9 shrink-0 items-center justify-center rounded-full border border-border hover:bg-muted"
-            autoFocus
-          >
+          <button onClick={onFechar} aria-label="Fechar" className="flex size-9 shrink-0 items-center justify-center rounded-full border border-border hover:bg-muted" autoFocus>
             <X className="size-4" />
           </button>
         </div>
         {editando ? (
-          <Enquadrar
-            src={editando}
-            salvando={busy === "salvar"}
-            onCancelar={() => setEditando(null)}
-            onSalvar={salvar}
-          />
+          <Enquadrar src={editando} salvando={busy === "salvar"} onCancelar={() => setEditando(null)} onSalvar={salvar} />
         ) : (
           <div className="grid min-h-0 flex-1 grid-cols-1 gap-5 overflow-y-auto p-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
             <div className="min-w-0">
-              <p className="mb-2 text-[12px] font-semibold text-muted-foreground">
-                Como sai no grupo
-              </p>
+              <p className="mb-2 text-[12px] font-semibold text-muted-foreground">Como sai no grupo</p>
               <div className="aspect-square w-full overflow-hidden rounded-[20px] bg-muted ring-1 ring-border">
                 {previa ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    key={previa}
-                    src={previa}
-                    alt="Prévia do post"
-                    className="size-full object-contain"
-                  />
+                  <img key={previa} src={previa} alt="Prévia do post" className="size-full object-contain" />
                 ) : (
                   <Foto url={vendo} className="size-full" />
                 )}
@@ -470,18 +390,13 @@ function Modal({
                   disabled={!!busy}
                   className="mt-3 inline-flex h-10 items-center gap-2 rounded-full bg-muted px-4 text-[13px] font-semibold hover:text-primary disabled:opacity-60"
                 >
-                  <Crop className="size-4" />{" "}
-                  {busy === "abrir"
-                    ? "Abrindo…"
-                    : "Ajustar o enquadramento desta foto"}
+                  <Crop className="size-4" /> {busy === "abrir" ? "Abrindo…" : "Ajustar o enquadramento desta foto"}
                 </button>
               )}
             </div>
             <div className="flex min-w-0 flex-col gap-4">
               <div>
-                <p className="mb-2 text-[12px] font-semibold text-muted-foreground">
-                  Enviar uma foto mais profissional
-                </p>
+                <p className="mb-2 text-[12px] font-semibold text-muted-foreground">Enviar uma foto mais profissional</p>
                 <button
                   type="button"
                   onClick={() => input.current?.click()}
@@ -501,21 +416,12 @@ function Modal({
                   disabled={!!busy}
                   className={cn(
                     "flex w-full flex-col items-center justify-center gap-1.5 rounded-[20px] border-2 border-dashed px-4 py-6 text-center transition-colors disabled:opacity-60",
-                    arrastando
-                      ? "border-primary bg-primary-soft"
-                      : "border-border hover:border-primary hover:bg-primary-soft/50",
+                    arrastando ? "border-primary bg-primary-soft" : "border-border hover:border-primary hover:bg-primary-soft/50",
                   )}
                 >
                   <Upload className="size-5 text-primary" />
-                  <span className="text-[13px] font-semibold">
-                    {busy === "abrir"
-                      ? "Abrindo a foto…"
-                      : "Escolher ou arrastar a foto"}
-                  </span>
-                  <span className="text-[11.5px] text-muted-foreground">
-                    Do computador ou direto do Google Imagens. Depois você
-                    enquadra no quadrado do post.
-                  </span>
+                  <span className="text-[13px] font-semibold">{busy === "abrir" ? "Abrindo a foto…" : "Escolher ou arrastar a foto"}</span>
+                  <span className="text-[11.5px] text-muted-foreground">Do computador ou direto do Google Imagens. Depois você enquadra no quadrado do post.</span>
                 </button>
                 <input
                   ref={input}
@@ -529,10 +435,7 @@ function Modal({
                 />
               </div>
               <div>
-                <p className="mb-2 text-[12px] font-semibold text-muted-foreground">
-                  Ou escolher na galeria do anúncio{" "}
-                  {it.fotos.length ? `(${it.fotos.length})` : ""}
-                </p>
+                <p className="mb-2 text-[12px] font-semibold text-muted-foreground">Ou escolher na galeria do anúncio {it.fotos.length ? `(${it.fotos.length})` : ""}</p>
                 {it.fotos.length ? (
                   <ul className="grid grid-cols-4 gap-2 sm:grid-cols-5">
                     {it.fotos.map((u) => {
@@ -544,19 +447,11 @@ function Modal({
                             onMouseEnter={() => setVendo(u)}
                             onFocus={() => setVendo(u)}
                             onMouseLeave={() => setVendo(atual)}
-                            onClick={() =>
-                              acao(
-                                u,
-                                { action: "cover", url: u },
-                                "Foto escolhida: o próximo post deste produto sai com ela",
-                              )
-                            }
+                            onClick={() => acao(u, { action: "cover", url: u }, "Foto escolhida: o próximo post deste produto sai com ela")}
                             disabled={!!busy}
                             className={cn(
                               "relative block aspect-square w-full overflow-hidden rounded-[14px] ring-1 transition-shadow",
-                              escolhida
-                                ? "ring-2 ring-primary"
-                                : "ring-border hover:ring-primary",
+                              escolhida ? "ring-2 ring-primary" : "ring-border hover:ring-primary",
                             )}
                             aria-label="Usar esta foto"
                           >
@@ -572,21 +467,14 @@ function Modal({
                     })}
                   </ul>
                 ) : (
-                  <p className="rounded-[16px] bg-muted px-3 py-3 text-[12px] text-muted-foreground">
-                    A galeria deste anúncio ainda não foi lida.
-                  </p>
+                  <p className="rounded-[16px] bg-muted px-3 py-3 text-[12px] text-muted-foreground">A galeria deste anúncio ainda não foi lida.</p>
                 )}
               </div>
               <div className="mt-auto flex flex-wrap items-center gap-2 pt-1">
+                <BotaoDepois it={it} onDepois={onDepois} grande />
                 {it.manual && (
                   <button
-                    onClick={() =>
-                      acao(
-                        "clear",
-                        { action: "clear" },
-                        "Voltou para a foto automática do anúncio",
-                      )
-                    }
+                    onClick={() => acao("clear", { action: "clear" }, "Voltou para a foto automática do anúncio")}
                     disabled={!!busy}
                     className="inline-flex h-10 items-center gap-2 rounded-full border border-border px-4 text-[13px] font-semibold hover:text-danger disabled:opacity-60"
                   >
@@ -621,18 +509,16 @@ function Modal({
 export default function BibliotecaPage() {
   const [grupo, setGrupo] = useGrupo();
   const [dias, setDias] = React.useState<number>(7);
+  const [lista, setLista] = React.useState<Lista>("todos");
   const [busca, setBusca] = React.useState("");
   const [q, setQ] = React.useState("");
   React.useEffect(() => {
     const t = setTimeout(() => setQ(busca.trim()), 300);
     return () => clearTimeout(t);
   }, [busca]);
-  const url = `/api/biblioteca?nicho=${grupo}&dias=${dias}${q ? `&q=${encodeURIComponent(q)}` : ""}`;
-  const { data: raw, reload } = useApi<Biblioteca & { _url?: string }>(
-    url,
-    10_000,
-  );
-  const data = raw && raw.nicho === grupo ? raw : null;
+  const url = `/api/biblioteca?nicho=${grupo}&dias=${dias}${lista === "depois" ? "&lista=depois" : ""}${q ? `&q=${encodeURIComponent(q)}` : ""}`;
+  const { data: raw, reload } = useApi<Biblioteca & { _url?: string }>(url, 10_000);
+  const data = raw && raw.nicho === grupo && raw.lista === lista ? raw : null;
   const [aberto, setAberto] = React.useState<string | null>(null);
   const [solta, setSolta] = React.useState<Solta | null>(null);
 
@@ -642,16 +528,14 @@ export default function BibliotecaPage() {
   React.useEffect(() => {
     vistos.current = null;
     setNovos(new Set());
-  }, [grupo, dias, q]);
+  }, [grupo, dias, q, lista]);
   React.useEffect(() => {
     if (!data) return;
     if (!vistos.current) {
       vistos.current = new Set(data.itens.map((i) => i.pkey + i.saiuEm));
       return;
     }
-    const chegaram = data.itens
-      .map((i) => i.pkey + i.saiuEm)
-      .filter((k) => !vistos.current!.has(k));
+    const chegaram = data.itens.map((i) => i.pkey + i.saiuEm).filter((k) => !vistos.current!.has(k));
     if (chegaram.length) {
       chegaram.forEach((k) => vistos.current!.add(k));
       setNovos((s) => new Set([...s, ...chegaram]));
@@ -659,14 +543,29 @@ export default function BibliotecaPage() {
   }, [data]);
 
   const itemAberto = data?.itens.find((i) => i.pkey === aberto) || null;
+  // na lista "Para depois", o produto tirado da lista some dela; o modal continua aberto com ele
+  const [ultimo, setUltimo] = React.useState<Item | null>(null);
+  React.useEffect(() => {
+    if (itemAberto) setUltimo(itemAberto);
+  }, [itemAberto]);
+  const noModal = itemAberto || (aberto && ultimo?.pkey === aberto ? ultimo : null);
+
+  async function marcarDepois(it: Item, v: boolean) {
+    try {
+      await api("/api/biblioteca", { method: "POST", json: { pkey: it.pkey, depois: v } });
+      toast.success(v ? "Separado em Para depois" : "Tirado de Para depois");
+      setUltimo((u) => (u?.pkey === it.pkey ? { ...u, depois: v } : u));
+      reload();
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
+  }
 
   return (
     <div className="pr-1">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-[34px] font-semibold tracking-tight">
-            Biblioteca de produtos
-          </h1>
+          <h1 className="text-[34px] font-semibold tracking-tight">Biblioteca de produtos</h1>
           <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted-foreground">
             <span className="inline-flex items-center gap-1.5">
               <span className="relative flex size-2">
@@ -675,13 +574,7 @@ export default function BibliotecaPage() {
               </span>
               Ao vivo
             </span>
-            {data ? (
-              <span className="truncate">
-                {data.grupo || "Grupo não marcado em Grupos"}
-              </span>
-            ) : (
-              <Skel w={180} h={11} />
-            )}
+            {data ? <span className="truncate">{data.grupo || "Grupo não marcado em Grupos"}</span> : <Skel w={180} h={11} />}
           </p>
         </div>
         <Abas value={grupo} onChange={setGrupo} options={GRUPOS} />
@@ -689,42 +582,50 @@ export default function BibliotecaPage() {
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
-          <div
-            role="tablist"
-            aria-label="Período"
-            className="flex shrink-0 gap-1 rounded-full bg-card p-1"
-          >
-            {PERIODOS.map((p) => (
+          <div role="tablist" aria-label="Lista" className="flex shrink-0 gap-1 rounded-full bg-card p-1">
+            {(["todos", "depois"] as const).map((l) => (
               <button
-                key={p.d}
+                key={l}
                 role="tab"
-                aria-selected={dias === p.d}
-                onClick={() => setDias(p.d)}
-                className={cn(
-                  "h-9 rounded-full px-4 text-[13px] font-semibold transition-colors",
-                  dias === p.d ? "bg-primary text-white" : "hover:text-primary",
-                )}
+                aria-selected={lista === l}
+                onClick={() => setLista(l)}
+                className={cn("inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-[13px] font-semibold transition-colors", lista === l ? "bg-primary text-white" : "hover:text-primary")}
               >
-                {p.label}
+                {l === "todos" ? (
+                  "Todos"
+                ) : (
+                  <>
+                    <Clock className="size-3.5" /> Para depois
+                    <span className={cn("min-w-5 rounded-full px-1.5 text-center text-[11px] tabular-nums", lista === l ? "bg-white/25" : "bg-muted")}>
+                      {raw && raw.nicho === grupo ? raw.paraDepois : "·"}
+                    </span>
+                  </>
+                )}
               </button>
             ))}
           </div>
+          {lista === "todos" && (
+            <div role="tablist" aria-label="Período" className="flex shrink-0 gap-1 rounded-full bg-card p-1">
+              {PERIODOS.map((p) => (
+                <button
+                  key={p.d}
+                  role="tab"
+                  aria-selected={dias === p.d}
+                  onClick={() => setDias(p.d)}
+                  className={cn("h-9 rounded-full px-4 text-[13px] font-semibold transition-colors", dias === p.d ? "bg-primary text-white" : "hover:text-primary")}
+                >
+                  {p.label}
+                </button>
+              ))}
+            </div>
+          )}
           <p className="text-[12.5px] text-muted-foreground tabular-nums">
-            {data ? (
-              `${data.total} produtos · ${data.comFoto} com foto sua`
-            ) : (
-              <Skel w={160} h={11} />
-            )}
+            {data ? lista === "depois" ? `${data.total} para ajustar a foto` : `${data.total} produtos · ${data.comFoto} com foto sua` : <Skel w={160} h={11} />}
           </p>
         </div>
         <label className="flex h-11 w-full items-center gap-2 rounded-full bg-card px-4 sm:w-[300px]">
           <Search className="size-4 shrink-0 text-muted-foreground" />
-          <input
-            value={busca}
-            onChange={(e) => setBusca(e.target.value)}
-            placeholder="Buscar produto ou MLB"
-            className="min-w-0 flex-1 bg-transparent text-[13px] outline-none"
-          />
+          <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar produto ou MLB" className="min-w-0 flex-1 bg-transparent text-[13px] outline-none" />
         </label>
       </div>
 
@@ -746,26 +647,23 @@ export default function BibliotecaPage() {
                 setSolta(d);
                 setAberto(it.pkey);
               }}
+              onDepois={(v) => marcarDepois(it, v)}
             />
           ))}
         </ul>
       ) : (
         <div className="rounded-[26px] bg-card px-6 py-14 text-center">
-          <p className="text-[15px] font-bold">
-            {q
-              ? "Nenhum produto com essa busca"
-              : "Nenhum produto saiu nesse período"}
-          </p>
+          <p className="text-[15px] font-bold">{q ? "Nenhum produto com essa busca" : lista === "depois" ? "Nada separado para depois" : "Nenhum produto saiu nesse período"}</p>
           <p className="mt-1 text-[12.5px] text-muted-foreground">
-            Cada produto que sair no grupo aparece aqui sozinho.
+            {lista === "depois" ? "Toque no relógio de um produto para separar aqui e ajustar a foto depois." : "Cada produto que sair no grupo aparece aqui sozinho."}
           </p>
         </div>
       )}
 
       <AnimatePresence>
-        {itemAberto && (
+        {noModal && (
           <Modal
-            it={itemAberto}
+            it={noModal}
             jid={data?.jid || null}
             solta={solta}
             onFechar={() => {
@@ -773,6 +671,7 @@ export default function BibliotecaPage() {
               setSolta(null);
             }}
             onMudou={reload}
+            onDepois={(v) => marcarDepois(noModal, v)}
           />
         )}
       </AnimatePresence>

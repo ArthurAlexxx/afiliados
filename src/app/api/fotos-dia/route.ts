@@ -90,7 +90,10 @@ export async function POST(req: Request) {
       const { salvarCena } = await import("@/lib/cenas");
       const host = req.headers.get("x-forwarded-host") || req.headers.get("host") || new URL(req.url).host;
       const proto = req.headers.get("x-forwarded-proto") || new URL(req.url).protocol.replace(":", "");
-      return Response.json({ ok: true, ...(await salvarCena(x.pkey, Buffer.from(x.base64.replace(/^data:[^,]+,/, ""), "base64"), `${proto}://${host}`)) });
+      const r = await salvarCena(x.pkey, Buffer.from(x.base64.replace(/^data:[^,]+,/, ""), "base64"), `${proto}://${host}`);
+      // foto ajustada: sai do "para depois" da Biblioteca
+      db().prepare("DELETE FROM produto_depois WHERE pkey = ?").run(x.pkey);
+      return Response.json({ ok: true, ...r });
     }
     if (b.action === "baixar") {
       const urls = ((b as { urls?: unknown[] }).urls || []).filter((u): u is string => typeof u === "string" && u.length < 4000);
