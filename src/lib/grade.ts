@@ -519,7 +519,7 @@ export async function gradeTick(): Promise<string> {
     const espelho = fontes.fontesNaGradeLigado() ? fontes.espelhoJid() : null;
     if (espelho && !jids.includes(espelho)) jids.push(espelho);
     for (const jid of jids) {
-      if (!robotOn(jid)) continue;
+      if (!robotOn(jid) && jid !== espelho) continue; // o espelho de teste segue a chave das fontes, não o robô da grade
       // grade montada com outro jeito de sortear (ex.: antes dos picos de 12h e 17h): sorteia de novo o que falta, uma vez
       if (getState(shapeKey(jid, day)) !== shapeSig()) {
         const r = await reshuffle(jid, day);
