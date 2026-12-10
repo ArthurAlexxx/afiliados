@@ -258,7 +258,7 @@ export default function FontesAoVivo() {
               <span className="inline-flex items-center gap-1.5">
                 {ligado ? (
                   <>
-                    <Send className="size-3.5 text-primary" /> Postando no grupo: cada oferta pronta sai na hora (mín. 5 min entre posts, até 12 por hora); a mineração só cobre as horas paradas
+                    <Send className="size-3.5 text-primary" /> Postando no grupo: cada oferta pronta sai na hora (até 20 por hora); a mineração só cobre as horas paradas
                   </>
                 ) : (
                   <>
