@@ -26,7 +26,7 @@ export type ConvertResult = {
  * Converte qualquer link do Mercado Livre (inclusive links de afiliado de outras pessoas,
  * meli.la / mercadolivre.com/sec) no link de afiliado configurado, já encurtado.
  */
-export async function convertMeliLink(url: string, s: Settings, opts: { wantImage?: boolean } = {}): Promise<ConvertResult> {
+export async function convertMeliLink(url: string, s: Settings, opts: { wantImage?: boolean; semPagina?: boolean } = {}): Promise<ConvertResult> {
   const original = normalizeUrl(url);
   const result: ConvertResult = { ok: false, original };
   try {
@@ -34,6 +34,13 @@ export async function convertMeliLink(url: string, s: Settings, opts: { wantImag
     result.resolved = resolved;
 
     let ref = findMeliId(resolved);
+    // posts das fontes (Arthur, 10/dez: "única coisa que temos que fazer é gerar nosso link, única req"): não abre a página
+    if (!ref && opts.semPagina) {
+      result.error = /\/social\//.test(resolved)
+        ? "Link de página de afiliado: o produto só aparece abrindo a página, e o painel não abre páginas do ML."
+        : "Não encontrei o ID do produto (MLB) no link.";
+      return result;
+    }
     let html = "";
     // Links de afiliado (páginas /social/...) não trazem o ID na URL: procura no HTML.
     if (!ref || opts.wantImage) {

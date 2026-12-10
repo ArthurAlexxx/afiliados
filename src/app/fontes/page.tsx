@@ -108,7 +108,7 @@ function Oferta({ it, destino, nova, agora, grade }: { it: PreviaItem; destino: 
           <WaPreview text={it.texto} image={foto} time={horaDe(it.quando)} className="p-3" />
           <p className="mt-2 flex items-center gap-1.5 text-[11.5px] text-muted-foreground">
             {foto ? <Camera className="size-3.5 shrink-0" /> : <ImageOff className="size-3.5 shrink-0" />}
-            {foto ? "Foto principal do anúncio no ML, com a nossa marca d'água" : "Sem foto oficial do ML para este anúncio"}
+            {foto ? "Foto da mensagem da fonte, com a nossa marca d'água" : "A mensagem da fonte veio sem foto"}
           </p>
           <dl className="mt-3 grid grid-cols-3 gap-2 text-[11.5px]">
             <div className="min-w-0 rounded-2xl bg-muted px-3 py-2">

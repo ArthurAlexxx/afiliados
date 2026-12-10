@@ -19,11 +19,22 @@ export function withBaixou(text: string, pct: number | null): string {
   return `📉 *Baixou ${pct}%*\n\n${text}`;
 }
 
+/** Foto de uma mensagem de grupo de fonte (posts das fontes): "fonte:<jid do grupo>/<id da mensagem>". */
+const FOTO_FONTE = "fonte:";
+export const fotoDaFonte = (jid: string, msgId: string) => `${FOTO_FONTE}${jid}/${msgId}`;
+
 /**
- * Foto do post: a grande do mlstatic (a pequena vem comprida e o WhatsApp amplia) ou uma foto de cena nossa,
+ * Foto do post: a da mensagem da fonte (baixada do WhatsApp), a grande do mlstatic (a pequena vem comprida e o WhatsApp amplia) ou uma foto de cena nossa,
  * guardada no volume (lib/cenas). Nunca baixa de outro endereço.
  */
 export async function fetchPostPhoto(imageUrl: string): Promise<Buffer> {
+  if (imageUrl.startsWith(FOTO_FONTE)) {
+    const [jid, id] = imageUrl.slice(FOTO_FONTE.length).split("/");
+    const { midiaDaMensagem } = await import("./evolution.ts");
+    const r = await midiaDaMensagem(id, { jid });
+    if (!r.base64) throw new Error("imagem: a mensagem da fonte não tem foto para baixar");
+    return Buffer.from(r.base64, "base64");
+  }
   const cena = arquivoDaCena(imageUrl);
   if (cena) {
     if (!fs.existsSync(cena)) throw new Error("imagem: foto de cena não encontrada");
