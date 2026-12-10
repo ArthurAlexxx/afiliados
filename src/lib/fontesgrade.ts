@@ -12,6 +12,7 @@ import { getState, setState } from "./settings.ts";
 import { gradeConfig, todayTz, type GradeRow } from "./grade.ts";
 import { normKey } from "./gradephotos.ts";
 import { previaPronta, type PreviaItem } from "./fontesprevia.ts";
+import { feedGroup } from "./telegram.ts";
 
 export const FONTE_PREFIXO = "Fontes · ";
 export const fontesNaGradeLigado = () => getState("fontesNaGrade") === "1";
@@ -62,13 +63,19 @@ export function fontesNaGradeHoje(jid: string | null, day = todayTz()) {
 
 /** Grupo de destino com os posts das fontes ligados: só as fontes postam nele, a grade minerada não sai. */
 export function postaSoFontes(jid: string) {
-  return fontesNaGradeLigado() && previaPronta()?.destino === jid;
+  return fontesNaGradeLigado() && destinoDasFontes() === jid;
 }
+
+/**
+ * Grupo de produção das fontes, lido da configuração dos grupos (não da prévia): logo depois de um deploy a prévia ainda
+ * não está pronta, e sem isto a grade minerada voltava a postar até ela ficar pronta.
+ */
+export const destinoDasFontes = () => feedGroup("baby")?.jid || null;
 
 /** Grupos que recebem as ofertas das fontes: o de produção (destino da prévia) e o espelho de teste. */
 export function gruposDasFontes(): { destino: string | null; espelho: string | null } {
   if (!fontesNaGradeLigado()) return { destino: null, espelho: null };
-  return { destino: previaPronta()?.destino || null, espelho: espelhoJid() };
+  return { destino: destinoDasFontes(), espelho: espelhoJid() };
 }
 
 /**
