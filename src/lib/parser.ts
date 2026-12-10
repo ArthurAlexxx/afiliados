@@ -218,7 +218,7 @@ export function parsePromo(text: string): ParsedPromo {
 
   // ---- cupom
   let cupom = "";
-  const BAD = /^(de|do|da|no|na|para|off|desconto|aplicado|automatico|automático|resgate|ative|ativar|esgotado|surpresa|hoje|pegue|use|dispon[ií]vel|link|abaixo|exclusivo)$/i;
+  const BAD = /^(de|do|da|no|na|para|off|desconto|aplicado|automatico|automático|resgate|ative|ativar|esgotado|surpresa|hoje|pegue|use|dispon[ií]vel|link|abaixo|exclusivo|mercado|meli|livre|ml|shopee|amazon|magalu|loja|v[áa]lido|ativo|gr[áa]tis|para|agora)$/i; // 10/dez: "TEM CUPOM MERCADO LIVRE" virou "Cupom: MERCADO"
   const cm =
     text.match(/cupom(?:\s+de\s+desconto)?\s*[:\-–]?\s*[*_`"']*([A-Z0-9][A-Z0-9_-]{2,24})[*_`"']*/i) ||
     text.match(/(?:use|c[óo]digo)\s*[:\-–]?\s*[*_`"']*([A-Z0-9][A-Z0-9_-]{3,24})/i);
