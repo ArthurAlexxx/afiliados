@@ -14,7 +14,7 @@ export function GET() {
          (SELECT COUNT(*) FROM images i WHERE i.group_jid = g.jid) photos,
          (SELECT COUNT(*) FROM posts p WHERE p.source_jid = g.jid) captured,
          (SELECT COUNT(*) FROM posts p WHERE p.source_jid = g.jid AND p.status='sent') sent
-       FROM groups g ORDER BY CASE g.role WHEN 'destination' THEN 0 WHEN 'general' THEN 1 WHEN 'baby' THEN 1 WHEN 'babysource' THEN 2 WHEN 'deals' THEN 2 WHEN 'source' THEN 3 ELSE 4 END, g.name COLLATE NOCASE`,
+       FROM groups g ORDER BY CASE g.role WHEN 'destination' THEN 0 WHEN 'general' THEN 1 WHEN 'baby' THEN 1 WHEN 'men' THEN 1 WHEN 'babysource' THEN 2 WHEN 'mensource' THEN 2 WHEN 'deals' THEN 2 WHEN 'source' THEN 3 ELSE 4 END, g.name COLLATE NOCASE`,
     )
     .all();
   return Response.json({ rows });
@@ -68,7 +68,7 @@ export async function PATCH(req: Request) {
     else db().prepare("UPDATE images SET disabled = 0 WHERE group_jid = ?").run(jid);
     return Response.json({ ok: true });
   }
-  if (!jid || !role || !["none", "source", "destination", "deals", "general", "baby", "babysource"].includes(role)) {
+  if (!jid || !role || !["none", "source", "destination", "deals", "general", "baby", "babysource", "men", "mensource"].includes(role)) {
     return Response.json({ error: "dados inválidos" }, { status: 400 });
   }
   // perfume desligado (só Mamãe & Bebê): não deixa marcar grupo de perfume de novo pelo painel
@@ -78,6 +78,7 @@ export async function PATCH(req: Request) {
   // só um grupo de ofertas boas por vez
   if (role === "general") db().prepare("UPDATE groups SET role = 'none' WHERE role = 'general' AND jid <> ?").run(jid.trim());
   if (role === "baby") db().prepare("UPDATE groups SET role = 'none' WHERE role = 'baby' AND jid <> ?").run(jid.trim());
+  if (role === "men") db().prepare("UPDATE groups SET role = 'none' WHERE role = 'men' AND jid <> ?").run(jid.trim());
   if (role === "deals") db().prepare("UPDATE groups SET role = 'none' WHERE role = 'deals' AND jid <> ?").run(jid.trim());
   db()
     .prepare(

@@ -39,7 +39,7 @@ export async function POST(req: Request) {
   if (!jid.endsWith("@g.us")) return Response.json({ error: "informe o jid do grupo" }, { status: 400 });
   // só mexe em grupo que é nosso no painel (destino), nunca em grupo de fonte
   const g = db().prepare("SELECT name, role FROM groups WHERE jid = ?").get(jid) as { name: string; role: string } | undefined;
-  if (!g || !["destination", "deals", "general", "baby"].includes(g.role)) return Response.json({ error: "só grupos de destino do painel" }, { status: 400 });
+  if (!g || !["destination", "deals", "general", "baby", "men"].includes(g.role)) return Response.json({ error: "só grupos de destino do painel" }, { status: 400 });
   const evo = new Evolution(getSettings());
   const done: string[] = [];
   const failed: string[] = [];

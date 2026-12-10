@@ -223,7 +223,7 @@ async function ingestMessage(d: UpsertData, instance: string): Promise<string> {
   const jid = d.key?.remoteJid || "";
   const messageId = d.key?.id || "";
   if (d.key?.fromMe && s.ignoreFromMe) return "ignorado: fromMe";
-  const fonte = jid.endsWith("@g.us") && ["source", "babysource"].includes((db().prepare("SELECT role FROM groups WHERE jid = ?").get(jid) as { role: string } | undefined)?.role || "");
+  const fonte = jid.endsWith("@g.us") && ["source", "babysource", "mensource"].includes((db().prepare("SELECT role FROM groups WHERE jid = ?").get(jid) as { role: string } | undefined)?.role || "");
   if (papelDaInstancia(instance, s) === "leitor") {
     if (!fonte) return "ignorado: número leitor só lê grupos de fonte";
     // a mensagem prova que o leitor está no grupo: a partir de agora o principal não lê mais esse grupo
