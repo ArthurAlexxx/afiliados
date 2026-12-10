@@ -35,8 +35,30 @@ const SUBIU = Date.now();
 const desde = () => Math.max(SUBIU, Number(getState("fontesNaGradeDesde") || 0));
 
 const ultimaVez = (i: PreviaItem) => Math.max(...i.fontes.map((f) => f.quando));
-/** Só oferta com DE e POR do grupo (desconto de 10%+, regra da prévia): Arthur, 10/dez "só postamos com de e por". */
-const pronta = (i: PreviaItem) => i.ok && !!i.pkey && !!i.linkNosso && !!i.texto && !!i.foto && !!i.por && !!i.de && !!i.pct && i.nicho?.ok === true;
+
+/**
+ * Por que a oferta não vai ao grupo (null = vai). A mesma regra decide a fila e o aviso de cada oferta na tela /fontes
+ * (Arthur, 10/dez: "coloque no painel o porque que esses itens são colocados no nosso layout mas não sobem").
+ * Só oferta com DE e POR do grupo (desconto de 10%+): "só postamos com de e por".
+ */
+function motivoFora(i: PreviaItem, jid: string | null, aberto: boolean, ctx: { agora: number; inicio: number; repeatDays: number }): string | null {
+  if (!i.ok) return "Não deu para montar o post";
+  if (i.nicho?.ok === false) return "Fora do nicho";
+  if (!i.nicho) return "Ainda sem a checagem de nicho";
+  if (!i.de || !i.pct) return "O grupo não mandou o preço DE (só postamos com DE e POR, 10% ou mais de desconto)";
+  if (!i.foto) return "Sem foto do produto";
+  if (!i.pkey || !i.linkNosso || !i.texto) return "Post incompleto (sem o nosso link ou o texto)";
+  if (!fontesNaGradeLigado()) return "Posts das fontes desligados";
+  if (!jid) return "Sem grupo de destino";
+  const d = db();
+  const pkey = normKey(i.pkey);
+  if (d.prepare("SELECT 1 FROM grade WHERE jid = ? AND pkey = ? AND status IN ('sent','sending') AND sent_at >= datetime('now', ?) LIMIT 1").get(jid, pkey, `-${Math.max(1, ctx.repeatDays) * 24} hours`))
+    return `Já postado no grupo nos últimos ${ctx.repeatDays} dias`;
+  if (ultimaVez(i) <= ctx.inicio) return "Chegou antes de o painel subir ou de os posts serem ligados";
+  if (!aberto) return "Grupo fora do horário de postar";
+  if (ctx.agora - ultimaVez(i) > RECENTE_MS) return `Passou de ${RECENTE_MS / 60e3} min desde que chegou`;
+  return null;
+}
 
 /** Situação de cada produto das fontes na grade de hoje (para a tela /fontes). */
 export function fontesNaGradeHoje(jid: string | null, day = todayTz()) {
@@ -45,6 +67,22 @@ export function fontesNaGradeHoje(jid: string | null, day = todayTz()) {
     .prepare("SELECT pkey, status, slot_at FROM grade WHERE day = ? AND jid = ? AND source LIKE ? ORDER BY id")
     .all(day, jid, `${FONTE_PREFIXO}%`) as { pkey: string; status: string; slot_at: string | null }[];
   return Object.fromEntries(rows.map((r) => [r.pkey, { status: r.status, slot_at: r.slot_at }]));
+}
+
+/** Motivo de cada oferta da prévia que não entrou na grade de hoje (id da oferta → motivo), para a tela /fontes. */
+export async function motivosDasFontes(itens: PreviaItem[], day = todayTz()): Promise<Record<string, string>> {
+  const jid = destinoDasFontes();
+  const naGrade = fontesNaGradeHoje(jid, day) as Record<string, unknown>;
+  const { groupOpen } = await import("./daily.ts");
+  const aberto = !!jid && groupOpen(jid);
+  const ctx = { agora: Date.now(), inicio: desde(), repeatDays: gradeConfig().repeatDays };
+  const out: Record<string, string> = {};
+  for (const i of itens) {
+    if (i.pkey && naGrade[normKey(i.pkey)]) continue;
+    const m = motivoFora(i, jid, aberto, ctx);
+    if (m) out[i.id] = m;
+  }
+  return out;
 }
 
 /** Grupo de destino com os posts das fontes ligados: só as fontes postam nele, a grade minerada não sai. */
@@ -58,7 +96,6 @@ export function postaSoFontes(jid: string) {
  */
 export const destinoDasFontes = () => feedGroup("baby")?.jid || null;
 
-
 /**
  * Fluxo das fontes (Arthur, 10/dez): a oferta chega da fonte, vira o nosso layout e, pronta, entra na fila do grupo
  * (linha da grade com o horário em que ficou pronta), que manda na ordem de chegada com o respiro e o teto da config
@@ -66,28 +103,22 @@ export const destinoDasFontes = () => feedGroup("baby")?.jid || null;
  */
 export function enfileirarFontes(day: string, aberto: (jid: string) => boolean): number {
   const previa = previaPronta();
-  const destino = fontesNaGradeLigado() ? destinoDasFontes() : null;
+  const jid = fontesNaGradeLigado() ? destinoDasFontes() : null;
   // fora do horário do grupo (antes das 7:30, depois das 23h) a oferta não entra: não acumula fila para a manhã
-  const grupos = [destino].filter((j): j is string => !!j && aberto(j));
-  if (!previa || !grupos.length) return 0;
+  if (!previa || !jid || !aberto(jid)) return 0;
   const d = db();
-  const c = gradeConfig();
-  const agora = Date.now();
-  const inicio = desde();
-  const novas = previa.itens.filter((i) => pronta(i) && agora - ultimaVez(i) <= RECENTE_MS && ultimaVez(i) > inicio).sort((a, b) => ultimaVez(a) - ultimaVez(b));
+  const ctx = { agora: Date.now(), inicio: desde(), repeatDays: gradeConfig().repeatDays };
+  const novas = previa.itens.filter((i) => !motivoFora(i, jid, true, ctx)).sort((a, b) => ultimaVez(a) - ultimaVez(b));
   let n = 0;
-  for (const jid of grupos) {
-    for (const it of novas) {
-      const pkey = normKey(it.pkey!);
-      if (d.prepare("SELECT 1 FROM grade WHERE day = ? AND jid = ? AND pkey = ? AND source LIKE ? LIMIT 1").get(day, jid, pkey, `${FONTE_PREFIXO}%`)) continue;
-      if (d.prepare("SELECT 1 FROM grade WHERE jid = ? AND pkey = ? AND status IN ('sent','sending') AND sent_at >= datetime('now', ?) LIMIT 1").get(jid, pkey, `-${Math.max(1, c.repeatDays) * 24} hours`)) continue;
-      const pos = (d.prepare("SELECT COALESCE(MAX(pos), -1) + 1 p FROM grade WHERE day = ? AND jid = ?").get(day, jid) as { p: number }).p;
-      d.prepare(
-        `INSERT INTO grade (day, jid, pos, slot_at, pkey, title, source, de, por, pct, link, image_url, text, status)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'queued')`,
-      ).run(day, jid, pos, new Date().toISOString(), pkey, it.titulo, `${FONTE_PREFIXO}${it.fontes[0].grupo}`.slice(0, 120), it.de, it.por, it.pct, it.linkNosso, it.foto, it.texto);
-      n++;
-    }
+  for (const it of novas) {
+    const pkey = normKey(it.pkey!);
+    if (d.prepare("SELECT 1 FROM grade WHERE day = ? AND jid = ? AND pkey = ? AND source LIKE ? LIMIT 1").get(day, jid, pkey, `${FONTE_PREFIXO}%`)) continue;
+    const pos = (d.prepare("SELECT COALESCE(MAX(pos), -1) + 1 p FROM grade WHERE day = ? AND jid = ?").get(day, jid) as { p: number }).p;
+    d.prepare(
+      `INSERT INTO grade (day, jid, pos, slot_at, pkey, title, source, de, por, pct, link, image_url, text, status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'queued')`,
+    ).run(day, jid, pos, new Date().toISOString(), pkey, it.titulo, `${FONTE_PREFIXO}${it.fontes[0].grupo}`.slice(0, 120), it.de, it.por, it.pct, it.linkNosso, it.foto, it.texto);
+    n++;
   }
   return n;
 }

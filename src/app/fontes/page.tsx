@@ -27,7 +27,7 @@ const DE_FONTE: Record<string, string> = {
 };
 
 type NaGrade = Record<string, { status: string; slot_at: string | null }>;
-type Dados = Previa & { postar?: { ligado: boolean; naGrade: NaGrade } };
+type Dados = Previa & { postar?: { ligado: boolean; naGrade: NaGrade; motivos?: Record<string, string> } };
 const chave = (k: string | null) => String(k || "").trim().toUpperCase().replace(/^MLB-/, "MLB");
 const SITUACAO: Record<string, string> = { queued: "Na grade", sending: "Enviando", sent: "Postado", removed: "Pulado", failed: "Falhou", missed: "Passou do horário" };
 
@@ -46,7 +46,7 @@ function horaDe(ts: number) {
   return new Date(ts).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" });
 }
 
-function Oferta({ it, destino, nova, agora, grade }: { it: PreviaItem; destino: string | null; nova: boolean; agora: number; grade?: { status: string; slot_at: string | null } }) {
+function Oferta({ it, destino, nova, agora, grade, motivo }: { it: PreviaItem; destino: string | null; nova: boolean; agora: number; grade?: { status: string; slot_at: string | null }; motivo?: string }) {
   const [aberto, setAberto] = React.useState(false);
   const foto = it.foto && destino ? `/api/fontes-previa/foto?url=${encodeURIComponent(it.foto)}&pct=${it.pct || ""}&jid=${encodeURIComponent(destino)}` : null;
   return (
@@ -72,6 +72,8 @@ function Oferta({ it, destino, nova, agora, grade }: { it: PreviaItem; destino: 
               {SITUACAO[grade.status] || grade.status}
               {grade.status === "queued" && grade.slot_at ? ` · ${horaDe(Date.parse(grade.slot_at))}` : ""}
             </span>
+          ) : motivo ? (
+            <span className="rounded-full bg-muted px-2.5 py-1 text-[10.5px] font-bold text-muted-foreground">Não vai ao grupo</span>
           ) : null}
           {nova ? <span className="rounded-full bg-primary px-2.5 py-1 text-[10.5px] font-bold text-white">Nova</span> : null}
         </div>
@@ -99,6 +101,15 @@ function Oferta({ it, destino, nova, agora, grade }: { it: PreviaItem; destino: 
           <Ban className="mt-0.5 size-3.5 shrink-0" />
           <p className="min-w-0 [overflow-wrap:anywhere]">
             <b className="font-semibold">Fora do nicho</b> · {it.nicho.motivo || "não é de bebê, mãe ou criança"}
+          </p>
+        </div>
+      ) : null}
+
+      {motivo && it.ok && it.nicho?.ok !== false ? (
+        <div className="mb-3 flex items-start gap-2 rounded-2xl bg-accent/10 px-3 py-2 text-[12px] text-foreground">
+          <Ban className="mt-0.5 size-3.5 shrink-0 text-accent" />
+          <p className="min-w-0 [overflow-wrap:anywhere]">
+            <b className="font-semibold">Não vai ao grupo</b> · {motivo}
           </p>
         </div>
       ) : null}
@@ -360,7 +371,7 @@ export default function FontesAoVivo() {
         ) : itens.length ? (
           <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
             {itens.map((it) => (
-              <Oferta key={it.id} it={it} destino={data!.destino} nova={novas.has(it.id)} agora={agora} grade={data!.postar?.naGrade[chave(it.pkey)]} />
+              <Oferta key={it.id} it={it} destino={data!.destino} nova={novas.has(it.id)} agora={agora} grade={data!.postar?.naGrade[chave(it.pkey)]} motivo={data!.postar?.motivos?.[it.id]} />
             ))}
           </div>
         ) : (
