@@ -23,7 +23,7 @@ type Numero = {
 };
 type EvoStatus = { configured: boolean; managed: boolean; webhookUrl?: string; numeros: Numero[] };
 type Connect = { ok: boolean; base64?: string; code?: string; pairingCode?: string; state?: string; error?: string };
-type GradeCfg = { minGapSec: number; marginMin: number; repeatDays: number; lateMaxMin: number; peakHours: string[] };
+type GradeCfg = { minGapSec: number; maxPorHora: number; repeatDays: number };
 
 const EASE = [0.23, 1, 0.32, 1] as const;
 
@@ -328,65 +328,58 @@ function NumeroCard({ papel, numero: n, configured, reload, delay }: { papel: Pa
   );
 }
 
-/* ---------------- horários da grade ---------------- */
+/* ---------------- ritmo dos posts das fontes ---------------- */
 
-function GradeRules() {
+/** O que vale para os posts das fontes (lib/fontesgrade + lib/grade): respiro, teto por hora e dias sem repetir. */
+function RitmoDosPosts() {
   const { data } = useApi<{ config: GradeCfg }>("/api/grade");
   const [f, setF] = React.useState<GradeCfg | null>(null);
-  const [peaks, setPeaks] = React.useState("");
   const [busy, setBusy] = React.useState(false);
   React.useEffect(() => {
-    if (data?.config && !f) {
-      setF(data.config);
-      setPeaks(data.config.peakHours.join(", "));
-    }
+    if (data?.config && !f) setF(data.config);
   }, [data, f]);
   async function save() {
     if (!f) return;
     setBusy(true);
     try {
-      const peakHours = peaks
-        .split(/[,\s]+/)
-        .map((h) => h.trim())
-        .filter(Boolean)
-        .map((h) => (/^\d{1,2}$/.test(h) ? `${h.padStart(2, "0")}:00` : h.padStart(5, "0")));
-      const r = await api<{ config: GradeCfg }>("/api/grade", { method: "POST", json: { action: "config", config: { ...f, peakHours } } });
+      const r = await api<{ config: GradeCfg }>("/api/grade", {
+        method: "POST",
+        json: { action: "config", config: { minGapSec: f.minGapSec, maxPorHora: f.maxPorHora, repeatDays: f.repeatDays } },
+      });
       setF(r.config);
-      setPeaks(r.config.peakHours.join(", "));
-      toast.success("Horários salvos");
+      toast.success("Ritmo salvo");
     } catch (e) {
       toast.error((e as Error).message);
     } finally {
       setBusy(false);
     }
   }
-  const num = (k: keyof Omit<GradeCfg, "peakHours">) => ({
-    value: f ? String(f[k]) : "",
+  const num = (k: "minGapSec" | "maxPorHora" | "repeatDays") => ({
+    value: f ? String(f[k] ?? 0) : "",
     onChange: (e: React.ChangeEvent<HTMLInputElement>) => f && setF({ ...f, [k]: Number(e.target.value) || 0 }),
     type: "number" as const,
     min: 0,
     className: INPUT,
     disabled: !f,
   });
+  const campo = <T,>(v: T) => (f ? v : <Skel w="100%" h={40} className="!block" />);
   return (
     <Card delay={0.06} className="flex h-full flex-col">
-      <Head icon={Clock} title="Horários da grade" sub="Como o robô espalha os posts no dia" />
-      <div className="mt-5 grid flex-1 grid-cols-2 gap-4">
-        <div className="col-span-2">
-          <Field label="Horários de pico" hint="Mais posts perto desses horários. Ex.: 12:00, 17:00">
-            {f ? <input value={peaks} onChange={(e) => setPeaks(e.target.value)} className={INPUT} /> : <Skel w="100%" h={40} className="!block" />}
-          </Field>
-        </div>
-        <Field label="Respiro entre posts (s)">{f ? <input {...num("minGapSec")} /> : <Skel w="100%" h={40} className="!block" />}</Field>
-        <Field label="Dias sem repetir produto">{f ? <input {...num("repeatDays")} /> : <Skel w="100%" h={40} className="!block" />}</Field>
-        <Field label="Distância do bom dia/boa noite (min)">{f ? <input {...num("marginMin")} /> : <Skel w="100%" h={40} className="!block" />}</Field>
-        <Field label="Atraso máximo (min)" hint="Passou disso, o post é pulado">
-          {f ? <input {...num("lateMaxMin")} /> : <Skel w="100%" h={40} className="!block" />}
+      <Head icon={Clock} title="Ritmo dos posts" sub="Vale para os dois grupos. A oferta da fonte sai assim que fica pronta, dentro do horário do grupo." />
+      <div className="mt-5 grid flex-1 grid-cols-1 gap-4 sm:grid-cols-3">
+        <Field label="Respiro entre posts (s)" hint="0 = sai na hora">
+          {campo(<input {...num("minGapSec")} />)}
+        </Field>
+        <Field label="Máximo de posts por hora" hint="0 = sem limite">
+          {campo(<input {...num("maxPorHora")} />)}
+        </Field>
+        <Field label="Dias sem repetir produto" hint="Produto que já saiu no grupo não volta antes disso">
+          {campo(<input {...num("repeatDays")} />)}
         </Field>
       </div>
       <div className="mt-5 flex justify-end">
         <PrimaryBtn onClick={save} busy={busy} disabled={!f}>
-          <Save className="size-4" /> Salvar horários
+          <Save className="size-4" /> Salvar ritmo
         </PrimaryBtn>
       </div>
     </Card>
@@ -409,7 +402,7 @@ export default function ConfiguracoesPage() {
           <WhatsApp />
         </div>
         <div className="xl:col-span-12">
-          <GradeRules />
+          <RitmoDosPosts />
         </div>
         <div className="xl:col-span-12">
           <InstagramHealthCard />

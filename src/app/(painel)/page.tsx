@@ -2,76 +2,28 @@
 
 import * as React from "react";
 import { motion } from "framer-motion";
-import { ArrowUpRight, CalendarDays, RefreshCw, Send, Ban, Radio, Clock, Bot, CheckCircle2, AlertTriangle } from "lucide-react";
+import { ArrowUpRight, RefreshCw, Send, Radio, Layers, Ban, Users } from "lucide-react";
+import Link from "next/link";
 import { useApi } from "@/lib/client";
 import { Skel } from "@/components/ui/skeleton";
 import { mlUrl } from "@/lib/ml";
 import { cn } from "@/lib/utils";
-import { useIgHealth } from "@/components/instagram/health";
+import { Abas, GRUPOS, type GrupoId } from "@/components/grupo-tabs";
+import type { PostRecente, ResumoGrupo } from "@/lib/painel";
 
-type Stats = {
-  counts: Record<string, number>;
-  today: { sent: number; captured: number; rejected: number };
-  days: { day: string; captured: number; sent: number }[];
-  bySource: { name: string; captured: number; sent: number }[];
-  ml?: { pct: number | null; ganhos: number | null; withGanhos: number; queued: number };
-  recent?: GradeRow[];
-  groups: Record<string, number>;
-  config: {
-    evolution: boolean;
-    meli: boolean;
-    agent: string;
-    perHour: number;
-    inWindow: boolean;
-    activeFrom: string;
-    activeTo: string;
-    minIntervalSeconds: number;
-  };
-  lastSentAt: number | null;
-};
-
-type GradeRow = {
-  id: number;
-  title: string;
-  category: string | null;
-  source: string | null;
-  por: number | null;
-  de: number | null;
-  pct: number | null;
-  ganhos: number | null;
-  pkey: string;
-  link: string | null;
-  image_url: string | null;
-  status: string;
-  error: string | null;
-  slot_at: string | null;
-  sent_at: string | null;
-};
+/**
+ * Dashboard no modelo das fontes (Arthur, 10/dez): o número leitor lê os grupos fonte, o painel monta o post e posta
+ * nos nossos grupos. Um cartão por grupo (os dois iguais), a atividade dos 14 dias, as fontes que mais rendem e os
+ * últimos posts com a fonte de onde vieram.
+ */
+type Resumo = { geradoEm: number; grupos: ResumoGrupo[]; recentes: PostRecente[]; porFonte: { fonte: string; nicho: GrupoId; n: number }[] };
 
 const EASE = [0.23, 1, 0.32, 1] as const;
 const nf = new Intl.NumberFormat("pt-BR");
-const MONTHS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 const WEEK = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
-
-/** Dia de hoje em São Paulo (AAAA-MM-DD) menos `back` dias. */
-function spDay(back = 0) {
-  return new Date(Date.now() - 3 * 3600e3 - back * 86400e3).toISOString().slice(0, 10);
-}
-function fillDays(days: Stats["days"], n: number) {
-  const out: Stats["days"] = [];
-  for (let i = n - 1; i >= 0; i--) {
-    const d = spDay(i);
-    out.push(days.find((x) => x.day === d) || { day: d, captured: 0, sent: 0 });
-  }
-  return out;
-}
-const dm = (d: string) => `${Number(d.slice(8, 10))} ${MONTHS[Number(d.slice(5, 7)) - 1]}`;
 const wd = (d: string) => WEEK[new Date(d + "T12:00:00Z").getUTCDay()];
-
-function pct(now: number, before: number): number | null | undefined {
-  if (!before) return now ? null : undefined;
-  return Math.round(((now - before) / before) * 100);
-}
+const brl = (v: number | null) => (v == null ? "" : v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }));
+const curto = (id: GrupoId) => (id === "bebe" ? "Mamãe & Bebê" : "Acessórios");
 
 function Card({ className, children, delay = 0 }: { className?: string; children: React.ReactNode; delay?: number }) {
   return (
@@ -79,206 +31,212 @@ function Card({ className, children, delay = 0 }: { className?: string; children
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay, duration: 0.35, ease: EASE }}
-      className={cn("rounded-[26px] bg-card p-5", className)}
+      className={cn("min-w-0 rounded-[26px] bg-card p-5", className)}
     >
       {children}
     </motion.section>
   );
 }
 
-function CardTitle({ title, sub, action }: { title: string; sub?: string; action?: React.ReactNode }) {
+function CardTitle({ title, sub, icon: Icon, action }: { title: string; sub?: string; icon?: React.ElementType; action?: React.ReactNode }) {
   return (
-    <div className="flex items-start justify-between gap-3">
-      <div>
-        <h2 className="text-[15px] font-bold">{title}</h2>
-        {sub ? <p className="mt-0.5 text-[12px] text-muted-foreground">{sub}</p> : null}
+    <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex min-w-0 items-center gap-3">
+        {Icon ? (
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-full border border-border text-foreground/70">
+            <Icon className="size-[17px]" strokeWidth={1.9} />
+          </span>
+        ) : null}
+        <div className="min-w-0">
+          <h2 className="text-[15px] font-bold">{title}</h2>
+          {sub ? <p className="mt-0.5 text-[12px] text-muted-foreground">{sub}</p> : null}
+        </div>
       </div>
       {action}
     </div>
   );
 }
 
-function RoundIcon({ icon: Icon, title }: { icon: React.ElementType; title?: string }) {
-  return (
-    <span title={title} className="flex size-10 shrink-0 items-center justify-center rounded-full border border-border text-foreground/70">
-      <Icon className="size-[17px]" strokeWidth={1.9} />
-    </span>
-  );
-}
-
-function Chip({ value, invert }: { value: number | null; invert?: boolean }) {
-  if (value === null) return <span className="rounded-full bg-accent px-2.5 py-1 text-[11px] font-bold text-accent-foreground">novo</span>;
-  const up = value >= 0;
-  return (
-    <span
-      className={cn(
-        "rounded-full px-2.5 py-1 text-[11px] font-bold tabular-nums",
-        up !== !!invert ? "bg-accent text-accent-foreground" : "bg-red-50 text-danger",
-      )}
-    >
-      {up ? "+" : ""}
-      {value}%
-    </span>
-  );
-}
-
-function Big({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <div className={cn("text-[38px] leading-none font-extrabold tracking-tight tabular-nums", className)}>{children}</div>;
-}
-
-function minutesAgo(ms: number | null) {
-  if (!ms) return "nenhum post ainda";
-  const m = Math.round((Date.now() - ms) / 60000);
+function haQuanto(iso: string | null) {
+  if (!iso) return "nenhum post ainda";
+  const m = Math.round((Date.now() - Date.parse(iso)) / 60000);
   if (m < 1) return "último post agora";
   if (m < 60) return `último post há ${m} min`;
   if (m < 1440) return `último post há ${Math.floor(m / 60)} h`;
   return `último post há ${Math.floor(m / 1440)} d`;
 }
 
-/* ---------- cartões ---------- */
+/* ---------- cartão de cada grupo ---------- */
 
-function HeroToday({ st }: { st: Stats | null }) {
+function Numero({ label, value, tone }: { label: string; value: React.ReactNode; tone?: "danger" }) {
   return (
-    <Card className="flex flex-col gap-4">
-      <CardTitle title="Postados hoje" sub="No grupo Mamãe & Bebê" action={<RoundIcon icon={ArrowUpRight} />} />
+    <div className="min-w-0 rounded-[18px] bg-muted/70 px-3.5 py-3">
+      <div className="truncate text-[11.5px] text-muted-foreground">{label}</div>
+      <div className={cn("mt-0.5 text-[20px] font-extrabold tabular-nums", tone === "danger" && "text-danger")}>{value}</div>
+    </div>
+  );
+}
+
+function GrupoCard({ g, id, delay }: { g: ResumoGrupo | undefined; id: GrupoId; delay: number }) {
+  const nome = GRUPOS.find((x) => x.id === id)!.label;
+  const l = g?.leitura;
+  const barradas = l ? l.lidas - l.foram : 0;
+  return (
+    <Card delay={delay} className="flex h-full flex-col gap-4">
+      <CardTitle
+        title={nome}
+        sub={g ? g.grupo || "Grupo ainda não marcado em Grupos" : undefined}
+        action={
+          <Link href={`/posts?grupo=${id}`} aria-label={`Posts de ${nome}`} className="flex size-10 shrink-0 items-center justify-center rounded-full border border-border text-foreground/70 hover:bg-muted">
+            <ArrowUpRight className="size-[17px]" />
+          </Link>
+        }
+      />
+      {!g && <Skel w={180} h={10} className="-mt-3" />}
       <div className="relative overflow-hidden rounded-[22px] bg-primary p-5 text-white">
         <div className="pointer-events-none absolute -top-16 -right-10 size-44 rounded-full bg-white/10" />
         <div className="pointer-events-none absolute -right-16 -bottom-20 size-48 rounded-full bg-white/5" />
-        <div className="relative flex items-center justify-between">
-          <span className="text-[13px] font-extrabold tracking-wide">ACHADINHOS 2R</span>
-          <Send className="size-4 opacity-80" />
+        <div className="relative flex items-center justify-between gap-2">
+          <span className="text-[13px] font-bold">Postados hoje</span>
+          {g ? (
+            <span className={cn("flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold", g.ligado ? "bg-white/20" : "bg-black/25")}>
+              <span className={cn("size-1.5 rounded-full", g.ligado ? "bg-accent" : "bg-white/60")} />
+              {g.ligado ? "Postando" : "Desligado"}
+            </span>
+          ) : (
+            <Skel onGreen w={70} h={22} />
+          )}
         </div>
-        <div className="relative mt-5 text-[12px] text-white/75">Posts enviados</div>
-        <Big className="relative mt-1 text-white">{st ? nf.format(st.today.sent) : <Skel onGreen w={64} h={32} className="my-[3px] !align-top" />}</Big>
-        <div className="relative mt-5 flex items-center justify-between text-[11.5px] text-white/80">
-          <span>{st ? minutesAgo(st.lastSentAt) : <Skel onGreen w={110} h={10} />}</span>
-          <span className="rounded-full bg-white/15 px-2 py-0.5">{st ? `${st.config.perHour}/h` : <Skel onGreen w={18} h={9} />}</span>
+        <div className="relative mt-3 text-[38px] leading-none font-extrabold tracking-tight tabular-nums">
+          {g ? nf.format(g.hoje.postados) : <Skel onGreen w={64} h={32} className="my-[3px] !align-top" />}
         </div>
+        <div className="relative mt-4 flex items-center justify-between gap-2 text-[11.5px] text-white/80">
+          <span className="truncate">{g ? haQuanto(g.ultimoPost) : <Skel onGreen w={110} h={10} />}</span>
+          {g ? (
+            <span className="flex shrink-0 items-center gap-1 rounded-full bg-white/15 px-2 py-0.5">
+              <Users className="size-3" /> {g.membros != null ? nf.format(g.membros) : "—"}
+            </span>
+          ) : (
+            <Skel onGreen w={40} h={10} />
+          )}
+        </div>
+      </div>
+      <div className="grid grid-cols-3 gap-2">
+        <Numero label="Na fila" value={g ? g.hoje.fila : <Skel w={24} h={18} />} />
+        <Numero label="Falharam" value={g ? g.hoje.falhas : <Skel w={24} h={18} />} tone={g?.hoje.falhas ? "danger" : undefined} />
+        <Numero label="Grupos fonte" value={g ? g.fontes : <Skel w={24} h={18} />} />
+      </div>
+      <div className="mt-auto rounded-[20px] border border-border p-4">
+        <div className="flex items-center justify-between gap-2 text-[12.5px]">
+          <span className="font-semibold">Ofertas lidas nas fontes, 24 h</span>
+          <Link href={`/fontes?grupo=${id}`} className="shrink-0 text-[12px] font-semibold text-primary hover:underline">
+            Ver fontes
+          </Link>
+        </div>
+        {!g ? (
+          <div className="mt-3 flex flex-col gap-2">
+            <Skel w="100%" h={8} />
+            <Skel w={160} h={10} />
+            <Skel w={200} h={10} />
+          </div>
+        ) : !l ? (
+          <p className="mt-2 text-[12px] text-muted-foreground">A leitura das fontes ainda está carregando.</p>
+        ) : (
+          <>
+            <div className="mt-3 flex h-2 overflow-hidden rounded-full bg-muted" title={`${l.foram} foram ao grupo de ${l.lidas}`}>
+              <div className="bg-primary" style={{ width: `${l.lidas ? (l.foram / l.lidas) * 100 : 0}%` }} />
+            </div>
+            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-muted-foreground tabular-nums">
+              <span>
+                <b className="text-foreground">{nf.format(l.lidas)}</b> lidas
+              </span>
+              <span>
+                <b className="text-primary">{nf.format(l.foram)}</b> foram ao grupo
+              </span>
+              <span>
+                <b className="text-foreground">{nf.format(barradas)}</b> barradas
+              </span>
+            </div>
+            {l.barradas.length ? (
+              <ul className="mt-3 flex flex-col gap-1.5">
+                {l.barradas.slice(0, 4).map((b) => (
+                  <li key={b.motivo} className="flex items-center justify-between gap-3 text-[12px]">
+                    <span className="flex min-w-0 items-center gap-2">
+                      <Ban className="size-3.5 shrink-0 text-muted-foreground" />
+                      <span className="truncate">{b.motivo}</span>
+                    </span>
+                    <span className="shrink-0 font-semibold tabular-nums">{b.n}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </>
+        )}
       </div>
     </Card>
   );
 }
 
-function CapturedToday({ st }: { st: Stats | null }) {
-  const y = st ? fillDays(st.days, 2)[0].captured : 0;
-  const bits = st ? [st.ml?.pct ? `desconto médio ${st.ml?.pct}%` : "", st.ml?.withGanhos ? `${st.ml?.withGanhos} com comissão extra` : ""].filter(Boolean) : [];
-  return (
-    <Card delay={0.04}>
-      <div className="text-[12px] text-muted-foreground">Produtos do ML hoje</div>
-      <div className="mt-1.5 flex items-center justify-between gap-2">
-        <div className="text-[26px] font-extrabold tracking-tight tabular-nums">{st ? nf.format(st.today.captured) : <Skel w={90} h={24} />}</div>
-        {!st ? <Skel w={52} h={26} /> : pct(st.today.captured, y) !== undefined ? <Chip value={pct(st.today.captured, y)!} /> : null}
-      </div>
-      <div className="mt-1 text-[11.5px] text-muted-foreground">{st ? (bits.length ? bits.join(" · ") : "vs. ontem") : <Skel w={170} h={10} />}</div>
-    </Card>
-  );
-}
+/* ---------- atividade ---------- */
 
-function ActivityChart({ st }: { st: Stats | null }) {
-  const [mode, setMode] = React.useState<"sent" | "captured">("sent");
-  const days = fillDays(st?.days || [], 7);
-  const vals = days.map((d) => d[mode]);
+function Atividade({ grupos }: { grupos: ResumoGrupo[] | undefined }) {
+  const [id, setId] = React.useState<GrupoId>("bebe");
+  const g = grupos?.find((x) => x.nicho === id);
+  const dias = g?.dias || [];
+  const vals = dias.map((d) => d.n);
   const max = Math.max(1, ...vals);
   const step = Math.max(1, Math.ceil((max * 1.25) / 4));
   const top = step * 4;
   const ticks = [4, 3, 2, 1, 0].map((i) => i * step);
-  // sem o mouse em cima: destaca o dia mais recente com dado (hoje, ou o último antes dele)
-  const lastWithData = vals.reduce((acc, v, i) => (v > 0 ? i : acc), -1);
-  const peak = st && vals.length ? (lastWithData >= 0 ? lastWithData : vals.length - 1) : -1;
   const [hover, setHover] = React.useState<number | null>(null);
-  const focus = hover ?? peak;
-
+  const focus = hover ?? vals.length - 1;
   return (
-    <Card delay={0.08} className="flex h-full flex-col">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <RoundIcon icon={Radio} />
-          <div>
-            <h2 className="text-[15px] font-bold">Atividade</h2>
-            <p className="text-[12px] text-muted-foreground">Últimos 7 dias</p>
-          </div>
-        </div>
-        <div className="flex rounded-full bg-muted p-1">
-          {(
-            [
-              ["sent", "Postados"],
-              ["captured", "Minerados"],
-            ] as const
-          ).map(([k, l]) => (
-            <button
-              key={k}
-              onClick={() => setMode(k)}
-              className={cn(
-                "rounded-full px-4 py-1.5 text-[12.5px] font-medium transition-colors",
-                mode === k ? "bg-primary text-white" : "text-gray-600 hover:text-foreground",
-              )}
-            >
-              {l}
-            </button>
-          ))}
-        </div>
-      </div>
-
+    <Card delay={0.12} className="flex h-full flex-col">
+      <CardTitle
+        title="Posts por dia"
+        sub="Últimos 14 dias"
+        icon={Radio}
+        action={<Abas value={id} onChange={setId} options={GRUPOS.map((x) => ({ id: x.id, label: curto(x.id) }))} className="bg-muted" />}
+      />
       <div className="mt-6 flex min-h-[230px] flex-1 gap-3">
         <div className="flex flex-col justify-between pb-7 text-right text-[11px] text-muted-foreground tabular-nums">
-          {ticks.map((t, ti) =>
-            st ? <span key={t}>{t >= 1000 ? `${(t / 1000).toFixed(t % 1000 ? 1 : 0)}k` : t}</span> : <Skel key={ti} w={18} h={9} className="ml-auto" />,
-          )}
+          {ticks.map((t, ti) => (grupos ? <span key={t}>{t}</span> : <Skel key={ti} w={18} h={9} className="ml-auto" />))}
         </div>
-        <div className="relative flex flex-1 flex-col">
+        <div className="relative flex min-w-0 flex-1 flex-col">
           <div className="pointer-events-none absolute inset-x-0 top-0 bottom-7 flex flex-col justify-between">
             {ticks.map((t) => (
               <div key={t} className="border-t border-dashed border-border" />
             ))}
           </div>
-          <div
-            className="relative flex flex-1 justify-around gap-3"
-            onMouseMove={(e) => {
-              // destaca a coluna mais perto do mouse, mesmo no espaço entre elas
-              const cols = Array.from(e.currentTarget.children) as HTMLElement[];
-              let best = 0;
-              let dist = Infinity;
-              cols.forEach((c, i) => {
-                const r = c.getBoundingClientRect();
-                const dx = Math.abs(e.clientX - (r.left + r.width / 2));
-                if (dx < dist) {
-                  dist = dx;
-                  best = i;
-                }
-              });
-              setHover(best);
-            }}
-          >
-            {days.map((d, i) => {
-              const v = vals[i];
+          <div className="relative flex flex-1 justify-around gap-2 sm:gap-3" onMouseLeave={() => setHover(null)}>
+            {(grupos ? dias : Array.from({ length: 14 }, (_, i) => ({ day: String(i), n: 0 }))).map((d, i) => {
+              const v = vals[i] || 0;
               const h = (v / top) * 100;
               const on = i === focus;
               return (
-                <div
-                  key={d.day}
-                  className="flex h-full w-full max-w-[64px] flex-col items-center"
-                >
+                <div key={d.day} className="flex h-full w-full max-w-[64px] flex-col items-center" onMouseEnter={() => setHover(i)}>
                   <div className="relative flex w-full flex-1 items-end">
-                    {on && v > 0 && (
+                    {grupos && on && v > 0 && (
                       <div className="absolute left-1/2 z-10 flex -translate-x-1/2 translate-y-[7px] flex-col items-center" style={{ bottom: `${h}%` }}>
                         <span className="rounded-full bg-accent px-2.5 py-1 text-[11px] font-bold whitespace-nowrap text-accent-foreground">{nf.format(v)}</span>
                         <span className="mt-1 h-3 w-px bg-primary" />
                         <span className="size-3.5 rounded-full border-[3px] border-card bg-primary" />
                       </div>
                     )}
-                    {!st ? (
-                      <span className="skel block w-full rounded-full" style={{ height: `${[48, 70, 56, 86, 62, 78, 52][i]}%` }} />
+                    {!grupos ? (
+                      <span className="skel block w-full rounded-full" style={{ height: `${[48, 70, 56, 86, 62, 78, 52, 60, 44, 72, 66, 80, 58, 74][i]}%` }} />
                     ) : (
-                    <motion.div
-                      initial={{ height: 0 }}
-                      animate={{ height: `${Math.max(h, v ? 4 : 1.5)}%` }}
-                      transition={{ delay: i * 0.04, duration: 0.55, ease: EASE }}
-                      className={cn("w-full rounded-full", on ? "bar-hatch-strong" : "bar-hatch")}
-                    />
+                      <motion.div
+                        key={id}
+                        initial={{ height: 0 }}
+                        animate={{ height: `${Math.max(h, v ? 4 : 1.5)}%` }}
+                        transition={{ delay: i * 0.04, duration: 0.55, ease: EASE }}
+                        className={cn("w-full rounded-full", on ? "bar-hatch-strong" : "bar-hatch")}
+                      />
                     )}
                   </div>
-                  <span className={cn("flex h-7 items-end text-[11px] uppercase", on ? "font-bold text-foreground" : "text-muted-foreground")}>
-                    {i === days.length - 1 ? "hoje" : wd(d.day)}
+                  <span className={cn("flex h-7 items-end text-[10.5px] whitespace-nowrap uppercase", on ? "font-bold text-foreground" : "text-muted-foreground")}>
+                    {!grupos ? "" : i === dias.length - 1 ? "hoje" : `${wd(d.day)} ${Number(d.day.slice(8, 10))}`}
                   </span>
                 </div>
               );
@@ -290,355 +248,206 @@ function ActivityChart({ st }: { st: Stats | null }) {
   );
 }
 
-function Spark({ values }: { values: number[] }) {
-  const W = 300, H = 110;
-  const max = Math.max(1, ...values);
-  const pts = values.map((v, i) => [(i / Math.max(1, values.length - 1)) * W, H - 8 - (v / max) * (H - 24)] as const);
-  // curva suave (Catmull-Rom → Bézier)
-  let d = pts.length ? `M${pts[0][0]},${pts[0][1]}` : "";
-  for (let i = 0; i < pts.length - 1; i++) {
-    const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
-    d += ` C${p1[0] + (p2[0] - p0[0]) / 6},${p1[1] + (p2[1] - p0[1]) / 6} ${p2[0] - (p3[0] - p1[0]) / 6},${p2[1] - (p3[1] - p1[1]) / 6} ${p2[0]},${p2[1]}`;
-  }
-  return (
-    <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="h-[110px] w-full" aria-hidden="true">
-      <defs>
-        <linearGradient id="spark" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stopColor="var(--primary)" stopOpacity="0.28" />
-          <stop offset="1" stopColor="var(--primary)" stopOpacity="0" />
-        </linearGradient>
-        <pattern id="grid" width="22" height="22" patternUnits="userSpaceOnUse">
-          <path d="M22 0H0V22" fill="none" stroke="var(--border)" strokeWidth="1" />
-        </pattern>
-      </defs>
-      <rect width={W} height={H} fill="url(#grid)" opacity="0.7" />
-      {d && <path d={`${d} L${W},${H} L0,${H} Z`} fill="url(#spark)" />}
-      {d && <path d={d} fill="none" stroke="var(--primary)" strokeWidth="2.2" vectorEffect="non-scaling-stroke" />}
-    </svg>
-  );
-}
+/* ---------- fontes ---------- */
 
-function TotalSent({ st }: { st: Stats | null }) {
-  const days = st ? fillDays(st.days, 14) : [];
-  const total14 = days.reduce((a, d) => a + d.sent, 0);
+function Fontes({ rows }: { rows: Resumo["porFonte"] | undefined }) {
+  const max = Math.max(1, ...(rows || []).map((r) => r.n));
   return (
-    <Card delay={0.12} className="flex h-full flex-col">
-      <CardTitle title="Posts enviados" sub="Total desde o início" action={<RoundIcon icon={ArrowUpRight} />} />
-      <div className="mt-5 text-center">
-        <div className="text-[12px] text-muted-foreground">Total no grupo</div>
-        <div className="mt-1 text-[34px] leading-none font-extrabold tracking-tight tabular-nums">
-          {st ? nf.format(st.counts.sent || 0) : <Skel w={110} h={30} />}
-        </div>
-        <div className="mt-1.5 text-[11.5px] text-muted-foreground">{st ? `${nf.format(total14)} nos últimos 14 dias` : <Skel w={130} h={10} />}</div>
-      </div>
-      <div className="-mx-5 mt-3 flex-1">
-        {st ? (
-          <Spark values={days.map((d) => d.sent)} />
-        ) : (
-          <div className="px-5">
-            <Skel w="100%" h={110} round="xl" className="!block" />
-          </div>
-        )}
-      </div>
-      <div className="mt-3 flex items-center justify-center gap-2">
-        <span className="flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-[12.5px] font-semibold text-white">
-          <Send className="size-3.5" /> {st ? st.today.sent : <Skel onGreen w={16} h={10} />} hoje
-        </span>
-        <span className="flex items-center gap-1.5 rounded-full border border-border px-4 py-2 text-[12.5px] font-semibold text-foreground/80">
-          <Ban className="size-3.5" /> {st ? st.today.rejected : <Skel w={22} h={10} />} falharam
-        </span>
-      </div>
+    <Card delay={0.16} className="flex h-full flex-col">
+      <CardTitle title="Fontes que mais postam" sub="Posts enviados nos últimos 7 dias" icon={Layers} />
+      <ul className="mt-4 flex flex-1 flex-col gap-3">
+        {!rows
+          ? [0, 1, 2, 3, 4, 5].map((i) => (
+              <li key={i} className="flex flex-col gap-1.5">
+                <Skel w={[180, 150, 200, 140, 170, 160][i]} h={11} />
+                <Skel w="100%" h={6} />
+              </li>
+            ))
+          : rows.map((r) => (
+              <li key={r.nicho + r.fonte} className="min-w-0">
+                <div className="flex items-center justify-between gap-3 text-[12.5px]">
+                  <span className="truncate font-medium" title={r.fonte}>
+                    {r.fonte}
+                  </span>
+                  <span className="shrink-0 font-semibold tabular-nums">{r.n}</span>
+                </div>
+                <div className="mt-1 flex items-center gap-2">
+                  <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
+                    <div className="h-full rounded-full bg-primary" style={{ width: `${(r.n / max) * 100}%` }} />
+                  </div>
+                  <span className="shrink-0 text-[10.5px] text-muted-foreground">{curto(r.nicho)}</span>
+                </div>
+              </li>
+            ))}
+        {rows && !rows.length && <li className="py-6 text-center text-[13px] text-muted-foreground">Nenhum post das fontes nos últimos 7 dias.</li>}
+      </ul>
     </Card>
   );
 }
 
+/* ---------- últimos posts ---------- */
+
 const STATUS: Record<string, { label: string; dot: string }> = {
-  queued: { label: "Na grade", dot: "bg-info" },
   sent: { label: "Enviado", dot: "bg-primary" },
   failed: { label: "Falhou", dot: "bg-danger" },
-  missed: { label: "Perdeu o horário", dot: "bg-warning" },
 };
-
-const brl = (v: number | null) => (v == null ? "" : v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }));
 
 function Thumb({ url }: { url: string | null }) {
   const [err, setErr] = React.useState(false);
-  if (url && !err) {
+  if (url && !err && /^https?:/.test(url)) {
     // eslint-disable-next-line @next/next/no-img-element
     return <img src={url} alt="" onError={() => setErr(true)} className="size-10 shrink-0 rounded-full bg-white object-contain ring-1 ring-border" />;
   }
   return <span className="size-10 shrink-0 rounded-full bg-primary-soft" />;
 }
 
-function when(r: GradeRow) {
-  const s = r.sent_at ? r.sent_at.replace(" ", "T") + "Z" : r.slot_at;
-  return s ? new Date(s) : null;
-}
-
-function RecentPosts({ rows }: { rows: GradeRow[] | undefined }) {
+function Recentes({ rows }: { rows: PostRecente[] | undefined }) {
   return (
-    <Card delay={0.16} className="flex h-full flex-col">
-      <CardTitle title="Últimos posts" sub="Produtos do Mercado Livre que saíram no grupo agora há pouco" action={<RoundIcon icon={Bot} />} />
-      <div className="mt-4 flex-1 overflow-x-auto">
-        <table className="h-full w-full min-w-[760px] table-fixed text-left">
+    <Card delay={0.2}>
+      <CardTitle
+        title="Últimos posts"
+        sub="O que saiu nos nossos grupos agora há pouco, e de qual fonte veio"
+        icon={Send}
+        action={
+          <Link href="/posts" className="rounded-full bg-muted px-4 py-2 text-[12.5px] font-semibold hover:bg-primary-soft">
+            Ver todos
+          </Link>
+        }
+      />
+      <div className="mt-4 overflow-x-auto">
+        <table className="w-full min-w-[820px] table-fixed text-left">
           <colgroup>
             <col />
+            <col className="w-[140px]" />
             <col className="w-[150px]" />
-            <col className="w-[90px]" />
-            <col className="w-[150px]" />
-            <col className="w-[210px]" />
+            <col className="w-[80px]" />
+            <col className="w-[140px]" />
+            <col className="w-[200px]" />
           </colgroup>
           <thead>
             <tr className="h-8 text-[12px] text-muted-foreground">
               <th className="pb-2 pl-2 font-medium">Produto</th>
               <th className="pb-2 font-medium">Preço</th>
-              <th className="pb-2 font-medium">Quando</th>
+              <th className="pb-2 font-medium">Grupo</th>
+              <th className="pb-2 font-medium">Hora</th>
               <th className="pb-2 font-medium">Status</th>
-              <th className="pb-2 pr-2 font-medium">Origem no ML</th>
+              <th className="pr-2 pb-2 font-medium">Fonte</th>
             </tr>
           </thead>
           <tbody>
             {rows === undefined
-              ? [0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
+              ? [0, 1, 2, 3, 4, 5].map((i) => (
                   <tr key={i} className="text-[13px] odd:bg-muted/70 [&>td:first-child]:rounded-l-2xl [&>td:last-child]:rounded-r-2xl">
                     <td className="py-2.5 pl-2">
                       <div className="flex items-center gap-3">
                         <Skel w={40} h={40} />
-                        <div className="flex flex-col gap-1.5 py-[3px]">
-                          <Skel w={[220, 180, 250, 200, 170, 230, 190, 210][i]} h={11} />
-                          <Skel w={90} h={9} />
-                        </div>
-                      </div>
-                    </td>
-                    <td>
-                      <div className="flex flex-col gap-1.5">
-                        <Skel w={70} h={11} />
-                        <Skel w={50} h={9} />
-                      </div>
-                    </td>
-                    <td>
-                      <div className="flex flex-col gap-1.5">
-                        <Skel w={36} h={11} />
-                        <Skel w={44} h={9} />
+                        <Skel w={[220, 180, 250, 200, 170, 230][i]} h={11} />
                       </div>
                     </td>
                     <td>
                       <Skel w={70} h={11} />
                     </td>
+                    <td>
+                      <Skel w={90} h={11} />
+                    </td>
+                    <td>
+                      <Skel w={36} h={11} />
+                    </td>
+                    <td>
+                      <Skel w={70} h={11} />
+                    </td>
                     <td className="pr-2">
-                      <div className="flex flex-col gap-1.5">
-                        <Skel w={120} h={11} />
-                        <Skel w={150} h={9} />
-                      </div>
+                      <Skel w={140} h={11} />
                     </td>
                   </tr>
                 ))
               : rows.map((r) => {
                   const s = STATUS[r.status] || { label: r.status, dot: "bg-gray-400" };
-                  const d = when(r);
-                  const href = mlUrl(r.pkey, r.link || undefined);
-                  const src = (r.source || "").replace(/\s+ML$/i, "");
-                  const rank = src.match(/^(.*?)\s*#(\d+)$/);
+                  const d = r.quando ? new Date(r.quando) : null;
                   return (
                     <tr key={r.id} className="text-[13px] odd:bg-muted/70 [&>td:first-child]:rounded-l-2xl [&>td:last-child]:rounded-r-2xl">
                       <td className="py-2.5 pl-2">
-                        <div className="flex items-center gap-3">
+                        <div className="flex min-w-0 items-center gap-3">
                           <Thumb url={r.image_url} />
-                          <div className="min-w-0">
-                            <a href={href || undefined} target="_blank" rel="noreferrer" className="block truncate font-semibold hover:text-primary hover:underline" title={`${r.title} · abrir no Mercado Livre`}>
-                              {r.title}
-                            </a>
-                            <div className="truncate text-[11.5px] text-muted-foreground">{r.category || "Mercado Livre"}</div>
-                          </div>
+                          <a href={mlUrl(r.pkey, r.link) || undefined} target="_blank" rel="noreferrer" className="min-w-0 truncate font-semibold hover:text-primary hover:underline" title={r.title}>
+                            {r.title}
+                          </a>
                         </div>
                       </td>
                       <td className="whitespace-nowrap">
                         {r.por ? (
-                          <div className="flex items-center gap-2">
-                            <div>
-                              <div className="font-semibold tabular-nums">{brl(r.por)}</div>
-                              {r.de && r.de > r.por ? <div className="text-[11px] text-muted-foreground line-through tabular-nums">{brl(r.de)}</div> : null}
-                            </div>
+                          <span className="flex items-center gap-2">
+                            <span className="font-semibold tabular-nums">{brl(r.por)}</span>
                             {r.pct ? <span className="rounded-full bg-accent px-2 py-0.5 text-[10.5px] font-bold text-accent-foreground">-{r.pct}%</span> : null}
-                          </div>
+                          </span>
                         ) : (
                           <span className="text-muted-foreground">—</span>
                         )}
                       </td>
-                      <td className="whitespace-nowrap">
-                        {d ? (
-                          <>
-                            <div className="tabular-nums">{d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</div>
-                            <div className="text-[11px] text-muted-foreground">{d.toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })}</div>
-                          </>
-                        ) : (
-                          "—"
-                        )}
-                      </td>
+                      <td className="truncate pr-2">{r.grupo}</td>
+                      <td className="tabular-nums">{d ? d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }) : "—"}</td>
                       <td className="whitespace-nowrap">
                         <span className="inline-flex items-center gap-2" title={r.error || undefined}>
                           <span className={cn("size-2 rounded-full", s.dot)} />
                           {s.label}
                         </span>
                       </td>
-                      <td className="pr-2">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="truncate">{rank ? rank[1] : src || "Mercado Livre"}</span>
-                          {rank ? <span className="rounded-full bg-primary-soft px-1.5 py-0.5 text-[11px] font-bold text-primary tabular-nums">#{rank[2]}</span> : null}
-                          {r.ganhos ? <span className="rounded-full bg-primary px-1.5 py-0.5 text-[11px] font-bold text-white tabular-nums">{Math.round(r.ganhos)}% comissão</span> : null}
-                        </div>
+                      <td className="truncate pr-2" title={r.fonte}>
+                        {r.fonte}
                       </td>
                     </tr>
                   );
                 })}
           </tbody>
         </table>
-        {rows && !rows.length && <p className="py-8 text-center text-[13px] text-muted-foreground">Nenhum post da grade ainda.</p>}
+        {rows && !rows.length && <p className="py-8 text-center text-[13px] text-muted-foreground">Nenhum post ainda.</p>}
       </div>
     </Card>
-  );
-}
-
-function Queue({ st }: { st: Stats | null }) {
-  return (
-    <Card delay={0.2}>
-      <div className="flex items-center gap-3">
-        <RoundIcon icon={Clock} />
-        <div>
-          <h2 className="text-[15px] font-bold">Esperando horário</h2>
-          <p className="text-[12px] text-muted-foreground">
-            {st ? `Janela ${st.config.activeFrom} às ${st.config.activeTo}` : <Skel w={120} h={10} />}
-          </p>
-        </div>
-      </div>
-      <div className="mt-4 flex items-end justify-between gap-2">
-        <Big>{st ? (st.ml?.queued ?? 0) : <Skel w={40} h={32} className="my-[3px] !align-top" />}</Big>
-        {!st ? <Skel w={100} h={24} /> : <span className={cn("rounded-full px-2.5 py-1 text-[11px] font-bold", st?.config.inWindow ? "bg-accent text-accent-foreground" : "bg-muted text-muted-foreground")}>
-          {st?.config.inWindow ? "enviando agora" : "fora do horário"}
-        </span>}
-      </div>
-      <div className="mt-2 text-[11.5px] text-muted-foreground">{st ? "produtos da grade de hoje que ainda não saíram" : <Skel w={160} h={10} />}</div>
-    </Card>
-  );
-}
-
-function Health({ st }: { st: Stats | null }) {
-  const { h: ig } = useIgHealth();
-  const items = [
-    { ok: !!st?.config.evolution, label: "WhatsApp (Evolution)" },
-    { ok: !!st?.config.meli, label: "Link de afiliado ML" },
-    { ok: (st?.today.captured || 0) > 0, label: st?.today.captured ? "Grade do dia montada" : "Grade do dia vazia" },
-    { ok: true, label: st?.config.agent === "claude" ? "Agente com Claude" : "Agente por regras" },
-    { ok: !!ig?.ok, label: ig?.ok ? `Instagram @${ig.account?.username || "conectado"}` : ig ? "Instagram com problema" : "Instagram" },
-  ];
-  return (
-    <div className="mt-auto rounded-[22px] bg-muted p-4">
-      <div className="text-[13px] font-bold">Saúde do robô</div>
-      <ul className="mt-2.5 flex flex-col gap-2">
-        {items.map((it) => (
-          <li key={it.label} className="flex items-center gap-2 text-[12.5px]">
-            {!st ? (
-              <>
-                <Skel w={16} h={16} />
-                <Skel w={[130, 120, 140, 110, 125][items.indexOf(it)]} h={10} />
-              </>
-            ) : it.ok ? <CheckCircle2 className="size-4 text-primary" /> : <AlertTriangle className="size-4 text-warning" />}
-            {st ? <span className={it.ok ? "" : "font-semibold text-warning"}>{it.label}</span> : null}
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-function Sources({ st }: { st: Stats | null }) {
-  const list = st?.bySource || [];
-  const max = Math.max(1, ...list.map((s) => s.captured));
-  return (
-    <Card delay={0.24} className="flex flex-1 flex-col gap-4">
-      <CardTitle title="De onde vêm os produtos" sub="Mineração no Mercado Livre · 7 dias" action={<RoundIcon icon={Radio} />} />
-      <ul className="flex flex-col gap-2.5">
-        {!st
-          ? [0, 1, 2].map((i) => (
-              <li key={i}>
-                <div className="mb-1.5 flex justify-between">
-                  <Skel w={[100, 80, 60][i]} h={10} />
-                  <Skel w={30} h={10} />
-                </div>
-                <Skel w="100%" h={8} className="!block" />
-              </li>
-            ))
-          : list.slice(0, 5).map((s) => (
-              <li key={s.name} title={`${s.name}: ${s.captured} produtos, ${s.sent} enviados`}>
-                <div className="mb-1 flex items-center justify-between text-[12.5px]">
-                  <span className="truncate font-medium">{s.name}</span>
-                  <span className="text-muted-foreground tabular-nums">
-                    {nf.format(s.captured)} · {nf.format(s.sent)} enviados
-                  </span>
-                </div>
-                <div className="h-2 overflow-hidden rounded-full bg-muted">
-                  <motion.div className="h-full rounded-full bg-primary" initial={{ width: 0 }} animate={{ width: `${(s.captured / max) * 100}%` }} transition={{ duration: 0.5, ease: EASE }} />
-                </div>
-              </li>
-            ))}
-        {st && !list.length && <li className="text-[12.5px] text-muted-foreground">Nenhum produto minerado nos últimos 7 dias.</li>}
-      </ul>
-      <Health st={st} />
-    </Card>
-  );
-}
-
-function PeriodPill() {
-  const from = spDay(6), to = spDay(0);
-  return (
-    <span className="flex items-center gap-2 rounded-full bg-card px-4 py-2.5 text-[13px] font-medium">
-      <CalendarDays className="size-4 text-foreground/70" />
-      {dm(from)} – {dm(to)} {to.slice(0, 4)}
-    </span>
   );
 }
 
 export default function Dashboard() {
-  const { data: st, reload } = useApi<Stats>("/api/stats", 15000);
+  const { data, reload } = useApi<Resumo>("/api/stats", 15000);
   const [spin, setSpin] = React.useState(false);
   async function refresh() {
     setSpin(true);
     await reload();
     setTimeout(() => setSpin(false), 400);
   }
+  const grupo = (id: GrupoId) => data?.grupos.find((g) => g.nicho === id);
+  const total = data ? data.grupos.reduce((t, g) => t + g.hoje.postados, 0) : null;
 
   return (
     <div className="pr-1">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-[34px] font-semibold tracking-tight">
-          Bem-vindo de volta, <span className="text-muted-foreground">Arthur</span>
-        </h1>
-        <div className="flex items-center gap-2">
-          <PeriodPill />
-          <button onClick={refresh} className="flex items-center gap-2 rounded-full bg-card px-4 py-2.5 text-[13px] font-semibold transition-colors hover:bg-primary-soft">
-            <RefreshCw className={cn("size-4", spin && "animate-spin")} /> Atualizar
-          </button>
+        <div className="min-w-0">
+          <h1 className="text-[34px] font-semibold tracking-tight">
+            Bem-vindo de volta, <span className="text-muted-foreground">Arthur</span>
+          </h1>
+          <p className="mt-1 text-[13px] text-muted-foreground">
+            {total == null ? <Skel w={240} h={11} /> : `${nf.format(total)} posts hoje nos dois grupos, todos vindos dos grupos fonte.`}
+          </p>
         </div>
+        <button onClick={refresh} className="flex shrink-0 items-center gap-2 rounded-full bg-card px-4 py-2.5 text-[13px] font-semibold transition-colors hover:bg-primary-soft">
+          <RefreshCw className={cn("size-4", spin && "animate-spin")} /> Atualizar
+        </button>
       </div>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-12">
-        <div className="flex flex-col gap-4 xl:col-span-3">
-          <HeroToday st={st} />
-          <CapturedToday st={st} />
+        <div className="h-full xl:col-span-4">
+          <GrupoCard g={grupo("bebe")} id="bebe" delay={0} />
         </div>
-        <div className="md:col-span-2 md:row-start-2 xl:col-span-6 xl:row-start-auto">
-          <ActivityChart st={st} />
+        <div className="h-full xl:col-span-4">
+          <GrupoCard g={grupo("masculino")} id="masculino" delay={0.04} />
         </div>
-        <div className="xl:col-span-3">
-          <TotalSent st={st} />
+        <div className="md:col-span-2 xl:col-span-4">
+          <Fontes rows={data?.porFonte} />
         </div>
-
-        <div className="md:col-span-2 xl:col-span-9">
-          <RecentPosts rows={st ? st.recent || [] : undefined} />
+        <div className="md:col-span-2 xl:col-span-12">
+          <Atividade grupos={data?.grupos} />
         </div>
-        <div className="flex flex-col gap-4 md:col-span-2 xl:col-span-3">
-          <Queue st={st} />
-          <Sources st={st} />
+        <div className="md:col-span-2 xl:col-span-12">
+          <Recentes rows={data?.recentes} />
         </div>
       </div>
     </div>

@@ -42,6 +42,14 @@ export function coverFor(pkey: string): string | null {
   return (db().prepare("SELECT url FROM grade_cover WHERE pkey = ?").get(pkey) as { url: string } | undefined)?.url || null;
 }
 
+/**
+ * Foto que o Arthur deixou para o produto na Biblioteca de produtos (escolhida na galeria ou enviada por ele), ou null.
+ * Vale antes de qualquer agente: o post das fontes sai com ela e não pede a galeria ao ML (lib/fontesgrade, lib/fotofonte).
+ */
+export function capaManual(pkey: string): string | null {
+  return (db().prepare("SELECT url FROM grade_cover WHERE pkey = ? AND by IN ('arthur', 'cena')").get(pkey) as { url: string } | undefined)?.url || null;
+}
+
 export function covers(pkeys: string[]): Map<string, { url: string; by: string; chosen_at: string }> {
   const out = new Map<string, { url: string; by: string; chosen_at: string }>();
   if (!pkeys.length) return out;

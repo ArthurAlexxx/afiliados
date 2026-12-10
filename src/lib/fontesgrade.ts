@@ -12,7 +12,7 @@
 import { db, log } from "./db.ts";
 import { getState, setState } from "./settings.ts";
 import { gradeConfig, todayTz, type GradeRow } from "./grade.ts";
-import { normKey } from "./gradephotos.ts";
+import { capaManual, normKey } from "./gradephotos.ts";
 import { pedirFoto } from "./fotofonte.ts";
 import { previaPronta, type PreviaItem } from "./fontesprevia.ts";
 import { decisaoDaFonte, grupoDoNicho, LISTA_NICHOS_FONTE, NICHOS_FONTE, type NichoFonteId } from "./nichosfonte.ts";
@@ -136,12 +136,14 @@ function enfileirarDoNicho(nicho: NichoFonteId, day: string, aberto: (jid: strin
     const pkey = normKey(it.pkey!);
     if (d.prepare("SELECT 1 FROM grade WHERE day = ? AND jid = ? AND pkey = ? AND source LIKE ? LIMIT 1").get(day, jid, pkey, `${FONTE_PREFIXO}%`)) continue;
     const pos = (d.prepare("SELECT COALESCE(MAX(pos), -1) + 1 p FROM grade WHERE day = ? AND jid = ?").get(day, jid) as { p: number }).p;
+    // foto que o Arthur deixou na Biblioteca de produtos: o post sai com ela, sem pedir a galeria ao ML
+    const manual = capaManual(pkey);
     d.prepare(
       `INSERT INTO grade (day, jid, pos, slot_at, pkey, title, source, de, por, pct, link, image_url, text, status)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'queued')`,
-    ).run(day, jid, pos, new Date().toISOString(), pkey, it.titulo, `${FONTE_PREFIXO}${it.fontes[0].grupo}`.slice(0, 120), it.de, it.por, it.pct, it.linkNosso, it.foto, it.texto);
+    ).run(day, jid, pos, new Date().toISOString(), pkey, it.titulo, `${FONTE_PREFIXO}${it.fontes[0].grupo}`.slice(0, 120), it.de, it.por, it.pct, it.linkNosso, manual || it.foto, it.texto);
     // nicho com agente de foto: pede a galeria do anúncio; o post espera por ela um pouco na hora de enviar (lib/grade)
-    if (NICHOS_FONTE[nicho].agenteFoto) pedirFoto({ pkey, titulo: it.titulo || "", foto: it.foto });
+    if (!manual && NICHOS_FONTE[nicho].agenteFoto) pedirFoto({ pkey, titulo: it.titulo || "", foto: it.foto });
     n++;
   }
   return n;

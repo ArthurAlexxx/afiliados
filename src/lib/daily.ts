@@ -10,6 +10,7 @@ import { db, log } from "./db.ts";
 import { getSettings, getState, setState } from "./settings.ts";
 import { Evolution } from "./evolution.ts";
 import { renderTemplate } from "./parser.ts";
+import { LISTA_NICHOS_FONTE } from "./nichosfonte.ts";
 
 export type DailyKind = "morning" | "lead" | "night";
 /** mentionAll: marca todo mundo (notifica no celular). Arthur (05/dez): só as chamadas para o privado notificam;
@@ -18,12 +19,45 @@ export type DailyMessage = { id: string; kind: DailyKind; time: string; text: st
 export type DailyConfig = { privateNumber: string; groups: Record<string, DailyMessage[]> };
 
 const STATE_KEY = "dailyMessages";
-export const OUR_ROLES = ["baby", "general", "destination"];
+/** Nossos grupos: o grupo de cada nicho das fontes (Mamãe & Bebê e Acessórios Masculinos). */
+export const OUR_ROLES = LISTA_NICHOS_FONTE.map((n) => n.papelDestino);
 
 export const KIND_LABEL: Record<DailyKind, string> = { morning: "Bom dia", lead: "Chamada para o privado", night: "Boa noite" };
 
 /** Textos padrão por nicho. {privado} vira o link do nosso WhatsApp (linha some se não tiver número). */
 export function defaultMessages(role: string): DailyMessage[] {
+  // Arthur, 10/dez: no grupo masculino o tom é neutro e direto, sem fofura
+  if (role === "men")
+    return [
+      {
+        id: "morning",
+        kind: "morning",
+        time: "07:30",
+        enabled: true,
+        text: `*Bom dia!*\n\nAs ofertas do dia já começaram: relógios, perfumes, roupas, tênis e acessórios, com preço DE e POR de verdade.\n\nAs melhores acabam rápido.`,
+      },
+      {
+        id: "lead1",
+        kind: "lead",
+        time: "11:00",
+        enabled: true,
+        text: `*Procurando algum produto específico?*\n\nManda no privado o que você quer e a gente acha o melhor preço.\n{privado}`,
+      },
+      {
+        id: "lead2",
+        kind: "lead",
+        time: "16:00",
+        enabled: true,
+        text: `*Procurando algum produto específico?*\n\nManda no privado o que você quer e a gente acha o melhor preço.\n{privado}`,
+      },
+      {
+        id: "night",
+        kind: "night",
+        time: "23:00",
+        enabled: true,
+        text: `*Boa noite!*\n\nPor hoje é só. Amanhã tem mais ofertas.`,
+      },
+    ];
   if (role === "baby")
     return [
       {
