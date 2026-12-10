@@ -541,7 +541,9 @@ export async function gradeTick(): Promise<string> {
         if (!groupOpen(jid)) continue;
         // na ordem de chegada, respeitando o respiro desde o último post (minGapSec; 0 = sai na hora: Arthur, 10/dez
         // "ficou pronto pode postar") e o teto (0 = sem teto)
+        const { segurarPelaFoto } = await import("./fotofonte.ts");
         for (let r = fontes.proximaDaFila(jid, day); r && folga(jid, c); r = fontes.proximaDaFila(jid, day)) {
+          if (segurarPelaFoto(r)) break; // foto da galeria a caminho (no máximo fotofonte.ESPERA_MS)
           await sendRow(r);
           if ((d.prepare("SELECT status FROM grade WHERE id = ?").get(r.id) as { status: string }).status === "queued") break;
         }

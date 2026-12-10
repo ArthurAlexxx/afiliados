@@ -29,7 +29,7 @@ function t() {
         lido_at      TEXT
       );
     `);
-    for (const sql of ["ALTER TABLE produto_detalhes ADD COLUMN frete INTEGER", "ALTER TABLE produto_detalhes ADD COLUMN parcelas TEXT", "ALTER TABLE produto_detalhes ADD COLUMN cupons TEXT", "ALTER TABLE produto_detalhes ADD COLUMN preco REAL", "ALTER TABLE produto_detalhes ADD COLUMN preco_original REAL"])
+    for (const sql of ["ALTER TABLE produto_detalhes ADD COLUMN frete INTEGER", "ALTER TABLE produto_detalhes ADD COLUMN parcelas TEXT", "ALTER TABLE produto_detalhes ADD COLUMN cupons TEXT", "ALTER TABLE produto_detalhes ADD COLUMN preco REAL", "ALTER TABLE produto_detalhes ADD COLUMN preco_original REAL", "ALTER TABLE produto_detalhes ADD COLUMN prioridade INTEGER NOT NULL DEFAULT 0"])
       try {
         db().exec(sql);
       } catch {
@@ -42,11 +42,14 @@ function t() {
 
 export type Detalhe = { id: string; loja: string | null; loja_oficial: number | null; comissao: number | null; nota: number | null; vendidos: string | null; frete: number | null; parcelas: string | null; status: string; lido_at: string | null; erro: string | null };
 
-/** Põe produtos na fila do robô (os lidos nas últimas 6h não voltam: frete, parcela e loja mudam de um dia para o outro (Arthur, 08/dez)). Devolve quantos entraram. */
-export function pedirDetalhes(itens: { id: string; url: string }[]): number {
+/**
+ * Põe produtos na fila do robô (os lidos nas últimas 6h não voltam: frete, parcela e loja mudam de um dia para o outro (Arthur, 08/dez)).
+ * `urgente`: a galeria de um post das fontes que está na fila do grupo (lib/fotofonte) passa na frente de tudo. Devolve quantos entraram.
+ */
+export function pedirDetalhes(itens: { id: string; url: string }[], urgente = false): number {
   const d = t();
-  const up = d.prepare(`INSERT INTO produto_detalhes (id, url) VALUES (?, ?)
-    ON CONFLICT(id) DO UPDATE SET url = excluded.url, status = 'pendente', pedido_at = datetime('now'), erro = NULL
+  const up = d.prepare(`INSERT INTO produto_detalhes (id, url, prioridade) VALUES (?, ?, ${urgente ? 1 : 0})
+    ON CONFLICT(id) DO UPDATE SET url = excluded.url, status = 'pendente', pedido_at = datetime('now'), erro = NULL, prioridade = excluded.prioridade
     WHERE produto_detalhes.status != 'pendente' AND (produto_detalhes.lido_at IS NULL OR produto_detalhes.lido_at < datetime('now','-6 hours')
       OR (produto_detalhes.status = 'erro' AND produto_detalhes.lido_at < datetime('now','-20 minutes')))`);
   let n = 0;
@@ -54,13 +57,13 @@ export function pedirDetalhes(itens: { id: string; url: string }[]): number {
   return n;
 }
 
-/** Próximos produtos para o robô abrir: primeiro o que sai antes na grade, depois os mais antigos. */
+/** Próximos produtos para o robô abrir: primeiro a galeria urgente (a mais nova antes), depois o que sai antes na grade, depois os mais antigos. */
 export function pendentes(limite = 20) {
   return t()
     .prepare(
       `SELECT p.id, p.url FROM produto_detalhes p
        LEFT JOIN (SELECT pkey, MIN(slot_at) prox FROM grade WHERE status = 'queued' AND slot_at > ? GROUP BY pkey) g ON g.pkey = p.id
-       WHERE p.status = 'pendente' ORDER BY g.prox IS NULL, g.prox, p.pedido_at LIMIT ?`,
+       WHERE p.status = 'pendente' ORDER BY p.prioridade DESC, CASE WHEN p.prioridade = 1 THEN p.pedido_at END DESC, g.prox IS NULL, g.prox, p.pedido_at LIMIT ?`,
     )
     .all(new Date().toISOString(), limite) as { id: string; url: string }[];
 }

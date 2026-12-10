@@ -7,16 +7,19 @@ const { session } = require("electron");
 // Por requisição (Arthur, 08/dez): sem janela, sem renderizar. Usa a mesma sessão (cookies) do robô de Ofertas
 // e o IP da VPS; lê o HTML da página do produto e procura frete grátis, parcelas sem juros, loja, nota e vendidos.
 const PARTICAO = "persist:ml-afiliado";
-const CADA = 4 * 60 * 1000; // confere a fila a cada 4 min
-const POR_RODADA = 6;
+// Arthur, 10/dez: a galeria do anúncio escolhe a foto do post das fontes, que espera por ela na fila (painel lib/fotofonte).
+// Por isso a fila é conferida a cada 20 s (só uma consulta ao painel) e cada página lida volta na hora, uma por vez;
+// entre uma página e outra continua o respiro de pessoa (20 a 60 s), então o ML não vê mais acessos que antes.
+const CADA = 20 * 1000;
+const POR_RODADA = 1;
 const PAUSA_CAPTCHA = 3 * 60 * 60 * 1000; // caiu na verificação: para 3h (as Ofertas do dia têm prioridade)
 
 let PAINEL = "";
 let rodando = false;
 let parado = 0; // até quando fica parado depois de um captcha
+let livreEm = 0; // respiro entre uma página do ML e a próxima
 let ultimo = { estado: "parado", detalhe: "", at: null };
 
-const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 const acaso = (a, b) => a + Math.floor(Math.random() * (b - a));
 
 const bloqueio = (url) => (/captcha|web-risk|account-verification|security\/challenge|gz\/account-verification/i.test(url) ? "captcha" : /\/login|identification|registration/i.test(url) ? "sem_login" : null);
@@ -249,7 +252,7 @@ function outrosOcupados() {
 }
 
 async function rodar() {
-  if (rodando || !PAINEL || outrosOcupados() || Date.now() < parado) return ultimo;
+  if (rodando || !PAINEL || outrosOcupados() || Date.now() < parado || Date.now() < livreEm) return ultimo;
   const h = new Date().getHours();
   if (h < 6 || h >= 22) return ultimo; // de madrugada não
   const { itens } = await painel("GET", null, `?pendentes=${POR_RODADA}`).catch(() => ({ itens: [] }));
@@ -266,7 +269,7 @@ async function rodar() {
         pg = await baixar(it.url);
       } catch (e) {
         lidos.push({ id: it.id, erro: String((e && e.message) || e).slice(0, 120) });
-        await espera(acaso(20000, 40000));
+        livreEm = Date.now() + acaso(20000, 40000);
         continue;
       }
       const b = bloqueio(pg.url) || (pg.status === 403 || /account-verification|captcha/i.test(pg.html.slice(0, 5000)) ? "captcha" : null);
@@ -293,8 +296,8 @@ async function rodar() {
           (j >= 0 ? pg.html.slice(Math.max(0, j - 400), j + 60) : "nenhum");
       }
       lidos.push({ id: it.id, ...r, ...(r.loja || r.frete || r.parcelas ? {} : { erro: `página sem loja, frete nem parcelas (http ${pg.status})` }) });
-      // devagar, como uma pessoa: 20 a 60 s entre um produto e outro
-      await espera(acaso(20000, 60000));
+      // devagar, como uma pessoa: 20 a 60 s até a próxima página
+      livreEm = Date.now() + acaso(20000, 60000);
     }
     if (lidos.length) await painel("POST", { acao: "ler", itens: lidos }).catch(() => {});
     if (ultimo.estado === "rodando") {
