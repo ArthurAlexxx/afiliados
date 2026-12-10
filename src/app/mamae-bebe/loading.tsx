@@ -30,6 +30,7 @@ export default function Carregando() {
         <span className="um-sk um-sk--meio" />
         <span className="um-sk um-sk--btn" />
         <span className="um-sk um-sk--meio" style={{ marginTop: "0.6rem", marginBottom: 0 }} />
+        <span className="um-sk um-sk--meio" style={{ marginTop: "0.35rem", marginBottom: 0 }} />
       </div>
     </div>
   );

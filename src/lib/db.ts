@@ -421,6 +421,7 @@ function migrate(db: DatabaseSync) {
   // colunas novas em tabelas antigas
   for (const sql of [
     "ALTER TABLE groups ADD COLUMN watermark INTEGER NOT NULL DEFAULT 0",
+    "ALTER TABLE lp_events ADD COLUMN aparelho TEXT", // android-instagram | ios-facebook | android | ios | desktop
     "ALTER TABLE grade ADD COLUMN ganhos REAL",
     "ALTER TABLE grade ADD COLUMN score REAL",
     "ALTER TABLE mv_items ADD COLUMN aval REAL",
