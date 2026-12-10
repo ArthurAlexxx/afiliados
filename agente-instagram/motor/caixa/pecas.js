@@ -157,7 +157,7 @@ export function criarPecas(THREE, { mesh, rbox, MOD }) {
     // pontos de foco da câmera: K.foco(t, pessoa, "pulso") etc.
     const foco = { corpo: ancora(g, 0, 0.68, 0), rosto: ancora(h, 0, -0.02, 0.2), cabelo: ancora(h, 0, 0.22, 0.05), barba: ancora(h, 0, -0.13, 0.2),
       pescoco: ancora(g, 0, 0.8, 0.08), camiseta: ancora(g, 0, 0.64, 0.12), corrente: ancora(g, 0, 0.74, 0.13), calca: ancora(g, 0, 0.3, 0.08), bolso: ancora(g, 0.12, 0.42, 0.11), barra: ancora(g, 0, 0.17, 0.06),
-      pe: ancora(g, 0.088, 0.07, 0.06), pes: ancora(g, 0, 0.07, 0.06), pulso: ancora(bE.punho, 0, 0, 0.05), maoE: ancora(bE.mao, 0, -0.05, 0.01), maoD: ancora(bD.mao, 0, -0.05, 0.01) };
+      pe: ancora(g, 0.088, 0.07, 0.06), pes: ancora(g, 0, 0.07, 0.06), pulso: ancora(bE.punho, 0, 0, 0.05), pulsoD: ancora(bD.punho, 0, 0, -0.035), maoE: ancora(bE.mao, 0, -0.05, 0.01), maoD: ancora(bD.mao, 0, -0.05, 0.01) };
     g.userData = { cabeca: h, rosto: r, bE, bD, pernas, pes, oculosSol: sol, foco };
     aplicarPose(g, "parada");
     return g;
@@ -177,8 +177,8 @@ export function criarPecas(THREE, { mesh, rbox, MOD }) {
     cruzados: { bE: [-0.5, 0.5, -0.1, -1.7, 0], bD: [-0.45, -0.5, 0.1, -1.75, 0] },
     pulso: { bE: [-1.94, 1.07, 0.75, -0.98, -2.24], bD: PAR_D }, // olha o relógio: mostrador virado para a câmera
     segura: { bE: PAR_E, bD: [-0.95, -0.15, 0.05, -0.9, 0], mD: "segura" },
-    borrifa: { bE: [-1.94, 1.07, 0.75, -0.98, -2.24], bD: [-1.27, -1.3, 0.26, -0.82, 0], mD: "segura" }, // frasco na mão D mirando o pulso E
-    esfrega: { bE: [-1.94, 1.07, 0.75, -0.98, -2.24], bD: [-2.03, -1.06, -0.66, -0.69, -1.07], mD: "aberta" }, // pulsos juntos na frente do peito
+    borrifa: { bE: [0, 1.24, -1.6, -1.25, -2.21], bD: [-2.07, -1.12, -0.8, -0.9, -0.87], mE: "segura", mD: "aberta" }, // frasco na mão E (a do relógio) borrifando o pulso D, que fica sem relógio
+    esfrega: { bE: [-2.07, 0.98, 0.78, -0.7, -2.4], bD: [-2.07, -1.12, -0.8, -0.9, -0.87], mE: "aberta", mD: "aberta" }, // palma E esfrega o lado de dentro do pulso D
     pescoco: { bE: PAR_E, bD: [-0.4, -0.2, 0.6, -2.3, 0], mD: "aberta" },
     passa_creme: { bE: [-0.8, 0.45, -0.05, -1.3, -0.4], bD: [-0.85, -0.6, 0.05, -1.6, 0], mE: "aberta", mD: "aberta" }, // mão D espalha no antebraço E
     abre_bracos: { bE: [0, 0, -0.45, -0.15, 0], bD: [0, 0, 0.45, -0.15, 0], mE: "aberta", mD: "aberta" },

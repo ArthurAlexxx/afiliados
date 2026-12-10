@@ -43,3 +43,8 @@ Regras de texto:
 ## Legenda do post
 Blocos separados por linha em branco: (1) a frase de gancho, (2) o que o vídeo ensina em 1 ou 2 linhas, (3) "Quer os achadinhos masculinos que a gente garimpa todo dia?
 Hoje tem [produto] de R$ X por R$ Y. Comenta GRUPO que eu te mando o link 🔗", (4) 3 a 5 hashtags (#achadinhosmasculinos sempre).
+
+
+## Regra do perfume (Arthur, 10/12)
+
+O relógio fica sempre no pulso esquerdo. Perfume se borrifa sempre no pulso SEM relógio (o direito): o frasco fica na mão esquerda, use as poses `borrifa` e `esfrega` e os focos `maoE` → `pulsoD`, com as partículas seguindo `foco.pulsoD`.
