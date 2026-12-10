@@ -20,8 +20,29 @@ export function setFontesNaGrade(on: boolean) {
   log("info", `Posts das fontes ${on ? "ligados: as ofertas dos grupos de fonte vão direto para o grupo" : "desligados: a grade volta a ser só a mineração"}`);
 }
 
+/**
+ * Grupo espelho de teste (Arthur, 10/dez: "crie um grupo eu e o meu número privado e poste como se não tivesse delay
+ * nem teto"): recebe as mesmas ofertas das fontes, na hora em que ficam prontas, sem respiro nem teto, para ver o volume real.
+ */
+export const ESPELHO_NOME = "Teste fontes · sem limite";
+export const espelhoJid = () => getState("fontesEspelho") || null;
+
+export async function criarEspelho(privado: string): Promise<string> {
+  const ja = espelhoJid();
+  if (ja) return ja;
+  const { Evolution } = await import("./evolution.ts");
+  const { getSettings } = await import("./settings.ts");
+  const r = await new Evolution(getSettings()).createGroup(ESPELHO_NOME, [privado]);
+  const jid = r.id || r.groupJid;
+  if (!jid) throw new Error(`a Evolution não devolveu o grupo: ${JSON.stringify(r).slice(0, 200)}`);
+  db().prepare("INSERT INTO groups (jid, name, role) VALUES (?, ?, 'teste') ON CONFLICT(jid) DO UPDATE SET name = excluded.name, role = 'teste'").run(jid, ESPELHO_NOME);
+  setState("fontesEspelho", jid);
+  log("info", `Posts das fontes: grupo espelho criado (${ESPELHO_NOME})`);
+  return jid;
+}
+
 /** Oferta que um grupo mandou há mais que isso não sai (pode ter acabado). */
-const FRESCA_MS = 15 * 60e3; // sem respiro nem teto, a oferta sai assim que fica pronta: mais velha que isso é sobra (painel reiniciou etc.) e não despeja
+const FRESCA_MS = 15 * 60e3; // oferta que espera mais que isso (fila do respiro, painel reiniciado) é descartada: não despeja fila
 /** Sem post das fontes há esse tempo, a grade minerada volta a postar nos horários dela. */
 export const QUIETO_MIN = 20;
 
@@ -52,7 +73,7 @@ export function fontesAtivas(jid: string) {
  */
 export function proximaDaFonte(jid: string, day = todayTz()): GradeRow | null {
   const previa = previaPronta();
-  if (!fontesNaGradeLigado() || !previa || previa.destino !== jid) return null;
+  if (!fontesNaGradeLigado() || !previa || (previa.destino !== jid && espelhoJid() !== jid)) return null;
   const d = db();
   const c = gradeConfig();
   const agora = Date.now();

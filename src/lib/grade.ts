@@ -516,6 +516,8 @@ export async function gradeTick(): Promise<string> {
     // posts das fontes: o grupo de destino entra na rodada mesmo sem post minerado na fila
     const destino = fontes.fontesNaGradeLigado() ? previaPronta()?.destino : null;
     if (destino && !jids.includes(destino)) jids.push(destino);
+    const espelho = fontes.fontesNaGradeLigado() ? fontes.espelhoJid() : null;
+    if (espelho && !jids.includes(espelho)) jids.push(espelho);
     for (const jid of jids) {
       if (!robotOn(jid)) continue;
       // grade montada com outro jeito de sortear (ex.: antes dos picos de 12h e 17h): sorteia de novo o que falta, uma vez
@@ -528,17 +530,24 @@ export async function gradeTick(): Promise<string> {
       const missed = d.prepare("UPDATE grade SET status = 'missed', error = 'Passou do horário (painel fora do ar ou robô desligado)' WHERE day = ? AND jid = ? AND status = 'queued' AND slot_at < ?").run(day, jid, lateCut);
       if (missed.changes) log("warn", `Grade: ${missed.changes} post(s) pularam o horário em ${groupName(jid)}`);
       if (!groupOpen(jid)) continue;
-      // oferta das fontes pronta: sai agora, sem horário, respiro nem teto (Arthur, 10/dez: "postar sem teto e sem delay")
+      // grupo espelho de teste: a oferta das fontes sai na hora, sem respiro nem teto (lib/fontesgrade)
+      if (jid === espelho) {
+        const r = fontes.proximaDaFonte(jid, day);
+        if (r) await sendRow(r);
+        continue;
+      }
+      // respiro mínimo e teto por hora valem para todos os posts do grupo, das fontes e da mineração
+      // (Arthur, 08/dez: "2 promoções no mesmo horário..."; 10/dez, sem eles: "tá ficando muito spam, 1 a 2 min")
+      const ultimo = (d.prepare("SELECT MAX(sent_at) t FROM grade WHERE jid = ? AND status = 'sent'").get(jid) as { t: string | null }).t;
+      if (ultimo && Date.now() - Date.parse(ultimo.replace(" ", "T") + "Z") < c.minGapSec * 1000) continue;
+      const naHora = (d.prepare("SELECT COUNT(*) n FROM grade WHERE jid = ? AND status = 'sent' AND sent_at >= datetime('now', '-60 minutes')").get(jid) as { n: number }).n;
+      if (c.maxPorHora > 0 && naHora >= c.maxPorHora) continue;
+      // oferta das fontes pronta: sai agora, sem esperar horário; a que passa de 15 min esperando é descartada (lib/fontesgrade)
       const daFonte = fontes.proximaDaFonte(jid, day);
       if (daFonte) {
         await sendRow(daFonte);
         continue;
       }
-      // grade minerada: respiro mínimo desde o último post e teto por hora (Arthur, 08/dez: "2 promoções no mesmo horário...")
-      const ultimo = (d.prepare("SELECT MAX(sent_at) t FROM grade WHERE jid = ? AND status = 'sent'").get(jid) as { t: string | null }).t;
-      if (ultimo && Date.now() - Date.parse(ultimo.replace(" ", "T") + "Z") < c.minGapSec * 1000) continue;
-      const naHora = (d.prepare("SELECT COUNT(*) n FROM grade WHERE jid = ? AND status = 'sent' AND sent_at >= datetime('now', '-60 minutes')").get(jid) as { n: number }).n;
-      if (c.maxPorHora > 0 && naHora >= c.maxPorHora) continue;
       // fontes mandando: a grade minerada é reserva e pula os horários que chegaram
       if (fontes.fontesAtivas(jid)) {
         const r = d
