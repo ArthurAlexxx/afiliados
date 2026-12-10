@@ -22,7 +22,7 @@ const ROLE: Record<string, string> = {
   deals: "Ofertas boas",
   source: "Fonte de perfumes",
   babysource: "Fonte de bebê",
-  men: "Acessórios Masculinos",
+  men: "Estilo Masculino",
   mensource: "Fonte de acessórios masculinos",
   none: "Sem uso",
 };

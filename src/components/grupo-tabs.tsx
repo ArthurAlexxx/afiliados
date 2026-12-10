@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 /** Os grupos nossos, um por nicho (lib/nichosfonte), na ordem em que aparecem nas abas. */
 export const GRUPOS = [
   { id: "bebe", label: "Mamãe & Bebê" },
-  { id: "masculino", label: "Acessórios Masculinos" },
+  { id: "masculino", label: "Estilo Masculino" },
 ] as const;
 export type GrupoId = (typeof GRUPOS)[number]["id"];
 

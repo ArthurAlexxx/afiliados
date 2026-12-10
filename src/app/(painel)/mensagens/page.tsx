@@ -19,7 +19,7 @@ const KIND: Record<Kind, { label: string; icon: React.ElementType; tone: string 
   lead: { label: "Chamada para o privado", icon: MessageCircleHeart, tone: "bg-primary-soft text-primary" },
   night: { label: "Boa noite", icon: Moon, tone: "bg-foreground text-white" },
 };
-const ROLE: Record<string, string> = { baby: "Mamãe & Bebê", men: "Acessórios Masculinos" };
+const ROLE: Record<string, string> = { baby: "Mamãe & Bebê", men: "Estilo Masculino" };
 const sortMsgs = (l: Msg[]) => [...l].sort((a, b) => a.time.localeCompare(b.time));
 const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
 

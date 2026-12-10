@@ -50,12 +50,12 @@ export const NICHOS_FONTE: Record<NichoFonteId, NichoFonte> = {
   },
   masculino: {
     id: "masculino",
-    nome: "Acessórios Masculinos",
+    nome: "Estilo Masculino",
     papelDestino: "men",
     papelFonte: "mensource",
     // só entra na lista; vira fonte quando o Arthur escolhe (Arthur, 10/dez: as fontes são as que ele listou)
     nomeNaLista: /homem|masculin|rel[óo]gio|perfume|wrist|vitrine/i,
-    logo: "achadinhos-2r-acessorios-masc-640.jpg",
+    logo: "2r-clube-ofertas-masc-640.jpg",
     chave: "fontesNaGrade:masculino",
     agenteFoto: true,
     detalhesDaFonte: true,

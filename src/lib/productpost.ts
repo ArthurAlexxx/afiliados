@@ -176,7 +176,7 @@ export async function quadradoCheio(raw: Buffer, size = 1080): Promise<Buffer> {
  */
 export async function brandedPostPhoto(jid: string, raw: Buffer, pct: number | null, s: Settings = getSettings(), enquadrada = false): Promise<Buffer> {
   const g = db().prepare("SELECT role, name FROM groups WHERE jid = ?").get(jid) as { role: string; name: string } | undefined;
-  // cada nicho com a sua logo na marca d'água (Mamãe & Bebê, Acessórios Masculinos); grupo com "bebê" no nome é do bebê
+  // cada nicho com a sua logo na marca d'água (Mamãe & Bebê, Estilo Masculino); grupo com "bebê" no nome é do bebê
   const nicho = nichoDoPapel(g?.role) || (/beb[êe]/i.test(g?.name || "") ? NICHOS_FONTE.bebe : null);
   // sempre quadrada antes das etiquetas; no nicho com foto cheia, o produto ocupa o quadrado todo
   raw = enquadrada ? await sharp(raw, { failOn: "none" }).resize(1080, 1080, { fit: "fill" }).png().toBuffer() : nicho?.fotoCheia ? await quadradoCheio(raw) : await quadradoDoGrupo(raw);

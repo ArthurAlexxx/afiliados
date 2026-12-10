@@ -23,7 +23,7 @@ const nf = new Intl.NumberFormat("pt-BR");
 const WEEK = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 const wd = (d: string) => WEEK[new Date(d + "T12:00:00Z").getUTCDay()];
 const brl = (v: number | null) => (v == null ? "" : v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }));
-const curto = (id: GrupoId) => (id === "bebe" ? "Mamãe & Bebê" : "Acessórios");
+const curto = (id: GrupoId) => (id === "bebe" ? "Mamãe & Bebê" : "Estilo Masculino");
 
 function Card({ className, children, delay = 0 }: { className?: string; children: React.ReactNode; delay?: number }) {
   return (
