@@ -138,7 +138,8 @@ export function decisaoDaFonte(
   if (regras.some((r) => r?.modo === "livre")) {
     if (NAO_MODA.test(titulo)) return { por: "fonte", ok: false, motivo: "Suplemento ou fora da moda" };
     // Arthur, 10/dez: "se vier perfume feminino no RP Promos, aí não posta... tem que ser coisa masculina" (unissex entra)
-    if (NAO_MASCULINO.test(titulo) && !/unissex|unisex/i.test(titulo)) return { por: "fonte", ok: false, motivo: "Não é masculino" };
+    // "Feminino e Masculino" no título é unissex (Arthur, 10/dez: tênis casual do Radar do Homem)
+    if (NAO_MASCULINO.test(titulo) && !/unissex|unisex|masculin/i.test(titulo)) return { por: "fonte", ok: false, motivo: "Não é masculino" };
     // o agente do nicho também pega o que o título não entrega (perfume feminino sem "feminino", suplemento sem "suplemento")
     if (agente && !agente.ok && /feminin|mulher|infantil|crian/i.test(agente.motivo)) return { por: "fonte", ok: false, motivo: "Não é masculino" };
     if (agente && !agente.ok && /suplement|c[áa]psula|vitamin|prote[íi]n/i.test(agente.motivo)) return { por: "fonte", ok: false, motivo: "Suplemento ou fora da moda" };
