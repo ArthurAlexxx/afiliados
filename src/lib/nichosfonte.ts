@@ -105,8 +105,8 @@ const FONTES_COM_REGRA: { grupo: RegExp; modo: "tema" | "livre"; titulo?: RegExp
       /rel[óo]gio|smartwatch|smart ?band|colar|corrente|cord[ãa]o|pingente|pulseira|bracelete|anel|an[ée]is|alian[çc]a|brinco|semijoia|joia|abotoadura|[óo]culos|carteira|cinto|chaveiro|bon[ée]/i,
     tema: "relógio, joia e acessório",
   },
-  // Arthur, 10/dez: RP Promos só com perfume masculino (o feminino o agente do nicho barra)
-  { grupo: /\brp promos\b/i, modo: "tema", titulo: /perfume|parfum|col[ôo]nia|\beau\b|\bed[tpc]\b|extrait|fragr[âa]ncia|body splash/i, tema: "perfume" },
+  // Arthur, 10/dez: "considerar tudo que vem da RP Promos, menos alguma coisa escrito feminino ou que seja perfume feminino"
+  { grupo: /\brp promos\b/i, modo: "livre" },
   // Arthur, 10/dez: "tudo que vier nesses dois grupos, o clube do homem e o radar do homem, pode postar, desde que não
   // seja suplementação e repetido" (feminino continua fora)
   { grupo: /clube do homem/i, modo: "livre" },
