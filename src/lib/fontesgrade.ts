@@ -99,7 +99,8 @@ export function enfileirarFontes(day: string, aberto: (jid: string) => boolean):
     for (const it of novas) {
       const pkey = normKey(it.pkey!);
       if (d.prepare("SELECT 1 FROM grade WHERE day = ? AND jid = ? AND pkey = ? AND source LIKE ? LIMIT 1").get(day, jid, pkey, `${FONTE_PREFIXO}%`)) continue;
-      if (d.prepare("SELECT 1 FROM grade WHERE jid = ? AND pkey = ? AND status IN ('sent','sending') AND sent_at >= datetime('now', ?) LIMIT 1").get(jid, pkey, `-${Math.max(1, c.repeatDays) * 24} hours`)) continue;
+      // produto já postado no grupo de produção (ou neste) nos últimos repeatDays é pulado: o teste mostra só o que a produção mandaria
+      if (d.prepare("SELECT 1 FROM grade WHERE jid IN (?, ?) AND pkey = ? AND status IN ('sent','sending') AND sent_at >= datetime('now', ?) LIMIT 1").get(jid, destino || jid, pkey, `-${Math.max(1, c.repeatDays) * 24} hours`)) continue;
       const pos = (d.prepare("SELECT COALESCE(MAX(pos), -1) + 1 p FROM grade WHERE day = ? AND jid = ?").get(day, jid) as { p: number }).p;
       d.prepare(
         `INSERT INTO grade (day, jid, pos, slot_at, pkey, title, source, de, por, pct, link, image_url, text, status)
