@@ -39,10 +39,14 @@ export async function api<T = unknown>(url: string, init?: RequestInit & { json?
 export function useApi<T>(url: string | null, refreshMs?: number) {
   const [data, setData] = React.useState<T | null>(null);
   const [loading, setLoading] = React.useState(true);
+  // a URL mudou (aba, filtro) enquanto uma resposta antiga ainda vinha: a antiga não sobrescreve a nova
+  const atual = React.useRef(url);
+  atual.current = url;
   const load = React.useCallback(async () => {
     if (!url) return;
     try {
-      setData(await api<T>(url));
+      const r = await api<T>(url);
+      if (atual.current === url) setData(r);
     } catch (e) {
       // um aviso só, mesmo com a tela atualizando sozinha
       toast.error((e as Error).message, { id: "api-erro" });
