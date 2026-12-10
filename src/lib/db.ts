@@ -317,6 +317,11 @@ function migrate(db: DatabaseSync) {
       by         TEXT NOT NULL DEFAULT 'arthur', -- arthur | agente
       chosen_at  TEXT NOT NULL DEFAULT (datetime('now'))
     );
+    -- Produtos que o Arthur deixou "para depois" na Biblioteca (ajustar a foto mais tarde); sai da lista ao salvar a foto
+    CREATE TABLE IF NOT EXISTS produto_depois (
+      pkey  TEXT PRIMARY KEY,
+      em    TEXT NOT NULL DEFAULT (datetime('now'))
+    );
 
     -- Mineração 24h dos Mais vendidos do ML (hub de afiliados), atualizada pela Railway
     CREATE TABLE IF NOT EXISTS mv_items (
