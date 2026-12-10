@@ -19,9 +19,19 @@ import {
   type GradeRow,
 } from "@/lib/grade";
 
+import { grupoDoNicho, LISTA_NICHOS_FONTE } from "@/lib/nichosfonte";
+
 export const dynamic = "force-dynamic";
 
 /** Grade do dia de um grupo: lista, horários e se o robô está ligado. */
+/** Grupos com grade: os nossos (lib/daily) e o grupo de cada nicho das fontes (lib/nichosfonte), sem mensagens do dia. */
+function gruposDaGrade() {
+  const nossos = ourGroups();
+  const dosNichos = LISTA_NICHOS_FONTE.map((n) => grupoDoNicho(n) && { ...grupoDoNicho(n)!, role: n.papelDestino })
+    .filter((g): g is { jid: string; name: string; role: string } => !!g && !nossos.some((x) => x.jid === g.jid));
+  return [...nossos, ...dosNichos];
+}
+
 export async function GET(req: Request) {
   const u = new URL(req.url);
   // prévia do texto exato que vai para o grupo (?texto=<id da linha>)
@@ -30,7 +40,7 @@ export async function GET(req: Request) {
     const row = db().prepare("SELECT * FROM grade WHERE id = ?").get(tid) as GradeRow | undefined;
     return row ? Response.json({ id: tid, texto: rowText(row) }) : Response.json({ error: "não achei" }, { status: 404 });
   }
-  const groups = ourGroups();
+  const groups = gruposDaGrade();
   const jid = u.searchParams.get("jid") || groups.find((g) => g.role === "baby")?.jid || groups[0]?.jid || "";
   const day = u.searchParams.get("day") || todayTz();
   const rows = jid ? listGrade(jid, day) : [];
@@ -74,7 +84,7 @@ export async function POST(req: Request) {
   };
   try {
     const needJid = () => {
-      if (!b.jid || !ourGroups().some((g) => g.jid === b.jid)) throw new Error("grupo não encontrado entre os nossos");
+      if (!b.jid || !gruposDaGrade().some((g) => g.jid === b.jid)) throw new Error("grupo não encontrado entre os nossos");
       return b.jid;
     };
     if (b.action === "import") {
