@@ -10,7 +10,8 @@ import { db } from "./db.ts";
 import { Evolution } from "./evolution.ts";
 import { getSettings, type Settings } from "./settings.ts";
 import { parsePromo } from "./parser.ts";
-import { BABY_BRAND, babyLogo } from "./telegram.ts";
+import { BABY_BRAND } from "./telegram.ts";
+import { logoDoNicho, nichoDoPapel, NICHOS_FONTE } from "./nichosfonte.ts";
 
 /** Põe "📉 Baixou X%" na primeira linha, se ainda não tiver. */
 export function withBaixou(text: string, pct: number | null): string {
@@ -115,10 +116,11 @@ export async function quadradoDoGrupo(raw: Buffer, size = 1080): Promise<Buffer>
 /** Foto do post com as etiquetas do grupo (a mesma que vai para o WhatsApp). */
 export async function brandedPostPhoto(jid: string, raw: Buffer, pct: number | null, s: Settings = getSettings()): Promise<Buffer> {
   const g = db().prepare("SELECT role, name FROM groups WHERE jid = ?").get(jid) as { role: string; name: string } | undefined;
-  const baby = g?.role === "baby" || /beb[êe]/i.test(g?.name || "");
+  // cada nicho com a sua logo na marca d'água (Mamãe & Bebê, Acessórios Masculinos); grupo com "bebê" no nome é do bebê
+  const nicho = nichoDoPapel(g?.role) || (/beb[êe]/i.test(g?.name || "") ? NICHOS_FONTE.bebe : null);
   raw = await quadradoDoGrupo(raw); // sempre quadrada cheia antes das etiquetas (sem faixas borradas)
   const { brand } = await import("./curation.ts");
-  return brand(raw, pct, s, "bold", null, baby ? babyLogo() : null, baby ? BABY_BRAND : null, true);
+  return brand(raw, pct, s, "bold", null, nicho ? logoDoNicho(nicho) : null, nicho ? BABY_BRAND : null, true);
 }
 
 export async function sendProductPost(

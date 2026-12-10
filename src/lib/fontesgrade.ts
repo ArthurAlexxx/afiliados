@@ -6,20 +6,23 @@
  * do anúncio com a nossa marca d'água e o texto no nosso formato, com o preço, o DE e o cupom do grupo) e sai no grupo assim que fica pronta
  * (respiro e teto da config em lib/grade, hoje zerados). Com a chave ligada
  * a grade minerada não posta (Arthur, 10/dez: "não iremos mais usar mineração, tudo é vindo das fontes").
+ *
+ * Cada nicho (lib/nichosfonte) tem a sua chave, o seu grupo e a sua prévia: nada de um nicho vai para o grupo do outro.
  */
 import { db, log } from "./db.ts";
 import { getState, setState } from "./settings.ts";
 import { gradeConfig, todayTz, type GradeRow } from "./grade.ts";
 import { normKey } from "./gradephotos.ts";
 import { previaPronta, type PreviaItem } from "./fontesprevia.ts";
-import { feedGroup } from "./telegram.ts";
+import { grupoDoNicho, LISTA_NICHOS_FONTE, NICHOS_FONTE, type NichoFonteId } from "./nichosfonte.ts";
 
 export const FONTE_PREFIXO = "Fontes · ";
-export const fontesNaGradeLigado = () => getState("fontesNaGrade") === "1";
-export function setFontesNaGrade(on: boolean) {
-  setState("fontesNaGrade", on ? "1" : "0");
-  if (on) setState("fontesNaGradeDesde", String(Date.now()));
-  log("info", `Posts das fontes ${on ? "ligados: as ofertas dos grupos de fonte vão direto para o grupo" : "desligados: a grade volta a ser só a mineração"}`);
+export const fontesNaGradeLigado = (nicho: NichoFonteId) => getState(NICHOS_FONTE[nicho].chave) === "1";
+export function setFontesNaGrade(nicho: NichoFonteId, on: boolean) {
+  const n = NICHOS_FONTE[nicho];
+  setState(n.chave, on ? "1" : "0");
+  if (on) setState(`${n.chave}:desde`, String(Date.now()));
+  log("info", `Posts das fontes (${n.nome}) ${on ? "ligados: as ofertas dos grupos de fonte vão direto para o grupo" : "desligados: a grade volta a ser só a mineração"}`);
 }
 
 /**
@@ -32,7 +35,8 @@ const RECENTE_MS = 8 * 60e3; // a prévia leva 2 a 3 min para ficar pronta (link
  * chegado (Arthur, 10/dez: "a partir de agora só, se não vai spamar muito").
  */
 const SUBIU = Date.now();
-const desde = () => Math.max(SUBIU, Number(getState("fontesNaGradeDesde") || 0));
+const desde = (nicho: NichoFonteId) =>
+  Math.max(SUBIU, Number(getState(`${NICHOS_FONTE[nicho].chave}:desde`) || (nicho === "bebe" ? getState("fontesNaGradeDesde") : 0) || 0));
 
 const ultimaVez = (i: PreviaItem) => Math.max(...i.fontes.map((f) => f.quando));
 
@@ -41,14 +45,14 @@ const ultimaVez = (i: PreviaItem) => Math.max(...i.fontes.map((f) => f.quando));
  * (Arthur, 10/dez: "coloque no painel o porque que esses itens são colocados no nosso layout mas não sobem").
  * Só oferta com DE e POR do grupo (desconto de 10%+): "só postamos com de e por".
  */
-function motivoFora(i: PreviaItem, jid: string | null, aberto: boolean, ctx: { agora: number; inicio: number; repeatDays: number }): string | null {
+function motivoFora(i: PreviaItem, jid: string | null, aberto: boolean, ctx: { nicho: NichoFonteId; agora: number; inicio: number; repeatDays: number }): string | null {
   if (!i.ok) return "Não deu para montar o post";
   if (i.nicho?.ok === false) return "Fora do nicho";
   if (!i.nicho) return "Ainda sem a checagem de nicho";
   if (!i.de || !i.pct) return "O grupo não mandou o preço DE (só postamos com DE e POR, 10% ou mais de desconto)";
   if (!i.foto) return "Sem foto do produto";
   if (!i.pkey || !i.linkNosso || !i.texto) return "Post incompleto (sem o nosso link ou o texto)";
-  if (!fontesNaGradeLigado()) return "Posts das fontes desligados";
+  if (!fontesNaGradeLigado(ctx.nicho)) return "Posts das fontes desligados";
   if (!jid) return "Sem grupo de destino";
   const d = db();
   const pkey = normKey(i.pkey);
@@ -70,12 +74,12 @@ export function fontesNaGradeHoje(jid: string | null, day = todayTz()) {
 }
 
 /** Motivo de cada oferta da prévia que não entrou na grade de hoje (id da oferta → motivo), para a tela /fontes. */
-export async function motivosDasFontes(itens: PreviaItem[], day = todayTz()): Promise<Record<string, string>> {
-  const jid = destinoDasFontes();
+export async function motivosDasFontes(nicho: NichoFonteId, itens: PreviaItem[], day = todayTz()): Promise<Record<string, string>> {
+  const jid = destinoDasFontes(nicho);
   const naGrade = fontesNaGradeHoje(jid, day) as Record<string, unknown>;
   const { groupOpen } = await import("./daily.ts");
   const aberto = !!jid && groupOpen(jid);
-  const ctx = { agora: Date.now(), inicio: desde(), repeatDays: gradeConfig().repeatDays };
+  const ctx = { nicho, agora: Date.now(), inicio: desde(nicho), repeatDays: gradeConfig().repeatDays };
   const out: Record<string, string> = {};
   for (const i of itens) {
     if (i.pkey && naGrade[normKey(i.pkey)]) continue;
@@ -85,16 +89,22 @@ export async function motivosDasFontes(itens: PreviaItem[], day = todayTz()): Pr
   return out;
 }
 
-/** Grupo de destino com os posts das fontes ligados: só as fontes postam nele, a grade minerada não sai. */
+/** Grupos de destino com os posts das fontes ligados: só as fontes postam neles, a grade minerada não sai. */
+export function destinosSoFontes(): string[] {
+  return LISTA_NICHOS_FONTE.filter((n) => fontesNaGradeLigado(n.id))
+    .map((n) => destinoDasFontes(n.id))
+    .filter((j): j is string => !!j);
+}
+
 export function postaSoFontes(jid: string) {
-  return fontesNaGradeLigado() && destinoDasFontes() === jid;
+  return destinosSoFontes().includes(jid);
 }
 
 /**
  * Grupo de produção das fontes, lido da configuração dos grupos (não da prévia): logo depois de um deploy a prévia ainda
  * não está pronta, e sem isto a grade minerada voltava a postar até ela ficar pronta.
  */
-export const destinoDasFontes = () => feedGroup("baby")?.jid || null;
+export const destinoDasFontes = (nicho: NichoFonteId) => grupoDoNicho(NICHOS_FONTE[nicho])?.jid || null;
 
 /**
  * Fluxo das fontes (Arthur, 10/dez): a oferta chega da fonte, vira o nosso layout e, pronta, entra na fila do grupo
@@ -102,12 +112,16 @@ export const destinoDasFontes = () => feedGroup("baby")?.jid || null;
  * (hoje 0 e 0: "ficou pronto pode postar"). Não repete produto postado nos últimos repeatDays nem o que já entrou hoje.
  */
 export function enfileirarFontes(day: string, aberto: (jid: string) => boolean): number {
-  const previa = previaPronta();
-  const jid = fontesNaGradeLigado() ? destinoDasFontes() : null;
+  return LISTA_NICHOS_FONTE.reduce((t, n) => t + enfileirarDoNicho(n.id, day, aberto), 0);
+}
+
+function enfileirarDoNicho(nicho: NichoFonteId, day: string, aberto: (jid: string) => boolean): number {
+  const previa = previaPronta(nicho);
+  const jid = fontesNaGradeLigado(nicho) ? destinoDasFontes(nicho) : null;
   // fora do horário do grupo (antes das 7:30, depois das 23h) a oferta não entra: não acumula fila para a manhã
   if (!previa || !jid || !aberto(jid)) return 0;
   const d = db();
-  const ctx = { agora: Date.now(), inicio: desde(), repeatDays: gradeConfig().repeatDays };
+  const ctx = { nicho, agora: Date.now(), inicio: desde(nicho), repeatDays: gradeConfig().repeatDays };
   const novas = previa.itens.filter((i) => !motivoFora(i, jid, true, ctx)).sort((a, b) => ultimaVez(a) - ultimaVez(b));
   let n = 0;
   for (const it of novas) {

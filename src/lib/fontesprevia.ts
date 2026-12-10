@@ -8,7 +8,9 @@
  * (Arthur, 10/dez: "como vem da fonte a gente posta, sem frete, loja e etc."). A foto é a
  * oficial do anúncio no Mercado Livre (nunca a do grupo de origem, que costuma ter marca d'água): a melhor da
  * galeria, escolhida pelo agente de fotos, ou a capa/foto de cena já guardada. O agente do nicho marca o que
- * ficaria de fora do Mamãe & Bebê.
+ * ficaria de fora do grupo.
+ *
+ * Uma leitura por nicho (lib/nichosfonte): cada nicho lê só os seus grupos fonte e julga com o seu agente.
  */
 import { db, log } from "./db.ts";
 import { evoDoGrupo } from "./evolution.ts";
@@ -17,7 +19,7 @@ import { extractUrls, isMeliUrl } from "./links.ts";
 import { convertMeliLink } from "./affiliate.ts";
 import { formatPrice, parsePromo } from "./parser.ts";
 import { extractText } from "./pipeline.ts";
-import { telegramTitle, feedGroup } from "./telegram.ts";
+import { telegramTitle } from "./telegram.ts";
 import { buildText } from "./grade.ts";
 import { fraseDoProduto, gerarFrases } from "./frases.ts";
 import { encurtar, tituloDoPost } from "./nomescurtos.ts";
@@ -25,6 +27,7 @@ import { fotoDaFonte, withBaixou } from "./productpost.ts";
 import { PERFUME_ATIVO } from "./ativos.ts";
 import { verificarNicho } from "./nichofiltro.ts";
 import { normKey } from "./gradephotos.ts";
+import { grupoDoNicho, LISTA_NICHOS_FONTE, NICHOS_FONTE, type NichoFonte, type NichoFonteId } from "./nichosfonte.ts";
 
 export type PreviaItem = {
   id: string;
@@ -49,7 +52,7 @@ export type PreviaItem = {
   fontes: { grupo: string; grupoJid: string; quando: number; de: number | null; por: number | null }[];
   /** de onde veio o DE: o preço riscado do anúncio (página lida pelo robô), o DE que um grupo mandou, ou o maior preço que já vimos */
   deFonte: "grupo" | null;
-  /** agente do nicho (Mamãe & Bebê): null = não deu para julgar (sem link convertido) */
+  /** agente do nicho: null = não deu para julgar (sem link convertido) */
   nicho: { ok: boolean; motivo: string } | null;
   texto: string;
 };
@@ -57,7 +60,7 @@ export type PreviaItem = {
 export type Cupom = { codigo: string | null; comCupom: number | null; pix: number | null };
 
 export type PreviaGrupo = { jid: string; nome: string; lidas: number; ml: number; outras: number; semLink: number; erro: string | null };
-export type Previa = { geradoEm: number; iniciadaEm?: number; horas: number; destino: string | null; grupos: PreviaGrupo[]; itens: PreviaItem[] };
+export type Previa = { nicho: NichoFonteId; geradoEm: number; iniciadaEm?: number; horas: number; destino: string | null; grupos: PreviaGrupo[]; itens: PreviaItem[] };
 
 type Base = Omit<PreviaItem, "texto" | "titulo" | "nicho" | "fontes" | "deFonte"> & { tituloML: string; canonical: string | null };
 
@@ -73,17 +76,17 @@ const n = (x?: string) => {
   return Number.isFinite(v) && v > 0 ? v : null;
 };
 
-/** Nome de grupo de mamãe e bebê (para achar os grupos em que o número está, mesmo sem papel marcado). */
-const NOME_BEBE = /mam[ãa]e|mamy|m[ãa]ezinha|beb[êe]|baby|fralda|matern|gestante|gr[áa]vida|infantil|kids|crian[çc]a|enxoval/i;
 /** Grupos nossos (destino) nunca entram como fonte, nem os de teste com a nossa marca. */
-const NOSSOS = new Set(["destination", "general", "baby", "deals"]);
+const NOSSOS = new Set(["destination", "general", "deals", ...LISTA_NICHOS_FONTE.map((n) => n.papelDestino)]);
+/** Papéis de fonte de outro nicho: grupo de um nicho nunca entra na leitura do outro. */
+const fonteDeOutro = (n: NichoFonte, role: string | null) => LISTA_NICHOS_FONTE.some((o) => o.id !== n.id && o.papelFonte === role);
 
 /**
- * Fontes da prévia (Arthur, 10/dez: "utilize todos os grupos de mamãe e bebê que estamos"): os marcados como fonte
- * e qualquer outro grupo do número com nome de mamãe e bebê. Os de perfume só com o perfume ligado.
+ * Fontes do nicho: os grupos com o papel de fonte do nicho e, se o nicho tem nome de fonte, qualquer outro grupo do
+ * número com esse nome. O Mamãe & Bebê também lê os marcados como fonte geral; os de perfume só com o perfume ligado.
  */
 let ultimaSync = 0;
-async function gruposFonte() {
+async function gruposFonte(n: NichoFonte) {
   // grupo novo em que o número entrou aparece sem esperar outra tela sincronizar (no máximo a cada 10 min)
   if (Date.now() - ultimaSync > 10 * 60_000) {
     ultimaSync = Date.now();
@@ -91,10 +94,12 @@ async function gruposFonte() {
     await syncGroups(getSettings()).catch((e) => log("warn", `Prévia das fontes: lista de grupos: ${(e as Error).message}`));
   }
   const rows = db().prepare("SELECT jid, name, role FROM groups ORDER BY name COLLATE NOCASE").all() as { jid: string; name: string; role: string | null }[];
+  const geral = n.id === "bebe";
   return rows.filter((r) => {
-    if (NOSSOS.has(r.role || "") || /achadinhos 2r|2r promos|radar ofertas/i.test(r.name)) return false;
-    if (/perfum/i.test(r.name)) return PERFUME_ATIVO && (r.role === "source" || r.role === "babysource");
-    return r.role === "source" || r.role === "babysource" || NOME_BEBE.test(r.name);
+    if (NOSSOS.has(r.role || "") || fonteDeOutro(n, r.role) || /achadinhos 2r|2r promos|radar ofertas/i.test(r.name)) return false;
+    if (r.role === n.papelFonte) return !/perfum/i.test(r.name) || PERFUME_ATIVO;
+    if (/perfum/i.test(r.name)) return PERFUME_ATIVO && geral && r.role === "source";
+    return (geral && r.role === "source") || !!n.nomeFonte?.test(r.name);
   });
 }
 
@@ -275,8 +280,11 @@ const POR_GRUPO = 400;
  * Com uma prévia pronta, devolve ela na hora e atualiza por trás (a leitura completa leva até 2 min
  * quando chegam muitos produtos novos). Sem nenhuma pronta, espera a primeira leitura.
  */
-function atualizar(opts: { horas?: number; porGrupo?: number }, junto = false): Promise<Previa> {
-  const k = `${opts.horas || 48}:${opts.porGrupo || POR_GRUPO}`;
+type Opts = { nicho?: NichoFonteId; horas?: number; porGrupo?: number };
+const chave = (o: Opts) => `${o.nicho || "bebe"}:${o.horas || 48}:${o.porGrupo || POR_GRUPO}`;
+
+function atualizar(opts: Opts, junto = false): Promise<Previa> {
+  const k = chave(opts);
   let p = rodando.get(k);
   if (!p || junto) {
     const inicio = Date.now();
@@ -293,47 +301,54 @@ function atualizar(opts: { horas?: number; porGrupo?: number }, junto = false): 
   return p;
 }
 
-export function previaDasFontes(opts: { horas?: number; porGrupo?: number } = {}): Promise<Previa> {
-  const pronta = prontas.get(`${opts.horas || 48}:${opts.porGrupo || POR_GRUPO}`);
+export function previaDasFontes(opts: Opts = {}): Promise<Previa> {
+  const pronta = prontas.get(chave(opts));
   if (!pronta) return atualizar(opts);
   if (Date.now() - pronta.geradoEm > FRESCA) atualizar(opts).catch((e: unknown) => log("warn", `Prévia das fontes: ${(e as Error).message}`));
   return Promise.resolve(pronta);
 }
 
-let deNovo = false;
+const deNovo = new Set<NichoFonteId>();
+const extras = new Map<NichoFonteId, Promise<Previa>>();
 /**
- * Chegou mensagem com link do ML num grupo (webhook): relê a janela de 24 h na hora, para o post das fontes sair em
- * segundos (Arthur, 10/dez). Não espera a leitura que já está correndo: começa outra junto (no máximo duas); se já
- * há uma extra correndo, roda mais uma logo depois dela.
+ * Chegou mensagem com link do ML num grupo fonte do nicho (webhook): relê a janela de 24 h na hora, para o post das
+ * fontes sair em segundos (Arthur, 10/dez). Não espera a leitura que já está correndo: começa outra junto (no máximo
+ * duas); se já há uma extra correndo, roda mais uma logo depois dela.
  */
-let extra: Promise<Previa> | null = null;
-export function ofertaChegou() {
-  const erro = (e: unknown) => log("warn", `Prévia das fontes: ${(e as Error).message}`);
-  if (!rodando.get(`24:${POR_GRUPO}`)) return void atualizar({ horas: 24 }).catch(erro);
+export function ofertaChegou(nicho: NichoFonteId) {
+  const erro = (e: unknown) => log("warn", `Prévia das fontes (${NICHOS_FONTE[nicho].nome}): ${(e as Error).message}`);
+  const o: Opts = { nicho, horas: 24 };
+  if (!rodando.get(chave(o))) return void atualizar(o).catch(erro);
+  const extra = extras.get(nicho);
   if (!extra) {
-    extra = atualizar({ horas: 24 }, true).finally(() => (extra = null));
-    return void extra.catch(erro);
+    const p = atualizar(o, true).finally(() => extras.delete(nicho));
+    extras.set(nicho, p);
+    return void p.catch(erro);
   }
-  if (!deNovo) {
-    deNovo = true;
-    void extra.finally(() => ((deNovo = false), ofertaChegou()));
+  if (!deNovo.has(nicho)) {
+    deNovo.add(nicho);
+    void extra.finally(() => (deNovo.delete(nicho), ofertaChegou(nicho)));
   }
 }
 
-/** Última prévia de 24 h já pronta (sem esperar leitura nova): o robô da grade pega dela os posts das fontes. */
-export const previaPronta = (): Previa | null => prontas.get(`24:${POR_GRUPO}`) || null;
+/** Última prévia de 24 h do nicho já pronta (sem esperar leitura nova): o robô da grade pega dela os posts das fontes. */
+export const previaPronta = (nicho: NichoFonteId): Previa | null => prontas.get(chave({ nicho, horas: 24 })) || null;
 
 /** Mantém a janela padrão da tela (24 h) sempre pronta, para a tela abrir na hora. */
 export function startFontesPrevia() {
   const gp = globalThis as GP;
   if (gp.__previaAquecendo) return;
   gp.__previaAquecendo = true;
-  const aquecer = () => previaDasFontes({ horas: 24 }).catch((e: unknown) => log("warn", `Prévia das fontes: ${(e as Error).message}`));
+  const aquecer = () => {
+    for (const n of LISTA_NICHOS_FONTE)
+      previaDasFontes({ nicho: n.id, horas: 24 }).catch((e: unknown) => log("warn", `Prévia das fontes (${n.nome}): ${(e as Error).message}`));
+  };
   setTimeout(aquecer, 90_000);
   setInterval(aquecer, 2 * 60_000); // os posts das fontes (lib/fontesgrade) saem desta leitura
 }
 
-async function montar(opts: { horas?: number; porGrupo?: number }): Promise<Previa> {
+async function montar(opts: Opts): Promise<Previa> {
+  const nicho = NICHOS_FONTE[opts.nicho || "bebe"];
   const horas = Math.min(Math.max(opts.horas || 48, 1), 24 * 7);
   const porGrupo = Math.min(Math.max(opts.porGrupo || POR_GRUPO, 10), 600);
   const desde = Date.now() - horas * 3600_000;
@@ -343,7 +358,7 @@ async function montar(opts: { horas?: number; porGrupo?: number }): Promise<Prev
 
   const t0 = Date.now();
   // os grupos são lidos 5 por vez (em série, 25 grupos levavam boa parte do tempo da leitura)
-  const lidos = await emLotes(await gruposFonte(), 5, async (gr) => {
+  const lidos = await emLotes(await gruposFonte(nicho), 5, async (gr) => {
     try {
       return { gr, msgs: (await (await evoDoGrupo(gr.jid, s)).findMessages(gr.jid, porGrupo)) as Record<string, unknown>[], erro: null };
     } catch (e) {
@@ -387,7 +402,7 @@ async function montar(opts: { horas?: number; porGrupo?: number }): Promise<Prev
   // agente do nicho primeiro (o mesmo da grade: julga cada produto uma vez e guarda); nome curto e frase só para o que
   // pode ir ao grupo (no nicho e com DE), os dois ao mesmo tempo (Arthur, 10/dez: montar a oferta em segundos)
   const vereditos = await verificarNicho(
-    "bebe",
+    nicho.id,
     bases.filter((b) => b.ok && b.pkey).map((b) => ({ key: b.pkey!, titulo: b.tituloML })),
   ).catch((e) => {
     log("warn", `Prévia das fontes: agente do nicho: ${(e as Error).message}`);
@@ -404,7 +419,7 @@ async function montar(opts: { horas?: number; porGrupo?: number }): Promise<Prev
   const t3 = Date.now();
   if (t3 - t0 > 20_000) log("info", `Prévia das fontes: lida em ${Math.round((t3 - t0) / 1000)} s (grupos e links ${Math.round((t1 - t0) / 1000)} s, nicho ${Math.round((t2 - t1) / 1000)} s, nome e frase ${Math.round((t3 - t2) / 1000)} s)`);
 
-  const destino = feedGroup("baby");
+  const destino = grupoDoNicho(nicho);
   // mais recente primeiro (pela última vez que algum grupo mandou)
   const ultima = (b: (typeof bases)[number]) => Math.max(...b.fontes.map((f) => f.quando));
   const itens: PreviaItem[] = bases
@@ -426,5 +441,5 @@ async function montar(opts: { horas?: number; porGrupo?: number }): Promise<Prev
       }
       return { ...b, titulo, texto, nicho: v ? { ok: v.ok, motivo: v.motivo } : null, deFonte: r.deFonte };
     });
-  return { geradoEm: Date.now(), horas, destino: destino?.jid || null, grupos, itens };
+  return { nicho: nicho.id, geradoEm: Date.now(), horas, destino: destino?.jid || null, grupos, itens };
 }

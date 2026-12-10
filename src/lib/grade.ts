@@ -526,13 +526,13 @@ export async function gradeTick(): Promise<string> {
     const { groupOpen } = await import("./daily.ts");
     const fontes = await import("./fontesgrade.ts");
     // fontes (lib/fontesgrade): oferta pronta entra na fila do grupo de destino
-    const destino = fontes.fontesNaGradeLigado() ? fontes.destinoDasFontes() : null;
+    const destinos = fontes.destinosSoFontes();
     fontes.enfileirarFontes(day, (j) => groupOpen(j));
-    if (destino && !jids.includes(destino)) jids.push(destino);
+    for (const j of destinos) if (!jids.includes(j)) jids.push(j);
     for (const jid of jids) {
       if (!robotOn(jid)) continue;
       // posts das fontes ligados: o grupo posta só o que vem das fontes (Arthur, 10/dez: "não iremos mais usar mineração")
-      if (jid === destino) {
+      if (destinos.includes(jid)) {
         const tirados = d
           .prepare("UPDATE grade SET status = 'removed', error = 'Só fontes: a mineração não posta' WHERE day = ? AND jid = ? AND status = 'queued' AND COALESCE(source, '') NOT LIKE ?")
           .run(day, jid, `${fontes.FONTE_PREFIXO}%`);
