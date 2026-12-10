@@ -75,11 +75,13 @@ export type GradeConfig = {
   repeatDays: number;
   /** passou disso do horário sorteado (painel fora do ar etc.), o post é pulado em vez de sair atrasado */
   lateMaxMin: number;
+  /** teto de posts por hora no grupo (Arthur, 10/dez: "ficar de olho se começar a spamar"); passou, espera a hora esvaziar */
+  maxPorHora: number;
   /** horários com mais posts (Arthur: ~12h e ~17h) */
   peakHours: string[];
 };
 
-export const DEFAULT_GRADE_CONFIG: GradeConfig = { minGapSec: 300, marginMin: 2, repeatDays: 3, lateMaxMin: 10, peakHours: ["12:00", "13:00", "20:00", "21:00"] };
+export const DEFAULT_GRADE_CONFIG: GradeConfig = { minGapSec: 300, marginMin: 2, repeatDays: 3, lateMaxMin: 10, maxPorHora: 12, peakHours: ["12:00", "13:00", "20:00", "21:00"] };
 
 export function gradeConfig(): GradeConfig {
   try {
@@ -91,7 +93,7 @@ export function gradeConfig(): GradeConfig {
 
 export function saveGradeConfig(p: Partial<GradeConfig>) {
   const next = { ...gradeConfig() };
-  for (const k of ["minGapSec", "marginMin", "repeatDays", "lateMaxMin"] as const) {
+  for (const k of ["minGapSec", "marginMin", "repeatDays", "lateMaxMin", "maxPorHora"] as const) {
     const v = Number(p[k]);
     if (p[k] != null && Number.isFinite(v) && v >= 0) next[k] = v;
   }
@@ -524,6 +526,9 @@ export async function gradeTick(): Promise<string> {
       // Nunca sai post antes do respiro mínimo desde o último enviado (vale para pico, substituto de pulado e atraso).
       const ultimo = (d.prepare("SELECT MAX(sent_at) t FROM grade WHERE jid = ? AND status = 'sent'").get(jid) as { t: string | null }).t;
       if (ultimo && Date.now() - Date.parse(ultimo.replace(" ", "T") + "Z") < c.minGapSec * 1000) continue;
+      // teto por hora: nos últimos 60 min já saiu o máximo, o próximo espera
+      const naHora = (d.prepare("SELECT COUNT(*) n FROM grade WHERE jid = ? AND status = 'sent' AND sent_at >= datetime('now', '-60 minutes')").get(jid) as { n: number }).n;
+      if (c.maxPorHora > 0 && naHora >= c.maxPorHora) continue;
       let row = d.prepare("SELECT * FROM grade WHERE day = ? AND jid = ? AND status = 'queued' AND slot_at <= ? ORDER BY slot_at LIMIT 1").get(day, jid, new Date().toISOString()) as GradeRow | undefined;
       // Arthur, 08/dez: post pulado (oferta acabou, preço subiu, sem foto) não pode deixar buraco no grupo:
       // o próximo da fila (até 30 min à frente) sai no lugar dele, na mesma hora. No máximo 4 tentativas por rodada.
