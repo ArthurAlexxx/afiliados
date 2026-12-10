@@ -21,7 +21,7 @@ export function setFontesNaGrade(on: boolean) {
 }
 
 /** Oferta que um grupo mandou há mais que isso não sai (pode ter acabado). */
-const FRESCA_MS = 60 * 60e3; // 10/dez: com respiro e teto, a que espera mais de 1 h na fila é descartada
+const FRESCA_MS = 15 * 60e3; // sem respiro nem teto, a oferta sai assim que fica pronta: mais velha que isso é sobra (painel reiniciou etc.) e não despeja
 /** Sem post das fontes há esse tempo, a grade minerada volta a postar nos horários dela. */
 export const QUIETO_MIN = 20;
 
