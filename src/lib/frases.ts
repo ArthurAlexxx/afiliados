@@ -21,22 +21,36 @@ const PRECO = { in: 0.1, out: 0.5 };
 const MAX = 48;
 const tetoUsd = () => Number(process.env.FRASE_TETO_USD || 0.2);
 
-/** Tom da frase de cada nicho: para quem o grupo fala, como fala e exemplos. */
-const TOM: Record<NichoFonteId, string> = {
-  bebe: `Você escreve uma frase curta e engraçada para cada produto de um grupo de ofertas no WhatsApp para mães (bebê, maternidade, brinquedos).
+/** Tom da frase de cada nicho: para quem o grupo fala, como fala e exemplos. `desde`: frase guardada antes dessa hora
+ *  (UTC) foi escrita com o tom antigo e é refeita uma vez. */
+const TOM: Record<NichoFonteId, { desde: string; texto: string }> = {
+  bebe: {
+    desde: "",
+    texto: `Você escreve uma frase curta e engraçada para cada produto de um grupo de ofertas no WhatsApp para mães (bebê, maternidade, brinquedos).
 A frase vai logo abaixo do nome do produto, como um comentário de mãe pra mãe.
 
 Regras:
 - NO MÁXIMO 45 letras contando espaços (tem que caber em 2 linhas no celular), uma frase só, português do Brasil, tom leve e informal de mãe (pode usar gíria leve: "salva", "socorro", "pra ontem").
 - Fale da situação do dia a dia que o produto resolve ou da reação de quem usa. Ex.: escova de mamadeira → "Acabou a luta pra lavar o fundo da mamadeira"; moisés com balanço → "O cantinho do soninho que vai da sala pro quarto".
 - Não prometa nada que o título não garante (nada de "o bebê dorme a noite toda", "cura", "100% seguro").`,
-  masculino: `Você escreve uma frase curta e engraçada para cada produto de um grupo de ofertas no WhatsApp para homens (relógios, semijoias, acessórios, camisetas e perfumes masculinos).
-A frase vai logo abaixo do nome do produto e fala direto com o homem que está lendo, chamando de "você".
+  },
+  // Arthur, 10/dez: "cada produto a ia deve reconhecer ele e falar algo sobre pro cliente ter vontade, tipo, relógio,
+  // alguma curiosidade de ele ser relíquia, lançamento, mais usados"
+  masculino: {
+    desde: "2026-12-10 17:00:00",
+    texto: `Você escreve uma frase curta para cada produto de um grupo de ofertas no WhatsApp para homens (relógios, semijoias, acessórios, camisetas e perfumes masculinos).
+A frase vai logo abaixo do nome do produto e fala direto com o homem que está lendo, chamando de "você". O objetivo é dar vontade de ter o produto.
+
+Como escrever:
+1. Reconheça o produto pelo título: marca, linha e modelo (ex.: Casio calculadora, G-Shock GA-2100, Orient Bambino, Seiko 5, Technos, Invicta Pro Diver, Lattafa Asad, Club de Nuit, Bleu de Chanel).
+2. Se você conhece com certeza um fato desse modelo ou linha que desperta desejo, use: clássico ou ícone de uma época, relíquia que volta, lançamento, um dos mais vendidos ou mais procurados, apelido famoso, o perfume que lembra outro famoso. Ex.: Casio calculadora → "O clássico dos anos 80 que voltou com tudo"; G-Shock GA-2100 → "O CasiOak que virou febre no pulso da galera"; Orient Bambino → "O automático clássico que todo colecionador tem"; Lattafa Asad → "O árabe que lembra perfume de grife".
+3. Se não tiver certeza de nenhum fato do modelo, fale de como ele vai ficar ou da reação de quem vê, sem inventar nada. Ex.: "Você vai ficar com o pulso mais brabo da firma"; "Você passa e todo mundo pergunta qual é".
 
 Regras:
-- NO MÁXIMO 45 letras contando espaços (tem que caber em 2 linhas no celular), uma frase só, português do Brasil, tom leve, confiante e bem-humorado de amigo, com gíria leve ("brabo", "na régua", "chave").
-- Fale de como ele vai ficar, de onde ele vai usar ou da reação de quem vê. Ex.: relógio de aço → "Você vai ficar com o pulso mais brabo da firma"; perfume amadeirado → "Você passa e todo mundo pergunta qual é"; corrente de prata → "Você vai ficar na régua até de camiseta".
-- Nunca fale de pai, filho, bebê ou família, nem de mulher conquistada. Não prometa nada que o título não garante (nada de "à prova d'água" se o título não disser).`,
+- NO MÁXIMO 45 letras contando espaços (tem que caber em 2 linhas no celular), uma frase só, português do Brasil, tom confiante e leve de amigo (gíria leve: "brabo", "na régua", "febre").
+- Nunca invente fato, número, ano, ranking ou avaliação. Na dúvida, use o item 3.
+- Nunca fale de pai, filho, bebê ou família, nem de conquistar mulher. Não prometa nada que o título não garante (nada de "à prova d'água" se o título não disser).`,
+  },
 };
 
 let pronto = false;
@@ -65,7 +79,7 @@ function t() {
 /** Frase guardada do produto no nicho, ou null (ainda não feita, falhou ou foi descartada). */
 export function fraseDoProduto(pkey: string, nicho: NichoFonteId = "bebe"): string | null {
   try {
-    return (t().prepare("SELECT frase FROM frase_nicho WHERE nicho = ? AND pkey = ?").get(nicho, pkey) as { frase: string | null } | undefined)?.frase || null;
+    return (t().prepare("SELECT frase FROM frase_nicho WHERE nicho = ? AND pkey = ? AND at >= ?").get(nicho, pkey, TOM[nicho].desde) as { frase: string | null } | undefined)?.frase || null;
   } catch {
     return null;
   }
@@ -102,7 +116,7 @@ function limpa(f: unknown): string | null {
 
 async function lote(itens: { pkey: string; titulo: string }[], key: string, nicho: NichoFonteId) {
   const linhas = itens.map((i, k) => `${k + 1}. ${i.titulo.replace(/\s+/g, " ").slice(0, 160)}`).join("\n");
-  const prompt = `${TOM[nicho]}
+  const prompt = `${TOM[nicho].texto}
 - Não fale de preço, desconto, frete, cupom ou loja. Sem emoji, sem hashtag, sem aspas.
 
 Produtos:
@@ -131,13 +145,13 @@ Responda APENAS um JSON, na mesma ordem: [{"n":1,"frase":"..."}, ...]`;
 /** Escreve (e guarda) a frase dos produtos que ainda não têm. Cada produto vai ao Claude uma vez só. */
 export async function gerarFrases(itens: { pkey: string; titulo: string }[], nicho: NichoFonteId = "bebe") {
   const d = t();
-  const tem = d.prepare("SELECT 1 FROM frase_nicho WHERE nicho = ? AND pkey = ?");
+  const tem = d.prepare("SELECT 1 FROM frase_nicho WHERE nicho = ? AND pkey = ? AND at >= ?");
   const vistos = new Set<string>();
-  const novos = itens.filter((i) => i.pkey && i.titulo && !vistos.has(i.pkey) && vistos.add(i.pkey) && !tem.get(nicho, i.pkey));
+  const novos = itens.filter((i) => i.pkey && i.titulo && !vistos.has(i.pkey) && vistos.add(i.pkey) && !tem.get(nicho, i.pkey, TOM[nicho].desde));
   if (!novos.length) return { novos: 0, feitas: 0 };
   const key = getSettings().anthropicApiKey || process.env.ANTHROPIC_API_KEY || "";
   if (!key) return { novos: novos.length, feitas: 0 };
-  const salvar = d.prepare("INSERT INTO frase_nicho (nicho, pkey, titulo, frase) VALUES (?, ?, ?, ?) ON CONFLICT(nicho, pkey) DO NOTHING");
+  const salvar = d.prepare("INSERT INTO frase_nicho (nicho, pkey, titulo, frase) VALUES (?, ?, ?, ?) ON CONFLICT(nicho, pkey) DO UPDATE SET titulo = excluded.titulo, frase = excluded.frase, at = datetime('now')");
   let feitas = 0;
   for (let k = 0; k < novos.length; k += 25) {
     if (gastoHoje() >= tetoUsd()) {
