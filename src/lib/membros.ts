@@ -11,6 +11,7 @@ import { db, log } from "./db.ts";
 import { Evolution } from "./evolution.ts";
 import { getSettings } from "./settings.ts";
 import { OUR_ROLES } from "./daily.ts";
+import { enviarEntradaCapi } from "./capi.ts";
 
 export type Acao = "entrou" | "saiu" | "removido";
 
@@ -36,6 +37,8 @@ function registrar(jid: string, member: string, acao: Acao, source: "webhook" | 
     `INSERT INTO group_members (jid, member, in_group) VALUES (?, ?, ?)
      ON CONFLICT(jid, member) DO UPDATE SET in_group = excluded.in_group, changed_at = strftime('%Y-%m-%d %H:%M:%S', 'now')`,
   ).run(jid, member, acao === "entrou" ? 1 : 0);
+  // entrada confirmada = o Lead / Concluir inscrição dos anúncios (Arthur: "eu quero lead no grupo")
+  if (acao === "entrou") enviarEntradaCapi(jid, member);
 }
 
 function guardarTamanho(jid: string) {
