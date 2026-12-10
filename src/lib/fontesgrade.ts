@@ -60,7 +60,7 @@ function mesmoProdutoNoGrupo(jid: string, pkey: string, i: PreviaItem, repeatDay
  */
 function motivoFora(i: PreviaItem, jid: string | null, aberto: boolean, ctx: { nicho: NichoFonteId; agora: number; inicio: number; repeatDays: number }): string | null {
   if (!i.ok) return "Não deu para montar o post";
-  const fonte = decisaoDaFonte(i.fontes, i.titulo || "");
+  const fonte = decisaoDaFonte(i.fontes, i.titulo || "", i.nicho);
   if (fonte.por === "fonte") {
     if (!fonte.ok) return fonte.motivo;
   } else {
