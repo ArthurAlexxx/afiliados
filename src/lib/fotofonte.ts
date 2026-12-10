@@ -127,5 +127,9 @@ export async function escolherFotosDasFontes(itens: { pkey: string; titulo: stri
 
 /** Tempo médio e trocas (para conferir). */
 export function resumoFotoFonte() {
-  return t().prepare("SELECT COUNT(*) n, ROUND(AVG(ms)) ms, SUM(url LIKE 'fonte:%') grupo FROM foto_fonte WHERE at >= datetime('now','-1 day')").get();
+  const d = t();
+  return {
+    ...(d.prepare("SELECT COUNT(*) n, ROUND(AVG(ms)) ms, COALESCE(SUM(url LIKE 'fonte:%'), 0) grupo FROM foto_fonte WHERE at >= datetime('now','-1 day')").get() as object),
+    ultimas: d.prepare("SELECT pkey, url, outra, motivo, ms FROM foto_fonte ORDER BY at DESC LIMIT 10").all(),
+  };
 }

@@ -96,7 +96,15 @@ export function logoDoNicho(n: NichoFonte): Buffer | null {
  *   e repetido.
  */
 const FONTES_COM_REGRA: { grupo: RegExp; modo: "tema" | "livre"; titulo?: RegExp; tema?: string }[] = [
-  { grupo: /al[ée]m dos rel[óo]gios/i, modo: "tema", titulo: /rel[óo]gio|smartwatch|smart ?band/i, tema: "relógio" },
+  // Arthur, 10/dez: só relógio; depois "acabou de postar colar masculino... vamos começar a aceitar tudo isso" (sapato e
+  // roupa continuam fora)
+  {
+    grupo: /al[ée]m dos rel[óo]gios/i,
+    modo: "tema",
+    titulo:
+      /rel[óo]gio|smartwatch|smart ?band|colar|corrente|cord[ãa]o|pingente|pulseira|bracelete|anel|an[ée]is|alian[çc]a|brinco|semijoia|joia|abotoadura|[óo]culos|carteira|cinto|chaveiro|bon[ée]/i,
+    tema: "relógio, joia e acessório",
+  },
   // Arthur, 10/dez: RP Promos só com perfume masculino (o feminino o agente do nicho barra)
   { grupo: /\brp promos\b/i, modo: "tema", titulo: /perfume|parfum|col[ôo]nia|eau de|body splash/i, tema: "perfume" },
   // Arthur, 10/dez: "tudo que vier nesses dois grupos, o clube do homem e o radar do homem, pode postar, desde que não
@@ -108,9 +116,9 @@ const FONTES_COM_REGRA: { grupo: RegExp; modo: "tema" | "livre"; titulo?: RegExp
 /** A oferta veio de uma fonte livre (posta tudo de moda masculina, com qualquer desconto). */
 export const deFonteLivre = (fontes: { grupo: string }[]) => fontes.some((f) => FONTES_COM_REGRA.some((r) => r.modo === "livre" && r.grupo.test(f.grupo)));
 
-/** O que claramente não é moda (barrado até nas fontes livres). */
+/** O que claramente não é moda: suplemento (inclusive em cápsula, "Testo Essencial com feno grego"), eletrônico, casa. */
 const NAO_MODA =
-  /whey|creatina|suplement|prote[íi]na|vitamina|col[áa]geno|pr[ée].?treino|termog[êe]nic|bcaa|glutamina|multivitam|[ôo]mega ?3|\bfone\b|headset|celular|smartphone|notebook|tablet|carregador|capinha|furadeira|parafusadeira|ferramenta|pneu|panela|air ?fryer|cafeteira|liquidificador|fralda|cupons? (v[áa]lidos|mercado livre)/i;
+  /suplement|c[áa]psula|whey|creatina|prote[íi]na|vitamina|col[áa]geno|pr[ée].?treino|termog[êe]nic|emagrec|bcaa|glutamina|multivitam|polivitam|[ôo]mega ?3|testo|testosteron|feno.?grego|tribulus|maca peruana|\bzma\b|arginina|hipercal[óo]ric|cafe[íi]na|melatonina|\bgummy|\bfone\b|headset|celular|smartphone|notebook|tablet|carregador|capinha|furadeira|parafusadeira|ferramenta|pneu|caiaque|panela|air ?fryer|cafeteira|liquidificador|fralda|cupons? (v[áa]lidos|mercado livre)/i;
 
 /** Feminino ou infantil (barrado nas fontes livres, a não ser que o título diga unissex). */
 const NAO_MASCULINO = /feminin[oa]|\bmulher(es)?\b|\bpara ela\b|\bwoman\b|\bwomen\b|\bfemme\b|\bpour femme\b|\bher\b|infantil|crian[çc]a|beb[êe]|menina|\bkids?\b/i;
@@ -131,7 +139,9 @@ export function decisaoDaFonte(
     if (NAO_MODA.test(titulo)) return { por: "fonte", ok: false, motivo: "Suplemento ou fora da moda" };
     // Arthur, 10/dez: "se vier perfume feminino no RP Promos, aí não posta... tem que ser coisa masculina" (unissex entra)
     if (NAO_MASCULINO.test(titulo) && !/unissex|unisex/i.test(titulo)) return { por: "fonte", ok: false, motivo: "Não é masculino" };
+    // o agente do nicho também pega o que o título não entrega (perfume feminino sem "feminino", suplemento sem "suplemento")
     if (agente && !agente.ok && /feminin|mulher|infantil|crian/i.test(agente.motivo)) return { por: "fonte", ok: false, motivo: "Não é masculino" };
+    if (agente && !agente.ok && /suplement|c[áa]psula|vitamin|prote[íi]n/i.test(agente.motivo)) return { por: "fonte", ok: false, motivo: "Suplemento ou fora da moda" };
     return { por: "fonte", ok: true, motivo: "Fonte que posta tudo de moda masculina" };
   }
   const tema = regras.every((r) => r?.modo === "tema") ? regras[0]! : null;

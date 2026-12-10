@@ -1,6 +1,7 @@
 import { previaDasFontes } from "@/lib/fontesprevia";
 import { fontesNaGradeHoje, fontesNaGradeLigado, motivosDasFontes, setFontesNaGrade } from "@/lib/fontesgrade";
 import { nichoFonte } from "@/lib/nichosfonte";
+import { resumoFotoFonte } from "@/lib/fotofonte";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
@@ -14,7 +15,8 @@ export async function GET(req: Request) {
   const nicho = nichoFonte(q.get("nicho")).id;
   try {
     const p = await previaDasFontes({ nicho, horas: Number(q.get("horas") || 48) });
-    return Response.json({ ...p, postar: { ligado: fontesNaGradeLigado(nicho), naGrade: fontesNaGradeHoje(p.destino), motivos: await motivosDasFontes(nicho, p.itens) } });
+    const fotoAgente = nichoFonte(nicho).agenteFoto ? resumoFotoFonte() : null;
+    return Response.json({ ...p, fotoAgente, postar: { ligado: fontesNaGradeLigado(nicho), naGrade: fontesNaGradeHoje(p.destino), motivos: await motivosDasFontes(nicho, p.itens) } });
   } catch (e) {
     return Response.json({ ok: false, error: (e as Error).message }, { status: 500 });
   }
