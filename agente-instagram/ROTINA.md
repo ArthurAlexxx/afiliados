@@ -21,7 +21,7 @@ Cada execução agendada é uma sessão nova na nuvem, com este repositório. El
 3. **Fonte conferida**: abrir a fonte de cada tema (fabricante, marca, norma técnica, entidade médica, museu, reportagem séria) e conferir o número antes de escrever.
    Número que não dá para conferir sai do roteiro. A fonte vai no campo `fonte` (nome + link) e aparece na pílula da tela.
 4. **Roteiro** no molde: 95 a 105 palavras (uns 40 s com o Marcio), terminando sempre na chamada fixa:
-   "Quer as ofertas masculinas que a gente garimpa todo dia? Comenta GRUPO que eu te mando o link."
+   "Quer as ofertas masculinas que a gente separa todo dia? Comenta GRUPO que eu te mando o link."
    Cada fala tem que dar para desenhar na caixa 3D (salas, objetos e elenco do `motor/caixa/README.md`); se faltar peça, ela é criada no dia do vídeo.
 5. **Produto da legenda**: na grade do grupo masculino (`GET $PAINEL/api/grade?jid=$JID&day=AAAA-MM-DD`, campo `rows`), um produto ligado ao tema (perfume no vídeo de perfume, relógio no de relógio etc.),
    de preferência com `pct` ≥ 30. Ele vai só na `legenda_post` (de/por), nunca no vídeo. Na madrugada o gerador confere o preço de novo.
