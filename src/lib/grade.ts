@@ -285,8 +285,6 @@ export function buildText(i: GradeInput, cupom = "", extras: { frete?: boolean; 
 
 /** Texto do post na hora de enviar: com título, preço e link, monta no formato padrão (espaçado); senão, a legenda pronta. */
 export function rowText(r: GradeRow): string {
-  // post das fontes (lib/fontesgrade): o texto já sai pronto da prévia, com o cupom que o grupo mandou
-  if ((r.source || "").startsWith("Fontes · ") && r.text) return r.text;
   // Cupom só quando o robô de cupons (app do PC) viu, na página DESTE produto e perto do envio, um cupom
   // valendo (Arthur, 08/dez: o MUNDOINFANTIL dos sites saiu em todos os posts já esgotado).
   // Código de site de cupons (Promobit, Cuponomia, Méliuz) nunca entra sozinho no post de um produto.
@@ -301,7 +299,15 @@ export function rowText(r: GradeRow): string {
     r.title && r.por && r.link
       ? buildText({ ...r, title: tituloDoPost(r.pkey, r.title), image: r.image_url, store: r.store || ex?.loja || null }, codigo, { frete: ex?.frete, parcelas: ex?.parcelas, frase: fraseDoProduto(r.pkey) })
       : r.text;
-  return comSelo(comCupom(texto, r.pkey, r.por), r.pkey);
+  const final = comSelo(comCupom(texto, r.pkey, r.por), r.pkey);
+  // post das fontes (lib/fontesgrade): igual aos minerados (loja, frete, parcelas lidos na hora), mais o cupom que o grupo mandou
+  const cupomGrupo = (r.source || "").startsWith("Fontes · ") ? r.text.split("\n").find((l) => /^(🎟️|💸)/u.test(l)) : null;
+  if (!cupomGrupo || final.includes(cupomGrupo)) return final;
+  const lines = final.split("\n");
+  const i = lines.findIndex((l) => /LOJA:|LINK DO PRODUTO|https?:\/\/|meli\.la/i.test(l));
+  if (i < 0) return `${final}\n\n${cupomGrupo}`;
+  lines.splice(i, 0, cupomGrupo, "");
+  return lines.join("\n").replace(/\n{3,}/g, "\n\n");
 }
 
 function keyOf(i: GradeInput) {
