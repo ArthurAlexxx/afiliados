@@ -1,6 +1,6 @@
 import { arquivoDaCena } from "@/lib/cenas";
 import { db } from "@/lib/db";
-import { brandedPostPhoto, fetchPostPhoto } from "@/lib/productpost";
+import { fotoDoPost } from "@/lib/productpost";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +16,7 @@ export async function GET(req: Request) {
   const g = db().prepare("SELECT 1 FROM groups WHERE jid = ? AND role IN ('baby','men','general','destination')").get(jid);
   if (!g || !(/^https:\/\/http2\.mlstatic\.com\//.test(url) || /^fonte:/.test(url) || arquivoDaCena(url))) return new Response("not found", { status: 404 });
   try {
-    const out = await brandedPostPhoto(jid, await fetchPostPhoto(url), pct);
+    const out = await fotoDoPost(jid, url, pct);
     return new Response(new Uint8Array(out), { headers: { "content-type": "image/jpeg", "cache-control": "private, max-age=3600" } });
   } catch (e) {
     return new Response((e as Error).message, { status: 502 });

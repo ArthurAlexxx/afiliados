@@ -66,7 +66,8 @@ export async function GET(req: Request) {
 /**
  * Ações:
  * - cover {pkey, url}: escolhe a capa (troca nos posts que ainda não saíram)
- * - cena {pkey, base64}: foto de cena (gerada fora e conferida) vira a capa do produto (lib/cenas)
+ * - cena {pkey, base64}: foto já enquadrada no quadrado (editor da Biblioteca) vira a capa do produto (lib/cenas)
+ * - baixar {urls}: baixa a imagem arrastada do navegador e devolve como data URL para o editor (lib/baixarimagem)
  * - clear {pkey}: volta para a capa do anúncio
  * - galleries {items: [{key, images: [...]}]}: importa as galerias da mineração do ML
  * - agente-ligar / agente-desligar: liga ou desliga o agente de fotos nos próximos posts
@@ -90,6 +91,11 @@ export async function POST(req: Request) {
       const host = req.headers.get("x-forwarded-host") || req.headers.get("host") || new URL(req.url).host;
       const proto = req.headers.get("x-forwarded-proto") || new URL(req.url).protocol.replace(":", "");
       return Response.json({ ok: true, ...(await salvarCena(x.pkey, Buffer.from(x.base64.replace(/^data:[^,]+,/, ""), "base64"), `${proto}://${host}`)) });
+    }
+    if (b.action === "baixar") {
+      const urls = ((b as { urls?: unknown[] }).urls || []).filter((u): u is string => typeof u === "string" && u.length < 4000);
+      const { baixarImagem } = await import("@/lib/baixarimagem");
+      return Response.json({ ok: true, ...(await baixarImagem(urls)) });
     }
     if (b.action === "clear") {
       if (!b.pkey) throw new Error("faltou o produto");

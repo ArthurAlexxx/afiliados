@@ -170,15 +170,23 @@ export async function quadradoCheio(raw: Buffer, size = 1080): Promise<Buffer> {
     .toBuffer();
 }
 
-/** Foto do post com as etiquetas do grupo (a mesma que vai para o WhatsApp). */
-export async function brandedPostPhoto(jid: string, raw: Buffer, pct: number | null, s: Settings = getSettings()): Promise<Buffer> {
+/**
+ * Foto do post com as etiquetas do grupo (a mesma que vai para o WhatsApp). `enquadrada`: a foto já é o quadrado que o
+ * Arthur enquadrou na Biblioteca (lib/cenas) e entra como está, sem o corte automático (Arthur, 10/dez).
+ */
+export async function brandedPostPhoto(jid: string, raw: Buffer, pct: number | null, s: Settings = getSettings(), enquadrada = false): Promise<Buffer> {
   const g = db().prepare("SELECT role, name FROM groups WHERE jid = ?").get(jid) as { role: string; name: string } | undefined;
   // cada nicho com a sua logo na marca d'água (Mamãe & Bebê, Acessórios Masculinos); grupo com "bebê" no nome é do bebê
   const nicho = nichoDoPapel(g?.role) || (/beb[êe]/i.test(g?.name || "") ? NICHOS_FONTE.bebe : null);
   // sempre quadrada antes das etiquetas; no nicho com foto cheia, o produto ocupa o quadrado todo
-  raw = nicho?.fotoCheia ? await quadradoCheio(raw) : await quadradoDoGrupo(raw);
+  raw = enquadrada ? await sharp(raw, { failOn: "none" }).resize(1080, 1080, { fit: "fill" }).png().toBuffer() : nicho?.fotoCheia ? await quadradoCheio(raw) : await quadradoDoGrupo(raw);
   const { brand } = await import("./curation.ts");
   return brand(raw, pct, s, "bold", null, nicho ? logoDoNicho(nicho) : null, nicho ? BABY_BRAND : null, true);
+}
+
+/** Baixa a foto do post (fetchPostPhoto) e põe as etiquetas do grupo; foto enquadrada na Biblioteca entra sem corte automático. */
+export async function fotoDoPost(jid: string, imageUrl: string, pct: number | null, s: Settings = getSettings()): Promise<Buffer> {
+  return brandedPostPhoto(jid, await fetchPostPhoto(imageUrl), pct, s, !!arquivoDaCena(imageUrl));
 }
 
 export async function sendProductPost(
@@ -191,8 +199,7 @@ export async function sendProductPost(
   const pct = Number(opts.discountPct) || Number(parsePromo(text || "").desconto_pct) || null;
   const caption = withBaixou(text, pct);
   if (opts.imageUrl) {
-    const raw = await fetchPostPhoto(opts.imageUrl);
-    const sq = opts.brand !== false ? await brandedPostPhoto(jid, raw, pct, s) : await sharp(await quadradoDoGrupo(raw)).jpeg({ quality: 88 }).toBuffer();
+    const sq = opts.brand !== false ? await fotoDoPost(jid, opts.imageUrl, pct, s) : await sharp(await quadradoDoGrupo(await fetchPostPhoto(opts.imageUrl))).jpeg({ quality: 88 }).toBuffer();
     await evo.sendImage(jid, sq.toString("base64"), "image/jpeg", caption || "");
     return { image: true };
   }
