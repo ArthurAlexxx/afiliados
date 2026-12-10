@@ -2,10 +2,10 @@
  * Posts das fontes (Arthur, 10/dez: "trocar nossos produtos pelos dos grupos... não é só mandar no grupo depois de pegar
  * todas as infos e os agentes trabalharem?").
  *
- * Com a chave ligada (tela /fontes), a oferta que um grupo de fonte manda vai para o nosso grupo de bebê assim que fica
- * pronta (nicho, link nosso, foto escolhida pelo agente e o texto no nosso formato, com o preço, o DE e o cupom do grupo), sem esperar horário. Só segura pelos limites do grupo
- * (respiro mínimo entre posts, em lib/grade). Com a chave ligada a grade minerada não posta no grupo (Arthur, 10/dez:
- * "não iremos mais usar mineração, tudo é vindo das fontes"); desligando, ela volta.
+ * Com a chave ligada (tela /fontes), a oferta que um grupo de fonte manda vira o nosso post (nicho, link nosso, foto escolhida
+ * pelo agente e o texto no nosso formato, com o preço, o DE e o cupom do grupo) e entra na fila do grupo de teste, que manda
+ * na hora, e na do grupo de produção, que manda na ordem de chegada com o respiro de 3 min (lib/grade). Com a chave ligada
+ * a grade minerada não posta (Arthur, 10/dez: "não iremos mais usar mineração, tudo é vindo das fontes").
  */
 import { db, log } from "./db.ts";
 import { getState, setState } from "./settings.ts";
@@ -41,8 +41,11 @@ export async function criarEspelho(privado: string): Promise<string> {
   return jid;
 }
 
-/** Oferta que um grupo mandou há mais que isso não sai (pode ter acabado). */
-const FRESCA_MS = 15 * 60e3; // oferta que espera mais que isso (fila do respiro, painel reiniciado) é descartada: não despeja fila
+/**
+ * Só entra na fila a oferta que o grupo mandou há até isso: ligar a chave ou reiniciar o painel não puxa oferta velha.
+ * Depois de entrar, a oferta espera na fila do grupo o quanto precisar (Arthur, 10/dez: "espera os 3 minutos... deixa na fila").
+ */
+const RECENTE_MS = 15 * 60e3;
 
 const ultimaVez = (i: PreviaItem) => Math.max(...i.fontes.map((f) => f.quando));
 /** Só oferta com DE e POR do grupo (desconto de 10%+, regra da prévia): Arthur, 10/dez "só postamos com de e por". */
@@ -62,33 +65,46 @@ export function postaSoFontes(jid: string) {
   return fontesNaGradeLigado() && previaPronta()?.destino === jid;
 }
 
+/** Grupos que recebem as ofertas das fontes: o de produção (destino da prévia) e o espelho de teste. */
+export function gruposDasFontes(): { destino: string | null; espelho: string | null } {
+  if (!fontesNaGradeLigado()) return { destino: null, espelho: null };
+  return { destino: previaPronta()?.destino || null, espelho: espelhoJid() };
+}
+
 /**
- * Próxima oferta das fontes para este grupo, já como linha da grade (horário = agora), ou null.
- * A mais recente primeiro; não repete produto postado nos últimos repeatDays nem o que já está na grade de hoje.
+ * Fluxo das fontes (Arthur, 10/dez): a oferta chega da fonte, vira o nosso layout e, pronta, entra ao mesmo tempo na fila
+ * do grupo de teste e na do grupo de produção (linha da grade com o horário em que ficou pronta). O teste manda na hora;
+ * a produção manda na ordem de chegada, respeitando o respiro desde o último post (lib/grade).
+ * Não repete produto postado no grupo nos últimos repeatDays nem o que já entrou na fila de hoje.
  */
-export function proximaDaFonte(jid: string, day = todayTz()): GradeRow | null {
+export function enfileirarFontes(day: string, aberto: (jid: string) => boolean): number {
   const previa = previaPronta();
-  if (!fontesNaGradeLigado() || !previa || (previa.destino !== jid && espelhoJid() !== jid)) return null;
+  const { destino, espelho } = gruposDasFontes();
+  // fora do horário do grupo (antes das 7:30, depois das 23h) a oferta não entra: não acumula fila para a manhã
+  const grupos = [destino, espelho].filter((j): j is string => !!j && aberto(j));
+  if (!previa || !grupos.length) return 0;
   const d = db();
   const c = gradeConfig();
   const agora = Date.now();
-  const recentes = new Set(
-    (d.prepare("SELECT pkey FROM grade WHERE jid = ? AND status IN ('sent','sending') AND sent_at >= datetime('now', ?)").all(jid, `-${Math.max(1, c.repeatDays) * 24} hours`) as { pkey: string }[]).map((r) => r.pkey),
-  );
-  const it = previa.itens
-    .filter((i) => pronta(i) && agora - ultimaVez(i) <= FRESCA_MS && !recentes.has(normKey(i.pkey!)))
-    .filter((i) => !d.prepare("SELECT 1 FROM grade WHERE day = ? AND jid = ? AND pkey = ? AND source LIKE ? LIMIT 1").get(day, jid, normKey(i.pkey!), `${FONTE_PREFIXO}%`))
-    .sort((a, b) => ultimaVez(b) - ultimaVez(a))[0];
-  if (!it) return null;
-  const pkey = normKey(it.pkey!);
-  // o mesmo produto minerado mais tarde no dia sai da grade (vai pelas fontes, agora)
-  d.prepare("UPDATE grade SET status = 'removed', error = 'Saiu pelas fontes' WHERE day = ? AND jid = ? AND pkey = ? AND status = 'queued'").run(day, jid, pkey);
-  const pos = (d.prepare("SELECT COALESCE(MAX(pos), -1) + 1 p FROM grade WHERE day = ? AND jid = ?").get(day, jid) as { p: number }).p;
-  const r = d
-    .prepare(
-      `INSERT INTO grade (day, jid, pos, slot_at, pkey, title, source, de, por, pct, link, image_url, text, status)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'queued')`,
-    )
-    .run(day, jid, pos, new Date().toISOString(), pkey, it.titulo, `${FONTE_PREFIXO}${it.fontes[0].grupo}`.slice(0, 120), it.de, it.por, it.pct, it.linkNosso, it.foto, it.texto);
-  return d.prepare("SELECT * FROM grade WHERE id = ?").get(r.lastInsertRowid) as GradeRow;
+  const novas = previa.itens.filter((i) => pronta(i) && agora - ultimaVez(i) <= RECENTE_MS).sort((a, b) => ultimaVez(a) - ultimaVez(b));
+  let n = 0;
+  for (const jid of grupos) {
+    for (const it of novas) {
+      const pkey = normKey(it.pkey!);
+      if (d.prepare("SELECT 1 FROM grade WHERE day = ? AND jid = ? AND pkey = ? AND source LIKE ? LIMIT 1").get(day, jid, pkey, `${FONTE_PREFIXO}%`)) continue;
+      if (d.prepare("SELECT 1 FROM grade WHERE jid = ? AND pkey = ? AND status IN ('sent','sending') AND sent_at >= datetime('now', ?) LIMIT 1").get(jid, pkey, `-${Math.max(1, c.repeatDays) * 24} hours`)) continue;
+      const pos = (d.prepare("SELECT COALESCE(MAX(pos), -1) + 1 p FROM grade WHERE day = ? AND jid = ?").get(day, jid) as { p: number }).p;
+      d.prepare(
+        `INSERT INTO grade (day, jid, pos, slot_at, pkey, title, source, de, por, pct, link, image_url, text, status)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'queued')`,
+      ).run(day, jid, pos, new Date().toISOString(), pkey, it.titulo, `${FONTE_PREFIXO}${it.fontes[0].grupo}`.slice(0, 120), it.de, it.por, it.pct, it.linkNosso, it.foto, it.texto);
+      n++;
+    }
+  }
+  return n;
+}
+
+/** Próxima oferta das fontes na fila do grupo (a que entrou primeiro), ou null. */
+export function proximaDaFila(jid: string, day = todayTz()): GradeRow | null {
+  return (db().prepare("SELECT * FROM grade WHERE day = ? AND jid = ? AND status = 'queued' AND source LIKE ? ORDER BY slot_at, id LIMIT 1").get(day, jid, `${FONTE_PREFIXO}%`) as GradeRow | undefined) || null;
 }
