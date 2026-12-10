@@ -19,7 +19,7 @@ export type DailyMessage = { id: string; kind: DailyKind; time: string; text: st
 export type DailyConfig = { privateNumber: string; groups: Record<string, DailyMessage[]> };
 
 const STATE_KEY = "dailyMessages";
-/** Nossos grupos: o grupo de cada nicho das fontes (Mamãe & Bebê e Acessórios Masculinos). */
+/** Nossos grupos: o grupo de cada nicho das fontes (Mamãe & Bebê e Estilo Masculino). */
 export const OUR_ROLES = LISTA_NICHOS_FONTE.map((n) => n.papelDestino);
 
 export const KIND_LABEL: Record<DailyKind, string> = { morning: "Bom dia", lead: "Chamada para o privado", night: "Boa noite" };
