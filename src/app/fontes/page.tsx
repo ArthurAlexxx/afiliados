@@ -22,10 +22,8 @@ const PERIODOS = [
 ];
 const ATUALIZA_MS = 10_000;
 const DE_FONTE: Record<string, string> = {
-  anuncio: "riscado no anúncio",
   grupo: "do grupo",
-  historico: "maior visto (30 dias)",
-  nenhum: "sem preço anterior",
+  nenhum: "sem DE (ou abaixo de 10%)",
 };
 const FOTO_POR: Record<string, string> = {
   agente: "Foto do anúncio escolhida pelo agente de fotos",
