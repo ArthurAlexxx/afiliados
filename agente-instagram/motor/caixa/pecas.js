@@ -44,9 +44,15 @@ export function criarPecas(THREE, { mesh, rbox, MOD }) {
     const boca = new THREE.Group(); boca.position.set(0, -0.12, bz); h.add(boca);
     if (o.feminina) { const lb = L(o.batom || "#B4475A", 0.5); mesh(bloco(0.064, 0.014, 0.012, 0.005, 0.001), lb, 0, 0.006, 0, boca); mesh(bloco(0.054, 0.016, 0.012, 0.006, 0.001), lb, 0, -0.008, 0, boca); }
     else mesh(rbox(0.07, 0.02, 0.01, 0.007), L("#3A1414", 0.6), 0, 0, 0, boca);
-    const aberta = new THREE.Group(); aberta.position.set(0, -0.125, bz); aberta.visible = false; h.add(aberta);
-    mesh(bola(0.045, 1, 0.003), L("#3A1414", 0.6), 0, 0, 0, aberta).scale.set(0.85, 1.25, 0.3);
-    mesh(bola(0.024, 1, 0.002), L("#C46F74", 0.6), 0, -0.024, 0.008, aberta).scale.set(1.2, 0.7, 0.4);
+    // boca aberta: placa fina e pequena (nada de buraco), com estados "aberta" (falando), "susto" (o pequeno) e "rindo" (sorriso em D)
+    const placa = (w, hh, sorriso) => { const sh = new THREE.Shape(); if (sorriso) { sh.moveTo(-w / 2, 0); sh.lineTo(w / 2, 0); sh.absellipse(0, 0, w / 2, hh, 0, -Math.PI, true); }
+      else sh.absellipse(0, 0, w / 2, hh / 2, 0, Math.PI * 2, false); return new THREE.ExtrudeGeometry(sh, { depth: 0.004, bevelEnabled: false, curveSegments: 10 }); };
+    const interior = L("#4A1C22", 0.7), lingua = L("#D2777C", 0.6), contorno = o.feminina ? L(o.batom || "#B4475A", 0.5) : null;
+    const estado = (w, hh, sorriso) => { const g = new THREE.Group(); g.visible = false; g.position.set(0, -0.12, bz - 0.002); h.add(g);
+      if (contorno) mesh(placa(w + 0.014, hh + 0.012, sorriso), contorno, 0, sorriso ? 0.004 : 0, 0, g);
+      mesh(placa(w, hh, sorriso), interior, 0, 0, 0.002, g);
+      const ln = mesh(placa(w * 0.5, hh * (sorriso ? 0.45 : 0.4), false), lingua, 0, -hh * (sorriso ? 0.6 : 0.28), 0.004, g); return g; };
+    const aberta = { aberta: estado(0.046, 0.024), susto: estado(0.032, 0.036), rindo: estado(0.058, 0.03, true) };
     return { olhos, fechados, boca, aberta };
   }
 
@@ -211,8 +217,7 @@ export function criarPecas(THREE, { mesh, rbox, MOD }) {
   function expr(p, nome = "feliz") {
     const r = p.userData.rosto, h = p.userData.cabeca; const fechado = nome === "rindo" || nome === "cheirando";
     r.olhos.visible = !fechado; r.fechados.visible = fechado;
-    const aberta = ["aberta", "susto", "rindo"].includes(nome); r.boca.visible = !aberta; r.aberta.visible = aberta;
-    r.aberta.scale.setScalar(nome === "susto" ? 1.25 : 1);
+    const ab = r.aberta[nome]; r.boca.visible = !ab; for (const k in r.aberta) r.aberta[k].visible = k === nome;
     (h.userData.sobr || []).forEach((s, i) => { s.rotation.z = nome === "desconfiado" ? (i ? -0.3 : 0.05) : nome === "susto" ? (i ? -0.12 : 0.12) : (i ? -0.05 : 0.05);
       s.position.y = (nome === "susto" || nome === "cheirando" ? 0.02 : 0) + (s.isGroup ? 0.1 : 0.105); });
   }
