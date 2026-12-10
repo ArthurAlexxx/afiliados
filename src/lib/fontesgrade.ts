@@ -25,9 +25,21 @@ export function setFontesNaGrade(on: boolean) {
  * Só entra na fila a oferta que o grupo mandou há até isso: ligar a chave ou reiniciar o painel não puxa oferta velha.
  * Depois de entrar, a oferta espera na fila do grupo o quanto precisar (Arthur, 10/dez: "espera os 3 minutos... deixa na fila").
  */
-const RECENTE_MS = 15 * 60e3;
+const RECENTE_MS = 7 * 60e3; // pouco acima da espera da galeria: depois de um deploy não despeja o que chegou antes
 /** Quanto a oferta espera o robô da VPS ler a galeria para o agente de fotos escolher; depois sai com a foto principal. */
 const ESPERA_FOTO_MS = 5 * 60e3;
+/**
+ * Só espera a galeria se o robô da VPS está dando conta: pedido pendente há mais de 8 min = robô parado (fora do ar,
+ * verificação do ML, outro robô usando a conta), e aí nenhum post fica segurando (Arthur, 10/dez: "tá tudo muito bugado").
+ */
+function roboEmDia(): boolean {
+  try {
+    const r = db().prepare("SELECT MIN(pedido_at) t FROM produto_detalhes WHERE status = 'pendente'").get() as { t: string | null } | undefined;
+    return !r?.t || Date.now() - Date.parse(r.t.replace(" ", "T") + "Z") < 8 * 60e3;
+  } catch {
+    return false; // sem a tabela do robô: não espera
+  }
+}
 
 const ultimaVez = (i: PreviaItem) => Math.max(...i.fontes.map((f) => f.quando));
 /** Só oferta com DE e POR do grupo (desconto de 10%+, regra da prévia): Arthur, 10/dez "só postamos com de e por". */
@@ -68,7 +80,8 @@ export function enfileirarFontes(day: string, aberto: (jid: string) => boolean):
   const d = db();
   const c = gradeConfig();
   const agora = Date.now();
-  const novas = previa.itens.filter((i) => pronta(i) && agora - ultimaVez(i) <= RECENTE_MS && (!i.fotoPendente || agora - ultimaVez(i) >= ESPERA_FOTO_MS)).sort((a, b) => ultimaVez(a) - ultimaVez(b));
+  const espera = roboEmDia() ? ESPERA_FOTO_MS : 0;
+  const novas = previa.itens.filter((i) => pronta(i) && agora - ultimaVez(i) <= RECENTE_MS && (!i.fotoPendente || agora - ultimaVez(i) >= espera)).sort((a, b) => ultimaVez(a) - ultimaVez(b));
   let n = 0;
   for (const jid of grupos) {
     for (const it of novas) {
