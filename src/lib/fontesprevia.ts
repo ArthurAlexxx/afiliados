@@ -340,6 +340,8 @@ type GP = typeof globalThis & { __previaProntas?: Map<string, Previa>; __previaA
 /** Última prévia pronta de cada janela: a tela recebe na hora e a leitura nova corre por trás. */
 const prontas = ((globalThis as GP).__previaProntas ??= new Map<string, Previa>());
 const FRESCA = 20_000;
+/** Mensagens lidas por grupo: os grupos mais ativos mandam mais de 100 por dia, e as antigas não podem ficar de fora da janela. */
+const POR_GRUPO = 400;
 
 /**
  * Lê as fontes e monta a prévia. Não envia nem grava post.
@@ -347,7 +349,7 @@ const FRESCA = 20_000;
  * quando chegam muitos produtos novos). Sem nenhuma pronta, espera a primeira leitura.
  */
 export function previaDasFontes(opts: { horas?: number; porGrupo?: number } = {}): Promise<Previa> {
-  const k = `${opts.horas || 48}:${opts.porGrupo || 120}`;
+  const k = `${opts.horas || 48}:${opts.porGrupo || POR_GRUPO}`;
   const atualizar = () => {
     let p = rodando.get(k);
     if (!p) {
@@ -376,7 +378,7 @@ export function startFontesPrevia() {
 
 async function montar(opts: { horas?: number; porGrupo?: number }): Promise<Previa> {
   const horas = Math.min(Math.max(opts.horas || 48, 1), 24 * 7);
-  const porGrupo = Math.min(Math.max(opts.porGrupo || 120, 10), 300);
+  const porGrupo = Math.min(Math.max(opts.porGrupo || POR_GRUPO, 10), 600);
   const desde = Date.now() - horas * 3600_000;
   const s = getSettings();
   const grupos: PreviaGrupo[] = [];
