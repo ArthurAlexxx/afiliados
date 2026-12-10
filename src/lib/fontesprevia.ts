@@ -151,9 +151,15 @@ function comLinha(texto: string, linha: string | null): string {
   return lines.join("\n").replace(/\n{3,}/g, "\n\n");
 }
 
+/** Link que falhou não é tentado de novo por 10 min (o ML bloqueia o IP quando o painel insiste em centenas de links). */
+const FALHA_TTL = 10 * 60_000;
+/** Só a mensagem recente vai ao ML; as antigas ficam com o que já foi lido (depois de um deploy, nada de reconverter 24 h). */
+const NOVA_MS = 15 * 60_000;
+
 async function converter(id: string, grupo: { jid: string; name: string }, quando: number, text: string, link: string): Promise<Base> {
   const hit = cache.get(id);
-  if (hit && Date.now() - hit.at < TTL) return hit.v;
+  if (hit && Date.now() - hit.at < (hit.v.ok ? TTL : FALHA_TTL)) return hit.v;
+  if (Date.now() - quando > NOVA_MS) throw new Error("Chegou antes do painel subir: não lida (só as dos últimos 15 min vão ao ML)");
   const s = getSettings();
   const c = await convertMeliLink(link, s, { wantImage: true });
   const parsed = parsePromo(text);
@@ -182,7 +188,7 @@ async function converter(id: string, grupo: { jid: string; name: string }, quand
     linkNosso: c.affiliateUrl || null,
     foto,
   };
-  if (v.ok) cache.set(id, { at: Date.now(), v });
+  cache.set(id, { at: Date.now(), v });
   return v;
 }
 
@@ -365,7 +371,7 @@ async function montar(opts: { horas?: number; porGrupo?: number }): Promise<Prev
     }
   }
 
-  const convertidas = await emLotes(fila, 4, (x) =>
+  const convertidas = await emLotes(fila, 2, (x) =>
     converter(x.id, x.g, x.quando, x.text, x.link).catch(
       (e): Base => ({ id: x.id, grupo: x.g.name, grupoJid: x.g.jid, quando: x.quando, original: x.text, ok: false, erro: (e as Error).message, cupom: null, pkey: null, canonical: null, tituloML: telegramTitle(x.text) || "", de: null, por: null, pct: null, linkOriginal: x.link, linkNosso: null, foto: null }),
     ),
