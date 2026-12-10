@@ -1,6 +1,6 @@
 # Molde dos Reels · Achadinhos 2R · Acessórios Masculinos
 
-Vídeo só de **curiosidade e modo de uso** sobre perfume, relógio, moda, tênis e acessórios. Uns 40 s, caixa 3D, voz da Bea numa take só.
+Vídeo só de **curiosidade e modo de uso** sobre perfume, relógio, moda, tênis e acessórios. Uns 40 s, caixa 3D, voz masculina (Marcio, ElevenLabs) numa take só.
 Do primeiro ao penúltimo segundo é um vídeo de conteúdo normal: sem grupo, sem preço, sem "promoção". O grupo entra só na chamada final.
 
 ## Os 3 formatos do dia
@@ -48,3 +48,8 @@ Hoje tem [produto] de R$ X por R$ Y. Comenta GRUPO que eu te mando o link 🔗",
 ## Regra do perfume (Arthur, 10/12)
 
 O relógio fica sempre no pulso esquerdo. Perfume se borrifa sempre no pulso SEM relógio (o direito): o frasco fica na mão esquerda, use as poses `borrifa` e `esfrega` e os focos `maoE` → `pulsoD`, com as partículas seguindo `foco.pulsoD`.
+
+## Cenários e física (Arthur, 10/12)
+- No máximo 4 cenários, sempre os mesmos: quarto, sala, banheiro e closet (`K.cenario`). A chamada final é no closet.
+- Todo objeto tem física: entra pelo `K.poe` num apoio (nada dentro de móvel, nada flutuando), objeto na mão vai na palma (`K.segura` com a `pega`), gaveta é oca e o que sai dela sai de dentro.
+- Se o vídeo mostrar o aviso vermelho de física, corrija antes de renderizar.

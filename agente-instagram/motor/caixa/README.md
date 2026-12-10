@@ -17,7 +17,7 @@ faixa "COMENTA GRUPO") fica por cima em HTML, na fonte Montserrat. Exemplo compl
 | `exemplos/` | vídeos prontos (`registro.json` + `video.json` + `cena.js`) para copiar o jeito |
 
 ## Como fazer um vídeo (PASTA de trabalho fora do repositório, ex.: `/tmp/video-ID`)
-1. `registro.json` = o item da pauta. Voz: `python3 ../voz.py PASTA/registro.json PASTA/voz` (Bea, take única, `narracao.mp3` + `tempos.json`).
+1. `registro.json` = o item da pauta. Voz: `python3 ../voz.py PASTA/registro.json PASTA/voz` (Marcio, voz masculina, take única, `narracao.mp3` + `tempos.json`).
 2. Ler os tempos das palavras (`voz/tempos.json`) e dividir em cenas pelas batidas do roteiro (`../../molde.md`).
 3. Escrever `PASTA/video.json`:
    - `ui`: HTML dos elementos da camada de texto, com ids (classes prontas abaixo). A faixa `#faixa` e a marca `#marca` já existem.
@@ -34,19 +34,18 @@ faixa "COMENTA GRUPO") fica por cima em HTML, na fonte Montserrat. Exemplo compl
    Para iterar sem gastar ElevenLabs, dá para escrever um `voz/tempos.json` estimado e um mp3 mudo; a voz real só no fim.
 
 ## API do kit (`K`)
-- **Salas**: `const s = K.sala("nome", { piso, parede })`. Pisos: `nogueira`, `carvalho`, `concreto`, `xadrez` (preto e branco, barbearia), `marmore`, `carpete`.
-  Paredes: `marinho` (com ripas), `grafite`, `musgo` (com ripas), `areia`, `terracota`, `cinza`, `tijolo`. Chão de −1,6 a 1,6 em x e z; paredes no fundo (z = −1,6) e à esquerda (x = −1,6).
-  A câmera olha de (+x, +z): o que fica em **x e z positivos** fica na frente. `K.naParede(grupo, x, y, esq)` pendura um grupo na parede do fundo (ou na da esquerda).
-- **Casa** (`K.O.*`, `(sala, x, z, ...)`): `tapete`, `quadro(p, x, y, cor, esq)`, `janela`, `prateleira`, `planta`, `sofa` (couro), `poltrona`, `cama`, `mesa` (tampo 0,76),
-  `comoda` (tampo 0,78; `userData.gavetas[i].position.z` abre), `espelho(p, x, y, esq, w, h)`, `pia` (tampo 0,85), `vapor` (nuvens em `userData.nuvens`), `piscina` (`userData.agua`),
-  `celular`, `calendario`.
-- **Loja, closet e barbearia**: `arara` (com camisas nos cabides), `camisa(p, x, y, z, cor)` pendurada, `dobrada`, `guardaRoupa` (`userData.portas`), `vitrine` (apoio a y≈0,8),
-  `pedestal` (`userData.topo`), `holofote`, `cadeiraBarbeiro` (assento 0,5), `poste` de barbearia (`userData.listras` gira).
-- **Produtos do nicho** (podem ir na mão: crie com o pai `p.userData.bD.mao`): `perfume(p, x, y, z, s, cor)` (`userData.tampa`), `borrifo(p)` (anime `userData.t` 0→1 com `tl.to`),
-  `rastro(p, x, y, z)` (o cheiro subindo; anime `userData.forca` 0..1), `relogio(p, x, y, z, s)` analógico grande (`userData.hora(h, m)`; começa em 10h10),
-  `digital(p, x, y, z, s)` retrô (`userData.visor("12:00")`, `userData.luz.emissiveIntensity` acende), `tenis(p, x, y, z, ry, s, cor, detalhe)` (bico para +x, com o furinho extra dourado),
-  `oculos`, `cinto`, `carteira`, `corrente` (`userData.cor("#555")` escurece), `caixaPresente`, `anel(p, x, y, z, r)` (anel dourado de destaque que pulsa; mostre com `tl.set(anel, {visible:true}, t)`).
-  Objeto novo: `K.mesh(K.rbox(w,h,d,raio), K.M("#cor", rugosidade, metal), x, y, z, pai)`; dourado é `K.OURO_M()`.
+- **Cenários fixos (só estes 4)**: `const Q = K.cenario("quarto" | "sala" | "banheiro" | "closet")` → `{ sala, moveis, apoios }` (o closet traz também `atualiza`). Cada um já vem montado e conferido; não crie salas nem móveis soltos.
+  Use `Q.sala` como pai de pessoas e objetos. Chão de −1,6 a 1,6 em x e z; paredes no fundo (z = −1,6) e à esquerda (x = −1,6); a câmera olha de (+x, +z).
+  Apoios: quarto `comoda`, `criado`, `cama`, `gaveta1..3` (+ `moveis.relogio` de parede, `userData.hora`); sala `centro`, `lateral`, `rack`, `estante1/2`, `sofa`;
+  banheiro `bancada`, `gaveta1/2`, `nicho`; closet `prat1..4`, `vitrine`, `gaveteiro`, `gaveta1..4`.
+- **Física (obrigatória)**: todo objeto parado entra com `K.poe(obj, Q.apoios.X, { x, z, ry })`: ele assenta pela caixa real do objeto em cima do apoio.
+  Se sair da borda, ficar alto demais para o vão (gaveta, prateleira) ou encostar em outro item, aparece um **aviso vermelho no vídeo** e `console.error`: corrija antes de renderizar.
+  Gavetas são ocas: `K.gaveta(tl, Q.moveis.comoda.userData.gavetas[i], t, quanto, dur)` abre (quanto 1) ou fecha (0) e o que está dentro vem junto.
+  Objeto na mão: `K.segura(obj, p.userData.bE.mao.userData.pega, [dx, dy, dz])` (a `pega` fica na palma, então o objeto encosta e não atravessa a mão).
+- **Produtos (modelos únicos, `modelos.js`, sempre os mesmos)**: `K.O.perfume(p, x, y, z, s, cor)` (`userData.tampa`, `liquido`, `bico`), `hidratante(p, x, y, z, s, ry)` (`pump`, `bico`),
+  `bone`, `relogioPulso`, `tenis(p, x, y, z, ry, s, cor)`, `corrente(p, x, y, z, s, "ouro" | "prata")`, mais `digital`, `oculos`, `cinto`, `carteira`, `caixaPresente`, `celular`, `calendario`, `vapor`, `borrifo`.
+  Peça nova: monte em `modelos.js` com os mesmos ajudantes (`chanf`, `ext`, `poli`) e o estilo low poly, e reaproveite em todos os vídeos.
+- **Partículas**: `K.O.particulas(sala, "quente" | "frio" | "cheiro" | "brilho", { segue: âncora, tam, raio, n })`; anime `userData.forca` 0..1 com `tl.to`.
 - **Elenco fixo** (mesmas roupas sempre): `K.pessoa(nome, sala, x, z, ry, opções)` com `leo` (o protagonista, "você"), `caio` (amigo), `bia` (namorada do Léo), `tio`, `barbeiro`.
   `ry`: 0 = olhando para +z; **0,785 = de frente para a câmera**; 1,57 = olhando para +x. Opções sobrescrevem a roupa (ex.: `{ oculosSol: true }`, `{ roupa: K.M("#24324A") }`).
   `K.senta(p, yAssento)`. Mãos e cabeça: `p.userData.bD.mao`, `p.userData.bE.mao`, `p.userData.bE.cot`, `p.userData.cabeca`, `p.userData.oculosSol.visible`.
@@ -55,13 +54,13 @@ faixa "COMENTA GRUPO") fica por cima em HTML, na fonte Montserrat. Exemplo compl
   **Expressões** (`K.P.expr(p, nome)`): `feliz`, `aberta` (falando/surpresa), `susto`, `rindo`, `desconfiado`.
 - **Animação quadro a quadro**: `K.quadro((t) => { ... })` roda em todo quadro; guarde o estado num objeto `st` e anime ele com `tl.to(st, {...}, tempo)`.
 - **Tempo da fala**: `K.T("palavra", depoisDe)` = segundo em que a palavra começa (sem acento, pelo começo da palavra: cuidado com "e", que casa com "esfrega"; prefira palavras únicas).
-- **Câmera**: `K.camera(t, { alvo: [x,y,z], fov, ey, dur, ease })`. `fov` 25 = caixa inteira, 15–20 = plano médio, 7–12 = close. `ey` 0,82 = normal, 0,6–0,7 = mais baixo, 1,5–3 = de cima. `dur` 0 = corte seco.
-- **Cenas**: `K.abre("sala")` no começo; `K.gira(t, "outraSala", (tt) => { tl.set(...) })` troca de sala com o giro (0,75 s; a troca é em tt). 3 a 5 salas/planos por vídeo.
+- **Câmera**: `K.foco(t, pessoa, "parte", { fov, dur, ey, az })` segue a parte do corpo citada na fala: `rosto`, `cabelo`, `barba`, `pescoco`, `corrente`, `camiseta`, `calca`, `bolso`, `barra`, `pe`, `pes`, `pulso` (relógio, esquerdo), `pulsoD` (perfume, direito), `cotoveloD`, `maoE`, `maoD`, `corpo`. Com pessoa `null`, passe um objeto como alvo. Plano livre: `K.camera(t, { alvo: [x,y,z], fov, ey, dur, ease })`. `fov` 25 = caixa inteira, 15–20 = plano médio, 7–12 = close. `ey` 0,82 = normal, 0,6–0,7 = mais baixo, 1,5–3 = de cima. `dur` 0 = corte seco.
+- **Cenas**: `K.abre("quarto")` no começo (nome do cenário); `K.gira(t, "outroCenario", (tt) => { tl.set(...) })` troca de sala com o giro (0,75 s; a troca é em tt). 3 a 5 salas/planos por vídeo.
 - **Texto**: `K.pop("#id", t)`, `K.off("#id", t)`, `K.carimbo("#id", t)`, `K.contador("#num", de, ate, t, dur)`.
   Classes prontas para o `ui`: `.ttl` (título, `.a` branca e `.b` dourada, até ~4 s), `.src` (pílula azul da fonte), `.stamp` (carimbo vermelho), `.ok` (rótulo verde ✓),
   `.tag` / `.tag.gr` (etiqueta inclinada vermelha/verde, com `left`/`top`), `.q` (?!), `.chk` (checklist que cresce: `<p class="v">✓ …</p>`), `.badge` (crachá com número),
   `.bal` (balão de fala), `.notif`. Deixe 60 px de margem dos lados: nada pode sair da tela.
-- **Chamada final**: `K.chamada(K.T("quer"), ["leo", "caio"])` (vitrine escura com a logo do grupo, perfume, relógio e tênis girando nos pedestais, elenco acenando, faixa e marca). Sempre a última coisa.
+- **Chamada final**: `K.chamada(K.T("quer"), ["leo", "caio"])` (no closet: painel com a logo do grupo, perfume, relógio e tênis na vitrine, elenco acenando, faixa e marca). Sempre a última coisa.
 
 ## Regras do estilo
 - O vídeo é **só o conteúdo**; o grupo só na chamada. Nada de preço, produto à venda ou celular do grupo no meio.

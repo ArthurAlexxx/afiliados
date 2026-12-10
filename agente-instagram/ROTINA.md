@@ -5,7 +5,7 @@ Cada execução agendada é uma sessão nova na nuvem, com este repositório. El
 
 ## Calendário
 - **Domingo (rotina "Roteiros da semana")**: escreve os 21 roteiros da semana seguinte (segunda a domingo, 11h30, 16h e 20h30 de Brasília). É a única rotina que escreve roteiros. Não gera vídeo.
-- **Toda madrugada (rotina "Vídeos do dia", 3h)**: gera os 3 vídeos **daquele dia** na caixa 3D, com a voz da Bea, e sobe para o app. Segue `GERAR-VIDEO.md`.
+- **Toda madrugada (rotina "Vídeos do dia", 3h)**: gera os 3 vídeos **daquele dia** na caixa 3D, com a voz masculina (Marcio), e sobe para o app. Segue `GERAR-VIDEO.md`.
 - **De hora em hora (rotina "Refazer vídeos pedidos no app")**: refaz o que o Arthur pediu para refazer.
 - O Arthur aceita, pede para refazer ou recusa no app. Nada é postado sem o aceite dele. Item `recusado` é descartado de vez: nenhuma rotina regera, e um roteiro novo para o horário usa **outro id**.
 
@@ -20,7 +20,7 @@ Cada execução agendada é uma sessão nova na nuvem, com este repositório. El
    (os ainda não usados, misturando as categorias no mesmo dia) ou criar temas novos no mesmo espírito. Nada de tema repetido em 60 dias. Marcar no banco a data em que cada tema foi usado.
 3. **Fonte conferida**: abrir a fonte de cada tema (fabricante, marca, norma técnica, entidade médica, museu, reportagem séria) e conferir o número antes de escrever.
    Número que não dá para conferir sai do roteiro. A fonte vai no campo `fonte` (nome + link) e aparece na pílula da tela.
-4. **Roteiro** no molde: 95 a 105 palavras (uns 40 s com a Bea), terminando sempre na chamada fixa:
+4. **Roteiro** no molde: 95 a 105 palavras (uns 40 s com o Marcio), terminando sempre na chamada fixa:
    "Quer os achadinhos masculinos que a gente garimpa todo dia? Comenta GRUPO que eu te mando o link."
    Cada fala tem que dar para desenhar na caixa 3D (salas, objetos e elenco do `motor/caixa/README.md`); se faltar peça, ela é criada no dia do vídeo.
 5. **Produto da legenda**: na grade do grupo masculino (`GET $PAINEL/api/grade?jid=$JID&day=AAAA-MM-DD`, campo `rows`), um produto ligado ao tema (perfume no vídeo de perfume, relógio no de relógio etc.),

@@ -1,7 +1,7 @@
 # Gerar os vídeos do dia (rotina da madrugada, caixa 3D masculina)
 
 Os roteiros da semana são escritos no domingo (`ROTINA.md`). **Toda madrugada** esta rotina gera os 3 vídeos **daquele dia**
-(11h30, 16h e 20h30 de Brasília) na **caixa 3D** (`motor/caixa/README.md`), com a voz da Bea, e sobe cada um para o app do Arthur,
+(11h30, 16h e 20h30 de Brasília) na **caixa 3D** (`motor/caixa/README.md`), com a voz masculina (Marcio), e sobe cada um para o app do Arthur,
 que **aceita a postagem**, pede para **refazer** ou **recusa**. Nada sai sem o aceite dele. Não gerar vídeo de outro dia.
 
 ## Antes
