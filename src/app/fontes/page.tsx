@@ -25,12 +25,6 @@ const DE_FONTE: Record<string, string> = {
   grupo: "do grupo",
   nenhum: "sem DE (ou abaixo de 10%)",
 };
-const FOTO_POR: Record<string, string> = {
-  agente: "Foto do anúncio escolhida pelo agente de fotos",
-  cena: "Foto de cena nossa",
-  arthur: "Capa escolhida por você na tela Fotos",
-  anuncio: "Foto principal do anúncio no ML",
-};
 
 type NaGrade = Record<string, { status: string; slot_at: string | null }>;
 type Dados = Previa & { postar?: { ligado: boolean; naGrade: NaGrade } };
@@ -114,7 +108,7 @@ function Oferta({ it, destino, nova, agora, grade }: { it: PreviaItem; destino: 
           <WaPreview text={it.texto} image={foto} time={horaDe(it.quando)} className="p-3" />
           <p className="mt-2 flex items-center gap-1.5 text-[11.5px] text-muted-foreground">
             {foto ? <Camera className="size-3.5 shrink-0" /> : <ImageOff className="size-3.5 shrink-0" />}
-            {foto ? FOTO_POR[it.fotoPor || "anuncio"] : "Sem foto oficial do ML para este anúncio"}
+            {foto ? "Foto principal do anúncio no ML, com a nossa marca d'água" : "Sem foto oficial do ML para este anúncio"}
           </p>
           <dl className="mt-3 grid grid-cols-3 gap-2 text-[11.5px]">
             <div className="min-w-0 rounded-2xl bg-muted px-3 py-2">
