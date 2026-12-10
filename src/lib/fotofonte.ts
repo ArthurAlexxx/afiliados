@@ -17,7 +17,7 @@ import { getSettings } from "./settings.ts";
 
 const MODELO = "claude-haiku-5-5";
 /** prazo total do agente por leitura das fontes; passou, fica a foto padrão */
-const PRAZO_MS = 6000;
+const PRAZO_MS = 30_000; // Arthur, 10/dez: "coloca pelo menos 30 segundos"
 const LADO = 384;
 
 let pronto = false;
