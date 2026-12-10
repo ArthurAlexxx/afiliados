@@ -212,29 +212,11 @@ async function converter(id: string, grupo: { jid: string; name: string }, quand
   return v;
 }
 
-/** Chave do produto para juntar cópias: o anúncio/catálogo do ML; sem ele, o título (anúncio e catálogo do mesmo item). */
+/**
+ * Chave do produto para juntar cópias: só o anúncio do ML (Arthur, 10/dez: "eu não quero que você compare o nome do
+ * produto... quero que compare o anúncio no Mercado Livre"; outro anúncio, mesmo com nome parecido, é outro post).
+ */
 const chaveDe = (b: Base) => (b.ok && b.pkey ? normKey(b.pkey) : `msg:${b.id}`);
-/** Palavras que mudam de um anúncio para outro do mesmo produto (Arthur, 10/dez: "veio dois perfumes iguais",
- *  "Perfume Árabe Afnan Turathi Electric 90ml" e "Perfume Afnan Turathi Electric 90ml Unissex", anúncios diferentes). */
-const GENERICAS = new Set(
-  "perfume perfumes arabe masculino masculina masculinos masculinas feminino unissex original originais importado lacrado novo nova eau de da do das dos parfum toilette edp edt para com e o a em ao p m g gg xg xgg tamanho tamanhos cor cores varias".split(" "),
-);
-
-/** Identidade do produto pelo título: sem acento, sem as palavras genéricas, palavras em ordem alfabética. */
-export function chaveProduto(titulo: string): string | null {
-  const p = titulo
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, " ")
-    .split(" ")
-    .filter((w) => w && !GENERICAS.has(w))
-    // plural e singular são o mesmo produto ("Kit 5 Camisetas Básicas" = "Kit 5 Camiseta Básica")
-    .map((w) => (w.length > 3 && w.endsWith("s") ? w.slice(0, -1) : w));
-  return p.length >= 2 ? [...new Set(p)].sort().join(" ") : null;
-}
-
-const chaveTitulo = (b: Base) => (b.ok && b.tituloML ? chaveProduto(b.tituloML) && `t:${chaveProduto(b.tituloML)}` : null);
 
 /**
  * Grupos copiam a oferta um do outro (Arthur, 10/dez): o mesmo produto vira 1 post só. As informações se somam:
@@ -243,15 +225,12 @@ const chaveTitulo = (b: Base) => (b.ok && b.tituloML ? chaveProduto(b.tituloML) 
  */
 function juntar(bases: Base[]): (Base & { fontes: PreviaItem["fontes"] })[] {
   const porChave = new Map<string, Base & { fontes: PreviaItem["fontes"] }>();
-  const porTitulo = new Map<string, string>();
   for (const b of [...bases].sort((x, y) => x.quando - y.quando)) {
     const fonte = { grupo: b.grupo, grupoJid: b.grupoJid, quando: b.quando, de: b.de, por: b.por };
-    const t = chaveTitulo(b);
-    const k = porChave.has(chaveDe(b)) ? chaveDe(b) : (t && porTitulo.get(t)) || chaveDe(b);
+    const k = chaveDe(b);
     const ja = porChave.get(k);
     if (!ja) {
       porChave.set(k, { ...b, fontes: [fonte] });
-      if (t) porTitulo.set(t, k);
       continue;
     }
     ja.fontes.push(fonte);
