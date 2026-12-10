@@ -88,7 +88,8 @@ export function criarPecas(THREE, { mesh, rbox, MOD }) {
     mesh(bloco(0.02, 0.034, 0.021, 0.007, 0.002), pele, 0, -0.017, 0, p1);
     const p2 = new THREE.Group(); p2.position.set(0, -0.032, 0); p1.add(p2);
     mesh(bloco(0.018, 0.028, 0.019, 0.007, 0.002), pele, 0, -0.014, 0, p2);
-    mao.userData = { dedos, polegar: [p1, p2], sx };
+    const pega = new THREE.Object3D(); pega.position.set(0, -0.05, -0.045); mao.add(pega); // centro do que a mão segura, encostado na palma (lado -z)
+    mao.userData = { dedos, polegar: [p1, p2], sx, pega };
     return mao;
   }
   // poses de mão: [dobra das falanges 1, dobra das falanges 2, abertura do polegar, dobra do polegar] ("aponta" estica o indicador)

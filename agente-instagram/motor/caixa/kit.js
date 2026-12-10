@@ -4,6 +4,7 @@
 import * as THREE from "three";
 import { criarPecas } from "./pecas.js";
 import { criarModelos } from "./modelos.js";
+import { criarCenarios } from "./cenarios.js";
 
 export const OURO = "#D9AE4E";
 
@@ -94,72 +95,13 @@ export function criarCaixa({ tl, DUR, W }) {
 
   // ---------- objetos (todos em blocos; x,z no chão da sala; devolvem o grupo)
   const O = {};
-  // --- casa
-  O.tapete = (p, x, z, w = 1.6, d = 1.2, cor = "#5A4636", cor2 = "#6E5744") => { mesh(rbox(w, 0.015, d, 0.007), M(cor, 1), x, 0.008, z, p); mesh(rbox(w - 0.2, 0.02, d - 0.2, 0.008), M(cor2, 1), x, 0.012, z, p); };
-  O.quadro = (p, x, y, cor = "#C9A24A", esq = false) => { const g = naParede(g3(p), x, y, esq);
-    mesh(rbox(0.6, 0.7, 0.04, 0.01), M("#1B1E24", 0.6), 0, 0, 0, g); mesh(new THREE.PlaneGeometry(0.48, 0.58), M("#E9E3D6", 0.8), 0, 0, 0.022, g).castShadow = false;
-    mesh(new THREE.PlaneGeometry(0.22, 0.22), M(cor, 0.5), 0, 0.06, 0.025, g).castShadow = false; mesh(new THREE.PlaneGeometry(0.3, 0.02), M("#1B1E24", 0.6), 0, -0.14, 0.025, g); return g; };
-  O.janela = (p, x, y = 1.85, esq = false) => { const g = naParede(g3(p), x, y, esq);
-    mesh(rbox(0.9, 0.75, 0.04, 0.02), M("#1B1E24", 0.5), 0, 0, 0, g); mesh(new THREE.PlaneGeometry(0.8, 0.65), new THREE.MeshStandardMaterial({ color: "#7FA6D6", emissive: "#2A4A7A", emissiveIntensity: 0.4, roughness: 0.3 }), 0, 0, 0.025, g);
-    mesh(new THREE.PlaneGeometry(0.03, 0.65), M("#1B1E24", 0.5), 0, 0, 0.03, g); return g; };
-  O.prateleira = (p, x, y = 1.75, esq = false) => { const g = naParede(g3(p), x, y, esq); g.position.z += esq ? 0 : 0.1; if (esq) g.position.x += 0.1;
-    mesh(rbox(1.2, 0.05, 0.22, 0.015), M("#4A3424", 0.7), 0, 0, 0, g); mesh(rbox(0.04, 0.12, 0.04, 0.01), ouroM, -0.5, -0.06, 0, g); mesh(rbox(0.04, 0.12, 0.04, 0.01), ouroM, 0.5, -0.06, 0, g); return g; };
-  O.planta = (p, x, z) => { const g = g3(p, x, 0, z); mesh(rbox(0.3, 0.34, 0.3, 0.04), M("#1E2129", 0.6), 0, 0.17, 0, g);
-    mesh(rbox(0.36, 0.36, 0.36, 0.08), M("#4E7A52", 0.8), 0, 0.52, 0, g); mesh(rbox(0.24, 0.28, 0.24, 0.06), M("#3F6A45", 0.8), 0.04, 0.8, 0, g); return g; };
-  O.sofa = (p, x, z, cor = "#6B4A33", cor2 = "#5A3D29", ry = 0) => { const g = g3(p, x, 0, z, ry); mesh(rbox(1.5, 0.36, 0.6, 0.06), M(cor, 0.55), 0, 0.22, 0, g);
-    mesh(rbox(1.5, 0.5, 0.18, 0.06), M(cor2, 0.55), 0, 0.55, -0.26, g); for (const sx of [-1, 1]) mesh(rbox(0.18, 0.5, 0.6, 0.06), M(cor2, 0.55), sx * 0.75, 0.35, 0, g); return g; }; // couro; assento a y≈0,4
-  O.poltrona = (p, x, z, ry = 0, cor = "#7A4E2E") => { const g = g3(p, x, 0, z, ry); mesh(rbox(0.7, 0.36, 0.62, 0.06), M(cor, 0.5), 0, 0.24, 0, g);
-    mesh(rbox(0.7, 0.62, 0.16, 0.06), M(cor, 0.5), 0, 0.62, -0.25, g); for (const sx of [-1, 1]) mesh(rbox(0.14, 0.42, 0.62, 0.05), M(cor, 0.5), sx * 0.33, 0.4, 0, g);
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) mesh(rbox(0.05, 0.08, 0.05, 0.01), ouroM, sx * 0.3, 0.04, sz * 0.26, g); return g; };
-  O.cama = (p, x, z, ry = 0, cor = "#3A4D6A") => { const g = g3(p, x, 0, z, ry); mesh(rbox(1.5, 0.3, 1.9, 0.05), M("#4A3424", 0.8), 0, 0.15, 0, g); mesh(rbox(1.44, 0.14, 1.84, 0.06), M("#E9E4DA", 0.9), 0, 0.37, 0, g);
-    mesh(rbox(1.46, 0.08, 1.2, 0.05), M(cor, 0.9), 0, 0.46, 0.33, g); for (const sx of [-1, 1]) mesh(rbox(0.6, 0.12, 0.34, 0.06), M("#F2EEE6", 0.9), sx * 0.36, 0.5, -0.7, g);
-    mesh(rbox(1.6, 0.8, 0.12, 0.05), M("#3A2A1E", 0.8), 0, 0.4, -0.98, g); return g; }; // colchão a y≈0,45; cabeceira em -z
-  O.mesa = (p, x, z, w = 1.1, d = 0.6, cor = "#4A3424") => { const g = g3(p, x, 0, z); mesh(rbox(w, 0.07, d, 0.02), M(cor, 0.6), 0, 0.72, 0, g);
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) mesh(rbox(0.05, 0.7, 0.05, 0.02), M("#1B1E24", 0.5), sx * (w / 2 - 0.06), 0.35, sz * (d / 2 - 0.06), g); return g; }; // tampo a y=0,76
-  O.comoda = (p, x, z, w = 1.2, ry = 0) => { const g = g3(p, x, 0, z, ry); mesh(rbox(w, 0.78, 0.48, 0.03), M("#4A3424", 0.6), 0, 0.39, 0, g);
-    const gavetas = []; for (let i = 0; i < 3; i++) { const gv = g3(g, 0, 0.16 + i * 0.24, 0.24); mesh(rbox(w - 0.08, 0.2, 0.03, 0.02), M("#5A4030", 0.6), 0, 0, 0, gv); mesh(rbox(0.18, 0.025, 0.03, 0.01), ouroM, 0, 0, 0.025, gv); gavetas.push(gv); }
-    g.userData.gavetas = gavetas; return g; }; // tampo a y=0,78; gavetas[i].position.z abre
-  O.espelho = (p, x, y = 1.4, esq = false, w = 0.7, h = 1.0) => { const g = naParede(g3(p), x, y, esq);
-    mesh(rbox(w + 0.08, h + 0.08, 0.04, 0.02), ouroM, 0, 0, 0, g); mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ color: "#B9C6D3", roughness: 0.05, metalness: 0.7 }), 0, 0, 0.025, g).castShadow = false; return g; };
-  O.pia = (p, x, z, ry = 0) => { const g = g3(p, x, 0, z, ry); mesh(rbox(0.8, 0.8, 0.48, 0.03), M("#2B313C", 0.6), 0, 0.4, 0, g); mesh(rbox(0.84, 0.05, 0.52, 0.02), M("#ECE9E4", 0.3), 0, 0.82, 0, g);
-    mesh(rbox(0.42, 0.04, 0.3, 0.05), M("#C9D3DC", 0.15, 0.3), 0, 0.85, 0.03, g); const t = mesh(rbox(0.04, 0.18, 0.04, 0.01), M("#C9CED6", 0.2, 0.8), 0, 0.94, -0.16, g);
-    mesh(rbox(0.04, 0.04, 0.14, 0.01), M("#C9CED6", 0.2, 0.8), 0, 1.02, -0.1, g); return g; }; // tampo a y=0,85
   O.vapor = (p, x, y, z) => { const g = g3(p, x, y, z); const nuvens = [0, 1, 2, 3, 4].map((i) => mesh(new THREE.SphereGeometry(0.12, 12, 10), new THREE.MeshStandardMaterial({ color: "#FFFFFF", transparent: true, opacity: 0.45, roughness: 1 }), (i % 3 - 1) * 0.12, i * 0.12, (i % 2) * 0.1, g));
     nuvens.forEach((n) => (n.castShadow = false)); g.userData.nuvens = nuvens; return g; }; // anime: g.userData.nuvens[i].position.y / material.opacity
-  O.piscina = (p, x, z, w = 1.6, d = 1.1) => { const g = g3(p, x, 0, z); mesh(rbox(w + 0.16, 0.12, d + 0.16, 0.03), M("#ECE9E4", 0.5), 0, 0.06, 0, g);
-    const agua = mesh(rbox(w, 0.04, d, 0.02), new THREE.MeshStandardMaterial({ color: "#3FA7D6", roughness: 0.1, transparent: true, opacity: 0.85 }), 0, 0.11, 0, g); g.userData.agua = agua; return g; };
   O.celular = (p, x = 0, y = 0, z = 0) => { const g = g3(p, x, y, z); mesh(rbox(0.12, 0.22, 0.02, 0.012), M("#14181F", 0.3), 0, 0, 0, g);
     mesh(new THREE.PlaneGeometry(0.105, 0.2), new THREE.MeshStandardMaterial({ color: "#2A3A55", emissive: "#4A6A9A", emissiveIntensity: 0.6, roughness: 0.4 }), 0, 0, 0.0115, g).castShadow = false; return g; };
   O.calendario = (p, x, y, esq = false) => { const g = naParede(g3(p), x, y, esq); mesh(rbox(0.5, 0.56, 0.03, 0.01), M("#F2EEE6", 0.8), 0, 0, 0, g);
     mesh(rbox(0.5, 0.12, 0.035, 0.01), M("#A63D3D", 0.6), 0, 0.22, 0, g); for (let i = 0; i < 12; i++) mesh(rbox(0.06, 0.05, 0.01, 0.005), M("#3A3F48", 0.6), -0.18 + (i % 4) * 0.12, 0.08 - Math.floor(i / 4) * 0.1, 0.02, g); return g; };
 
-  // --- loja, closet e barbearia
-  O.arara = (p, x, z, ry = 0, cores = ["#E9E4DA", "#24324A", "#7A4E2E", "#3F4D3A", "#1E2129"]) => { const g = g3(p, x, 0, z, ry);
-    for (const sx of [-1, 1]) { mesh(rbox(0.04, 1.45, 0.04, 0.01), M("#1B1E24", 0.4, 0.5), sx * 0.6, 0.725, 0, g); mesh(rbox(0.04, 0.03, 0.4, 0.01), M("#1B1E24", 0.4, 0.5), sx * 0.6, 0.015, 0, g); }
-    mesh(rbox(1.24, 0.03, 0.03, 0.01), ouroM, 0, 1.43, 0, g);
-    const pecas = cores.map((c, i) => { const c1 = O.camisa(g, -0.44 + i * 0.22, 1.4, 0, c); c1.rotation.y = Math.PI / 2 - 0.15; c1.scale.setScalar(0.85); return c1; });
-    g.userData.pecas = pecas; return g; };
-  O.camisa = (p, x, y, z, cor = "#E9E4DA", gola = "#FFFFFF") => { const g = g3(p, x, y, z); // pendurada no cabide; o gancho fica em (x, y, z)
-    mesh(new THREE.TorusGeometry(0.03, 0.007, 6, 12, Math.PI * 1.5), ouroM, 0, 0.01, 0, g); mesh(rbox(0.36, 0.02, 0.02, 0.01), M("#4A3424", 0.6), 0, -0.04, 0, g);
-    mesh(rbox(0.34, 0.46, 0.06, 0.03), M(cor, 0.85), 0, -0.28, 0, g); for (const sx of [-1, 1]) { const m = mesh(rbox(0.09, 0.3, 0.06, 0.025), M(cor, 0.85), sx * 0.2, -0.2, 0, g); m.rotation.z = sx * 0.15; }
-    for (const sx of [-1, 1]) { const c = mesh(rbox(0.08, 0.05, 0.01, 0.01), M(gola, 0.8), sx * 0.04, -0.07, 0.032, g); c.rotation.z = sx * 0.5; } return g; };
-  O.dobrada = (p, x, y, z, cor = "#E9E4DA") => { const g = g3(p, x, y, z); mesh(rbox(0.32, 0.06, 0.26, 0.02), M(cor, 0.9), 0, 0.03, 0, g); mesh(rbox(0.3, 0.01, 0.12, 0.005), M(cor, 0.7), 0, 0.062, 0.05, g); return g; };
-  O.guardaRoupa = (p, x, z, w = 1.4, ry = 0) => { const g = g3(p, x, 0, z, ry); mesh(rbox(w, 2.1, 0.55, 0.03), M("#3A2A1E", 0.6), 0, 1.05, 0, g);
-    mesh(rbox(w - 0.1, 2.0, 0.02, 0.01), M("#1E1712", 0.8), 0, 1.05, 0.27, g); const portas = [-1, 1].map((sx) => { const pg = g3(g, sx * (w / 2 - 0.03), 0, 0.28); mesh(rbox(w / 2 - 0.04, 2.0, 0.04, 0.02), M("#4A3424", 0.6), -sx * (w / 4 - 0.01), 1.05, 0, pg);
-      mesh(rbox(0.03, 0.3, 0.04, 0.01), ouroM, -sx * (w / 2 - 0.12), 1.1, 0.03, pg); return pg; });
-    g.userData.portas = portas; return g; }; // abrir: portas[0].rotation.y = -1.6, portas[1].rotation.y = 1.6
-  O.vitrine = (p, x, z, w = 1.2, ry = 0) => { const g = g3(p, x, 0, z, ry); mesh(rbox(w, 0.75, 0.5, 0.03), M("#1E2129", 0.5), 0, 0.375, 0, g);
-    mesh(rbox(w + 0.02, 0.03, 0.52, 0.01), ouroM, 0, 0.765, 0, g); mesh(rbox(w, 0.3, 0.5, 0.02), new THREE.MeshStandardMaterial({ color: "#CFE3F2", transparent: true, opacity: 0.22, roughness: 0.05 }), 0, 0.93, 0, g).castShadow = false;
-    mesh(rbox(w - 0.08, 0.02, 0.44, 0.01), M("#2C3038", 0.4), 0, 0.79, 0, g); return g; }; // apoiar objetos a y≈0,8
-  O.pedestal = (p, x, z, h = 0.7) => { const g = g3(p, x, 0, z); mesh(rbox(0.42, h, 0.42, 0.03), M("#1E2129", 0.5), 0, h / 2, 0, g); mesh(rbox(0.44, 0.03, 0.44, 0.01), ouroM, 0, h, 0, g);
-    g.userData.topo = h + 0.02; return g; };
-  O.holofote = (p, x, z, cor = "#FFE6B0") => { const l = new THREE.SpotLight(cor, 6, 4, 0.45, 0.5); l.position.set(x, 2.5, z); const alvo = new THREE.Object3D(); alvo.position.set(x, 0, z); p.add(alvo); l.target = alvo; p.add(l); return l; };
-  O.cadeiraBarbeiro = (p, x, z, ry = 0) => { const g = g3(p, x, 0, z, ry); mesh(cil(0.22, 0.04), M("#C9CED6", 0.2, 0.8), 0, 0.02, 0, g); mesh(cil(0.05, 0.36), M("#C9CED6", 0.2, 0.8), 0, 0.2, 0, g);
-    mesh(rbox(0.62, 0.14, 0.58, 0.06), M("#8E2F2F", 0.5), 0, 0.44, 0, g); mesh(rbox(0.58, 0.66, 0.12, 0.06), M("#8E2F2F", 0.5), 0, 0.82, -0.24, g);
-    for (const sx of [-1, 1]) mesh(rbox(0.08, 0.06, 0.5, 0.02), M("#C9CED6", 0.2, 0.8), sx * 0.33, 0.62, 0, g); return g; }; // assento a y≈0,5
-  O.poste = (p, x, z) => { const g = g3(p, x, 1.0, z); const t = tex((c, w, h) => { c.fillStyle = "#fff"; c.fillRect(0, 0, w, h); for (let i = -4; i < 12; i++) { c.fillStyle = i % 2 ? "#C23B3B" : "#2E5AA8"; c.save(); c.translate(i * 40, 0); c.rotate(0.5); c.fillRect(0, -50, 20, h * 2); c.restore(); } }, 256, 256);
-    const c1 = mesh(cil(0.08, 0.5), new THREE.MeshStandardMaterial({ map: t, roughness: 0.3 }), 0, 0, 0, g); mesh(cil(0.1, 0.06), M("#C9CED6", 0.2, 0.8), 0, 0.28, 0, g); mesh(cil(0.1, 0.06), M("#C9CED6", 0.2, 0.8), 0, -0.28, 0, g);
-    g.userData.listras = c1; return g; }; // barbearia: gire listras.rotation.y
 
   // --- os produtos do nicho (escala de "objeto na mão"; para close, use s maior)
   // perfume e hidratante das referências (modelos.js); s = escala (1 = tamanho na mão do personagem)
@@ -174,21 +116,6 @@ export function criarCaixa({ tl, DUR, W }) {
       m.castShadow = false; m.userData.d = [0.25 + ((i * 37) % 10) / 40, (((i * 53) % 10) / 10 - 0.5) * 0.18, (((i * 71) % 10) / 10 - 0.5) * 0.18]; pts.push(m); }
     g.userData.t = 0; quadro(() => { const t = g.userData.t; pts.forEach((m) => { m.visible = t > 0 && t < 1; const [dx, dy, dz] = m.userData.d; m.position.set(dx * t, dy * t, dz * t); m.material.opacity = 0.9 * (1 - t); }); });
     return g; }; // o borrifo sai para +x local; gire o grupo para mirar
-  // rastro de cheiro: fitas onduladas que sobem sozinhas; anime userData.forca 0..1 com tl.to (some quando 0)
-  O.rastro = (p, x, y, z, cor = "#F0C75A") => { const g = g3(p, x, y, z); const fitas = [0, 1, 2].map((i) => { const f = g3(g, (i - 1) * 0.12, 0, 0);
-      for (let k = 0; k < 6; k++) { const m = mesh(new THREE.SphereGeometry(0.022, 8, 6), new THREE.MeshBasicMaterial({ color: cor, transparent: true, opacity: 0.8 }), 0, k * 0.09, 0, f); m.castShadow = false; } return f; });
-    g.userData.forca = 1; quadro((t) => { fitas.forEach((f, i) => f.children.forEach((m, k) => { m.position.x = 0.05 * Math.sin(t * 3 + k * 0.8 + i); m.material.opacity = 0.8 * g.userData.forca * (1 - k / 7); m.visible = g.userData.forca > 0.02; })); });
-    return g; };
-  // relógio grande de pulso (analógico) em pé, de frente para +z; userData.ponteiros {h, m} giram em z
-  O.relogio = (p, x = 0, y = 0, z = 0, s = 1, mostrador = "#14181F", caixa = OURO) => { const g = g3(p, x, y, z); g.scale.setScalar(s);
-    const pulseira = M("#3A2A20", 0.6); mesh(rbox(0.16, 0.22, 0.04, 0.03), pulseira, 0, 0.36, -0.01, g); mesh(rbox(0.16, 0.22, 0.04, 0.03), pulseira, 0, -0.06, -0.01, g);
-    const cx = mesh(cil(0.17, 0.07, 32), M(caixa, 0.25, 0.7), 0, 0.15, 0, g); cx.rotation.x = Math.PI / 2;
-    const md = mesh(cil(0.145, 0.075, 32), M(mostrador, 0.4), 0, 0.15, 0.003, g); md.rotation.x = Math.PI / 2;
-    for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; mesh(rbox(0.012, i % 3 ? 0.02 : 0.035, 0.005, 0.003), ouroM, Math.sin(a) * 0.12, 0.15 + Math.cos(a) * 0.12, 0.042, g).rotation.z = -a; }
-    const ph = g3(g, 0, 0.15, 0.046), pm = g3(g, 0, 0.15, 0.05); mesh(rbox(0.014, 0.075, 0.005, 0.003), ouroM, 0, 0.035, 0, ph); mesh(rbox(0.01, 0.11, 0.005, 0.003), ouroM, 0, 0.05, 0, pm);
-    mesh(rbox(0.03, 0.03, 0.03, 0.008), M(caixa, 0.25, 0.7), 0.185, 0.15, 0, g);
-    g.userData.ponteiros = { h: ph, m: pm }; g.userData.hora = (hh, mm) => { pm.rotation.z = -(mm / 60) * Math.PI * 2; ph.rotation.z = -((hh % 12) / 12 + mm / 720) * Math.PI * 2; };
-    g.userData.hora(10, 10); return g; }; // ponteiros na hora de vitrine (10h10)
   // relógio digital retrô (estilo anos 80/90, sem marca): visor que acende (userData.luz) e texto do visor (userData.visor(texto))
   O.digital = (p, x = 0, y = 0, z = 0, s = 1) => { const g = g3(p, x, y, z); g.scale.setScalar(s); const preto = M("#1B1E24", 0.5);
     mesh(rbox(0.15, 0.24, 0.035, 0.02), preto, 0, 0.38, -0.01, g); mesh(rbox(0.15, 0.24, 0.035, 0.02), preto, 0, -0.08, -0.01, g);
@@ -212,9 +139,6 @@ export function criarCaixa({ tl, DUR, W }) {
   O.corrente = (p, x = 0, y = 0, z = 0, s = 1, tipo = "ouro") => { const g = MOD.corrente({ tipo }); g.position.set(x, y, z); g.scale.setScalar(s); p.add(g); return g; };
   O.caixaPresente = (p, x, z, s = 0.3, cor = "#1E2129") => { const g = g3(p, x, 0, z); mesh(rbox(s, s, s, 0.02), M(cor, 0.5), 0, s / 2, 0, g);
     mesh(rbox(s + 0.01, s + 0.01, 0.05, 0.01), ouroM, 0, s / 2, 0, g); mesh(rbox(0.05, s + 0.01, s + 0.01, 0.01), ouroM, 0, s / 2, 0, g); return g; };
-  // anel dourado de destaque (pulsa sozinho) em volta de um ponto (pulso, pescoço); mostre com tl.set(anel, { visible: true }, t)
-  O.anel = (p, x, y, z, r = 0.12) => { const g = g3(p, x, y, z); const m = mesh(new THREE.TorusGeometry(r, 0.012, 6, 40), new THREE.MeshStandardMaterial({ color: OURO, emissive: OURO, emissiveIntensity: 0.6 }), 0, 0, 0, g);
-    m.castShadow = false; m.rotation.y = Math.PI / 4; g.visible = false; quadro((t) => m.scale.setScalar(1 + 0.08 * Math.sin(t * 8))); return g; };
   // partículas: "quente" (brasas que sobem do atrito), "frio" (cristais que descem), "cheiro" (três fitas de bolinhas que sobem ondulando),
   // "brilho" (estrelinhas piscando). Anime userData.forca de 0 a 1 com tl.to (0 = escondido). Tudo calculado pelo tempo (render em paralelo).
   // o: { x, y, z, segue (objeto, ex.: leo.userData.foco.pulso: a nuvem acompanha), tam (1 = escala de pulso; 3–4 = escala de sala), n, raio, cor }
@@ -312,26 +236,32 @@ export function criarCaixa({ tl, DUR, W }) {
 
   // ---------- chamada final padrão: a vitrine escura com a logo do grupo na parede, produtos girando nos pedestais e o elenco acenando
   function chamada(t, quem = ["leo", "caio"]) {
-    const s = sala("chamada", { piso: "marmore", parede: "marinho" });
-    const img = document.getElementById("logoimg"); const lt = new THREE.Texture(img); lt.colorSpace = THREE.SRGBColorSpace;
-    mesh(rbox(1.1, 1.1, 0.05, 0.02), ouroM, 0.1, 1.75, -1.57, s);
-    mesh(new THREE.PlaneGeometry(1.0, 1.0), new THREE.MeshStandardMaterial({ map: lt, roughness: 0.8 }), 0.1, 1.75, -1.54, s).castShadow = false;
-    const peds = [[-1.15, -1.1], [0.95, -1.25], [1.25, -0.25]].map(([x, z]) => O.pedestal(s, x, z, 0.62));
-    const prods = [O.perfume(peds[0], 0, 0.64, 0, 1.4), O.relogioPulso(peds[1], 0, 0.82, 0, 3.2), O.tenis(peds[2], 0, 0.64, 0, -0.6, 1.8)];
-    O.holofote(s, -1.15, -1.1); O.holofote(s, 1.2, -1.15);
-    const pos = [[0.35, 0.25], [-0.45, 0.6], [0.95, 0.75]];
-    const gente = quem.map((n, i) => pessoa(n, s, pos[i][0], pos[i][1], 0.75));
-    quadro((tt) => { gente.forEach((p, i) => { P.aplicarPose(p, "aceno"); p.userData.bD.ombro.rotation.z += 0.3 * Math.sin(tt * 9 + i); p.position.y = Math.abs(Math.sin(tt * 4 + i * 1.3)) * 0.03; P.expr(p, "aberta"); });
-      prods.forEach((p, i) => { p.rotation.y = tt * 0.8 + i; }); if (img.complete && img.naturalWidth && !lt.userData.ok) { lt.needsUpdate = true; lt.userData.ok = true; } });
-    gira(t - 0.3, "chamada");
-    tl.to(C, { fov: 23, duration: 6, ease: "sine.inOut" }, t + 0.5);
+    // a chamada acontece no closet: painel iluminado com a logo do grupo, vitrine com perfume, relógio e tênis girando, elenco acenando
+    const c = cenario("closet"), s = c.sala;
+    if (!c.vitrineChamada) { const ap = c.apoios.vitrine;
+      c.vitrineChamada = [poe(O.perfume(s, 0, 0, 0, 0.85), ap, { x: -0.28 }), poe(O.relogioPulso(s, 0, 0, 0, 2.4), ap, { x: 0.02 }), poe(O.tenis(s, 0, 0, 0, -0.6, 1.0), ap, { x: 0.27 })]; }
+    const prods = c.vitrineChamada, pos = [[0.45, 0.45], [0.95, 0.15], [0.95, 0.85]];
+    const gente = quem.map((n, i) => pessoa(n, s, pos[i][0], pos[i][1], 0.6)); gente.forEach((p) => (p.visible = false));
+    gente.forEach((p) => tl.set(p, { visible: true }, t - 0.3));
+    quadro((tt) => { if (tt < t - 0.3) return; gente.forEach((p, i) => { P.aplicarPose(p, "aceno"); p.userData.bD.ombro.rotation.z += 0.3 * Math.sin(tt * 9 + i); p.position.y = Math.abs(Math.sin(tt * 4 + i * 1.3)) * 0.03; P.expr(p, "aberta"); });
+      prods.forEach((p, i) => { p.rotation.y = tt * 0.8 + i; }); c.atualiza(); });
+    gira(t - 0.3, "closet");
+    tl.set(C, { tx: -0.35, ty: 1.0, tz: 0.15, fov: 14.5 }, t + 0.08); tl.to(C, { fov: 13, duration: 6, ease: "sine.inOut" }, t + 0.5);
     pop("#faixa", t); tl.fromTo("#faixa", { scale: 1 }, { scale: 1.06, duration: 0.35, yoyo: true, repeat: 7, ease: "sine.inOut", immediateRender: false }, T("comenta", t - 0.5));
     pop("#marca", t + 0.4);
     return s;
   }
 
+
+  // ---------- os 4 cenários fixos (cenarios.js) e a física de apoio. Erro de física aparece em vermelho no vídeo (e no console)
+  const avisar = (msg) => { console.error("física:", msg); let d = document.getElementById("avisos"); if (!d) { d = document.createElement("div"); d.id = "avisos";
+    d.style.cssText = "position:absolute;left:20px;right:20px;top:20px;z-index:99;font:700 34px sans-serif;color:#fff;background:#C0262D;padding:14px;white-space:pre-wrap"; document.body.appendChild(d); } d.textContent += "física: " + msg + "\n"; };
+  const { cenario, poe, gaveta: gavetaCen } = criarCenarios({ THREE, MOD, mesh, sala, naParede, g3, ouroM, M, avisar });
+  const gaveta = (gv, t, quanto, dur) => gavetaCen(tl, gv, t, quanto, dur);
+
   // ---------- objeto na mão sem herdar o giro do braço (fica em pé, como na vida real): segura(frasco, leo.userData.foco.maoD, [dx, dy, dz])
   // o objeto tem que estar na sala (O.perfume(sala, …)); a cada quadro ele vai para a âncora + desvio; gire o objeto à vontade
+  // a peça fica encostada na palma (âncora "pega" da mão: K.segura(frasco, leo.userData.bE.mao.userData.pega)); o desvio padrão centraliza o frasco na pegada
   function segura(obj, ancora, desvio = [0, 0, 0]) { const v = new THREE.Vector3(); depois(() => { if (!obj.visible) return; ancora.updateMatrixWorld(true); ancora.getWorldPosition(v); obj.parent.worldToLocal(v); obj.position.set(v.x + desvio[0], v.y + desvio[1], v.z + desvio[2]); }); }
 
   // ---------- quadro a quadro
@@ -350,6 +280,6 @@ export function criarCaixa({ tl, DUR, W }) {
     render();
   }
 
-  return { THREE, MOD, foco, segura, depois, R, S, cam, world, M, OURO, OURO_M, mesh, rbox, cil, tex, TM, g3, P, O, ELENCO, pessoa, senta, sala, salas, naParede, local, mao,
+  return { THREE, MOD, foco, segura, depois, cenario, poe, gaveta, R, S, cam, world, M, OURO, OURO_M, mesh, rbox, cil, tex, TM, g3, P, O, ELENCO, pessoa, senta, sala, salas, naParede, local, mao,
     C, FULL, camera, abre, gira, st, T, pop, off, carimbo, contador, chamada, quadro, render, fechar, tl, DUR, W };
 }
