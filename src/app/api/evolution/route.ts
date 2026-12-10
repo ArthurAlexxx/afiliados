@@ -1,4 +1,4 @@
-import { db } from "@/lib/db";
+import { db, log } from "@/lib/db";
 import { Evolution, PAPEIS, evoDe, esquecerEstadoLeitor, type Papel } from "@/lib/evolution";
 import { getSettings, webhookUrl, evolutionManagedByEnv } from "@/lib/settings";
 import { ensureEvolution, syncGroups } from "@/lib/bootstrap";
@@ -58,7 +58,7 @@ export async function GET() {
  */
 export async function POST(req: Request) {
   const s = getSettings();
-  const body = (await req.json()) as { action: string; papel?: Papel; number?: string; text?: string; imageUrl?: string; discountPct?: number; brand?: boolean };
+  const body = (await req.json()) as { action: string; papel?: Papel; codes?: string[]; number?: string; text?: string; imageUrl?: string; discountPct?: number; brand?: boolean };
   const { action, number, imageUrl } = body;
   const papel: Papel = ehPapel(body.papel) ? body.papel : "principal";
   const evo = evoDe(papel, s);
@@ -88,6 +88,13 @@ export async function POST(req: Request) {
     if (action === "syncGroups") {
       esquecerEstadoLeitor();
       return Response.json({ ok: true, count: await syncGroups(s) });
+    }
+    if (action === "entrarFontes") {
+      // número leitor: entra nos convites (um por vez) e arquiva as conversas dos grupos de fonte; roda em segundo plano
+      if (papel !== "leitor") throw new Error("Só para o número leitor.");
+      const { entrarEArquivar } = await import("@/lib/leitor");
+      void entrarEArquivar(body.codes || []).catch((e) => log("error", `Número leitor: ${(e as Error).message}`));
+      return Response.json({ ok: true, started: true });
     }
     if (action === "bootstrap") {
       return Response.json({ ok: true, result: await ensureEvolution() });

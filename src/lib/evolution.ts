@@ -3,10 +3,11 @@ import { getSettings, type Settings } from "./settings.ts";
 
 /**
  * O número leitor é o WhatsApp pessoal do Arthur (10/dez), ligado como aparelho vinculado: o painel só pode LER
- * por ele. Nada de enviar, apagar, marcar como lido, entrar/sair de grupo ou mexer em nome e foto. Só estas rotas passam.
+ * por ele. Nada de enviar, apagar, marcar como lido, sair de grupo ou mexer em nome e foto. Só estas rotas passam.
+ * Exceções pedidas pelo Arthur (10/dez): entrar pelo convite nos grupos de fonte e arquivar essas conversas.
  */
 const ROTAS_DO_LEITOR =
-  /^\/(instance\/(connectionState|connect|fetchInstances|create|logout)|webhook\/(set|find)|settings\/(set|find)|chat\/(findMessages|findChats|findContacts|getBase64FromMediaMessage|fetchProfilePictureUrl)|group\/(fetchAllGroups|findGroupInfos|inviteInfo))\b/;
+  /^\/(instance\/(connectionState|connect|fetchInstances|create|logout)|webhook\/(set|find)|settings\/(set|find)|chat\/(findMessages|findChats|findContacts|getBase64FromMediaMessage|fetchProfilePictureUrl)|chat\/archiveChat|group\/(fetchAllGroups|findGroupInfos|inviteInfo|acceptInviteCode))\b/;
 
 /** Ajustes do número leitor na Evolution: não marca nada como lido, não fica "online" e não recusa ligação. */
 export const AJUSTES_LEITOR = { rejectCall: false, groupsIgnore: false, alwaysOnline: false, readMessages: false, readStatus: false, syncFullHistory: false };
@@ -23,7 +24,7 @@ export class Evolution {
     return Boolean(this.s.evolutionUrl && this.s.evolutionApiKey && this.s.evolutionInstance);
   }
 
-  private async call<T = unknown>(method: string, path: string, body?: unknown): Promise<T> {
+  private async call<T = unknown>(method: string, path: string, body?: unknown, timeoutMs = 60000): Promise<T> {
     if (!this.configured) throw new Error("Evolution API não configurada (URL, API key e instância).");
     if (this.somenteLeitura && !ROTAS_DO_LEITOR.test(path)) throw new Error(`O número leitor só lê: ${method} ${path.split("?")[0]} bloqueado.`);
     const base = this.s.evolutionUrl.replace(/\/+$/, "");
@@ -31,7 +32,7 @@ export class Evolution {
       method,
       headers: { apikey: this.s.evolutionApiKey, "content-type": "application/json" },
       body: body ? JSON.stringify(body) : undefined,
-      signal: AbortSignal.timeout(60000),
+      signal: AbortSignal.timeout(timeoutMs),
     });
     const text = await res.text();
     let json: unknown = text;
@@ -124,6 +125,11 @@ export class Evolution {
     return this.call<{ id?: string; subject?: string; size?: number; desc?: string } & Record<string, unknown>>("GET", `/group/inviteInfo/${this.inst}?inviteCode=${encodeURIComponent(code)}`);
   }
 
+  /** Arquiva (ou desarquiva) a conversa no WhatsApp. */
+  archiveChat(jid: string, archive = true) {
+    return this.call("POST", `/chat/archiveChat/${this.inst}`, { chat: jid, archive });
+  }
+
   /** Entra no grupo pelo convite. */
   acceptInvite(code: string) {
     return this.call<{ accepted?: boolean; groupJid?: string } & Record<string, unknown>>("GET", `/group/acceptInviteCode/${this.inst}?inviteCode=${encodeURIComponent(code)}`);
@@ -178,6 +184,9 @@ export class Evolution {
     return this.call<{ id: string; subject: string; size?: number }[]>(
       "GET",
       `/group/fetchAllGroups/${this.inst}?getParticipants=false`,
+      undefined,
+      // número pessoal com muitos grupos: a primeira leitura depois de conectar demora
+      180000,
     );
   }
 
