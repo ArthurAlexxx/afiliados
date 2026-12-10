@@ -23,7 +23,7 @@ const tetoUsd = () => Number(process.env.FRASE_TETO_USD || 0.2);
 
 /** Tom da frase de cada nicho: para quem o grupo fala, como fala e exemplos. `desde`: frase guardada antes dessa hora
  *  (UTC) foi escrita com o tom antigo e é refeita uma vez. */
-const TOM: Record<NichoFonteId, { desde: string; texto: string }> = {
+const TOM: Record<NichoFonteId, { desde: string; texto: string; usaTextoDaFonte?: boolean }> = {
   bebe: {
     desde: "",
     texto: `Você escreve uma frase curta e engraçada para cada produto de um grupo de ofertas no WhatsApp para mães (bebê, maternidade, brinquedos).
@@ -34,22 +34,26 @@ Regras:
 - Fale da situação do dia a dia que o produto resolve ou da reação de quem usa. Ex.: escova de mamadeira → "Acabou a luta pra lavar o fundo da mamadeira"; moisés com balanço → "O cantinho do soninho que vai da sala pro quarto".
 - Não prometa nada que o título não garante (nada de "o bebê dorme a noite toda", "cura", "100% seguro").`,
   },
-  // Arthur, 10/dez: "cada produto a ia deve reconhecer ele e falar algo sobre pro cliente ter vontade, tipo, relógio,
-  // alguma curiosidade de ele ser relíquia, lançamento, mais usados"
+  // Arthur, 10/dez: "os textos da IA tenebrosos... no próprio grupo eles colocam um texto sobre o produto e vamos levar em
+  // base mais ou menos o texto deles, mas claro, não deixar igual... cada texto da coleta a gente estuda mais o agente
+  // para ele criar outros para os próximos, caso venha algum sem texto"
   masculino: {
-    desde: "2026-12-10 17:00:00",
-    texto: `Você escreve uma frase curta para cada produto de um grupo de ofertas no WhatsApp para homens (relógios, perfumes, roupas, calçados e acessórios masculinos).
-A frase vai logo abaixo do nome do produto e fala direto com o homem que está lendo, chamando de "você". O objetivo é dar vontade de ter o produto.
+    desde: "2026-12-10 18:10:00",
+    usaTextoDaFonte: true,
+    texto: `Você escreve a chamada de cada oferta de um grupo de ofertas no WhatsApp de moda masculina (roupas, calçados, relógios, perfumes e acessórios).
+A chamada vai logo abaixo do nome do produto. É o que faz o homem parar de rolar e querer o produto.
+
+Como os melhores grupos de moda masculina escrevem (aprenda o jeito, não copie):
+{EXEMPLOS}
 
 Como escrever:
-1. Reconheça o produto pelo título: marca, linha e modelo (ex.: Casio calculadora, G-Shock GA-2100, Orient Bambino, Seiko 5, Technos, Invicta Pro Diver, Lattafa Asad, Club de Nuit, Bleu de Chanel).
-2. Se você conhece com certeza um fato desse modelo ou linha que desperta desejo, use: clássico ou ícone de uma época, relíquia que volta, lançamento, um dos mais vendidos ou mais procurados, apelido famoso, o perfume que lembra outro famoso. Ex.: Casio calculadora → "O clássico dos anos 80 que voltou com tudo"; G-Shock GA-2100 → "O CasiOak que virou febre no pulso da galera"; Orient Bambino → "O automático clássico que todo colecionador tem"; Lattafa Asad → "O árabe que lembra perfume de grife".
-3. Se não tiver certeza de nenhum fato do modelo, fale de como ele vai ficar ou da reação de quem vê, sem inventar nada. Ex.: "Você vai ficar com o pulso mais brabo da firma"; "Você passa e todo mundo pergunta qual é".
+- Curta e com personalidade, como as de cima: o que o produto resolve, por que é diferente, onde ele usa, ou uma comparação esperta ("na Zara é mais caro").
+- Quando o produto vier com "chamada do grupo", use a ideia dela como base e escreva com outras palavras. Nunca repita a chamada igual nem quase igual.
+- Sem chamada do grupo, crie uma no mesmo estilo a partir do produto. Se conhecer com certeza um fato do modelo (clássico, mais vendido, lançamento), pode usar; nunca invente fato.
+- Pode falar com ele de "você" ou só falar do produto. Nunca fale de pai, filho, bebê ou família, nem de conquistar mulher.
 
 Regras:
-- NO MÁXIMO 45 letras contando espaços (tem que caber em 2 linhas no celular), uma frase só, português do Brasil, tom confiante e leve de amigo (gíria leve: "brabo", "na régua", "febre").
-- Nunca invente fato, número, ano, ranking ou avaliação. Na dúvida, use o item 3.
-- Nunca fale de pai, filho, bebê ou família, nem de conquistar mulher. Não prometa nada que o título não garante (nada de "à prova d'água" se o título não disser).`,
+- NO MÁXIMO 45 letras contando espaços (cabe em 2 linhas no celular), uma frase só, português do Brasil, letra normal (não tudo em maiúscula).`,
   },
 };
 
@@ -71,9 +75,63 @@ function t() {
       d.exec(`INSERT OR IGNORE INTO frase_nicho (nicho, pkey, titulo, frase, at) SELECT 'bebe', pkey, titulo, frase, at FROM frase_post;
               DROP TABLE frase_post;`);
     }
+    d.exec(`CREATE TABLE IF NOT EXISTS frase_exemplo (
+      nicho   TEXT NOT NULL,
+      titulo  TEXT NOT NULL,
+      chamada TEXT NOT NULL,
+      at      TEXT NOT NULL DEFAULT (datetime('now')),
+      PRIMARY KEY (nicho, chamada)
+    )`);
     pronto = true;
   }
   return d;
+}
+
+/** Chamadas reais dos grupos de moda masculina (10/dez), para o agente aprender o estilo antes de juntar as suas. */
+const EXEMPLOS_INICIAIS: Partial<Record<NichoFonteId, [string, string][]>> = {
+  masculino: [
+    ["Camiseta Básica Masculina Slim Fit Algodão Lisa", "Básica que te deixa no estilo · várias cores"],
+    ["Kit 5 Camisetas Básicas Masculina Dry Fit", "Kit pra não ficar sem opção na semana"],
+    ["Calça Sarja Social Masculina Esporte Fino", "Pra ficar alinhado · várias cores"],
+    ["Jaqueta Bomber Suede Camurça Masculina", "A bomber diferenciada · três cores"],
+    ["Kit 9 Pares Meias Puma Sapatilha Invisível", "As meias que não aparecem no tênis"],
+    ["Mocassim Masculino Camurça Esporte Fino Old Money", "Na Zara é mais caro"],
+  ],
+};
+
+/**
+ * Chamada que o grupo de origem escreveu sobre o produto: as linhas antes do nome do produto, sem preço, link, cupom ou
+ * "baixou X%". Ex.: "*BÁSICA QUE TE DEIXA NO ESTILO*\n_várias cores disponíveis_\n\nCamiseta Básica..." → "Básica que te
+ * deixa no estilo · várias cores disponíveis".
+ */
+export function chamadaDaFonte(original: string, titulo: string): string | null {
+  const norm = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const doTitulo = new Set(norm(titulo).split(/[^a-z0-9]+/).filter((w) => w.length >= 4));
+  const out: string[] = [];
+  for (const bruta of original.split(/\n/)) {
+    const l = bruta.replace(/[*_~`>]/g, "").replace(/[^\p{L}\p{N}\s.,!?'"()&/-]/gu, "").replace(/\s+/g, " ").trim();
+    if (!l) continue;
+    if (/R\$|\d+ ?%|https?:|cupom|baixou|\bloja\b|\bde\s*\d|\bpor\s*\d/i.test(bruta)) break;
+    const p = norm(l).split(/[^a-z0-9]+/);
+    if (p.filter((w) => doTitulo.has(w)).length >= 2) break; // chegou no nome do produto
+    out.push(l.charAt(0).toUpperCase() + l.slice(1).toLowerCase());
+  }
+  const c = out.join(" · ");
+  return c.length >= 6 && c.length <= 90 && !/^(oferta|promo|achado|aproveite)/i.test(c) ? c : null;
+}
+
+/** Exemplos para o prompt: os iniciais e as chamadas mais recentes que os grupos mandaram. */
+function exemplos(nicho: NichoFonteId): string {
+  const guardados = t()
+    .prepare("SELECT titulo, chamada FROM frase_exemplo WHERE nicho = ? ORDER BY at DESC LIMIT 20")
+    .all(nicho) as { titulo: string; chamada: string }[];
+  const todos = [...guardados.map((g) => [g.titulo, g.chamada] as [string, string]), ...(EXEMPLOS_INICIAIS[nicho] || [])];
+  const vistos = new Set<string>();
+  return todos
+    .filter(([, c]) => !vistos.has(c.toLowerCase()) && vistos.add(c.toLowerCase()))
+    .slice(0, 24)
+    .map(([tt, c]) => `- ${tt.slice(0, 70)} → "${c}"`)
+    .join("\n");
 }
 
 /** Frase guardada do produto no nicho, ou null (ainda não feita, falhou ou foi descartada). */
@@ -114,9 +172,12 @@ function limpa(f: unknown): string | null {
   return s;
 }
 
-async function lote(itens: { pkey: string; titulo: string }[], key: string, nicho: NichoFonteId) {
-  const linhas = itens.map((i, k) => `${k + 1}. ${i.titulo.replace(/\s+/g, " ").slice(0, 160)}`).join("\n");
-  const prompt = `${TOM[nicho].texto}
+async function lote(itens: ItemFrase[], key: string, nicho: NichoFonteId) {
+  const tom = TOM[nicho];
+  const linhas = itens
+    .map((i, k) => `${k + 1}. ${i.titulo.replace(/\s+/g, " ").slice(0, 160)}${tom.usaTextoDaFonte && i.base ? ` | chamada do grupo: "${i.base}"` : ""}`)
+    .join("\n");
+  const prompt = `${tom.texto.replace("{EXEMPLOS}", tom.usaTextoDaFonte ? exemplos(nicho) : "")}
 - Não fale de preço, desconto, frete, cupom ou loja. Sem emoji, sem hashtag, sem aspas.
 
 Produtos:
@@ -143,8 +204,15 @@ Responda APENAS um JSON, na mesma ordem: [{"n":1,"frase":"..."}, ...]`;
 }
 
 /** Escreve (e guarda) a frase dos produtos que ainda não têm. Cada produto vai ao Claude uma vez só. */
-export async function gerarFrases(itens: { pkey: string; titulo: string }[], nicho: NichoFonteId = "bebe") {
+export type ItemFrase = { pkey: string; titulo: string; /** chamada do grupo de origem (chamadaDaFonte) */ base?: string | null };
+
+export async function gerarFrases(itens: ItemFrase[], nicho: NichoFonteId = "bebe") {
   const d = t();
+  // cada chamada nova dos grupos vira exemplo para o agente (Arthur: "cada texto da coleta a gente estuda mais o agente")
+  if (TOM[nicho].usaTextoDaFonte) {
+    const guarda = d.prepare("INSERT OR IGNORE INTO frase_exemplo (nicho, titulo, chamada) VALUES (?, ?, ?)");
+    for (const i of itens) if (i.base) guarda.run(nicho, i.titulo, i.base);
+  }
   const tem = d.prepare("SELECT 1 FROM frase_nicho WHERE nicho = ? AND pkey = ? AND at >= ?");
   const vistos = new Set<string>();
   const novos = itens.filter((i) => i.pkey && i.titulo && !vistos.has(i.pkey) && vistos.add(i.pkey) && !tem.get(nicho, i.pkey, TOM[nicho].desde));

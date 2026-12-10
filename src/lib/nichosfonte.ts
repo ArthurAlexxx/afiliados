@@ -84,3 +84,36 @@ export function logoDoNicho(n: NichoFonte): Buffer | null {
   }
   return logos.get(n.logo) ?? null;
 }
+
+/**
+ * Regras por fonte, acima do agente do nicho (Arthur, 10/dez):
+ * - tema: "o grupo além dos relógios, se eles colocarem sapato lá, não precisa postar no nosso" (só o tema passa; o
+ *   resto do julgamento continua com o agente);
+ * - livre: "tudo que vier do RP Promos deve postar... igualmente para o radar homem... se vier creatina, essas coisas,
+ *   não precisa postar, nosso foco é a moda" (posta tudo, menos o que claramente não é moda).
+ */
+const FONTES_COM_REGRA: { grupo: RegExp; modo: "tema" | "livre"; titulo?: RegExp; tema?: string }[] = [
+  { grupo: /al[ée]m dos rel[óo]gios/i, modo: "tema", titulo: /rel[óo]gio|smartwatch|smart ?band/i, tema: "relógio" },
+  { grupo: /\brp promos\b/i, modo: "livre" },
+  { grupo: /radar do homem/i, modo: "livre" },
+];
+
+/** O que claramente não é moda (barrado até nas fontes livres). */
+const NAO_MODA =
+  /whey|creatina|suplement|prote[íi]na|vitamina|col[áa]geno|pr[ée].?treino|termog[êe]nic|bcaa|glutamina|multivitam|[ôo]mega ?3|\bfone\b|headset|celular|smartphone|notebook|tablet|carregador|capinha|furadeira|parafusadeira|ferramenta|pneu|panela|air ?fryer|cafeteira|liquidificador|fralda|cupons? (v[áa]lidos|mercado livre)/i;
+
+export type DecisaoFonte = { por: "agente" } | { por: "fonte"; ok: boolean; motivo: string };
+
+/** Quem decide se a oferta é do nicho: a regra da fonte ou o agente. */
+export function decisaoDaFonte(fontes: { grupo: string }[], titulo: string): DecisaoFonte {
+  if (!fontes.length) return { por: "agente" };
+  const regra = (g: string) => FONTES_COM_REGRA.find((r) => r.grupo.test(g));
+  const regras = fontes.map((f) => regra(f.grupo));
+  if (regras.some((r) => r?.modo === "livre"))
+    return NAO_MODA.test(titulo)
+      ? { por: "fonte", ok: false, motivo: "Não é moda (suplemento, eletrônico, casa...)" }
+      : { por: "fonte", ok: true, motivo: "Fonte que posta tudo de moda" };
+  const tema = regras.every((r) => r?.modo === "tema") ? regras[0]! : null;
+  if (tema && !tema.titulo!.test(titulo)) return { por: "fonte", ok: false, motivo: `Dessa fonte só vai ${tema.tema}` };
+  return { por: "agente" };
+}
