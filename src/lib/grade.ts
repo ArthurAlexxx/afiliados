@@ -548,12 +548,14 @@ export async function gradeTick(): Promise<string> {
         await sendRow(daFonte);
         continue;
       }
-      // fontes mandando: a grade minerada é reserva e pula os horários que chegaram
-      if (fontes.fontesAtivas(jid)) {
+      // posts das fontes ligados: o grupo posta só o que vem das fontes (Arthur, 10/dez: "não iremos mais usar mineração");
+      // os horários minerados que chegam são pulados
+      if (fontes.postaSoFontes(jid)) {
         const r = d
-          .prepare("UPDATE grade SET status = 'removed', error = 'Reserva: as fontes estavam postando' WHERE day = ? AND jid = ? AND status = 'queued' AND slot_at <= ? AND COALESCE(source, '') NOT LIKE ?")
+          .prepare("UPDATE grade SET status = 'removed', error = 'Só fontes: a mineração não posta' WHERE day = ? AND jid = ? AND status = 'queued' AND slot_at <= ? AND COALESCE(source, '') NOT LIKE ?")
           .run(day, jid, new Date().toISOString(), `${fontes.FONTE_PREFIXO}%`);
-        if (r.changes) log("info", `Grade: ${r.changes} post(s) minerado(s) ficaram de reserva em ${groupName(jid)} (fontes postando)`);
+        if (r.changes) log("info", `Grade: ${r.changes} post(s) minerado(s) pulados em ${groupName(jid)} (só fontes)`);
+        continue;
       }
       let row = d.prepare("SELECT * FROM grade WHERE day = ? AND jid = ? AND status = 'queued' AND slot_at <= ? ORDER BY slot_at LIMIT 1").get(day, jid, new Date().toISOString()) as GradeRow | undefined;
       // Arthur, 08/dez: post pulado (oferta acabou, preço subiu, sem foto) não pode deixar buraco no grupo:

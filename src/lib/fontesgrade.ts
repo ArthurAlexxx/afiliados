@@ -4,8 +4,8 @@
  *
  * Com a chave ligada (tela /fontes), a oferta que um grupo de fonte manda vai para o nosso grupo de bebê assim que fica
  * pronta (nicho, link nosso, foto escolhida pelo agente e o texto no nosso formato, com o preço, o DE e o cupom do grupo), sem esperar horário. Só segura pelos limites do grupo
- * (respiro mínimo entre posts e teto por hora, em lib/grade). A grade minerada vira reserva: um post dela só sai se as
- * fontes ficaram QUIETO_MIN sem mandar nada; se não, o horário dele é pulado.
+ * (respiro mínimo entre posts, em lib/grade). Com a chave ligada a grade minerada não posta no grupo (Arthur, 10/dez:
+ * "não iremos mais usar mineração, tudo é vindo das fontes"); desligando, ela volta.
  */
 import { db, log } from "./db.ts";
 import { getState, setState } from "./settings.ts";
@@ -43,8 +43,6 @@ export async function criarEspelho(privado: string): Promise<string> {
 
 /** Oferta que um grupo mandou há mais que isso não sai (pode ter acabado). */
 const FRESCA_MS = 15 * 60e3; // oferta que espera mais que isso (fila do respiro, painel reiniciado) é descartada: não despeja fila
-/** Sem post das fontes há esse tempo, a grade minerada volta a postar nos horários dela. */
-export const QUIETO_MIN = 20;
 
 const ultimaVez = (i: PreviaItem) => Math.max(...i.fontes.map((f) => f.quando));
 /** Só oferta com DE e POR do grupo (desconto de 10%+, regra da prévia): Arthur, 10/dez "só postamos com de e por". */
@@ -59,12 +57,9 @@ export function fontesNaGradeHoje(jid: string | null, day = todayTz()) {
   return Object.fromEntries(rows.map((r) => [r.pkey, { status: r.status, slot_at: r.slot_at }]));
 }
 
-/** As fontes postaram nos últimos QUIETO_MIN minutos neste grupo (a grade minerada espera). */
-export function fontesAtivas(jid: string) {
-  if (!fontesNaGradeLigado() || previaPronta()?.destino !== jid) return false;
-  return !!db()
-    .prepare("SELECT 1 FROM grade WHERE jid = ? AND source LIKE ? AND status IN ('sent','sending') AND sent_at >= datetime('now', ?) LIMIT 1")
-    .get(jid, `${FONTE_PREFIXO}%`, `-${QUIETO_MIN} minutes`);
+/** Grupo de destino com os posts das fontes ligados: só as fontes postam nele, a grade minerada não sai. */
+export function postaSoFontes(jid: string) {
+  return fontesNaGradeLigado() && previaPronta()?.destino === jid;
 }
 
 /**
