@@ -20,6 +20,12 @@ const PERIODOS = [
   { h: 48, label: "48 h" },
 ];
 const ATUALIZA_MS = 10_000;
+const DE_FONTE: Record<string, string> = {
+  anuncio: "riscado no anúncio",
+  grupo: "do grupo",
+  historico: "maior visto (30 dias)",
+  nenhum: "sem preço anterior",
+};
 const FOTO_POR: Record<string, string> = {
   agente: "Foto do anúncio escolhida pelo agente de fotos",
   cena: "Foto de cena nossa",
@@ -102,6 +108,9 @@ function Oferta({ it, destino, nova, agora }: { it: PreviaItem; destino: string 
             <div className="min-w-0 rounded-2xl bg-muted px-3 py-2">
               <dt className="text-muted-foreground">De</dt>
               <dd className="truncate font-semibold tabular-nums">{it.de ? brl(it.de) : "—"}</dd>
+              <dd className="truncate text-[10.5px] text-muted-foreground" title={DE_FONTE[it.deFonte || "nenhum"]}>
+                {DE_FONTE[it.deFonte || "nenhum"]}
+              </dd>
             </div>
             <div className="min-w-0 rounded-2xl bg-muted px-3 py-2">
               <dt className="text-muted-foreground">Por</dt>

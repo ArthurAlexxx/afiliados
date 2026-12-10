@@ -23,6 +23,7 @@ import { fraseDoProduto, gerarFrases } from "./frases.ts";
 import { encurtar, tituloDoPost } from "./nomescurtos.ts";
 import { withBaixou } from "./productpost.ts";
 import { PERFUME_ATIVO } from "./ativos.ts";
+import { extrasDaPagina, pedirDetalhes, precoDaPagina } from "./detalhes.ts";
 import { verificarNicho } from "./nichofiltro.ts";
 import { escolherFotoDoProduto } from "./fotoagente.ts";
 import { covers, galleries, normKey, saveGallery } from "./gradephotos.ts";
@@ -49,6 +50,8 @@ export type PreviaItem = {
   cupom: Cupom | null;
   /** todos os grupos que mandaram este produto (um copia do outro): sai 1 post só, com a melhor informação */
   fontes: { grupo: string; grupoJid: string; quando: number; de: number | null; por: number | null }[];
+  /** de onde veio o DE: o preço riscado do anúncio (página lida pelo robô), o DE que um grupo mandou, ou o maior preço que já vimos */
+  deFonte: "anuncio" | "grupo" | "historico" | null;
   /** agente do nicho (Mamãe & Bebê): null = não deu para julgar (sem link convertido) */
   nicho: { ok: boolean; motivo: string } | null;
   texto: string;
@@ -59,7 +62,7 @@ export type Cupom = { codigo: string | null; comCupom: number | null; pix: numbe
 export type PreviaGrupo = { jid: string; nome: string; lidas: number; ml: number; outras: number; semLink: number; erro: string | null };
 export type Previa = { geradoEm: number; horas: number; destino: string | null; grupos: PreviaGrupo[]; itens: PreviaItem[] };
 
-type Base = Omit<PreviaItem, "texto" | "titulo" | "fotoPor" | "nicho" | "fontes"> & { tituloML: string; canonical: string | null };
+type Base = Omit<PreviaItem, "texto" | "titulo" | "fotoPor" | "nicho" | "fontes" | "deFonte"> & { tituloML: string; canonical: string | null };
 
 type G = typeof globalThis & { __previaCache?: Map<string, { at: number; v: Base }>; __previaRodando?: Map<string, Promise<Previa>> };
 const g = globalThis as G;
@@ -285,6 +288,40 @@ function juntar(bases: Base[]): (Base & { fontes: PreviaItem["fontes"] })[] {
   return [...porChave.values()];
 }
 
+/** Maior preço que já vimos deste produto nos últimos 30 dias (grade do dia: DE e POR que o ML mostrou). */
+function maiorPrecoVisto(pkey: string): number | null {
+  try {
+    const r = db()
+      .prepare("SELECT MAX(MAX(COALESCE(de, 0)), MAX(COALESCE(por, 0))) m FROM grade WHERE pkey = ? AND day >= date('now', '-30 days')")
+      .get(pkey) as { m: number | null } | undefined;
+    return r?.m && r.m > 0 ? r.m : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * DE do post (Arthur, 10/dez: "a gente precisa criar um DE pra produtos assim"), sempre de um preço real, nunca inventado:
+ * 1. o preço riscado ("Antes") da página do anúncio, lida pelo robô do app (o servidor não abre a página: verificação do ML);
+ *    com ela, o POR também passa a ser o preço atual da página;
+ * 2. o DE que algum grupo mandou (já juntado entre os grupos);
+ * 3. o maior preço que já vimos do produto nos últimos 30 dias, se for pelo menos 5% acima do POR;
+ * sem nenhum, o post sai sem DE (só POR), como antes.
+ */
+function deReal(b: Base): { de: number | null; por: number | null; pct: number | null; deFonte: PreviaItem["deFonte"] } {
+  const pct = (de: number | null, por: number | null) => {
+    const v = de && por && de > por ? Math.round((1 - por / de) * 100) : null;
+    return v && v >= 1 ? v : null;
+  };
+  const pg = b.pkey ? precoDaPagina(normKey(b.pkey)) : null;
+  if (pg?.original) return { de: pg.original, por: pg.preco, pct: pct(pg.original, pg.preco), deFonte: "anuncio" };
+  const por = pg?.preco ?? b.por;
+  if (b.de && por && b.de > por) return { de: b.de, por, pct: pct(b.de, por), deFonte: "grupo" };
+  const visto = b.pkey ? maiorPrecoVisto(normKey(b.pkey)) : null;
+  if (visto && por && visto >= por * 1.05) return { de: visto, por, pct: pct(visto, por), deFonte: "historico" };
+  return { de: null, por, pct: null, deFonte: null };
+}
+
 async function emLotes<T, R>(xs: T[], k: number, f: (x: T) => Promise<R>): Promise<R[]> {
   const out: R[] = new Array(xs.length);
   let i = 0;
@@ -376,22 +413,40 @@ async function montar(opts: { horas?: number; porGrupo?: number }): Promise<Prev
     async (b) => void fotos.set(b.id, await melhorFoto(b)),
   );
 
+  // página do anúncio pelo robô do app (DE real, loja, frete, parcelas): só os que entrariam no grupo
+  pedirDetalhes(
+    bases
+      .filter((b) => b.ok && b.pkey && vereditos.get(b.pkey)?.ok !== false)
+      .map((b) => {
+        const id = normKey(b.pkey!);
+        return { id, url: b.canonical || `https://produto.mercadolivre.com.br/${id.replace(/^MLB/, "MLB-")}` };
+      }),
+  );
+
   const destino = feedGroup("baby");
   // mais recente primeiro (pela última vez que algum grupo mandou)
   const ultima = (b: (typeof bases)[number]) => Math.max(...b.fontes.map((f) => f.quando));
   const itens: PreviaItem[] = bases
     .sort((a, b) => ultima(b) - ultima(a))
-    .map(({ tituloML, canonical: _c, ...b }) => {
+    .map(({ tituloML, canonical: _c, ...base }) => {
+      const r = deReal({ ...base, tituloML, canonical: _c });
+      const b = { ...base, de: r.de, por: r.por, pct: r.pct };
       const f = fotos.get(b.id);
       const v = b.pkey ? vereditos.get(b.pkey) : undefined;
       const titulo = b.pkey ? tituloDoPost(b.pkey, tituloML) : tituloML;
       let texto = "";
       if (b.ok && b.pkey && b.linkNosso) {
-        texto = buildText({ key: b.pkey, title: titulo, de: b.de, por: b.por, pct: b.pct, link: b.linkNosso }, "", { frase: fraseDoProduto(b.pkey) });
+        // loja, frete grátis e parcelas sem juros só quando a página do produto mostrou (como na grade)
+        const ex = extrasDaPagina(normKey(b.pkey));
+        texto = buildText(
+          { key: b.pkey, title: titulo, de: b.de, por: b.por, pct: b.pct, link: b.linkNosso, store: ex?.loja || null },
+          "",
+          { frete: ex?.frete ?? false, parcelas: ex?.parcelas, frase: fraseDoProduto(b.pkey) },
+        );
         texto = comLinha(texto, b.cupom ? linhaCupomFonte(b.cupom, b.por) : null);
         texto = withBaixou(comSelo(comCupom(texto, b.pkey, b.por), b.pkey), b.pct);
       }
-      return { ...b, titulo, texto, foto: f?.url || b.foto, fotoPor: f?.por || (b.foto ? "anuncio" : null), nicho: v ? { ok: v.ok, motivo: v.motivo } : null };
+      return { ...b, titulo, texto, foto: f?.url || b.foto, fotoPor: f?.por || (b.foto ? "anuncio" : null), nicho: v ? { ok: v.ok, motivo: v.motivo } : null, deFonte: r.deFonte };
     });
   return { geradoEm: Date.now(), horas, destino: destino?.jid || null, grupos, itens };
 }
