@@ -256,7 +256,11 @@ const CAT_EMOJI: Record<string, string> = {
  * Post da grade no mesmo formato dos outros posts (Arthur, 05/dez: "quero que seja nesse estilo"):
  * o template do painel (Template e teste), com "📉 Baixou X%", DE/POR, LOJA e "LINK DO PRODUTO".
  */
-export function buildText(i: GradeInput, cupom = "", extras: { frete?: boolean; parcelas?: string | null; frase?: string | null } = {}): string {
+export function buildText(
+  i: GradeInput,
+  cupom = "",
+  extras: { frete?: boolean; pix?: boolean; semJuros?: boolean; parcelas?: string | null; frase?: string | null } = {},
+): string {
   const pct = i.pct ?? (i.de && i.por && i.de > i.por ? Math.round((1 - i.por / i.de) * 100) : null);
   const d: Record<string, string> = {
     titulo: i.title.trim(),
@@ -271,10 +275,14 @@ export function buildText(i: GradeInput, cupom = "", extras: { frete?: boolean; 
     historico: "",
     cupom,
     // só o que o card do ML mostrou (nada inventado)
-    frete_tag: extras.frete ? "(frete grátis)" : "",
+    frete_tag: extras.pix || extras.frete ? `(${[extras.pix ? "no Pix" : "", extras.frete ? "frete grátis" : ""].filter(Boolean).join(", ")})` : "",
     // frase do agente (lib/frases.ts): citação em itálico logo abaixo do nome (Arthur, 09/dez)
     frase: extras.frase ? `> _${extras.frase.replace(/[_*~`]/g, "").trim()}_` : "",
-    parcelamento: extras.parcelas ? `PARCELADO SEM JUROS (${extras.parcelas.replace(/\s*sem juros\s*/i, "").replace(/^em\s+/i, "").trim()})` : "",
+    parcelamento: extras.parcelas
+      ? `PARCELADO SEM JUROS (${extras.parcelas.replace(/\s*sem juros\s*/i, "").replace(/^em\s+/i, "").trim()})`
+      : extras.semJuros
+        ? "PARCELADO SEM JUROS"
+        : "",
   };
   d.manchete = manchete(d);
   let tpl = getSettings().template;

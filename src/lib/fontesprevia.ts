@@ -17,7 +17,8 @@ import { evoDoGrupo } from "./evolution.ts";
 import { getSettings } from "./settings.ts";
 import { extractUrls, isMeliUrl } from "./links.ts";
 import { convertMeliLink } from "./affiliate.ts";
-import { formatPrice, parsePromo } from "./parser.ts";
+import { parsePromo } from "./parser.ts";
+import { juntarDetalhes, lerDetalhes, linhaDoCupom, type DetalhesFonte } from "./detalhesfonte.ts";
 import { extractText } from "./pipeline.ts";
 import { telegramTitle } from "./telegram.ts";
 import { buildText } from "./grade.ts";
@@ -47,8 +48,8 @@ export type PreviaItem = {
   linkNosso: string | null;
   /** foto oficial escolhida (mlstatic ou foto de cena nossa) e de onde ela veio */
   foto: string | null;
-  /** cupom que o grupo mandou: código, preço com o cupom e preço no Pix (o que vier) */
-  cupom: Cupom | null;
+  /** o que a mensagem da fonte diz além do DE/POR: Pix, frete, parcelas, cupom e loja (lib/detalhesfonte) */
+  detalhes: DetalhesFonte | null;
   /** todos os grupos que mandaram este produto (um copia do outro): sai 1 post só, com a melhor informação */
   fontes: { grupo: string; grupoJid: string; quando: number; de: number | null; por: number | null }[];
   /** de onde veio o DE: o preço riscado do anúncio (página lida pelo robô), o DE que um grupo mandou, ou o maior preço que já vimos */
@@ -58,7 +59,6 @@ export type PreviaItem = {
   texto: string;
 };
 
-export type Cupom = { codigo: string | null; comCupom: number | null; pix: number | null };
 
 export type PreviaGrupo = { jid: string; nome: string; lidas: number; ml: number; outras: number; semLink: number; erro: string | null };
 export type Previa = { nicho: NichoFonteId; geradoEm: number; iniciadaEm?: number; horas: number; destino: string | null; grupos: PreviaGrupo[]; itens: PreviaItem[] };
@@ -109,49 +109,6 @@ async function gruposFonte(n: NichoFonte) {
   });
 }
 
-const PRECO = /(\d{1,3}(?:\.\d{3})*,\d{2}|\d+,\d{2})/;
-
-const COM_CUPOM = /(c\/|com|aplicando|usando|no|pelo)\s*(o\s+)?cupo[mn]/i;
-
-/** Preço da linha: o que vem depois de "Por" (a linha costuma ter o DE riscado antes); senão o último. */
-function precoDaLinha(l: string): number | null {
-  const depoisPor = l.match(/\bpor\b[^\d]{0,12}(\d{1,3}(?:\.\d{3})*,\d{2}|\d+,\d{2})/i);
-  if (depoisPor) return n(depoisPor[1]);
-  const todos = l.match(new RegExp(PRECO.source, "g"));
-  return todos ? n(todos[todos.length - 1]) : null;
-}
-
-/** Cupom da mensagem do grupo: só o código e os preços; o passo a passo de "como usar" fica de fora. */
-function cupomDoTexto(text: string, codigo: string): Cupom | null {
-  const linhas = text.replace(/[*_~`]/g, "").split(/\r?\n/);
-  const linhaCupom = linhas.find((l) => COM_CUPOM.test(l) && PRECO.test(l));
-  const linhaPix = linhas.find((l) => /\bpix\b/i.test(l) && PRECO.test(l));
-  const v: Cupom = {
-    codigo: codigo || null,
-    comCupom: linhaCupom ? precoDaLinha(linhaCupom) : null,
-    pix: linhaPix ? precoDaLinha(linhaPix) : null,
-  };
-  return v.codigo || v.comCupom || v.pix ? v : null;
-}
-
-/**
- * Linha curta do cupom, no visual da linha "🎟️ Cupom" do pipeline (Arthur, 10/dez: "bem mais clean").
- * Quando o POR do post já é o preço com o cupom (o anúncio não abriu e valeu o preço do grupo), a linha diz isso.
- */
-function linhaCupomFonte(c: Cupom, por: number | null): string | null {
-  const menor = (x: number | null) => (x && (!por || x < por - 0.009) ? x : null);
-  const igual = (x: number | null) => !!(x && por && Math.abs(x - por) < 0.01);
-  const com = menor(c.comCupom);
-  const pix = menor(c.pix);
-  if (c.codigo) {
-    if (igual(c.comCupom)) return `🎟️ Esse preço é com o cupom *${c.codigo}*${pix ? ` (no Pix R$ ${formatPrice(pix)})` : ""}`;
-    const extras = [com ? `fica R$ ${formatPrice(com)}` : "", pix ? `no Pix R$ ${formatPrice(pix)}` : ""].filter(Boolean).join(" · ");
-    return `🎟️ Cupom: *${c.codigo}*${extras ? ` (${extras})` : ""}`;
-  }
-  if (pix) return `💸 No Pix: *R$ ${formatPrice(pix)}*`;
-  return null;
-}
-
 /** Entra antes do link, como o cupom do pipeline (comCupom). */
 function comLinha(texto: string, linha: string | null): string {
   if (!linha) return texto;
@@ -191,7 +148,7 @@ async function converter(id: string, grupo: { jid: string; name: string }, quand
     original: text,
     ok: Boolean(c.ok && c.affiliateUrl),
     erro: c.ok ? null : c.error || "falha ao converter",
-    cupom: cupomDoTexto(text, parsed.cupom),
+    detalhes: lerDetalhes(text, por),
     pkey: c.productKey || null,
     canonical: c.canonical || null,
     // nome do produto em destaque na página do link (a 1ª linha da mensagem às vezes é "Essa promoção pode encerrar...")
@@ -230,14 +187,10 @@ function juntar(bases: Base[]): (Base & { fontes: PreviaItem["fontes"] })[] {
     }
     ja.fontes.push(fonte);
     if (!ja.foto && b.foto) ja.foto = b.foto;
-    // cupom de qualquer grupo vale para o post único: o código que vier e o menor preço com cupom/Pix
-    if (b.cupom) {
-      const a = ja.cupom;
-      const min = (x: number | null, y: number | null) => (x && y ? Math.min(x, y) : x || y);
-      ja.cupom = a ? { codigo: a.codigo || b.cupom.codigo, comCupom: min(a.comCupom, b.cupom.comCupom), pix: min(a.pix, b.cupom.pix) } : b.cupom;
-    }
     const pors = ja.fontes.map((f) => f.por).filter((x): x is number => !!x);
     const por = pors.length ? Math.min(...pors) : null;
+    // detalhes de qualquer grupo valem para o post único; o "no Pix" é o da fonte cujo POR ficou
+    if (b.detalhes) ja.detalhes = ja.detalhes ? juntarDetalhes(ja.detalhes, b.detalhes, !!b.por && b.por === por && ja.por !== por) : b.detalhes;
     const des = ja.fontes.map((f) => f.de).filter((x): x is number => !!x && (!por || x > por));
     ja.por = por;
     ja.de = des.length ? Math.max(...des) : null;
@@ -399,7 +352,7 @@ async function montar(opts: Opts): Promise<Previa> {
 
   const convertidas = await emLotes(fila, 2, (x) =>
     converter(x.id, x.g, x.quando, x.text, x.link, x.foto).catch(
-      (e): Base => ({ id: x.id, grupo: x.g.name, grupoJid: x.g.jid, quando: x.quando, original: x.text, ok: false, erro: (e as Error).message, cupom: null, pkey: null, canonical: null, tituloML: telegramTitle(x.text) || "", de: null, por: null, pct: null, linkOriginal: x.link, linkNosso: null, foto: null }),
+      (e): Base => ({ id: x.id, grupo: x.g.name, grupoJid: x.g.jid, quando: x.quando, original: x.text, ok: false, erro: (e as Error).message, detalhes: null, pkey: null, canonical: null, tituloML: telegramTitle(x.text) || "", de: null, por: null, pct: null, linkOriginal: x.link, linkNosso: null, foto: null }),
     ),
   );
   const bases = juntar(convertidas);
@@ -445,12 +398,14 @@ async function montar(opts: Opts): Promise<Previa> {
       const titulo = b.pkey ? tituloDoPost(b.pkey, tituloML) : tituloML;
       let texto = "";
       if (b.ok && b.pkey && b.linkNosso) {
+        // nicho com os detalhes da fonte (masculino): Pix e frete no POR, parcelas sem juros, cupom e loja, como vieram
+        const dt = nicho.detalhesDaFonte ? b.detalhes : null;
         texto = buildText(
-          { key: b.pkey, title: titulo, de: b.de, por: b.por, pct: b.pct, link: b.linkNosso },
+          { key: b.pkey, title: titulo, de: b.de, por: b.por, pct: b.pct, link: b.linkNosso, store: dt?.loja || null },
           "",
-          { frase: fraseDoProduto(b.pkey, nicho.id) },
+          { frase: fraseDoProduto(b.pkey, nicho.id), pix: dt?.pix, frete: dt?.frete, semJuros: dt?.semJuros, parcelas: dt?.parcelas },
         );
-        texto = comLinha(texto, b.cupom ? linhaCupomFonte(b.cupom, b.por) : null);
+        texto = comLinha(texto, b.detalhes ? linhaDoCupom(b.detalhes, b.por, !!nicho.detalhesDaFonte) : null);
         texto = withBaixou(texto, b.pct);
       }
       return { ...b, titulo, texto, nicho: v ? { ok: v.ok, motivo: v.motivo } : null, deFonte: r.deFonte };

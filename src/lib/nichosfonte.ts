@@ -28,6 +28,10 @@ export type NichoFonte = {
   chave: string;
   /** agente de foto das fontes (lib/fotofonte): escolhe entre a foto do anúncio e a do grupo */
   agenteFoto?: boolean;
+  /** o post traz o que a mensagem da fonte diz além do DE/POR: Pix, frete, parcelas sem juros, cupom e loja (lib/detalhesfonte) */
+  detalhesDaFonte?: boolean;
+  /** foto do post ocupando o quadrado todo (lib/productpost quadradoCheio) */
+  fotoCheia?: boolean;
 };
 
 export const NICHOS_FONTE: Record<NichoFonteId, NichoFonte> = {
@@ -52,6 +56,8 @@ export const NICHOS_FONTE: Record<NichoFonteId, NichoFonte> = {
     logo: "achadinhos-2r-acessorios-masc-640.jpg",
     chave: "fontesNaGrade:masculino",
     agenteFoto: true,
+    detalhesDaFonte: true,
+    fotoCheia: true,
   },
 };
 
