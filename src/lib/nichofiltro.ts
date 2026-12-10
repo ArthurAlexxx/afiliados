@@ -36,6 +36,8 @@ export type NichoFiltro = {
   publico?: RegExp;
   /** regras de julgamento próprias do nicho (vão no pedido ao Claude) */
   regras?: string;
+  /** julgamento guardado antes desta data (UTC, "AAAA-MM-DD HH:MM:SS") não vale: o nicho mudou e o produto é julgado de novo */
+  desde?: string;
 };
 
 export const FORMULA_INFANTIL = /f[óo]rmula|leite em p[óo]|aptamil|\bnan\b|milnutri|neston|nestogeno|enfamil/i;
@@ -69,24 +71,28 @@ export const NICHO_FILTRO: Record<string, NichoFiltro> = {
     alertas:
       /\bpet\b|para c[ãa]es|para cachorro|para gatos|coleira|ra[çc][ãa]o|perfume|maquiagem|batom|barbeador|whey|creatina|notebook|celular|smartphone|fone|pneu|furadeira|parafusadeira|cerveja|vinho|lingerie|adulto|masculin[oa]|feminin[oa] adult|videogame|playstation|xbox/i,
   },
-  // Arthur, 10/dez: "grupo de acessórios masculinos, será semijoias, acessórios e relógios"
+  // Arthur, 10/dez: "grupo de acessórios masculinos, será semijoias, acessórios e relógios" e "camisetas e perfumes pode aceitar também"
   masculino: {
     id: "masculino",
     nome: "Acessórios Masculinos",
     dentro:
       "acessórios masculinos: relógios (analógicos, digitais, automáticos, smartwatches com cara de relógio), semijoias e joias masculinas " +
       "(correntes, cordões, pingentes, pulseiras, anéis, brincos e alargadores masculinos, em aço, prata ou banhados), óculos de sol e armações, " +
-      "carteiras, cintos, bonés e chapéus, abotoaduras, prendedores de gravata, gravatas, porta-cartões e chaveiros masculinos, mochilas e bolsas masculinas.",
+      "carteiras, cintos, bonés e chapéus, abotoaduras, prendedores de gravata, gravatas, porta-cartões e chaveiros masculinos, mochilas e bolsas masculinas; " +
+      "camisetas masculinas (básicas, polo, regata, kits de camisetas); perfumes masculinos (perfume, colônia, body splash e kits de perfume masculinos).",
     fora:
-      "roupas e calçados (camisetas, calças, bermudas, tênis, sapatos, chinelos), perfumes e cosméticos, barbeadores e aparadores, eletrônicos " +
-      "(fones, celulares, notebooks), ferramentas, peças de carro e moto, suplementos e academia, casa e cozinha, e qualquer acessório feminino ou infantil.",
+      "outras roupas e calçados (calças, bermudas, shorts, camisas sociais, jaquetas, cuecas, meias, tênis, sapatos, chinelos), cosméticos e higiene " +
+      "(desodorante, shampoo, hidratante, creme de barba), barbeadores e aparadores, eletrônicos (fones, celulares, notebooks), ferramentas, peças de carro e moto, " +
+      "suplementos e academia, casa e cozinha, e qualquer produto feminino ou infantil.",
     regras:
       "Relógio, semijoia e pulseira unissex ou sem gênero no título são do nicho; só fica fora o que o título disser que é feminino ou infantil. " +
-      "Smartwatch e smartband entram; acessório de celular (capinha, carregador) não.",
+      "Smartwatch e smartband entram; acessório de celular (capinha, carregador) não. Camiseta e perfume só entram se forem masculinos ou unissex " +
+      "(perfume feminino, camiseta feminina ou infantil ficam fora).",
+    desde: "2026-12-10 16:40:00",
     sinais:
-      /rel[óo]gio|smartwatch|smart ?band|corrente|cord[ãa]o|pingente|pulseira|bracelete|anel|an[ée]is|alian[çc]a|semijoia|joia|banhad[oa] a ouro|prata 925|a[çc]o inox|[óo]culos|carteira|cinto|bon[ée]|chap[ée]u|abotoadura|gravata|porta.?cart[õo]es|chaveiro|mochila|pochete|casio|g-?shock|orient|technos|seiko|citizen|invicta|mondaine|timex|tommy hilfiger|ray-?ban|oakley/i,
+      /rel[óo]gio|smartwatch|smart ?band|camiseta|camisa polo|regata|perfume|col[ôo]nia|eau de (parfum|toilette)|body splash|corrente|cord[ãa]o|pingente|pulseira|bracelete|anel|an[ée]is|alian[çc]a|semijoia|joia|banhad[oa] a ouro|prata 925|a[çc]o inox|[óo]culos|carteira|cinto|bon[ée]|chap[ée]u|abotoadura|gravata|porta.?cart[õo]es|chaveiro|mochila|pochete|casio|g-?shock|orient|technos|seiko|citizen|invicta|mondaine|timex|tommy hilfiger|ray-?ban|oakley/i,
     alertas:
-      /feminin[oa]|infantil|crian[çc]a|beb[êe]|camiseta|camisa|cal[çc]a|bermuda|t[êe]nis|sapato|chinelo|perfume|col[ôo]nia|barbeador|aparador|fone|celular|notebook|furadeira|parafusadeira|whey|creatina|capinha|carregador/i,
+      /feminin[oa]|infantil|crian[çc]a|beb[êe]|cal[çc]a|bermuda|t[êe]nis|sapato|chinelo|desodorante|shampoo|barbeador|aparador|fone|celular|notebook|furadeira|parafusadeira|whey|creatina|capinha|carregador/i,
   },
 };
 
@@ -171,7 +177,7 @@ export async function verificarNicho(nichoId: string, itens: ItemNicho[], opts: 
     `INSERT INTO nicho_check (nicho, pkey, titulo, ok, motivo, por) VALUES (?, ?, ?, ?, ?, ?)
      ON CONFLICT(nicho, pkey) DO UPDATE SET titulo = excluded.titulo, ok = excluded.ok, motivo = excluded.motivo, por = excluded.por, at = datetime('now')`,
   );
-  const ler = d.prepare("SELECT ok, motivo FROM nicho_check WHERE nicho = ? AND pkey = ?");
+  const ler = d.prepare("SELECT ok, motivo FROM nicho_check WHERE nicho = ? AND pkey = ? AND at >= ?");
   const novos: ItemNicho[] = [];
   const vistos = new Set<string>();
   for (const i of itens) {
@@ -185,7 +191,7 @@ export async function verificarNicho(nichoId: string, itens: ItemNicho[], opts: 
       out.set(i.key, { ok: false, motivo: `${i.titulo.match(n.soComPublico)?.[0]} sem dizer que é de bebê/criança/gestante (regra fixa)`, por: "regra" });
       continue;
     }
-    const c = ler.get(n.id, i.key) as { ok: number; motivo: string | null } | undefined;
+    const c = ler.get(n.id, i.key, n.desde || "") as { ok: number; motivo: string | null } | undefined;
     if (c) out.set(i.key, { ok: !!c.ok, motivo: c.motivo || "", por: "cache" });
     else novos.push(i);
   }
