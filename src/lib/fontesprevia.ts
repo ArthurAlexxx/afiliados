@@ -100,25 +100,40 @@ async function gruposFonte() {
 
 const PRECO = /(\d{1,3}(?:\.\d{3})*,\d{2}|\d+,\d{2})/;
 
+const COM_CUPOM = /(c\/|com|aplicando|usando|no|pelo)\s*(o\s+)?cupo[mn]/i;
+
+/** Preço da linha: o que vem depois de "Por" (a linha costuma ter o DE riscado antes); senão o último. */
+function precoDaLinha(l: string): number | null {
+  const depoisPor = l.match(/\bpor\b[^\d]{0,12}(\d{1,3}(?:\.\d{3})*,\d{2}|\d+,\d{2})/i);
+  if (depoisPor) return n(depoisPor[1]);
+  const todos = l.match(new RegExp(PRECO.source, "g"));
+  return todos ? n(todos[todos.length - 1]) : null;
+}
+
 /** Cupom da mensagem do grupo: só o código e os preços; o passo a passo de "como usar" fica de fora. */
 function cupomDoTexto(text: string, codigo: string): Cupom | null {
   const linhas = text.replace(/[*_~`]/g, "").split(/\r?\n/);
-  const linhaCupom = linhas.find((l) => /c\/\s*cupom|com\s+(o\s+)?cupom|no\s+cupom/i.test(l) && PRECO.test(l));
+  const linhaCupom = linhas.find((l) => COM_CUPOM.test(l) && PRECO.test(l));
   const linhaPix = linhas.find((l) => /\bpix\b/i.test(l) && PRECO.test(l));
   const v: Cupom = {
     codigo: codigo || null,
-    comCupom: linhaCupom ? n(linhaCupom.match(PRECO)![1]) : null,
-    pix: linhaPix ? n(linhaPix.match(PRECO)![1]) : null,
+    comCupom: linhaCupom ? precoDaLinha(linhaCupom) : null,
+    pix: linhaPix ? precoDaLinha(linhaPix) : null,
   };
   return v.codigo || v.comCupom || v.pix ? v : null;
 }
 
-/** Linha curta do cupom, no visual da linha "🎟️ Cupom" do pipeline (Arthur, 10/dez: "bem mais clean"). */
+/**
+ * Linha curta do cupom, no visual da linha "🎟️ Cupom" do pipeline (Arthur, 10/dez: "bem mais clean").
+ * Quando o POR do post já é o preço com o cupom (o anúncio não abriu e valeu o preço do grupo), a linha diz isso.
+ */
 function linhaCupomFonte(c: Cupom, por: number | null): string | null {
   const menor = (x: number | null) => (x && (!por || x < por - 0.009) ? x : null);
+  const igual = (x: number | null) => !!(x && por && Math.abs(x - por) < 0.01);
   const com = menor(c.comCupom);
   const pix = menor(c.pix);
   if (c.codigo) {
+    if (igual(c.comCupom)) return `🎟️ Esse preço é com o cupom *${c.codigo}*${pix ? ` (no Pix R$ ${formatPrice(pix)})` : ""}`;
     const extras = [com ? `fica R$ ${formatPrice(com)}` : "", pix ? `no Pix R$ ${formatPrice(pix)}` : ""].filter(Boolean).join(" · ");
     return `🎟️ Cupom: *${c.codigo}*${extras ? ` (${extras})` : ""}`;
   }
