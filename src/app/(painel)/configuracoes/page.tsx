@@ -128,6 +128,8 @@ function NumeroCard({ papel, numero: n, configured, reload, delay }: { papel: Pa
   const [number, setNumber] = React.useState("");
   const [busy, setBusy] = React.useState<null | "qr" | "code" | "logout" | "sync">(null);
   const [confirm, setConfirm] = React.useState(false);
+  // o link da foto do WhatsApp vence: sem foto, mostra o "Tudo certo"
+  const [semFoto, setSemFoto] = React.useState(false);
   const loading = n === undefined;
   const open = n?.state === "open";
 
@@ -221,9 +223,9 @@ function NumeroCard({ papel, numero: n, configured, reload, delay }: { papel: Pa
               <div className="text-[11px] text-muted-foreground uppercase">Código de pareamento</div>
               <div className="mt-2 font-mono text-[22px] font-extrabold tracking-[0.12em] break-all text-primary">{qr.pairingCode}</div>
             </div>
-          ) : open && n?.profile?.pic ? (
+          ) : open && n?.profile?.pic && !semFoto ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={n.profile.pic} alt="" className="size-full object-cover" />
+            <img src={n.profile.pic} alt="" onError={() => setSemFoto(true)} className="size-full object-cover" />
           ) : open ? (
             <div className="flex flex-col items-center gap-2 text-primary">
               <CheckCircle2 className="size-10" strokeWidth={1.6} />
