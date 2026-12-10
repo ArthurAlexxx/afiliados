@@ -528,19 +528,18 @@ export async function gradeTick(): Promise<string> {
       const missed = d.prepare("UPDATE grade SET status = 'missed', error = 'Passou do horário (painel fora do ar ou robô desligado)' WHERE day = ? AND jid = ? AND status = 'queued' AND slot_at < ?").run(day, jid, lateCut);
       if (missed.changes) log("warn", `Grade: ${missed.changes} post(s) pularam o horário em ${groupName(jid)}`);
       if (!groupOpen(jid)) continue;
-      // Arthur, 08/dez: "2 promoções no mesmo horário e outra 1 minuto depois... isso tira a pessoa do grupo".
-      // Nunca sai post antes do respiro mínimo desde o último enviado (vale para pico, substituto de pulado e atraso).
-      const ultimo = (d.prepare("SELECT MAX(sent_at) t FROM grade WHERE jid = ? AND status = 'sent'").get(jid) as { t: string | null }).t;
-      if (ultimo && Date.now() - Date.parse(ultimo.replace(" ", "T") + "Z") < c.minGapSec * 1000) continue;
       // teto por hora: nos últimos 60 min já saiu o máximo, o próximo espera
       const naHora = (d.prepare("SELECT COUNT(*) n FROM grade WHERE jid = ? AND status = 'sent' AND sent_at >= datetime('now', '-60 minutes')").get(jid) as { n: number }).n;
       if (c.maxPorHora > 0 && naHora >= c.maxPorHora) continue;
-      // oferta das fontes pronta: sai agora, sem esperar horário (lib/fontesgrade)
+      // oferta das fontes pronta: sai agora, sem horário e sem respiro (Arthur, 10/dez: "pode tirar o delay de um post pro outro")
       const daFonte = fontes.proximaDaFonte(jid, day);
       if (daFonte) {
         await sendRow(daFonte);
         continue;
       }
+      // grade minerada: nunca sai antes do respiro mínimo desde o último post (Arthur, 08/dez: "2 promoções no mesmo horário...")
+      const ultimo = (d.prepare("SELECT MAX(sent_at) t FROM grade WHERE jid = ? AND status = 'sent'").get(jid) as { t: string | null }).t;
+      if (ultimo && Date.now() - Date.parse(ultimo.replace(" ", "T") + "Z") < c.minGapSec * 1000) continue;
       // fontes mandando: a grade minerada é reserva e pula os horários que chegaram
       if (fontes.fontesAtivas(jid)) {
         const r = d
