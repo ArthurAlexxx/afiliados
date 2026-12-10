@@ -48,6 +48,8 @@ const ultimaVez = (i: PreviaItem) => Math.max(...i.fontes.map((f) => f.quando));
  */
 function motivoFora(i: PreviaItem, jid: string | null, aberto: boolean, ctx: { nicho: NichoFonteId; agora: number; inicio: number; repeatDays: number }): string | null {
   if (!i.ok) return "Não deu para montar o post";
+  const nunca = NICHOS_FONTE[ctx.nicho].nunca;
+  if (nunca?.titulo.test(i.titulo || "")) return nunca.motivo;
   const fonte = decisaoDaFonte(i.fontes, i.titulo || "", i.nicho);
   if (fonte.por === "fonte") {
     if (!fonte.ok) return fonte.motivo;

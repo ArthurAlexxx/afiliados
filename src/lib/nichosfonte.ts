@@ -32,6 +32,8 @@ export type NichoFonte = {
   detalhesDaFonte?: boolean;
   /** foto do post ocupando o quadrado todo (lib/productpost quadradoCheio) */
   fotoCheia?: boolean;
+  /** produto que nunca vai ao grupo, venha de qualquer fonte (vale antes da regra da fonte e do agente) */
+  nunca?: { titulo: RegExp; motivo: string };
 };
 
 export const NICHOS_FONTE: Record<NichoFonteId, NichoFonte> = {
@@ -58,6 +60,8 @@ export const NICHOS_FONTE: Record<NichoFonteId, NichoFonte> = {
     agenteFoto: true,
     detalhesDaFonte: true,
     fotoCheia: true,
+    // Arthur, 10/dez: "nada a ver postar sapato social" (tênis continua)
+    nunca: { titulo: /sapato social|\boxford\b|mocassim|loafer|\bderby\b|sapat[êe]nis social|\bscarpin\b|sapato (masculino )?(em |de )?couro/i, motivo: "Sapato social não vai ao grupo" },
   },
 };
 

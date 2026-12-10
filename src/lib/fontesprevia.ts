@@ -371,6 +371,7 @@ async function montar(opts: Opts): Promise<Previa> {
   const t2 = Date.now();
   // vai ao grupo: o agente aprovou ou a regra da fonte aprovou (RP Promos e Radar do Homem postam tudo de moda)
   const podeIr = (b: (typeof bases)[number]) => {
+    if (nicho.nunca?.titulo.test(b.tituloML)) return false;
     const f = decisaoDaFonte(b.fontes, b.tituloML, vereditos.get(b.pkey!));
     return f.por === "fonte" ? f.ok : vereditos.get(b.pkey!)?.ok === true;
   };
