@@ -181,7 +181,8 @@ async function converter(id: string, grupo: { jid: string; name: string }, quand
     cupom: cupomDoTexto(text, parsed.cupom),
     pkey: c.productKey || null,
     canonical: c.canonical || null,
-    tituloML: parsed.titulo || telegramTitle(text) || "",
+    // nome do produto em destaque na página do link (a 1ª linha da mensagem às vezes é "Essa promoção pode encerrar...")
+    tituloML: (c.title || "").replace(/\s*[|-]\s*Mercado Liv?re.*$/i, "").trim() || parsed.titulo || telegramTitle(text) || "",
     de,
     por,
     pct: pct && pct >= 1 ? pct : null,

@@ -54,8 +54,12 @@ export async function convertMeliLink(url: string, s: Settings, opts: { wantImag
         }
       }
       if (!ref) ref = findMeliId(html);
-      // fontes: a foto da lista de afiliado (og:image do produto em destaque) serve quando a mensagem veio sem foto
-      if (opts.semPagina) result.image = findOgImage(html);
+      // fontes: a foto e o nome do produto em destaque na lista de afiliado (mesma página, sem pedido a mais)
+      if (opts.semPagina) {
+        result.image = findOgImage(html);
+        // o <meta name="title"> da lista traz o produto em destaque (é o que socialItem confere)
+        result.title = html.match(/<meta name="title" content="([^"]+)"/)?.[1] || null;
+      }
     }
     if (!ref) {
       result.error = "Não encontrei o ID do produto (MLB) no link.";
