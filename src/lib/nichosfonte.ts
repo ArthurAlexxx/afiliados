@@ -106,7 +106,7 @@ const FONTES_COM_REGRA: { grupo: RegExp; modo: "tema" | "livre"; titulo?: RegExp
     tema: "relógio, joia e acessório",
   },
   // Arthur, 10/dez: RP Promos só com perfume masculino (o feminino o agente do nicho barra)
-  { grupo: /\brp promos\b/i, modo: "tema", titulo: /perfume|parfum|col[ôo]nia|eau de|body splash/i, tema: "perfume" },
+  { grupo: /\brp promos\b/i, modo: "tema", titulo: /perfume|parfum|col[ôo]nia|\beau\b|\bed[tpc]\b|extrait|fragr[âa]ncia|body splash/i, tema: "perfume" },
   // Arthur, 10/dez: "tudo que vier nesses dois grupos, o clube do homem e o radar do homem, pode postar, desde que não
   // seja suplementação e repetido" (feminino continua fora)
   { grupo: /clube do homem/i, modo: "livre" },
@@ -145,6 +145,7 @@ export function decisaoDaFonte(
     return { por: "fonte", ok: true, motivo: "Fonte que posta tudo de moda masculina" };
   }
   const tema = regras.every((r) => r?.modo === "tema") ? regras[0]! : null;
-  if (tema && !tema.titulo!.test(titulo)) return { por: "fonte", ok: false, motivo: `Dessa fonte só vai ${tema.tema}` };
+  // título curto sem a palavra ("Versace Eau Fraîche 200ml"): vale também o que o agente do nicho disse do produto
+  if (tema && !tema.titulo!.test(titulo) && !(agente?.ok && tema.titulo!.test(agente.motivo))) return { por: "fonte", ok: false, motivo: `Dessa fonte só vai ${tema.tema}` };
   return { por: "agente" };
 }

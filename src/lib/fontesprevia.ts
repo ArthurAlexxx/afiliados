@@ -22,7 +22,7 @@ import { extractText } from "./pipeline.ts";
 import { telegramTitle } from "./telegram.ts";
 import { buildText } from "./grade.ts";
 import { chamadaDaFonte, fraseDoProduto, gerarFrases } from "./frases.ts";
-import { escolherFotosDasFontes, fotoEscolhida } from "./fotofonte.ts";
+import { fotoEscolhida } from "./fotofonte.ts";
 import { encurtar, tituloDoPost } from "./nomescurtos.ts";
 import { fotoDaFonte, withBaixou } from "./productpost.ts";
 import { PERFUME_ATIVO } from "./ativos.ts";
@@ -66,9 +66,6 @@ export type Previa = { nicho: NichoFonteId; geradoEm: number; iniciadaEm?: numbe
 type Base = Omit<PreviaItem, "texto" | "titulo" | "nicho" | "fontes" | "deFonte"> & {
   tituloML: string;
   canonical: string | null;
-  /** as duas fotos que a oferta já tem, para o agente de foto (lib/fotofonte) */
-  fotoML?: string | null;
-  fotoFonte?: string | null;
 };
 
 type G = typeof globalThis & { __previaCache?: Map<string, { at: number; v: Base }>; __previaRodando?: Map<string, Promise<Previa>> };
@@ -205,8 +202,6 @@ async function converter(id: string, grupo: { jid: string; name: string }, quand
     linkOriginal: link,
     linkNosso: c.affiliateUrl || null,
     foto,
-    fotoML,
-    fotoFonte: temFoto ? fotoDaFonte(grupo.jid, id) : null,
   };
   cache.set(id, { at: Date.now(), v });
   return v;
@@ -429,16 +424,10 @@ async function montar(opts: Opts): Promise<Previa> {
   const comChave = bases
     .filter((b) => b.ok && b.pkey && b.tituloML && podeIr(b) && deDoGrupo(b).de)
     .map((b) => ({ pkey: b.pkey!, titulo: b.tituloML, base: chamadaDaFonte(b.original, b.tituloML) }));
-  // nome curto, frase e (no nicho que liga) o agente de foto, os três ao mesmo tempo; o de foto tem prazo de segundos
-  const vaoAoGrupo = new Set(comChave.map((c) => c.pkey));
+  // nome curto e frase ao mesmo tempo (a foto da galeria é escolhida quando a oferta entra na fila: lib/fotofonte)
   await Promise.all([
     encurtar(comChave).catch((e) => log("warn", `Prévia das fontes: nomes curtos: ${(e as Error).message}`)),
     gerarFrases(comChave, nicho.id).catch((e) => log("warn", `Prévia das fontes: frases: ${(e as Error).message}`)),
-    nicho.agenteFoto
-      ? escolherFotosDasFontes(
-          bases.filter((b) => b.pkey && vaoAoGrupo.has(b.pkey)).map((b) => ({ pkey: b.pkey!, titulo: b.tituloML, fotoML: b.fotoML || null, fotoFonte: b.fotoFonte || null })),
-        ).catch((e) => log("warn", `Prévia das fontes: agente de foto: ${(e as Error).message}`))
-      : null,
   ]);
   const t3 = Date.now();
   if (t3 - t0 > 20_000) log("info", `Prévia das fontes: lida em ${Math.round((t3 - t0) / 1000)} s (grupos e links ${Math.round((t1 - t0) / 1000)} s, nicho ${Math.round((t2 - t1) / 1000)} s, nome e frase ${Math.round((t3 - t2) / 1000)} s)`);
@@ -448,7 +437,7 @@ async function montar(opts: Opts): Promise<Previa> {
   const ultima = (b: (typeof bases)[number]) => Math.max(...b.fontes.map((f) => f.quando));
   const itens: PreviaItem[] = bases
     .sort((a, b) => ultima(b) - ultima(a))
-    .map(({ tituloML, canonical: _c, fotoML: _fm, fotoFonte: _ff, ...base }) => {
+    .map(({ tituloML, canonical: _c, ...base }) => {
       const r = deDoGrupo({ ...base, tituloML, canonical: _c });
       const foto = (nicho.agenteFoto && base.pkey && fotoEscolhida(base.pkey)) || base.foto;
       const b = { ...base, foto, de: r.de, por: r.por, pct: r.pct };
