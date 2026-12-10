@@ -38,6 +38,7 @@ export function criarCaixa({ tl, DUR, W }) {
   sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 6; sun.shadow.bias = -0.001; sun.shadow.normalBias = 0.02;
   Object.assign(sun.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 0.5, far: 15 }); S.add(sun);
   const rim = new THREE.DirectionalLight("#9CC2FF", 0.7); rim.position.set(3, 2.5, -2); S.add(rim);
+  const fill = new THREE.DirectionalLight("#FFF4E6", 0.9); fill.position.set(4, 3, 4); S.add(fill); // ilumina os rostos de frente para a câmera
 
   // ---------- a caixa (fixa): base grafite com filete dourado e duas paredes grossas. Chão 3,2 × 3,2 (de -1,6 a 1,6)
   const world = new THREE.Group(); S.add(world);
@@ -221,17 +222,16 @@ export function criarCaixa({ tl, DUR, W }) {
 
   // ---------- elenco fixo (mesmas roupas em todos os vídeos)
   const ELENCO = {
-    // Léo, o protagonista ("você"): topete castanho-escuro, barba curta, camiseta branca, jaqueta jeans escura, calça preta, tênis branco, relógio no pulso
-    leo: (o = {}) => P.pessoa({ roupa: M("#F2F0EA", 0.85), jaqueta: "#2E4466", calca: "#1E2129", cabelo: "#2A1E1A", barba: "#2A1E1A", pele: "#E3AC86", sapato: "#F2F0EA", sola: "#E9E4DA", relogio: "#3A2A20", ...o }),
-    // Caio, o amigo: cacheado, óculos de grau, camisa verde-oliva, bermuda bege, tênis preto
-    caio: (o = {}) => P.pessoa({ roupa: M("#5E6B3E", 0.85), gola: "#5E6B3E", botoes: "#E9E4DA", calca: "#C9B48F", cabelo: "#1E1612", cacheado: true, pele: "#A8714E", oculos: "#1E2129", sapato: "#1E2129", sola: "#F2F0EA", manga: "curta", ...o }),
+    // Léo, o protagonista ("você"), no modelo low poly do Arthur (10/12): black power, barba cheia, camiseta preta, jeans azul-marinho, tênis branco, relógio no pulso
+    leo: (o = {}) => P.pessoa({ afro: true, cabelo: "#3A241C", barba: "#3A241C", pele: "#F0A066", roupaCor: "#231A17", calca: "#2E3A66", sapato: "#EDEDED", sola: "#D9D9D9", relogio: "#2A2A2A", ...o }),
+    // Caio, o amigo: cabelo curto com topete, óculos de grau, camisa verde-oliva, bermuda bege, tênis preto
+    caio: (o = {}) => P.pessoa({ topete: true, cabelo: "#1E1612", pele: "#C68A62", oculos: "#1E2129", roupaCor: "#5E6B3E", gola: "#5E6B3E", botoes: "#E9E4DA", calca: "#C9B48F", sapato: "#1E2129", sola: "#F2F0EA", ...o }),
     // Bia, a namorada do Léo: cabelo comprido escuro, blusa vinho, calça clara
-    bia: (o = {}) => P.pessoa({ roupa: M("#7A2E3A", 0.85), calca: "#D8C7AE", cabelo: "#2A1A16", longo: true, pele: "#D69C78", sobrancelha: "#2A1A16", sapato: "#3A2A20", sola: "#2A1A16", blush: "#E39A8C", ...o }),
-    // o tio (o senso comum de antigamente, depois aliado): grisalho, bigode, camisa social azul-clara, calça cinza, sapato marrom
-    tio: (o = {}) => P.pessoa({ roupa: M("#A9C3DE", 0.85), gola: "#FFFFFF", botoes: "#FFFFFF", calca: "#5A5E66", cabelo: "#BDB5AE", bigode: "#BDB5AE", sobrancelha: "#9A928A", pele: "#E8B896", sapato: "#5A3A24", sola: "#3A2418", relogio: "#C9CED6", ...o }),
-    // barbeiro/vendedor: avental preto, camisa listrada, careca de barba cheia
-    barbeiro: (o = {}) => P.pessoa({ roupa: TM((g, w, h) => { g.fillStyle = "#E9E4DA"; g.fillRect(0, 0, w, h); g.fillStyle = "#2E4466"; for (let i = 0; i < 16; i++) g.fillRect(i * w / 16, 0, 8, h); }), jaqueta: "#1E2129",
-      calca: "#1E2129", careca: true, cabelo: "#3A2A20", barba: "#3A2A20", pele: "#C98F68", sapato: "#1E2129", sola: "#14181F", ...o }),
+    bia: (o = {}) => P.pessoa({ longo: true, cabelo: "#2A1A16", sobrancelha: "#2A1A16", pele: "#D69C78", roupaCor: "#7A2E3A", calca: "#D8C7AE", sapato: "#3A2A20", sola: "#2A1A16", ...o }),
+    // o tio (o senso comum de antigamente, depois aliado): grisalho, bigode, camisa social azul-clara, calça cinza, cinto, relógio prateado
+    tio: (o = {}) => P.pessoa({ cabelo: "#BDB5AE", bigode: "#BDB5AE", sobrancelha: "#9A928A", pele: "#E8B896", roupaCor: "#A9C3DE", manga: "longa", gola: "#FFFFFF", botoes: "#FFFFFF", calca: "#5A5E66", cinto: "#3A2418", sapato: "#5A3A24", sola: "#3A2418", relogio: "#C9CED6", ...o }),
+    // barbeiro/vendedor: careca de barba cheia, camisa clara com colete preto
+    barbeiro: (o = {}) => P.pessoa({ careca: true, cabelo: "#3A2A20", barba: "#3A2A20", pele: "#B97A52", roupaCor: "#E9E4DA", jaqueta: "#1E2129", calca: "#1E2129", sapato: "#1E2129", sola: "#14181F", ...o }),
   };
   function pessoa(nome, sala, x = 0, z = 0, ry = 0, o = {}) { const p = ELENCO[nome](o); p.position.set(x, 0, z); p.rotation.y = ry; sala.add(p); p.userData.nome = nome; return p; }
   // senta numa cadeira/poltrona/sofá (assento a y): pernas pra frente
