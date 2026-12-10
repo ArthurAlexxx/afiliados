@@ -3,7 +3,7 @@
  * todas as infos e os agentes trabalharem?").
  *
  * Com a chave ligada (tela /fontes), a oferta que um grupo de fonte manda vai para o nosso grupo de bebê assim que fica
- * pronta (nicho, link nosso, foto oficial, página do anúncio lida para a loja e o DE real), sem esperar horário. Só segura pelos limites do grupo
+ * pronta (nicho, link nosso, foto escolhida pelo agente e o texto no nosso formato, com o preço, o DE e o cupom do grupo), sem esperar horário. Só segura pelos limites do grupo
  * (respiro mínimo entre posts e teto por hora, em lib/grade). A grade minerada vira reserva: um post dela só sai se as
  * fontes ficaram QUIETO_MIN sem mandar nada; se não, o horário dele é pulado.
  */
@@ -12,7 +12,6 @@ import { getState, setState } from "./settings.ts";
 import { gradeConfig, todayTz, type GradeRow } from "./grade.ts";
 import { normKey } from "./gradephotos.ts";
 import { previaPronta, type PreviaItem } from "./fontesprevia.ts";
-import { extrasDaPagina, precoDaPagina } from "./detalhes.ts";
 
 export const FONTE_PREFIXO = "Fontes · ";
 export const fontesNaGradeLigado = () => getState("fontesNaGrade") === "1";
@@ -23,15 +22,6 @@ export function setFontesNaGrade(on: boolean) {
 
 /** Oferta que um grupo mandou há mais que isso não sai (pode ter acabado). */
 const FRESCA_MS = 3 * 3600e3;
-/**
- * A página do anúncio (lida pelo robô do app) traz a loja, o frete, as parcelas e o preço riscado (DE real).
- * A oferta espera essa leitura até ESPERA_PAGINA_MS desde que chegou; depois sai com o que tiver (DE só se for real).
- */
-const ESPERA_PAGINA_MS = 6 * 60e3; // uma volta do robô (confere a fila a cada 4 min)
-/** Desconto mínimo para o post mostrar o DE e o "Baixou X%". */
-const DESCONTO_MIN = 10;
-const paginaLida = (i: PreviaItem) => !!extrasDaPagina(normKey(i.pkey!));
-
 /** Sem post das fontes há esse tempo, a grade minerada volta a postar nos horários dela. */
 export const QUIETO_MIN = 20;
 
@@ -70,18 +60,10 @@ export function proximaDaFonte(jid: string, day = todayTz()): GradeRow | null {
   );
   const it = previa.itens
     .filter((i) => pronta(i) && agora - ultimaVez(i) <= FRESCA_MS && !recentes.has(normKey(i.pkey!)))
-    .filter((i) => paginaLida(i) || agora - Math.min(...i.fontes.map((f) => f.quando)) >= ESPERA_PAGINA_MS)
     .filter((i) => !d.prepare("SELECT 1 FROM grade WHERE day = ? AND jid = ? AND pkey = ? AND source LIKE ? LIMIT 1").get(day, jid, normKey(i.pkey!), `${FONTE_PREFIXO}%`))
     .sort((a, b) => ultimaVez(b) - ultimaVez(a))[0];
   if (!it) return null;
   const pkey = normKey(it.pkey!);
-  // DE e POR da página do anúncio valem mais (o preço riscado é o DE real); sem ela, o da prévia (grupo ou maior visto)
-  const pg = precoDaPagina(pkey);
-  const de = pg?.original ?? (it.de && it.de > (pg?.preco ?? it.por!) ? it.de : null);
-  const por = pg?.preco ?? it.por;
-  const pct0 = de && por && de > por ? Math.round((1 - por / de) * 100) : 0;
-  // desconto pequeno (Arthur, 10/dez: "2%?") não vira destaque: abaixo de DESCONTO_MIN sai só com o POR
-  const pct = pct0 >= DESCONTO_MIN ? pct0 : null;
   // o mesmo produto minerado mais tarde no dia sai da grade (vai pelas fontes, agora)
   d.prepare("UPDATE grade SET status = 'removed', error = 'Saiu pelas fontes' WHERE day = ? AND jid = ? AND pkey = ? AND status = 'queued'").run(day, jid, pkey);
   const pos = (d.prepare("SELECT COALESCE(MAX(pos), -1) + 1 p FROM grade WHERE day = ? AND jid = ?").get(day, jid) as { p: number }).p;
@@ -90,6 +72,6 @@ export function proximaDaFonte(jid: string, day = todayTz()): GradeRow | null {
       `INSERT INTO grade (day, jid, pos, slot_at, pkey, title, source, de, por, pct, link, image_url, text, status)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'queued')`,
     )
-    .run(day, jid, pos, new Date().toISOString(), pkey, it.titulo, `${FONTE_PREFIXO}${it.fontes[0].grupo}`.slice(0, 120), pct ? de : null, por, pct, it.linkNosso, it.foto, it.texto);
+    .run(day, jid, pos, new Date().toISOString(), pkey, it.titulo, `${FONTE_PREFIXO}${it.fontes[0].grupo}`.slice(0, 120), it.de, it.por, it.pct, it.linkNosso, it.foto, it.texto);
   return d.prepare("SELECT * FROM grade WHERE id = ?").get(r.lastInsertRowid) as GradeRow;
 }
