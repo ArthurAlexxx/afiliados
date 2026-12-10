@@ -205,6 +205,9 @@ export async function handleWebhook(payload: unknown): Promise<{ ok: boolean; in
   const items = Array.isArray(p.data) ? p.data : p.data ? [p.data] : [];
   const results: string[] = [];
   for (const d of items) results.push(await ingestMessage(d, p.instance || ""));
+  // oferta do ML num grupo: a prévia das fontes relê na hora (o post das fontes sai dela, lib/fontesgrade)
+  if (items.some((d) => (d.key?.remoteJid || "").endsWith("@g.us") && !d.key?.fromMe && /meli\.la|mercadoliv/i.test(JSON.stringify(d.message || {}))))
+    void import("./fontesprevia.ts").then((m) => m.ofertaChegou());
   // número leitor = WhatsApp pessoal do Arthur: o que não é grupo de fonte nem vai para o log
   if (papel === "leitor" && results.every((r) => r.startsWith("ignorado"))) return { ok: true, info: "evento ignorado: número leitor" };
   if (results.some((r) => r.startsWith("queued"))) void processQueue();

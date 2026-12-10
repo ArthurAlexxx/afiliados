@@ -317,22 +317,40 @@ const POR_GRUPO = 400;
  * Com uma prévia pronta, devolve ela na hora e atualiza por trás (a leitura completa leva até 2 min
  * quando chegam muitos produtos novos). Sem nenhuma pronta, espera a primeira leitura.
  */
-export function previaDasFontes(opts: { horas?: number; porGrupo?: number } = {}): Promise<Previa> {
+function atualizar(opts: { horas?: number; porGrupo?: number }): Promise<Previa> {
   const k = `${opts.horas || 48}:${opts.porGrupo || POR_GRUPO}`;
-  const atualizar = () => {
-    let p = rodando.get(k);
-    if (!p) {
-      p = montar(opts)
-        .then((v) => (prontas.set(k, v), v))
-        .finally(() => rodando.delete(k));
-      rodando.set(k, p);
-    }
-    return p;
-  };
-  const pronta = prontas.get(k);
-  if (!pronta) return atualizar();
-  if (Date.now() - pronta.geradoEm > FRESCA) atualizar().catch((e: unknown) => log("warn", `Prévia das fontes: ${(e as Error).message}`));
+  let p = rodando.get(k);
+  if (!p) {
+    p = montar(opts)
+      .then((v) => (prontas.set(k, v), v))
+      .finally(() => rodando.delete(k));
+    rodando.set(k, p);
+  }
+  return p;
+}
+
+export function previaDasFontes(opts: { horas?: number; porGrupo?: number } = {}): Promise<Previa> {
+  const pronta = prontas.get(`${opts.horas || 48}:${opts.porGrupo || POR_GRUPO}`);
+  if (!pronta) return atualizar(opts);
+  if (Date.now() - pronta.geradoEm > FRESCA) atualizar(opts).catch((e: unknown) => log("warn", `Prévia das fontes: ${(e as Error).message}`));
   return Promise.resolve(pronta);
+}
+
+let deNovo = false;
+/**
+ * Chegou mensagem com link do ML num grupo (webhook): relê a janela de 24 h na hora, para o post das fontes sair em
+ * segundos (Arthur, 10/dez: "tá demorando 5 a 7 minutos"). Se uma leitura já está correndo, roda outra logo depois dela.
+ */
+export function ofertaChegou() {
+  const corrente = rodando.get(`24:${POR_GRUPO}`);
+  if (corrente) {
+    if (!deNovo) {
+      deNovo = true;
+      void corrente.finally(() => ((deNovo = false), ofertaChegou()));
+    }
+    return;
+  }
+  atualizar({ horas: 24 }).catch((e: unknown) => log("warn", `Prévia das fontes: ${(e as Error).message}`));
 }
 
 /** Última prévia de 24 h já pronta (sem esperar leitura nova): o robô da grade pega dela os posts das fontes. */
