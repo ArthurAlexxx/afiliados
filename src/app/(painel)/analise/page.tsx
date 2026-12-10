@@ -144,7 +144,7 @@ function Funil({ d }: { d: Analise | null }) {
         { label: "Impressões do anúncio", valor: f.impressoes, nota: "Meta" },
         { label: "Cliques no link", valor: f.cliquesLink, nota: "Meta" },
         { label: "Visitas na landing", valor: f.visitas, nota: `${nf.format(f.visitasMeta)} do anúncio · Meta conta ${nf.format(f.lpvMeta)}` },
-        { label: "Cliques em entrar", valor: f.cliquesEntrar, nota: "botão da landing" },
+        { label: "Tocaram em entrar", valor: f.cliquesEntrar, nota: "pessoas, no botão da landing" },
         { label: "Entradas no grupo", valor: f.entradas, nota: "WhatsApp (todas as origens)" },
         { label: "Ainda no grupo", valor: f.ficaram },
       ]

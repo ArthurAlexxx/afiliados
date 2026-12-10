@@ -41,8 +41,20 @@ export function Rastreio({ pixelId, nicho }: { pixelId: string; nicho: "bebe" | 
     document.cookie = `lp_src=${encodeURIComponent(JSON.stringify(o))}; path=/; max-age=86400; samesite=lax`;
     document.cookie = `lp_vid=${vid}; path=/; max-age=31536000; samesite=lax`;
     const body = JSON.stringify({ nicho, page: location.pathname, src: o.src, campaign: o.campaign, visitor: vid });
-    if (!navigator.sendBeacon?.("/grupo/visita", new Blob([body], { type: "application/json" })))
-      fetch("/grupo/visita", { method: "POST", body, keepalive: true, headers: { "content-type": "application/json" } }).catch(() => {});
+    const envia = () => {
+      if (!navigator.sendBeacon?.("/grupo/visita", new Blob([body], { type: "application/json" })))
+        fetch("/grupo/visita", { method: "POST", body, keepalive: true, headers: { "content-type": "application/json" } }).catch(() => {});
+    };
+    // O Instagram pré-carrega a landing em segundo plano quando mostra o anúncio: só conta a visita
+    // quando a página aparece de verdade na tela (sem isso as visitas saíam quase 3x o "ver página" da Meta).
+    if (document.visibilityState === "visible") return envia();
+    const aoVer = () => {
+      if (document.visibilityState !== "visible") return;
+      document.removeEventListener("visibilitychange", aoVer);
+      envia();
+    };
+    document.addEventListener("visibilitychange", aoVer);
+    return () => document.removeEventListener("visibilitychange", aoVer);
   }, [nicho]);
 
   React.useEffect(() => {

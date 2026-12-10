@@ -425,7 +425,11 @@ export async function analisar(opts: { jid?: string | null; de: string; ate: str
       visitas: visitas.length,
       visitantes: new Set(visitas.map((v) => v.visitor).filter(Boolean)).size,
       visitasMeta: visitas.filter((v) => v.src === "meta").length,
-      cliquesEntrar: lp.filter((e) => e.kind === "clique").length,
+      // pessoas, não toques: a mesma pessoa que volta do WhatsApp e toca de novo conta uma vez só
+      cliquesEntrar: (() => {
+        const c = lp.filter((e) => e.kind === "clique");
+        return new Set(c.map((e) => e.visitor).filter(Boolean)).size + c.filter((e) => !e.visitor).length;
+      })(),
       entradas: entradas.length,
       ficaram,
     },
