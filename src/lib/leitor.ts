@@ -5,7 +5,7 @@
  */
 import { db, log } from "./db.ts";
 import { evoDe, viaDoGrupo, type Evolution } from "./evolution.ts";
-import { getSettings, setState } from "./settings.ts";
+import { getSettings, getState, setState } from "./settings.ts";
 
 export type ResultadoLeitor = { grupo: string; jid: string | null; status: string };
 
@@ -25,11 +25,32 @@ async function estaNoGrupo(evo: Evolution, jid: string) {
   );
 }
 
-async function arquivar(evo: Evolution, jid: string): Promise<string> {
-  return evo.archiveChat(jid, true).then(
-    () => "arquivado",
-    (e) => `não arquivou (${(e as Error).message.slice(0, 120)})`,
+type Ultima = { key: { id: string; remoteJid: string; fromMe: boolean; participant?: string }; messageTimestamp?: number };
+
+/** Já arquivado pelo painel (não repete a cada mensagem). */
+const jaArquivado = (jid: string) => getState(`leitorArquivado:${jid}`) === "1";
+
+/** Arquiva a conversa do grupo; a última mensagem vem do que a Evolution guardou ou da mensagem que acabou de chegar. */
+export async function arquivar(evo: Evolution, jid: string, ultima?: Ultima): Promise<string> {
+  if (!ultima) {
+    const r = (await evo.findMessages(jid, 1).catch(() => []))[0] as { key?: { id?: string; fromMe?: boolean; participant?: string }; messageTimestamp?: number | string } | undefined;
+    if (r?.key?.id) ultima = { key: { id: r.key.id, remoteJid: jid, fromMe: Boolean(r.key.fromMe), participant: r.key.participant }, messageTimestamp: Number(r.messageTimestamp) || undefined };
+  }
+  if (!ultima) return "arquiva quando chegar a próxima mensagem";
+  return evo.archiveChat(jid, true, ultima).then(
+    () => {
+      setState(`leitorArquivado:${jid}`, "1");
+      return "arquivado";
+    },
+    (e) => `não arquivou (${(e as Error).message.slice(0, 300)})`,
   );
+}
+
+/** Mensagem nova num grupo de fonte que chegou pelo leitor: arquiva a conversa uma vez (pedido do Arthur). */
+export async function arquivarAoReceber(jid: string, ultima: Ultima) {
+  if (jaArquivado(jid)) return;
+  const r = await arquivar(evoDe("leitor"), jid, ultima);
+  log(r === "arquivado" ? "info" : "warn", `Número leitor: conversa do grupo ${jid} ${r}`);
 }
 
 /**

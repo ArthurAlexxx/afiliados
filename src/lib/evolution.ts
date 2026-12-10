@@ -125,9 +125,12 @@ export class Evolution {
     return this.call<{ id?: string; subject?: string; size?: number; desc?: string } & Record<string, unknown>>("GET", `/group/inviteInfo/${this.inst}?inviteCode=${encodeURIComponent(code)}`);
   }
 
-  /** Arquiva (ou desarquiva) a conversa no WhatsApp. */
-  archiveChat(jid: string, archive = true) {
-    return this.call("POST", `/chat/archiveChat/${this.inst}`, { chat: jid, archive });
+  /**
+   * Arquiva (ou desarquiva) a conversa no WhatsApp. O WhatsApp pede a última mensagem da conversa junto:
+   * sem ela, a Evolution procura no que guardou (e falha se ainda não guardou nada daquele grupo).
+   */
+  archiveChat(jid: string, archive = true, lastMessage?: { key: { id: string; remoteJid: string; fromMe: boolean; participant?: string }; messageTimestamp?: number }) {
+    return this.call("POST", `/chat/archiveChat/${this.inst}`, lastMessage ? { lastMessage, archive } : { chat: jid, archive });
   }
 
   /** Entra no grupo pelo convite. */
