@@ -45,6 +45,8 @@ export type PreviaItem = {
   /** foto oficial escolhida (mlstatic ou foto de cena nossa) e de onde ela veio */
   foto: string | null;
   fotoPor: "arthur" | "cena" | "agente" | "anuncio" | null;
+  /** galeria pedida ao robô da VPS e ainda não lida: o post espera um pouco por ela (lib/fontesgrade) */
+  fotoPendente?: boolean;
   /** cupom que o grupo mandou: código, preço com o cupom e preço no Pix (o que vier) */
   cupom: Cupom | null;
   /** todos os grupos que mandaram este produto (um copia do outro): sai 1 post só, com a melhor informação */
@@ -61,7 +63,7 @@ export type Cupom = { codigo: string | null; comCupom: number | null; pix: numbe
 export type PreviaGrupo = { jid: string; nome: string; lidas: number; ml: number; outras: number; semLink: number; erro: string | null };
 export type Previa = { geradoEm: number; horas: number; destino: string | null; grupos: PreviaGrupo[]; itens: PreviaItem[] };
 
-type Base = Omit<PreviaItem, "texto" | "titulo" | "fotoPor" | "nicho" | "fontes" | "deFonte"> & { tituloML: string; canonical: string | null };
+type Base = Omit<PreviaItem, "texto" | "titulo" | "fotoPor" | "fotoPendente" | "nicho" | "fontes" | "deFonte"> & { tituloML: string; canonical: string | null };
 
 type G = typeof globalThis & { __previaCache?: Map<string, { at: number; v: Base }>; __previaRodando?: Map<string, Promise<Previa>> };
 const g = globalThis as G;
@@ -188,16 +190,17 @@ async function converter(id: string, grupo: { jid: string; name: string }, quand
   return v;
 }
 
-type FotoEscolhida = { url: string; por: PreviaItem["fotoPor"] };
+type FotoEscolhida = { url: string; por: PreviaItem["fotoPor"]; pendente?: boolean };
 type GF = typeof globalThis & { __previaFotos?: Map<string, { at: number; v: FotoEscolhida | null }> };
 const fotosCache = ((globalThis as GF).__previaFotos ??= new Map());
 
 /**
  * Melhor foto do produto, pelo mesmo caminho da grade: capa já escolhida (Arthur, foto de cena ou agente);
- * senão a galeria oficial do anúncio (guardada em grade_photos ou lida pela API do ML) passa pelo agente de fotos.
- * Nunca usa a foto do grupo de origem.
+ * senão a galeria oficial do anúncio passa pelo agente de fotos. A galeria vem de grade_photos, da API do ML (catálogo)
+ * ou do robô da VPS, que abre a página do anúncio (a Railway não abre; Arthur, 10/dez: "sim" para o agente ter opções).
+ * Enquanto o robô não lê, devolve a principal marcada como pendente e não guarda no cache. Nunca usa a foto do grupo de origem.
  */
-async function melhorFoto(b: Base): Promise<FotoEscolhida | null> {
+async function melhorFoto(b: Base, pedirAoRobo: boolean): Promise<FotoEscolhida | null> {
   const pkey = normKey(b.pkey || "");
   const hit = fotosCache.get(pkey);
   if (hit && Date.now() - hit.at < TTL) return hit.v;
@@ -208,22 +211,27 @@ async function melhorFoto(b: Base): Promise<FotoEscolhida | null> {
   let v: FotoEscolhida | null = capa();
   if (!v) {
     let gal = galleries([pkey]).get(pkey) || [];
+    let pendente = false;
     if (!gal.length) {
-      // catálogo: API oficial do ML; anúncio comum: a página do produto (a API dá 403 para anúncio de outro vendedor)
-      try {
-        if (/\/p\//.test(b.canonical || "")) {
+      if (/\/p\//.test(b.canonical || "")) {
+        try {
           const { fotosCatalogo, mlStatus } = await import("./mlapi.ts");
           if (mlStatus().autorizado) gal = await fotosCatalogo(pkey);
-        } else {
-          const { buscarGaleria } = await import("./maisvendidos.ts");
-          gal = (await buscarGaleria({ id: pkey, catalogo: null })).fotos;
+          if (gal.length) saveGallery(pkey, gal);
+        } catch (e) {
+          log("warn", `Prévia das fontes: galeria de ${pkey}: ${(e as Error).message.slice(0, 120)}`);
         }
-        if (gal.length) saveGallery(pkey, gal);
-      } catch (e) {
-        log("warn", `Prévia das fontes: galeria de ${pkey}: ${(e as Error).message.slice(0, 120)}`);
+      }
+      if (!gal.length && pedirAoRobo) {
+        const { pedirDetalhes, detalhesDe } = await import("./detalhes.ts");
+        pedirDetalhes([{ id: pkey, url: `https://produto.mercadolivre.com.br/${pkey.replace(/^MLB/, "MLB-")}` }]);
+        pendente = detalhesDe([pkey]).get(pkey)?.status === "pendente";
       }
     }
     const principal = b.foto || gal[0] || null;
+    if (pendente) return principal ? { url: principal, por: "anuncio", pendente: true } : null;
+    // sem galeria e sem pedir ao robô (oferta antiga): principal, sem cache, para a oferta que voltar a chegar pedir a galeria
+    if (!gal.length && !pedirAoRobo) return principal ? { url: principal, por: "anuncio" } : null;
     if (principal) {
       try {
         await escolherFotoDoProduto({ pkey, title: b.tituloML, image_url: principal });
@@ -430,7 +438,8 @@ async function montar(opts: { horas?: number; porGrupo?: number }): Promise<Prev
   await emLotes(
     bases.filter((b) => b.ok && b.pkey && vereditos.get(b.pkey)?.ok !== false),
     1, // uma página do ML por vez (como a galeria dos Mais vendidos), para não cair na verificação
-    async (b) => void fotos.set(b.id, await melhorFoto(b)),
+    // robô da VPS só para a oferta que ainda pode ir ao grupo: chegou há pouco e tem DE (as antigas ficam com a principal)
+    async (b) => void fotos.set(b.id, await melhorFoto(b, Date.now() - Math.max(...b.fontes.map((f) => f.quando)) <= 15 * 60e3 && !!deDoGrupo(b).de)),
   );
 
   const destino = feedGroup("baby");
@@ -454,7 +463,7 @@ async function montar(opts: { horas?: number; porGrupo?: number }): Promise<Prev
         texto = comLinha(texto, b.cupom ? linhaCupomFonte(b.cupom, b.por) : null);
         texto = withBaixou(texto, b.pct);
       }
-      return { ...b, titulo, texto, foto: f?.url || b.foto, fotoPor: f?.por || (b.foto ? "anuncio" : null), nicho: v ? { ok: v.ok, motivo: v.motivo } : null, deFonte: r.deFonte };
+      return { ...b, titulo, texto, foto: f?.url || b.foto, fotoPor: f?.por || (b.foto ? "anuncio" : null), fotoPendente: !!f?.pendente, nicho: v ? { ok: v.ok, motivo: v.motivo } : null, deFonte: r.deFonte };
     });
   return { geradoEm: Date.now(), horas, destino: destino?.jid || null, grupos, itens };
 }

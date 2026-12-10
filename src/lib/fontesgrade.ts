@@ -26,6 +26,8 @@ export function setFontesNaGrade(on: boolean) {
  * Depois de entrar, a oferta espera na fila do grupo o quanto precisar (Arthur, 10/dez: "espera os 3 minutos... deixa na fila").
  */
 const RECENTE_MS = 15 * 60e3;
+/** Quanto a oferta espera o robô da VPS ler a galeria para o agente de fotos escolher; depois sai com a foto principal. */
+const ESPERA_FOTO_MS = 5 * 60e3;
 
 const ultimaVez = (i: PreviaItem) => Math.max(...i.fontes.map((f) => f.quando));
 /** Só oferta com DE e POR do grupo (desconto de 10%+, regra da prévia): Arthur, 10/dez "só postamos com de e por". */
@@ -66,7 +68,7 @@ export function enfileirarFontes(day: string, aberto: (jid: string) => boolean):
   const d = db();
   const c = gradeConfig();
   const agora = Date.now();
-  const novas = previa.itens.filter((i) => pronta(i) && agora - ultimaVez(i) <= RECENTE_MS).sort((a, b) => ultimaVez(a) - ultimaVez(b));
+  const novas = previa.itens.filter((i) => pronta(i) && agora - ultimaVez(i) <= RECENTE_MS && (!i.fotoPendente || agora - ultimaVez(i) >= ESPERA_FOTO_MS)).sort((a, b) => ultimaVez(a) - ultimaVez(b));
   let n = 0;
   for (const jid of grupos) {
     for (const it of novas) {
