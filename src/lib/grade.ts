@@ -516,6 +516,11 @@ export async function gradeTick(): Promise<string> {
     const c = gradeConfig();
     const jids = (d.prepare("SELECT DISTINCT jid FROM grade WHERE day = ? AND status = 'queued'").all(day) as { jid: string }[]).map((r) => r.jid);
     const { groupOpen } = await import("./daily.ts");
+    const fontes = await import("./fontesgrade.ts");
+    const { previaPronta } = await import("./fontesprevia.ts");
+    // posts das fontes: o grupo de destino entra na rodada mesmo sem post minerado na fila
+    const destino = fontes.fontesNaGradeLigado() ? previaPronta()?.destino : null;
+    if (destino && !jids.includes(destino)) jids.push(destino);
     for (const jid of jids) {
       if (!robotOn(jid)) continue;
       // grade montada com outro jeito de sortear (ex.: antes dos picos de 12h e 17h): sorteia de novo o que falta, uma vez
@@ -535,6 +540,19 @@ export async function gradeTick(): Promise<string> {
       // teto por hora: nos últimos 60 min já saiu o máximo, o próximo espera
       const naHora = (d.prepare("SELECT COUNT(*) n FROM grade WHERE jid = ? AND status = 'sent' AND sent_at >= datetime('now', '-60 minutes')").get(jid) as { n: number }).n;
       if (c.maxPorHora > 0 && naHora >= c.maxPorHora) continue;
+      // oferta das fontes pronta: sai agora, sem esperar horário (lib/fontesgrade)
+      const daFonte = fontes.proximaDaFonte(jid, day);
+      if (daFonte) {
+        await sendRow(daFonte);
+        continue;
+      }
+      // fontes mandando: a grade minerada é reserva e pula os horários que chegaram
+      if (fontes.fontesAtivas(jid)) {
+        const r = d
+          .prepare("UPDATE grade SET status = 'removed', error = 'Reserva: as fontes estavam postando' WHERE day = ? AND jid = ? AND status = 'queued' AND slot_at <= ? AND COALESCE(source, '') NOT LIKE ?")
+          .run(day, jid, new Date().toISOString(), `${fontes.FONTE_PREFIXO}%`);
+        if (r.changes) log("info", `Grade: ${r.changes} post(s) minerado(s) ficaram de reserva em ${groupName(jid)} (fontes postando)`);
+      }
       let row = d.prepare("SELECT * FROM grade WHERE day = ? AND jid = ? AND status = 'queued' AND slot_at <= ? ORDER BY slot_at LIMIT 1").get(day, jid, new Date().toISOString()) as GradeRow | undefined;
       // Arthur, 08/dez: post pulado (oferta acabou, preço subiu, sem foto) não pode deixar buraco no grupo:
       // o próximo da fila (até 30 min à frente) sai no lugar dele, na mesma hora. No máximo 4 tentativas por rodada.

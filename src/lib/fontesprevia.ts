@@ -366,18 +366,17 @@ export function previaDasFontes(opts: { horas?: number; porGrupo?: number } = {}
   return Promise.resolve(pronta);
 }
 
+/** Última prévia de 24 h já pronta (sem esperar leitura nova): o robô da grade pega dela os posts das fontes. */
+export const previaPronta = (): Previa | null => prontas.get(`24:${POR_GRUPO}`) || null;
+
 /** Mantém a janela padrão da tela (24 h) sempre pronta, para a tela abrir na hora. */
 export function startFontesPrevia() {
   const gp = globalThis as GP;
   if (gp.__previaAquecendo) return;
   gp.__previaAquecendo = true;
-  // com os posts das fontes ligados (lib/fontesgrade), cada leitura já põe as ofertas novas na grade
-  const aquecer = () =>
-    previaDasFontes({ horas: 24 })
-      .then(async (p) => (await import("./fontesgrade.ts")).fontesNaGrade(p))
-      .catch((e: unknown) => log("warn", `Prévia das fontes: ${(e as Error).message}`));
+  const aquecer = () => previaDasFontes({ horas: 24 }).catch((e: unknown) => log("warn", `Prévia das fontes: ${(e as Error).message}`));
   setTimeout(aquecer, 90_000);
-  setInterval(aquecer, 3 * 60_000);
+  setInterval(aquecer, 2 * 60_000); // os posts das fontes (lib/fontesgrade) saem desta leitura
 }
 
 async function montar(opts: { horas?: number; porGrupo?: number }): Promise<Previa> {

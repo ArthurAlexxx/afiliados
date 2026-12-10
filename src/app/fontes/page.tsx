@@ -224,8 +224,8 @@ export default function FontesAoVivo() {
   async function alternar() {
     setTrocando(true);
     try {
-      const r = await api<{ ligado: boolean; trocados: number }>("/api/fontes-previa", { method: "POST", json: { ligado: !ligado } });
-      toast.success(r.ligado ? `Postando no grupo${r.trocados ? `: ${r.trocados} oferta(s) já entraram na grade` : ""}` : "Desligado: a grade volta a ser só a mineração");
+      const r = await api<{ ligado: boolean }>("/api/fontes-previa", { method: "POST", json: { ligado: !ligado } });
+      toast.success(r.ligado ? "Postando no grupo: cada oferta pronta sai na hora" : "Desligado: a grade volta a ser só a mineração");
       reload();
     } catch (e) {
       toast.error((e as Error).message);
@@ -260,7 +260,7 @@ export default function FontesAoVivo() {
               <span className="inline-flex items-center gap-1.5">
                 {ligado ? (
                   <>
-                    <Send className="size-3.5 text-primary" /> Postando no grupo: ofertas novas (até 3 h) tomam o lugar dos posts minerados
+                    <Send className="size-3.5 text-primary" /> Postando no grupo: cada oferta pronta sai na hora (mín. 5 min entre posts, até 12 por hora); a mineração só cobre as horas paradas
                   </>
                 ) : (
                   <>
