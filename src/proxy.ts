@@ -5,10 +5,10 @@ import { ehSite, nichoDoHost } from "@/lib/nichos";
 // Rotas públicas: login e o webhook (protegido pelo WEBHOOK_TOKEN).
 const PUBLIC = ["/robots.txt", "/sitemap.xml", "/manifest.webmanifest", "/sw.js", "/icons/", "/lp/", "/login", "/api/auth/login", "/api/webhook", "/api/health", "/api/mv-ponte", "/api/fragram", "/api/instagram/media/", "/api/cenas/", "/brand/"];
 
-// Landing page do anúncio: /grupo e o que mora embaixo dela (/grupo/entrar, /grupo/foto/123).
+// Landing page do anúncio: /grupo e o que mora embaixo dela (/grupo/entrar, /grupo/foto/123); /masculino/entrar é o link da DM dos Reels masculinos.
 // Comparação exata, não startsWith("/grupo"): isso abriria também /grupos, que é do painel.
 const isLanding = (p: string) =>
-  p === "/grupo" || p.startsWith("/grupo/") || p === "/mamae-bebe" || p.startsWith("/mamae-bebe/") || p === "/site" || p === "/privacidade";
+  p === "/grupo" || p.startsWith("/grupo/") || p === "/mamae-bebe" || p.startsWith("/mamae-bebe/") || p === "/masculino/entrar" || p === "/site" || p === "/privacidade";
 
 // No subdomínio de um nicho (ex.: mamaebebe.achadinhos2r.com.br) só existe a landing dele:
 // "/" é a página, "/entrar" é o botão. Fotos, fontes e logos passam; o resto volta pra "/".
