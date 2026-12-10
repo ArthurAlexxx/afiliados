@@ -9,7 +9,7 @@ import { FLANKERS, nameQuality, norm, notPerfume, perfumeInfo, perfumeOrigin, sa
 import { analyzeImage, hammingHex, toJpeg } from "./images.ts";
 import { autoPhotoScore, featuresOf, type PhotoRow } from "./photoprefs.ts";
 import { brandImage, standardImage } from "./branding.ts";
-import { Evolution } from "./evolution.ts";
+import { Evolution, evoDoGrupo } from "./evolution.ts";
 import { pullRadarHub, salesBoostFor } from "./sales.ts";
 import { judge } from "./agent.ts";
 import { inflatedOldPrice, ourBestToday, priceLabel, realDiscount, realPrice, type PriceLabel } from "./prices.ts";
@@ -1151,13 +1151,13 @@ type StoredMsg = {
 /** Importa as últimas mensagens dos grupos de origem (ofertas + fotos) para começar com o banco cheio. */
 export async function importHistory(perGroup = 200, maxImagesPerGroup = 80): Promise<string> {
   const s = getSettings();
-  const evo = new Evolution(s);
   const { extractText } = await import("./pipeline.ts");
   const groups = db().prepare("SELECT jid, name, watermark FROM groups WHERE role = 'source'").all() as {
     jid: string; name: string; watermark: number;
   }[];
   let offers = 0, photos = 0;
   for (const g of groups) {
+    const evo = await evoDoGrupo(g.jid, s);
     let msgs: StoredMsg[] = [];
     try {
       msgs = (await evo.findMessages(g.jid, perGroup)) as StoredMsg[];

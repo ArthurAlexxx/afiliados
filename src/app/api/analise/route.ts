@@ -1,4 +1,5 @@
-import { Evolution } from "@/lib/evolution";
+import { db } from "@/lib/db";
+import { evoDoGrupo } from "@/lib/evolution";
 import { getSettings } from "@/lib/settings";
 import { extractText } from "@/lib/pipeline";
 
@@ -20,11 +21,13 @@ export async function GET(req: Request) {
   const url = new URL(req.url);
   const limit = Math.min(Number(url.searchParams.get("limit") || 60), 300);
   const only = url.searchParams.get("jid");
-  const evo = new Evolution(getSettings());
-  const groups = await evo.fetchAllGroups();
+  const s = getSettings();
+  // grupos dos dois números (lista guardada na última sincronização); cada um é lido pelo número que está nele
+  const groups = (db().prepare("SELECT jid id, name subject, size FROM groups WHERE via != '' ORDER BY name COLLATE NOCASE").all() as { id: string; subject: string; size: number }[]);
   const out: Record<string, unknown>[] = [];
   for (const g of groups) {
     if (only && g.id !== only) continue;
+    const evo = await evoDoGrupo(g.id, s);
     let msgs: Msg[] = [];
     try {
       msgs = (await evo.findMessages(g.id, limit)) as Msg[];

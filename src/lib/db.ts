@@ -440,6 +440,8 @@ function migrate(db: DatabaseSync) {
     "ALTER TABLE pin_photos ADD COLUMN flags TEXT",
     "ALTER TABLE pin_photos ADD COLUMN feat TEXT",
     "ALTER TABLE groups ADD COLUMN follow INTEGER NOT NULL DEFAULT 0",
+    // números do WhatsApp (instâncias da Evolution) que estão no grupo, separados por vírgula
+    "ALTER TABLE groups ADD COLUMN via TEXT NOT NULL DEFAULT ''",
     "ALTER TABLE posts ADD COLUMN wa_ids TEXT",
     "ALTER TABLE products ADD COLUMN frag_name TEXT",
     "ALTER TABLE products ADD COLUMN frag_brand TEXT",

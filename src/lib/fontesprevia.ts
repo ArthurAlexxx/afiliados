@@ -10,7 +10,7 @@
  * ficaria de fora do Mamãe & Bebê.
  */
 import { db, log } from "./db.ts";
-import { Evolution } from "./evolution.ts";
+import { evoDoGrupo } from "./evolution.ts";
 import { getSettings } from "./settings.ts";
 import { extractUrls, isMeliUrl } from "./links.ts";
 import { convertMeliLink } from "./affiliate.ts";
@@ -249,7 +249,7 @@ async function montar(opts: { horas?: number; porGrupo?: number }): Promise<Prev
   const horas = Math.min(Math.max(opts.horas || 48, 1), 24 * 7);
   const porGrupo = Math.min(Math.max(opts.porGrupo || 120, 10), 300);
   const desde = Date.now() - horas * 3600_000;
-  const evo = new Evolution(getSettings());
+  const s = getSettings();
   const grupos: PreviaGrupo[] = [];
   const fila: { id: string; g: { jid: string; name: string }; quando: number; text: string; link: string }[] = [];
 
@@ -258,7 +258,7 @@ async function montar(opts: { horas?: number; porGrupo?: number }): Promise<Prev
     grupos.push(row);
     let msgs: Record<string, unknown>[] = [];
     try {
-      msgs = await evo.findMessages(gr.jid, porGrupo);
+      msgs = await (await evoDoGrupo(gr.jid, s)).findMessages(gr.jid, porGrupo);
     } catch (e) {
       row.erro = (e as Error).message.slice(0, 160);
       continue;

@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { Evolution } from "@/lib/evolution";
+import { evoDoGrupo } from "@/lib/evolution";
 import { getSettings } from "@/lib/settings";
 import { extractText } from "@/lib/pipeline";
 import { parsePromo } from "@/lib/parser";
@@ -14,13 +14,13 @@ export async function GET(req: Request) {
   const hours = Number(q.get("hours")) || 1;
   const only = q.get("group") || "";
   const since = Math.floor(Date.now() / 1000) - hours * 3600;
-  const evo = new Evolution(getSettings());
   const groups = db().prepare("SELECT jid, name FROM groups WHERE role = 'source'").all() as { jid: string; name: string }[];
   const out = [];
   for (const g of groups.filter((x) => !only || x.name.toLowerCase().includes(only.toLowerCase()))) {
     const reasons: Record<string, number> = {};
     const samples: Record<string, string[]> = {};
     let msgs = 0, recorded = 0;
+    const evo = await evoDoGrupo(g.jid, getSettings());
     try {
       for (let page = 1; page <= 4; page++) {
         const { list, pages } = await evo.findMessagesSince(g.jid, since, 250, page);

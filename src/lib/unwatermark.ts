@@ -308,10 +308,10 @@ export async function backfillGroups() {
     const key = `unwmBackfill:${g.jid}`;
     if (getState(key)) continue;
     setState(key, "1");
-    const { Evolution } = await import("./evolution.ts");
+    const { evoDoGrupo } = await import("./evolution.ts");
     const { extractText } = await import("./pipeline.ts");
     const { recordOffer } = await import("./curation.ts");
-    const evo = new Evolution(getSettings());
+    const evo = await evoDoGrupo(g.jid, getSettings());
     let msgs: { key?: { id?: string }; message?: Record<string, unknown> & { imageMessage?: unknown }; messageTimestamp?: number | string }[] = [];
     try {
       msgs = (await evo.findMessages(g.jid, 150)) as typeof msgs;

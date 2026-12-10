@@ -8,6 +8,8 @@ export type Settings = {
   evolutionUrl: string;
   evolutionApiKey: string;
   evolutionInstance: string;
+  /** segundo número (Arthur, 10/dez): só entra e lê os grupos de fonte; quem posta é sempre o evolutionInstance */
+  evolutionReaderInstance: string;
   webhookToken: string;
   publicUrl: string;
 
@@ -110,6 +112,7 @@ export function defaults(): Settings {
     evolutionUrl: env.EVOLUTION_API_URL || "",
     evolutionApiKey: env.EVOLUTION_API_KEY || "",
     evolutionInstance: env.EVOLUTION_INSTANCE || "afiliados",
+    evolutionReaderInstance: env.EVOLUTION_READER_INSTANCE || `${env.EVOLUTION_INSTANCE || "afiliados"}-leitor`,
     webhookToken: env.WEBHOOK_TOKEN || "",
     publicUrl: env.PUBLIC_URL || (env.RAILWAY_PUBLIC_DOMAIN ? `https://${env.RAILWAY_PUBLIC_DOMAIN}` : ""),
 

@@ -1,4 +1,4 @@
-import { Evolution } from "@/lib/evolution";
+import { midiaDaMensagem } from "@/lib/evolution";
 import { getSettings } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export async function GET(req: Request) {
   const id = new URL(req.url).searchParams.get("id");
   if (!id) return new Response("id obrigatório", { status: 400 });
-  const r = await new Evolution(getSettings()).getBase64FromMediaMessage(id);
+  const r = await midiaDaMensagem(id, {}, getSettings());
   if (!r.base64) return new Response("sem mídia", { status: 404 });
   return new Response(Buffer.from(r.base64.replace(/^data:[^,]+,/, ""), "base64"), {
     headers: { "content-type": r.mimetype || "image/jpeg" },

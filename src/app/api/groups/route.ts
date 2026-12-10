@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { Evolution } from "@/lib/evolution";
+import { evoDe } from "@/lib/evolution";
 import { getSettings } from "@/lib/settings";
 import { syncGroups } from "@/lib/bootstrap";
 import { PERFUME_ATIVO } from "@/lib/ativos";
@@ -39,7 +39,8 @@ export async function PATCH(req: Request) {
     const g = db().prepare("SELECT role FROM groups WHERE jid = ?").get(jid) as { role: string } | undefined;
     if (g?.role === "destination" || g?.role === "deals" || g?.role === "general" || g?.role === "baby") return Response.json({ error: "não sai do grupo de destino" }, { status: 400 });
     try {
-      await new Evolution(getSettings()).leaveGroup(jid);
+      // sai só o principal: o leitor é o WhatsApp pessoal do Arthur e continua nos grupos dele
+      await evoDe("principal", getSettings()).leaveGroup(jid);
     } catch (e) {
       return Response.json({ ok: false, error: (e as Error).message }, { status: 400 });
     }

@@ -1,8 +1,23 @@
-import type { Settings } from "./settings.ts";
+import { db } from "./db.ts";
+import { getSettings, type Settings } from "./settings.ts";
+
+/**
+ * O número leitor é o WhatsApp pessoal do Arthur (10/dez), ligado como aparelho vinculado: o painel só pode LER
+ * por ele. Nada de enviar, apagar, marcar como lido, entrar/sair de grupo ou mexer em nome e foto. Só estas rotas passam.
+ */
+const ROTAS_DO_LEITOR =
+  /^\/(instance\/(connectionState|connect|fetchInstances|create|logout)|webhook\/(set|find)|settings\/(set|find)|chat\/(findMessages|findChats|findContacts|getBase64FromMediaMessage|fetchProfilePictureUrl)|group\/(fetchAllGroups|findGroupInfos|inviteInfo))\b/;
+
+/** Ajustes do número leitor na Evolution: não marca nada como lido, não fica "online" e não recusa ligação. */
+export const AJUSTES_LEITOR = { rejectCall: false, groupsIgnore: false, alwaysOnline: false, readMessages: false, readStatus: false, syncFullHistory: false };
 
 /** Cliente mínimo da Evolution API v2. */
 export class Evolution {
-  constructor(private s: Pick<Settings, "evolutionUrl" | "evolutionApiKey" | "evolutionInstance">) {}
+  constructor(
+    private s: Pick<Settings, "evolutionUrl" | "evolutionApiKey" | "evolutionInstance">,
+    /** só leitura (número leitor): qualquer rota fora de ROTAS_DO_LEITOR é recusada antes de sair daqui */
+    private somenteLeitura = false,
+  ) {}
 
   get configured() {
     return Boolean(this.s.evolutionUrl && this.s.evolutionApiKey && this.s.evolutionInstance);
@@ -10,6 +25,7 @@ export class Evolution {
 
   private async call<T = unknown>(method: string, path: string, body?: unknown): Promise<T> {
     if (!this.configured) throw new Error("Evolution API não configurada (URL, API key e instância).");
+    if (this.somenteLeitura && !ROTAS_DO_LEITOR.test(path)) throw new Error(`O número leitor só lê: ${method} ${path.split("?")[0]} bloqueado.`);
     const base = this.s.evolutionUrl.replace(/\/+$/, "");
     const res = await fetch(`${base}${path}`, {
       method,
@@ -113,6 +129,11 @@ export class Evolution {
     return this.call<{ accepted?: boolean; groupJid?: string } & Record<string, unknown>>("GET", `/group/acceptInviteCode/${this.inst}?inviteCode=${encodeURIComponent(code)}`);
   }
 
+  /** Nome da instância deste cliente na Evolution. */
+  get instance() {
+    return this.s.evolutionInstance;
+  }
+
   private get inst() {
     return encodeURIComponent(this.s.evolutionInstance);
   }
@@ -137,7 +158,16 @@ export class Evolution {
       qrcode: true,
       ...(number ? { number: number.replace(/\D/g, "") } : {}),
       groupsIgnore: false,
+      ...(this.somenteLeitura ? AJUSTES_LEITOR : {}),
     });
+  }
+
+  findSettings() {
+    return this.call<Partial<typeof AJUSTES_LEITOR>>("GET", `/settings/find/${this.inst}`);
+  }
+
+  setSettings(v: typeof AJUSTES_LEITOR) {
+    return this.call("POST", `/settings/set/${this.inst}`, v);
   }
 
   logout() {
@@ -233,6 +263,11 @@ export class Evolution {
   /** Eventos que o painel recebe: mensagens (fila de posts) e entradas/saídas dos grupos (análise grupo x anúncios). */
   static readonly WEBHOOK_EVENTS = ["MESSAGES_UPSERT", "GROUP_PARTICIPANTS_UPDATE"];
 
+  /** O leitor só manda mensagens (nada de entradas e saídas dos grupos pessoais do Arthur). */
+  get webhookEvents() {
+    return this.somenteLeitura ? ["MESSAGES_UPSERT"] : Evolution.WEBHOOK_EVENTS;
+  }
+
   setWebhook(url: string) {
     return this.call("POST", `/webhook/set/${this.inst}`, {
       webhook: {
@@ -240,7 +275,7 @@ export class Evolution {
         url,
         webhookByEvents: false,
         webhookBase64: true,
-        events: Evolution.WEBHOOK_EVENTS,
+        events: this.webhookEvents,
       },
     });
   }
@@ -248,4 +283,81 @@ export class Evolution {
   findWebhook() {
     return this.call<{ url?: string; enabled?: boolean; events?: string[] }>("GET", `/webhook/find/${this.inst}`);
   }
+}
+
+/**
+ * Dois números (Arthur, 10/dez):
+ * - principal: o número do Achadinhos 2R. Posta nos nossos grupos, atende o privado e é o dono dos grupos.
+ * - leitor: número com perfil neutro que só entra nos grupos de fonte e lê as ofertas, para o principal
+ *   não ser removido dos grupos dos concorrentes. Opcional: sem ele conectado, o principal lê tudo como antes.
+ */
+export type Papel = "principal" | "leitor";
+export const PAPEIS: Papel[] = ["principal", "leitor"];
+
+export function instanciaDe(papel: Papel, s: Settings = getSettings()) {
+  return papel === "leitor" ? s.evolutionReaderInstance : s.evolutionInstance;
+}
+
+export function evoDe(papel: Papel, s: Settings = getSettings()) {
+  return new Evolution({ ...s, evolutionInstance: instanciaDe(papel, s) }, papel === "leitor");
+}
+
+/** Papel de uma instância que mandou um evento (o webhook traz o nome dela). */
+export function papelDaInstancia(instance: string | undefined, s: Settings = getSettings()): Papel {
+  return instance && instance === s.evolutionReaderInstance && instance !== s.evolutionInstance ? "leitor" : "principal";
+}
+
+type GE = typeof globalThis & { __leitorEstado?: { at: number; open: boolean } };
+const ge = globalThis as GE;
+
+/** O leitor só conta quando está conectado (estado guardado por 1 min). */
+export async function leitorConectado(s: Settings = getSettings()): Promise<boolean> {
+  const c = ge.__leitorEstado;
+  if (c && Date.now() - c.at < 60_000) return c.open;
+  const st = await evoDe("leitor", s).connectionState().catch(() => null);
+  const open = st?.instance?.state === "open";
+  ge.__leitorEstado = { at: Date.now(), open };
+  return open;
+}
+
+/** Esquece o estado guardado (depois de conectar ou desconectar o leitor). */
+export function esquecerEstadoLeitor() {
+  ge.__leitorEstado = undefined;
+}
+
+/** Instâncias que estão no grupo (preenchido ao sincronizar os grupos e ao entrar por convite). */
+export function viaDoGrupo(jid: string): string[] {
+  const r = db().prepare("SELECT via FROM groups WHERE jid = ?").get(jid) as { via: string } | undefined;
+  return (r?.via || "").split(",").filter(Boolean);
+}
+
+/** O leitor está no grupo e conectado: ele é quem lê esse grupo. */
+export async function leitorLeOGrupo(jid: string, s: Settings = getSettings()): Promise<boolean> {
+  return viaDoGrupo(jid).includes(s.evolutionReaderInstance) && (await leitorConectado(s));
+}
+
+/** Cliente para ler um grupo (mensagens, fotos, dados): o leitor quando ele lê esse grupo, senão o principal. */
+export async function evoDoGrupo(jid: string, s: Settings = getSettings()): Promise<Evolution> {
+  return evoDe((await leitorLeOGrupo(jid, s)) ? "leitor" : "principal", s);
+}
+
+/**
+ * Mídia de uma mensagem guardada pela Evolution. Só a instância que recebeu a mensagem consegue baixar:
+ * tenta primeiro a indicada (ou a que lê o grupo) e depois a outra.
+ */
+export async function midiaDaMensagem(messageId: string, opts: { instance?: string; jid?: string } = {}, s: Settings = getSettings()) {
+  const primeira = opts.instance ? papelDaInstancia(opts.instance, s) : opts.jid && (await leitorLeOGrupo(opts.jid, s)) ? "leitor" : "principal";
+  const ordem: Papel[] = primeira === "leitor" ? ["leitor", "principal"] : ["principal", "leitor"];
+  let erro: unknown = null;
+  for (const p of ordem) {
+    if (p === "leitor" && primeira !== "leitor" && !(await leitorConectado(s))) continue;
+    try {
+      const r = await evoDe(p, s).getBase64FromMediaMessage(messageId);
+      if (r?.base64) return r;
+    } catch (e) {
+      erro = e;
+    }
+  }
+  if (erro) throw erro;
+  return { base64: undefined, mimetype: undefined } as { base64?: string; mimetype?: string };
 }
