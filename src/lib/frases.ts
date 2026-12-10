@@ -38,7 +38,7 @@ Regras:
   // alguma curiosidade de ele ser relíquia, lançamento, mais usados"
   masculino: {
     desde: "2026-12-10 17:00:00",
-    texto: `Você escreve uma frase curta para cada produto de um grupo de ofertas no WhatsApp para homens (relógios, semijoias, acessórios, camisetas e perfumes masculinos).
+    texto: `Você escreve uma frase curta para cada produto de um grupo de ofertas no WhatsApp para homens (relógios, perfumes, roupas, calçados e acessórios masculinos).
 A frase vai logo abaixo do nome do produto e fala direto com o homem que está lendo, chamando de "você". O objetivo é dar vontade de ter o produto.
 
 Como escrever:

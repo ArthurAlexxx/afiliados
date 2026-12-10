@@ -72,27 +72,28 @@ export const NICHO_FILTRO: Record<string, NichoFiltro> = {
       /\bpet\b|para c[ãa]es|para cachorro|para gatos|coleira|ra[çc][ãa]o|perfume|maquiagem|batom|barbeador|whey|creatina|notebook|celular|smartphone|fone|pneu|furadeira|parafusadeira|cerveja|vinho|lingerie|adulto|masculin[oa]|feminin[oa] adult|videogame|playstation|xbox/i,
   },
   // Arthur, 10/dez: "grupo de acessórios masculinos, será semijoias, acessórios e relógios" e "camisetas e perfumes pode aceitar também"
+  // Arthur, 10/dez: "tudo voltado a relógio, perfume e moda masculina deve ir pro grupo" (com o print de uma maleta
+  // porta-relógios que tinha ficado fora)
   masculino: {
     id: "masculino",
-    nome: "Acessórios Masculinos",
+    nome: "Moda e acessórios masculinos",
     dentro:
-      "acessórios masculinos: relógios (analógicos, digitais, automáticos, smartwatches com cara de relógio), semijoias e joias masculinas " +
-      "(correntes, cordões, pingentes, pulseiras, anéis, brincos e alargadores masculinos, em aço, prata ou banhados), óculos de sol e armações, " +
-      "carteiras, cintos, bonés e chapéus, abotoaduras, prendedores de gravata, gravatas, porta-cartões e chaveiros masculinos, mochilas e bolsas masculinas; " +
-      "camisetas masculinas (básicas, polo, regata, kits de camisetas); perfumes masculinos (perfume, colônia, body splash e kits de perfume masculinos).",
+      "relógios e tudo de relógio (analógicos, digitais, automáticos, smartwatches, smartbands, pulseiras de relógio, caixas, estojos e maletas porta-relógios, " +
+      "winders); perfumes masculinos ou unissex (perfume, colônia, body splash, kits); moda masculina inteira: camisetas, polos, regatas, camisas, " +
+      "calças, bermudas, shorts, jaquetas, moletons, cuecas, meias, pijamas, roupa de academia, tênis, sapatos, botas, chinelos e sandálias masculinos; " +
+      "semijoias e joias masculinas (correntes, cordões, pingentes, pulseiras, anéis, brincos), óculos de sol e armações, carteiras, cintos, bonés, " +
+      "chapéus, gravatas, abotoaduras, porta-cartões, chaveiros, mochilas, pochetes e bolsas masculinas.",
     fora:
-      "outras roupas e calçados (calças, bermudas, shorts, camisas sociais, jaquetas, cuecas, meias, tênis, sapatos, chinelos), cosméticos e higiene " +
-      "(desodorante, shampoo, hidratante, creme de barba), barbeadores e aparadores, eletrônicos (fones, celulares, notebooks), ferramentas, peças de carro e moto, " +
-      "suplementos e academia, casa e cozinha, e qualquer produto feminino ou infantil.",
+      "qualquer produto feminino ou infantil, cosméticos e higiene (desodorante, shampoo, hidratante, creme de barba), barbeadores e aparadores, " +
+      "eletrônicos (fones, celulares, notebooks), acessório de celular, ferramentas, peças de carro e moto, suplementos, casa e cozinha.",
     regras:
-      "Relógio, semijoia e pulseira unissex ou sem gênero no título são do nicho; só fica fora o que o título disser que é feminino ou infantil. " +
-      "Smartwatch e smartband entram; acessório de celular (capinha, carregador) não. Camiseta e perfume só entram se forem masculinos ou unissex " +
-      "(perfume feminino, camiseta feminina ou infantil ficam fora).",
-    desde: "2026-12-10 16:40:00",
+      "Roupa, calçado, relógio, semijoia e acessório unissex ou sem gênero no título são do nicho; só fica fora o que o título disser que é feminino " +
+      "ou infantil. Perfume entra se for masculino ou unissex. Item de guardar ou cuidar de relógio (caixa, estojo, maleta, pulseira, película) entra.",
+    desde: "2026-12-10 17:40:00",
     sinais:
-      /rel[óo]gio|smartwatch|smart ?band|camiseta|camisa polo|regata|perfume|col[ôo]nia|eau de (parfum|toilette)|body splash|corrente|cord[ãa]o|pingente|pulseira|bracelete|anel|an[ée]is|alian[çc]a|semijoia|joia|banhad[oa] a ouro|prata 925|a[çc]o inox|[óo]culos|carteira|cinto|bon[ée]|chap[ée]u|abotoadura|gravata|porta.?cart[õo]es|chaveiro|mochila|pochete|casio|g-?shock|orient|technos|seiko|citizen|invicta|mondaine|timex|tommy hilfiger|ray-?ban|oakley/i,
+      /rel[óo]gio|smartwatch|smart ?band|perfume|col[ôo]nia|eau de (parfum|toilette)|body splash|masculin[oa]|camiseta|camisa|polo|regata|cal[çc]a|bermuda|short|jaqueta|moletom|cueca|meia|pijama|t[êe]nis|sapato|bota|chinelo|sand[áa]lia|corrente|cord[ãa]o|pingente|pulseira|bracelete|anel|an[ée]is|semijoia|joia|[óo]culos|carteira|cinto|bon[ée]|chap[ée]u|gravata|abotoadura|porta.?cart[õo]es|chaveiro|mochila|pochete|casio|g-?shock|orient|technos|seiko|citizen|invicta|mondaine|timex|ray-?ban|oakley/i,
     alertas:
-      /feminin[oa]|infantil|crian[çc]a|beb[êe]|cal[çc]a|bermuda|t[êe]nis|sapato|chinelo|desodorante|shampoo|barbeador|aparador|fone|celular|notebook|furadeira|parafusadeira|whey|creatina|capinha|carregador/i,
+      /feminin[oa]|infantil|crian[çc]a|beb[êe]|desodorante|shampoo|barbeador|aparador|fone|celular|notebook|furadeira|parafusadeira|whey|creatina|capinha|carregador/i,
   },
 };
 
