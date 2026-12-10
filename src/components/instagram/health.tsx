@@ -18,14 +18,21 @@ export type IgHealth = {
   quota?: { used: number; total: number } | null;
   posts?: Record<string, number> | null;
   videos?: number | null;
-  lastPublished?: string | null;
+  lastPublished?: Quando;
   lastError?: string | null;
-  autoDm?: { on?: boolean; hasLink?: boolean; last7d?: { sent?: number } | null; lastSent?: string | null; checkedAt?: string | null } | null;
+  autoDm?: { on?: boolean; hasLink?: boolean; last7d?: { sent?: number } | null; lastSent?: Quando; checkedAt?: Quando } | null;
 };
 
 const n = (v: number | null | undefined) => (v == null ? "—" : v.toLocaleString("pt-BR"));
-const when = (iso: string | null | undefined) =>
-  iso ? new Date(/[TZ]/.test(iso) ? iso : iso.replace(" ", "T") + "Z").toLocaleString("pt-BR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }).replace(".", "") : "—";
+/** Data vinda como texto ("2026-12-10 00:15:00", ISO) ou número (segundos ou milissegundos). */
+const toDate = (v: string | number) =>
+  typeof v === "number" ? new Date(v < 1e12 ? v * 1000 : v) : new Date(/[TZ]/.test(v) ? v : v.replace(" ", "T") + "Z");
+type Quando = string | number | { at?: string | number | null; created_at?: string | null } | null | undefined;
+/** A API manda a hora solta ou dentro de um objeto ({ at } do último post, { created_at } da última DM). */
+const when = (q: Quando) => {
+  const iso = q && typeof q === "object" ? q.at ?? q.created_at ?? null : q;
+  return iso ? toDate(iso).toLocaleString("pt-BR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }).replace(".", "") : "—";
+};
 
 export function useIgHealth() {
   const [h, setH] = React.useState<IgHealth | null>(null);
