@@ -19,16 +19,27 @@ export async function GET(req: Request) {
   const evo = await evoDoGrupo(jid, s);
   const desde = Math.floor(Date.now() / 1000) - horas * 3600;
   const msgs: { quando: string; texto: string; lojas: string[] }[] = [];
-  for (let page = 1; page <= 5; page++) {
-    const res = await evo.findMessagesSince(jid, desde, 250, page);
-    for (const m of res.list as { message?: never; messageTimestamp?: number | string; messageType?: string }[]) {
+  // a Evolution ignora o filtro de data: lê a partir da ponta mais nova da paginação e corta pela janela
+  type Msg = { message?: never; messageTimestamp?: number | string; messageType?: string };
+  const POR = 250;
+  const ler = async (page: number) => (await evo.findMessagesSince(jid, desde, POR, page)) as { list: Msg[]; pages: number };
+  const primeira = await ler(1);
+  const ts = (m: Msg) => Number(m.messageTimestamp || 0);
+  const l = primeira.list;
+  const novaPrimeiro = l.length < 2 || ts(l[0]) >= ts(l[l.length - 1]);
+  const ordem = novaPrimeiro ? [1, 2, 3, 4, 5, 6] : [0, 1, 2, 3, 4, 5].map((k) => primeira.pages - k);
+  for (const page of ordem.filter((p) => p >= 1 && p <= primeira.pages)) {
+    const res = page === 1 ? primeira : await ler(page);
+    let antigas = 0;
+    for (const m of res.list) {
+      if (ts(m) < desde) { antigas++; continue; }
       if (/reaction|protocol|senderKeyDistribution|pollUpdate|edited/i.test(m.messageType || "")) continue;
       const texto = extractText(m.message);
       if (!texto) continue;
       const lojas = [...new Set(extractUrls(texto).map((u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return ""; } }).filter(Boolean))];
-      msgs.push({ quando: new Date(Number(m.messageTimestamp || 0) * 1000).toISOString(), texto: texto.slice(0, 800), lojas });
+      msgs.push({ quando: new Date(ts(m) * 1000).toISOString(), texto: texto.slice(0, 800), lojas });
     }
-    if (page >= res.pages || res.list.length < 250) break;
+    if (antigas || res.list.length < POR) break;
   }
   msgs.sort((a, b) => a.quando.localeCompare(b.quando));
   return Response.json({ jid, horas, total: msgs.length, msgs });
