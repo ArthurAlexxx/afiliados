@@ -263,7 +263,8 @@ export function buildText(i: GradeInput, cupom = "", extras: { frete?: boolean; 
     preco_antigo: i.de && i.por && i.de > i.por ? formatPrice(i.de) : "",
     desconto_pct: pct ? String(pct) : "",
     desconto: pct ? `(-${pct}%)` : "",
-    loja_nome: (i.store || "").trim(),
+    // código no lugar do nome (Arthur, 10/dez: "LOJA: C20250603113329") não vira loja: a linha sai do post
+    loja_nome: /^[A-Z]{0,3}\d{6,}$/i.test((i.store || "").trim()) ? "" : (i.store || "").trim(),
     link: (i.link || "").trim(),
     links: (i.link || "").trim(),
     historico: "",

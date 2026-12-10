@@ -26,7 +26,8 @@ const FRESCA_MS = 3 * 3600e3;
 export const QUIETO_MIN = 20;
 
 const ultimaVez = (i: PreviaItem) => Math.max(...i.fontes.map((f) => f.quando));
-const pronta = (i: PreviaItem) => i.ok && !!i.pkey && !!i.linkNosso && !!i.texto && !!i.foto && !!i.por && i.nicho?.ok === true;
+/** Só oferta com DE e POR do grupo (desconto de 10%+, regra da prévia): Arthur, 10/dez "só postamos com de e por". */
+const pronta = (i: PreviaItem) => i.ok && !!i.pkey && !!i.linkNosso && !!i.texto && !!i.foto && !!i.por && !!i.de && !!i.pct && i.nicho?.ok === true;
 
 /** Situação de cada produto das fontes na grade de hoje (para a tela /fontes). */
 export function fontesNaGradeHoje(jid: string | null, day = todayTz()) {
