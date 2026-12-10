@@ -69,10 +69,29 @@ const n = (x?: string) => {
   return Number.isFinite(v) && v > 0 ? v : null;
 };
 
-/** Grupos de fonte em que o número está (os de perfume só com o perfume ligado). */
-function gruposFonte() {
-  const rows = db().prepare("SELECT jid, name FROM groups WHERE role IN ('source','babysource') ORDER BY name COLLATE NOCASE").all() as { jid: string; name: string }[];
-  return PERFUME_ATIVO ? rows : rows.filter((r) => !/perfum/i.test(r.name));
+/** Nome de grupo de mamãe e bebê (para achar os grupos em que o número está, mesmo sem papel marcado). */
+const NOME_BEBE = /mam[ãa]e|mamy|m[ãa]ezinha|beb[êe]|baby|fralda|matern|gestante|gr[áa]vida|infantil|kids|crian[çc]a|enxoval/i;
+/** Grupos nossos (destino) nunca entram como fonte, nem os de teste com a nossa marca. */
+const NOSSOS = new Set(["destination", "general", "baby", "deals"]);
+
+/**
+ * Fontes da prévia (Arthur, 10/dez: "utilize todos os grupos de mamãe e bebê que estamos"): os marcados como fonte
+ * e qualquer outro grupo do número com nome de mamãe e bebê. Os de perfume só com o perfume ligado.
+ */
+let ultimaSync = 0;
+async function gruposFonte() {
+  // grupo novo em que o número entrou aparece sem esperar outra tela sincronizar (no máximo a cada 10 min)
+  if (Date.now() - ultimaSync > 10 * 60_000) {
+    ultimaSync = Date.now();
+    const { syncGroups } = await import("./bootstrap.ts");
+    await syncGroups(getSettings()).catch((e) => log("warn", `Prévia das fontes: lista de grupos: ${(e as Error).message}`));
+  }
+  const rows = db().prepare("SELECT jid, name, role FROM groups ORDER BY name COLLATE NOCASE").all() as { jid: string; name: string; role: string | null }[];
+  return rows.filter((r) => {
+    if (NOSSOS.has(r.role || "") || /achadinhos 2r|2r promos|radar ofertas/i.test(r.name)) return false;
+    if (/perfum/i.test(r.name)) return PERFUME_ATIVO && (r.role === "source" || r.role === "babysource");
+    return r.role === "source" || r.role === "babysource" || NOME_BEBE.test(r.name);
+  });
 }
 
 async function converter(id: string, grupo: { jid: string; name: string }, quando: number, text: string, link: string): Promise<Base> {
@@ -230,7 +249,7 @@ async function montar(opts: { horas?: number; porGrupo?: number }): Promise<Prev
   const grupos: PreviaGrupo[] = [];
   const fila: { id: string; g: { jid: string; name: string }; quando: number; text: string; link: string }[] = [];
 
-  for (const gr of gruposFonte()) {
+  for (const gr of await gruposFonte()) {
     const row: PreviaGrupo = { jid: gr.jid, nome: gr.name, lidas: 0, ml: 0, outras: 0, semLink: 0, erro: null };
     grupos.push(row);
     let msgs: Record<string, unknown>[] = [];
