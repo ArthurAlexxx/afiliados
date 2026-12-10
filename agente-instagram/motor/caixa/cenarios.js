@@ -158,22 +158,22 @@ export function criarCenarios({ THREE, MOD, mesh, sala, naParede, g3, ouroM, M, 
     // ilha de vitrine com tampo de vidro (relógios), gaveteiro de 4 gavetas ocas, espelho de corpo, banqueta e tapete. Espaço livre: x 0…1, z 0,2…1.
     closet() {
       const s = sala("closet", { piso: "carvalho", parede: "marinho" });
-      tapete(s, 0.3, 0.45, 1.7, 1.2, "#2A2F38", "#C9A24A");
+      tapete(s, 0.3, 0.45, 1.7, 1.2, "#2B2A28", "#B5581F");
       const arm = g3(s, -0.6, 0, -1.33); peca(arm, 1.8, 2.2, 0.04, MAD.escura, 0, 1.1, -0.2); peca(arm, 1.8, 0.05, 0.44, MAD.nogueira, 0, 2.18, 0); peca(arm, 1.8, 0.06, 0.44, MAD.nogueira, 0, 0.03, 0);
       for (const x of [-0.9, -0.1, 0.9]) peca(arm, 0.04, 2.2, 0.44, MAD.nogueira, x, 1.1, 0);
       mesh(MOD.prisma(0.012, 0.012, 0.78, 6).rotateZ(Math.PI / 2), OURO, -0.5, 1.85, 0, arm);
       ["#ECE7DF", "#24324A", "#7A4E2E", "#3F4D3A", "#1E2129"].forEach((c, i) => { const cb = cabide(arm, -0.8 + i * 0.15, 1.85, 0, c); cb.rotation.y = Math.PI / 2 - 0.2; cb.scale.setScalar(0.9); });
       const prats = [0.45, 0.85, 1.25, 1.65].map((y) => { peca(arm, 0.96, 0.03, 0.4, MAD.nogueira, 0.4, y, 0); return apoio("prateleira", arm, 0.4, y + 0.015, 0.02, 0.9, 0.34, 0.37); });
       dobrada(arm, -0.5, 0.06, 0.02, "#24324A"); dobrada(arm, -0.5, 0.115, 0.02, "#ECE7DF"); dobrada(arm, -0.5, 0.17, 0.02, "#7A4E2E");
-      const painel = naParede(g3(s), -0.2, 1.4, true); peca(painel, 1.3, 1.3, 0.06, LACA, 0, 0, 0.03); peca(painel, 1.36, 1.36, 0.04, OURO, 0, 0, 0.0, 0.008);
+      const painel = naParede(g3(s), -0.2, 1.4, true); peca(painel, 1.3, 1.3, 0.06, LACA, 0, 0, 0.03); peca(painel, 1.36, 1.36, 0.04, F("#B5581F", 0.5), 0, 0, 0.0, 0.008);
       const img = document.getElementById("logoimg"), lt = new THREE.Texture(img); lt.colorSpace = THREE.SRGBColorSpace; const lp = () => { if (img.complete && img.naturalWidth && !lt.userData.ok) { lt.needsUpdate = true; lt.userData.ok = true; } };
-      mesh(new THREE.PlaneGeometry(1.16, 1.16), new THREE.MeshStandardMaterial({ map: lt, roughness: 0.8, emissive: "#FFFFFF", emissiveMap: lt, emissiveIntensity: 0.25 }), 0, 0, 0.062, painel).castShadow = false;
+      mesh(new THREE.PlaneGeometry(1.16, 1.16), new THREE.MeshStandardMaterial({ map: lt, roughness: 0.8, emissive: "#FFFFFF", emissiveMap: lt, emissiveIntensity: 0.12 }), 0, 0, 0.062, painel).castShadow = false;
       const spot = new THREE.SpotLight("#FFE6B0", 5, 3.5, 0.5, 0.6); spot.position.set(-0.9, 2.5, -0.2); const alvoL = new THREE.Object3D(); alvoL.position.set(-1.6, 1.4, -0.2); s.add(alvoL); spot.target = alvoL; s.add(spot);
       const ilha = g3(s, -0.55, 0, 0.35); peca(ilha, 0.9, 0.7, 0.5, LACA, 0, 0.35, 0); peca(ilha, 0.94, 0.03, 0.54, OURO, 0, 0.715, 0, 0.006); peca(ilha, 0.86, 0.02, 0.46, F("#2C3038", 0.4), 0, 0.735, 0);
       mesh(new THREE.BoxGeometry(0.9, 0.26, 0.5), new THREE.MeshStandardMaterial({ color: "#CFE3F2", transparent: true, opacity: 0.16, roughness: 0.05 }), 0, 0.875, 0, ilha).castShadow = false;
       const gav = gaveteiro(s, 1.05, -1.3, 0.7, 0.95, 0.46, 4, { mad: LACA, puxador: OURO });
       espelho(s, 1.25, 1.35, false, 0.4, 1.3);
-      const banq = g3(s, 1.25, 0, 0.1); mesh(MOD.prisma(0.2, 0.2, 0.1, 8), TECIDO("#C9A24A"), 0, 0.42, 0, banq); mesh(MOD.prisma(0.17, 0.12, 0.36, 8), LACA, 0, 0.18, 0, banq);
+      const banq = g3(s, 1.25, 0, 0.1); mesh(MOD.prisma(0.2, 0.2, 0.1, 8), TECIDO("#B5581F"), 0, 0.42, 0, banq); mesh(MOD.prisma(0.17, 0.12, 0.36, 8), LACA, 0, 0.18, 0, banq);
       const holo = [-0.8, 0.0].map((x) => { const l = new THREE.SpotLight("#FFE6B0", 3, 3.2, 0.45, 0.5); l.position.set(x, 2.5, -1.0); const a = new THREE.Object3D(); a.position.set(x, 0.8, -1.33); s.add(a); l.target = a; s.add(l); return l; });
       return { sala: s, moveis: { armario: arm, painel, ilha, gaveteiro: gav }, atualiza: lp, apoios: { prat1: prats[0], prat2: prats[1], prat3: prats[2], prat4: prats[3],
         vitrine: apoio("vitrine", ilha, 0, 0.745, 0, 0.82, 0.42, 0.24), gaveteiro: gav.userData.topo, gaveta1: gav.userData.gavetas[0].apoio, gaveta2: gav.userData.gavetas[1].apoio,

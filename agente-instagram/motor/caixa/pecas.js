@@ -1,6 +1,6 @@
 // Personagens low poly (modelo do Arthur, 10/12): pessoa articulada com braço, mão de dedos, pulso de relógio,
 // camiseta, calça jeans e tênis das referências (modelos.js), poses-molde, poses de mão, expressões e pontos de foco da câmera.
-// Achadinhos 2R · Acessórios Masculinos. Uso: const P = criarPecas(THREE, { mesh, rbox, MOD });
+// 2R Clube de Ofertas · Estilo Masculino. Uso: const P = criarPecas(THREE, { mesh, rbox, MOD });
 export function criarPecas(THREE, { mesh, rbox, MOD }) {
   // ---------- low poly orgânico: desloca cada vértice por um ruído que depende só da posição (sem rachar emendas)
   const hash = (x, y, z) => { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); };

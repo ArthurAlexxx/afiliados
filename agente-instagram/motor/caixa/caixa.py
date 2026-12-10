@@ -21,7 +21,7 @@ def montar(pasta: pathlib.Path):
     DUR = round(W[-1]["fim"] + v.get("fim", 2.2), 2)
     b = pasta / "build"; (b / "assets").mkdir(parents=True, exist_ok=True)
     for f in ["kit.js", "pecas.js", "modelos.js", "cenarios.js"]: shutil.copy(AQUI / f, b / f)
-    for f in ["three.module.js", "gsap.min.js", "montserrat.woff2", "logo.jpg"]: shutil.copy(AQUI / "assets" / f, b / "assets" / f)
+    for f in ["three.module.js", "gsap.min.js", "montserrat.woff2", "logo.jpg", "logo-selo.jpg"]: shutil.copy(AQUI / "assets" / f, b / "assets" / f)
     shutil.copy(pasta / "cena.js", b / "cena.js")
     for extra in v.get("arquivos", []): shutil.copy(pasta / extra, b / "assets" / pathlib.Path(extra).name)
     wav = b / "assets" / "voz.wav"

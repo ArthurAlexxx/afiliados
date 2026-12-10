@@ -1,7 +1,7 @@
 # Caixa 3D masculina · o estilo dos Reels (desde 10/12)
 
 Todo vídeo é uma **caixa 3D isométrica** escura (base grafite com filete dourado e duas paredes grossas, tipo diorama), nas cores da logo
-"Achadinhos 2R · Acessórios Masculinos": marinho, grafite, nogueira e dourado. A sala muda dentro da caixa: ela dá um giro de 360° e, no meio do giro,
+"2R Clube de Ofertas · Estilo Masculino": marinho, grafite e nogueira, com a marca em bege, laranja queimado e grafite. A sala muda dentro da caixa: ela dá um giro de 360° e, no meio do giro,
 troca o cômodo. Personagens e objetos são feitos de blocos (three.js); a camada de texto (título, pílula da fonte, carimbo, ✓, checklist, legenda de 1–2 palavras,
 faixa "COMENTA GRUPO") fica por cima em HTML, na fonte Montserrat. Exemplo completo e conferido: `exemplos/perfume-que-some/`.
 

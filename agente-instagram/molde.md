@@ -1,4 +1,4 @@
-# Molde dos Reels · Achadinhos 2R · Acessórios Masculinos
+# Molde dos Reels · 2R Clube de Ofertas · Estilo Masculino
 
 Vídeo só de **curiosidade e modo de uso** sobre perfume, relógio, moda, tênis e acessórios. Uns 40 s, caixa 3D, voz masculina (Marcio, ElevenLabs) numa take só.
 Do primeiro ao penúltimo segundo é um vídeo de conteúdo normal: sem grupo, sem preço, sem "promoção". O grupo entra só na chamada final.
@@ -18,7 +18,7 @@ Do primeiro ao penúltimo segundo é um vídeo de conteúdo normal: sem grupo, s
 | 3 | 10–22 s | **O dado vira objeto** | números curtos e redondos, um por vez, cada um com um objeto ou rótulo na tela |
 | 4 | 22–30 s | **"Então…" + o que fazer** | 2 ou 3 passos concretos ("primeiro… segundo… terceiro…") ou a regra prática |
 | 5 | 30–35 s | **Virada curta** | a consequência boa em uma frase, com graça ("agora quem pergunta o nome do perfume é ela") |
-| 6 | 35–40 s | **Chamada fixa** | "Quer os achadinhos masculinos que a gente garimpa todo dia? Comenta GRUPO que eu te mando o link." |
+| 6 | 35–40 s | **Chamada fixa** | "Quer as ofertas masculinas que a gente garimpa todo dia? Comenta GRUPO que eu te mando o link." |
 
 Regras de texto:
 - Voz de **amigo que pesquisou**: direta, sem sermão e sem "você está errado". Frases curtas, que façam sentido em pedaços de 2 palavras (é assim que a legenda aparece).
@@ -38,11 +38,11 @@ Regras de texto:
 - **Pílula da fonte** azul, na palavra em que a fonte é dita, por 3–4 s.
 - **Checklist** que cresce nos passos ("FIXAÇÃO ✓ hidratante ✓ …"), **carimbo** vermelho no erro ("NÃO ESFREGA"), **rótulo verde ✓** no certo, **etiquetas** nos objetos.
 - **Legenda** de 1 a 2 palavras, branca com contorno; cores: vermelho = erro, verde = certo, azul = fonte/número, dourado = passos e grupo.
-- **Chamada**: faixa dourada "COMENTA GRUPO 👇" e a marca "Achadinhos 2R · Acessórios Masculinos" (o `K.chamada` já faz).
+- **Chamada**: faixa laranja "COMENTA GRUPO 👇" e a marca "2R Clube de Ofertas · Estilo Masculino" (o `K.chamada` já faz).
 
 ## Legenda do post
-Blocos separados por linha em branco: (1) a frase de gancho, (2) o que o vídeo ensina em 1 ou 2 linhas, (3) "Quer os achadinhos masculinos que a gente garimpa todo dia?
-Hoje tem [produto] de R$ X por R$ Y. Comenta GRUPO que eu te mando o link 🔗", (4) 3 a 5 hashtags (#achadinhosmasculinos sempre).
+Blocos separados por linha em branco: (1) a frase de gancho, (2) o que o vídeo ensina em 1 ou 2 linhas, (3) "Quer as ofertas masculinas que a gente garimpa todo dia?
+Hoje tem [produto] de R$ X por R$ Y. Comenta GRUPO que eu te mando o link 🔗", (4) 3 a 5 hashtags (#clubedeofertas sempre).
 
 
 ## Regra do perfume (Arthur, 10/12)

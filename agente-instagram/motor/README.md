@@ -1,4 +1,4 @@
-# Motor de vídeo · Reels Achadinhos 2R · Acessórios Masculinos
+# Motor de vídeo · Reels 2R Clube de Ofertas · Estilo Masculino
 
 - `caixa/`: o estilo dos vídeos, a caixa 3D (three.js + GSAP, render pelo HyperFrames). Tudo sobre ele em `caixa/README.md`.
 - `voz.py`: a voz da Bea (ElevenLabs, `eleven_v4`, voice_id `cabLxBh81HurPAAJfEHo`) numa take só, com o tempo de cada palavra:

@@ -1,4 +1,4 @@
-// Kit da caixa 3D · Achadinhos 2R · Acessórios Masculinos.
+// Kit da caixa 3D · 2R Clube de Ofertas · Estilo Masculino.
 // Diorama isométrico escuro (marinho, grafite, nogueira) com detalhes dourados da logo: renderer, caixa, salas, objetos,
 // elenco, câmera, giro, camada de texto e chamada final. Cada vídeo escreve só o seu cena.js (ver README.md e exemplos/).
 import * as THREE from "three";

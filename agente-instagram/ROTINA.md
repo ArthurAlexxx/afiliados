@@ -1,4 +1,4 @@
-# Rotina do agente de Reels · Achadinhos 2R · Acessórios Masculinos
+# Rotina do agente de Reels · 2R Clube de Ofertas · Estilo Masculino
 
 Desde 10/12 os Reels do Instagram são do nicho masculino (perfume, relógio, moda, tênis e acessórios). O nicho de bebê saiu dos vídeos.
 Cada execução agendada é uma sessão nova na nuvem, com este repositório. Ela não lembra das anteriores: tudo o que importa está nesta pasta e na pauta do painel.
@@ -12,7 +12,7 @@ Cada execução agendada é uma sessão nova na nuvem, com este repositório. El
 ## Antes de tudo
 1. Ler `molde.md` (o molde dos roteiros), `banco-de-temas.md`, `licoes-videos-virais.md`, `referencias.md`, `motor/caixa/README.md` e `contrato-api.md`.
 2. `PAINEL=https://painel-production-70761ccd.up.railway.app` e `IG_AGENT_TOKEN` no ambiente; todas as chamadas com `Authorization: Bearer $IG_AGENT_TOKEN`. Sem o token, parar e dizer isso no resumo final.
-3. Fuso: America/Sao_Paulo. Grupo do nicho: `JID=120363432985406365@g.us` (Achadinhos 2R · Acessórios Masculinos).
+3. Fuso: America/Sao_Paulo. Grupo do nicho: `JID=120363432985406365@g.us` (2R Clube de Ofertas · Estilo Masculino).
 
 ## Domingo: roteiros da semana
 1. **Análise da semana** (`GET /api/instagram/insights?period=7`): o formato e o tema que deram mais views, retenção e comentários GRUPO entram em `aprendizados.md` como "fórmula da casa" e passam na frente na escolha dos temas.
@@ -21,7 +21,7 @@ Cada execução agendada é uma sessão nova na nuvem, com este repositório. El
 3. **Fonte conferida**: abrir a fonte de cada tema (fabricante, marca, norma técnica, entidade médica, museu, reportagem séria) e conferir o número antes de escrever.
    Número que não dá para conferir sai do roteiro. A fonte vai no campo `fonte` (nome + link) e aparece na pílula da tela.
 4. **Roteiro** no molde: 95 a 105 palavras (uns 40 s com o Marcio), terminando sempre na chamada fixa:
-   "Quer os achadinhos masculinos que a gente garimpa todo dia? Comenta GRUPO que eu te mando o link."
+   "Quer as ofertas masculinas que a gente garimpa todo dia? Comenta GRUPO que eu te mando o link."
    Cada fala tem que dar para desenhar na caixa 3D (salas, objetos e elenco do `motor/caixa/README.md`); se faltar peça, ela é criada no dia do vídeo.
 5. **Produto da legenda**: na grade do grupo masculino (`GET $PAINEL/api/grade?jid=$JID&day=AAAA-MM-DD`, campo `rows`), um produto ligado ao tema (perfume no vídeo de perfume, relógio no de relógio etc.),
    de preferência com `pct` ≥ 30. Ele vai só na `legenda_post` (de/por), nunca no vídeo. Na madrugada o gerador confere o preço de novo.

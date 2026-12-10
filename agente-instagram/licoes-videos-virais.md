@@ -1,4 +1,4 @@
-# Lições dos Reels (Achadinhos 2R · Acessórios Masculinos)
+# Lições dos Reels (2R Clube de Ofertas · Estilo Masculino)
 
 Arquivo vivo: cada vídeo revisado pelo Arthur acrescenta lições aqui. Ler antes de começar o próximo. As lições abaixo vieram
 dos vídeos de 05 a 10/12 (nicho de bebê) e continuam valendo para qualquer nicho.
