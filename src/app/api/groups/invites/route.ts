@@ -48,7 +48,7 @@ export async function POST(req: Request) {
         db()
           .prepare(
             `INSERT INTO groups (jid, name, role, promo, follow, watermark) VALUES (?, ?, 'source', 0, 0, 1)
-             ON CONFLICT(jid) DO UPDATE SET role = CASE WHEN groups.role IN ('destination','deals','general','baby','babysource') THEN groups.role ELSE 'source' END, name = excluded.name`,
+             ON CONFLICT(jid) DO UPDATE SET role = CASE WHEN groups.role IN ('destination','deals','general','baby','babysource','men','mensource') THEN groups.role ELSE 'source' END, name = excluded.name`,
           )
           .run(jid, subject);
         const via = viaDoGrupo(jid);

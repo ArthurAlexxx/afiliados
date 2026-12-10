@@ -25,7 +25,7 @@ const ehPapel = (v: unknown): v is Papel => PAPEIS.includes(v as Papel);
 async function statusDo(papel: Papel, url: string): Promise<NumeroStatus> {
   const evo = evoDe(papel);
   const conta = db()
-    .prepare("SELECT COUNT(*) n, SUM(role IN ('source','babysource')) f FROM groups WHERE ',' || via || ',' LIKE ?")
+    .prepare("SELECT COUNT(*) n, SUM(role IN ('source','babysource','mensource')) f FROM groups WHERE ',' || via || ',' LIKE ?")
     .get(`%,${evo.instance},%`) as { n: number; f: number | null };
   const out: NumeroStatus = { papel, instance: evo.instance, criado: true, state: "close", webhook: false, grupos: conta.n, fontes: conta.f || 0 };
   try {

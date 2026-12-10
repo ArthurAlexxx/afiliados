@@ -95,7 +95,7 @@ export async function entrarEArquivar(convites: string[], intervaloMs = 45_000):
       out.push({ grupo: nome, jid, status: `erro: ${(e as Error).message.slice(0, 160)}` });
     }
   }
-  const fontes = db().prepare("SELECT jid, name FROM groups WHERE role IN ('source','babysource')").all() as { jid: string; name: string }[];
+  const fontes = db().prepare("SELECT jid, name FROM groups WHERE role IN ('source','babysource','mensource')").all() as { jid: string; name: string }[];
   for (const g of fontes) {
     if (feitos.has(g.jid) || !(await estaNoGrupo(evo, g.jid))) continue;
     marcarVia(g.jid, evo.instance);
