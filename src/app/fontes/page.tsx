@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Ban, Camera, ChevronDown, ExternalLink, ImageOff, ShieldCheck, TriangleAlert } from "lucide-react";
+import { Ban, Camera, Layers, ChevronDown, ExternalLink, ImageOff, ShieldCheck, TriangleAlert } from "lucide-react";
 import { useApi } from "@/lib/client";
 import { cn } from "@/lib/utils";
 import { Skel } from "@/components/ui/skeleton";
@@ -64,6 +64,24 @@ function Oferta({ it, destino, nova, agora }: { it: PreviaItem; destino: string 
         </div>
         {nova ? <span className="shrink-0 rounded-full bg-primary px-2.5 py-1 text-[10.5px] font-bold text-white">Nova</span> : null}
       </header>
+      {it.fontes.length > 1 ? (
+        <div className="mb-3 rounded-2xl bg-primary-soft px-3 py-2 text-[12px]">
+          <p className="flex items-center gap-1.5 font-semibold text-primary">
+            <Layers className="size-3.5 shrink-0" /> Veio de {it.fontes.length} grupos · vira 1 post só
+          </p>
+          <ul className="mt-1 space-y-0.5 text-foreground/80">
+            {it.fontes.map((f, i) => (
+              <li key={i} className="flex min-w-0 justify-between gap-2">
+                <span className="truncate">{f.grupo}</span>
+                <span className="shrink-0 tabular-nums text-muted-foreground">
+                  {horaDe(f.quando)}
+                  {f.por ? ` · ${brl(f.por)}` : ""}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
       {it.nicho && !it.nicho.ok ? (
         <div className="mb-3 flex items-start gap-2 rounded-2xl bg-danger/10 px-3 py-2 text-[12px] text-danger">
           <Ban className="mt-0.5 size-3.5 shrink-0" />
@@ -180,10 +198,11 @@ export default function FontesAoVivo() {
 
   const carregando = loading || !data || !data.horas || data.horas !== horas;
   const fora = (data?.itens || []).filter((i) => i.nicho && !i.nicho.ok);
-  const itens = (data?.itens || []).filter((i) => (!grupo || i.grupoJid === grupo) && (verFora || !(i.nicho && !i.nicho.ok)));
+  const itens = (data?.itens || []).filter((i) => (!grupo || i.fontes.some((f) => f.grupoJid === grupo)) && (verFora || !(i.nicho && !i.nicho.ok)));
   const total = data?.itens.length || 0;
   const montados = data?.itens.filter((i) => i.ok && i.nicho?.ok !== false).length || 0;
   const outras = data?.grupos.reduce((a, g) => a + g.outras, 0) || 0;
+  const mensagensMl = data?.grupos.reduce((a, g) => a + g.ml, 0) || 0;
 
   return (
     <main className="min-h-dvh bg-background">
@@ -223,7 +242,7 @@ export default function FontesAoVivo() {
 
         <section className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-4">
           {[
-            { k: "Ofertas do ML", v: total },
+            { k: `Produtos do ML (${mensagensMl} msgs)`, v: total },
             { k: "Entrariam no grupo", v: montados },
             { k: "Fora do nicho", v: fora.length },
             { k: "Outras lojas (fora)", v: outras },

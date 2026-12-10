@@ -45,6 +45,8 @@ export type PreviaItem = {
   /** foto oficial escolhida (mlstatic ou foto de cena nossa) e de onde ela veio */
   foto: string | null;
   fotoPor: "arthur" | "cena" | "agente" | "anuncio" | null;
+  /** todos os grupos que mandaram este produto (um copia do outro): sai 1 post só, com a melhor informação */
+  fontes: { grupo: string; grupoJid: string; quando: number; de: number | null; por: number | null }[];
   /** agente do nicho (Mamãe & Bebê): null = não deu para julgar (sem link convertido) */
   nicho: { ok: boolean; motivo: string } | null;
   texto: string;
@@ -53,7 +55,7 @@ export type PreviaItem = {
 export type PreviaGrupo = { jid: string; nome: string; lidas: number; ml: number; outras: number; semLink: number; erro: string | null };
 export type Previa = { geradoEm: number; horas: number; destino: string | null; grupos: PreviaGrupo[]; itens: PreviaItem[] };
 
-type Base = Omit<PreviaItem, "texto" | "titulo" | "fotoPor" | "nicho"> & { tituloML: string; canonical: string | null };
+type Base = Omit<PreviaItem, "texto" | "titulo" | "fotoPor" | "nicho" | "fontes"> & { tituloML: string; canonical: string | null };
 
 type G = typeof globalThis & { __previaCache?: Map<string, { at: number; v: Base }>; __previaRodando?: Map<string, Promise<Previa>> };
 const g = globalThis as G;
@@ -161,6 +163,41 @@ async function melhorFoto(b: Base): Promise<FotoEscolhida | null> {
   return v;
 }
 
+/** Chave do produto para juntar cópias: o anúncio/catálogo do ML; sem ele, o título (anúncio e catálogo do mesmo item). */
+const chaveDe = (b: Base) => (b.ok && b.pkey ? normKey(b.pkey) : `msg:${b.id}`);
+const chaveTitulo = (b: Base) => (b.ok && b.tituloML ? `t:${b.tituloML.toLowerCase().replace(/[^a-z0-9à-ú]+/g, " ").trim()}` : null);
+
+/**
+ * Grupos copiam a oferta um do outro (Arthur, 10/dez): o mesmo produto vira 1 post só. As informações se somam:
+ * vale o menor POR e o maior DE acima dele (o desconto que um grupo deu e o outro não); a foto, o link e o texto
+ * base são da primeira vez que a oferta apareceu.
+ */
+function juntar(bases: Base[]): (Base & { fontes: PreviaItem["fontes"] })[] {
+  const porChave = new Map<string, Base & { fontes: PreviaItem["fontes"] }>();
+  const porTitulo = new Map<string, string>();
+  for (const b of [...bases].sort((x, y) => x.quando - y.quando)) {
+    const fonte = { grupo: b.grupo, grupoJid: b.grupoJid, quando: b.quando, de: b.de, por: b.por };
+    const t = chaveTitulo(b);
+    const k = porChave.has(chaveDe(b)) ? chaveDe(b) : (t && porTitulo.get(t)) || chaveDe(b);
+    const ja = porChave.get(k);
+    if (!ja) {
+      porChave.set(k, { ...b, fontes: [fonte] });
+      if (t) porTitulo.set(t, k);
+      continue;
+    }
+    ja.fontes.push(fonte);
+    if (!ja.foto && b.foto) ja.foto = b.foto;
+    const pors = ja.fontes.map((f) => f.por).filter((x): x is number => !!x);
+    const por = pors.length ? Math.min(...pors) : null;
+    const des = ja.fontes.map((f) => f.de).filter((x): x is number => !!x && (!por || x > por));
+    ja.por = por;
+    ja.de = des.length ? Math.max(...des) : null;
+    const pct = ja.de && ja.por ? Math.round((1 - ja.por / ja.de) * 100) : null;
+    ja.pct = pct && pct >= 1 ? pct : null;
+  }
+  return [...porChave.values()];
+}
+
 async function emLotes<T, R>(xs: T[], k: number, f: (x: T) => Promise<R>): Promise<R[]> {
   const out: R[] = new Array(xs.length);
   let i = 0;
@@ -224,11 +261,12 @@ async function montar(opts: { horas?: number; porGrupo?: number }): Promise<Prev
     }
   }
 
-  const bases = await emLotes(fila, 4, (x) =>
+  const convertidas = await emLotes(fila, 4, (x) =>
     converter(x.id, x.g, x.quando, x.text, x.link).catch(
       (e): Base => ({ id: x.id, grupo: x.g.name, grupoJid: x.g.jid, quando: x.quando, original: x.text, ok: false, erro: (e as Error).message, pkey: null, canonical: null, tituloML: telegramTitle(x.text) || "", de: null, por: null, pct: null, linkOriginal: x.link, linkNosso: null, foto: null }),
     ),
   );
+  const bases = juntar(convertidas);
 
   // nome curto e frase: os mesmos agentes da grade (guardam por produto; cada um vai ao Claude uma vez só)
   const comChave = bases.filter((b) => b.ok && b.pkey && b.tituloML).map((b) => ({ pkey: b.pkey!, titulo: b.tituloML }));
@@ -252,8 +290,10 @@ async function montar(opts: { horas?: number; porGrupo?: number }): Promise<Prev
   );
 
   const destino = feedGroup("baby");
+  // mais recente primeiro (pela última vez que algum grupo mandou)
+  const ultima = (b: (typeof bases)[number]) => Math.max(...b.fontes.map((f) => f.quando));
   const itens: PreviaItem[] = bases
-    .sort((a, b) => b.quando - a.quando)
+    .sort((a, b) => ultima(b) - ultima(a))
     .map(({ tituloML, canonical: _c, ...b }) => {
       const f = fotos.get(b.id);
       const v = b.pkey ? vereditos.get(b.pkey) : undefined;
