@@ -244,8 +244,8 @@ export function criarCaixa({ tl, DUR, W }) {
     leo: (o = {}) => P.pessoa({ afro: true, cabelo: "#3A241C", barba: "#3A241C", pele: "#F0A066", roupaCor: "#231A17", calca: "#2B3159", relogio: true, ...o }),
     // Caio, o amigo: cabelo curto com topete, óculos de grau, camisa verde-oliva, calça bege, tênis preto
     caio: (o = {}) => P.pessoa({ topete: true, cabelo: "#1E1612", pele: "#C68A62", oculos: "#1E2129", roupaCor: "#5E6B3E", gola: "#4A5530", botoes: "#E9E4DA", calca: "#B8A27C", filete: "#D6C6A6", tenis: "#2A2D35", sola: "#F2F0EA", ...o }),
-    // Bia, a namorada do Léo: cabelo comprido escuro, blusa vinho, calça clara
-    bia: (o = {}) => P.pessoa({ longo: true, cabelo: "#2A1A16", sobrancelha: "#2A1A16", pele: "#D69C78", roupaCor: "#7A2E3A", calca: "#CDBBA0", filete: "#E6D8C2", tenis: "#F2ECEE", ...o }),
+    // Bia, a namorada do Léo: cabelo comprido castanho com franja de lado, sobrancelha fina, cílios, batom, brinco dourado, blusa vinho, calça clara
+    bia: (o = {}) => P.pessoa({ feminina: true, longo: true, cabelo: "#3B2219", sobrancelha: "#3B2219", pele: "#D9A07C", roupaCor: "#8A2F45", gola: "#A8465C", calca: "#D9CBB4", filete: "#EDE3D2", tenis: "#F4EEF0", ...o }),
     // o tio (o senso comum de antigamente, depois aliado): grisalho, bigode, camisa social azul-clara, calça cinza, cinto, relógio prateado
     tio: (o = {}) => P.pessoa({ cabelo: "#BDB5AE", bigode: "#BDB5AE", sobrancelha: "#9A928A", pele: "#E8B896", roupaCor: "#A9C3DE", manga: "longa", gola: "#FFFFFF", botoes: "#FFFFFF", calca: "#5A5E66", cinto: "#3A2418",
       tenis: "#5A3A24", sola: "#3A2418", relogio: { caixa: "#C9CED6", pulseira: "#5A3A24", mostrador: "#F2F0EA", indice: "#2A2A2A" }, ...o }),

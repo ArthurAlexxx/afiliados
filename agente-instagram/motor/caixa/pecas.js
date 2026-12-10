@@ -31,12 +31,19 @@ export function criarPecas(THREE, { mesh, rbox, MOD }) {
       mesh(bola(0.032, 1, 0.002), ink, sx * 0.085, 0.03, z, olhos).scale.set(1, 1.2, 0.5);
       mesh(bola(0.01, 0, 0), white, sx * 0.085 + 0.01, 0.045, z + 0.014, olhos);
       const a = mesh(rbox(0.05, 0.012, 0.01, 0.004), ink, sx * 0.085, 0.025, z, fechados); a.rotation.z = sx * 0.15;
-      const sb = mesh(bloco(0.085, 0.026, 0.03, 0.01, 0.004), L(o.sobrancelha || "#2A1A14", 0.9), sx * 0.09, 0.105, z, h); sb.rotation.z = -sx * 0.05; h.userData.sobr.push(sb);
+      if (o.feminina) { // sobrancelha fina arqueada, cílios, blush e brinco
+        const sb = new THREE.Group(); sb.position.set(sx * 0.09, 0.1, z + 0.012); h.add(sb); h.userData.sobr.push(sb);
+        for (const [dx, rz] of [[-0.02, sx * 0.22], [0.022, -sx * 0.18]]) mesh(bloco(0.046, 0.013, 0.02, 0.004, 0.001), L(o.sobrancelha || "#3A2418", 0.9), sx * dx, 0, 0, sb).rotation.z = rz;
+        for (const k of [0, 1]) { const c = mesh(rbox(0.018, 0.006, 0.006, 0.002), ink, sx * (0.105 + k * 0.006), 0.058 - k * 0.012, z + 0.004, olhos); c.rotation.z = sx * (0.6 + k * 0.4); }
+        mesh(bola(0.03, 1, 0.002), L(o.blush || "#E58C84", 0.9), sx * 0.125, -0.06, z - 0.006, h).scale.set(1.2, 0.7, 0.3);
+        mesh(bola(0.014, 0, 0), new THREE.MeshStandardMaterial({ color: "#E3B341", roughness: 0.3, metalness: 0.7, flatShading: true }), sx * 0.228, -0.07, 0.0, h);
+      } else { const sb = mesh(bloco(0.085, 0.026, 0.03, 0.01, 0.004), L(o.sobrancelha || "#2A1A14", 0.9), sx * 0.09, 0.105, z, h); sb.rotation.z = -sx * 0.05; h.userData.sobr.push(sb); }
     }
-    const nariz = mesh(new THREE.ConeGeometry(0.034, 0.05, 4), L(o.nariz || "#7A3B3B", 0.6), 0, -0.035, z + 0.02, h); nariz.rotation.set(Math.PI / 2, Math.PI / 4, 0);
+    const nariz = mesh(new THREE.ConeGeometry(o.feminina ? 0.022 : 0.034, o.feminina ? 0.034 : 0.05, 4), L(o.nariz || (o.feminina ? "#B9705A" : "#7A3B3B"), 0.6), 0, -0.035, z + 0.014, h); nariz.rotation.set(Math.PI / 2, Math.PI / 4, 0);
     const bz = o.barba ? 0.238 : 0.214;
     const boca = new THREE.Group(); boca.position.set(0, -0.12, bz); h.add(boca);
-    mesh(rbox(0.07, 0.02, 0.01, 0.007), L("#3A1414", 0.6), 0, 0, 0, boca);
+    if (o.feminina) { const lb = L(o.batom || "#B4475A", 0.5); mesh(bloco(0.064, 0.014, 0.012, 0.005, 0.001), lb, 0, 0.006, 0, boca); mesh(bloco(0.054, 0.016, 0.012, 0.006, 0.001), lb, 0, -0.008, 0, boca); }
+    else mesh(rbox(0.07, 0.02, 0.01, 0.007), L("#3A1414", 0.6), 0, 0, 0, boca);
     const aberta = new THREE.Group(); aberta.position.set(0, -0.125, bz); aberta.visible = false; h.add(aberta);
     mesh(bola(0.045, 1, 0.003), L("#3A1414", 0.6), 0, 0, 0, aberta).scale.set(0.85, 1.25, 0.3);
     mesh(bola(0.024, 1, 0.002), L("#C46F74", 0.6), 0, -0.024, 0.008, aberta).scale.set(1.2, 0.7, 0.4);
@@ -56,8 +63,13 @@ export function criarPecas(THREE, { mesh, rbox, MOD }) {
     mesh(bloco(0.44, 0.22, 0.1, 0.04, 0.015), m, 0, 0.04, -0.19, h);
     for (const sx of [-1, 1]) mesh(bloco(0.05, 0.12, 0.2, 0.02, 0.01), m, sx * 0.215, 0.1, -0.04, h);
     if (o.topete) { const t = mesh(bola(0.1, 1, 0.02), m, -0.04, 0.25, 0.1, h); t.scale.set(1.5, 0.6, 1.0); }
-    if (o.longo) { mesh(bloco(0.46, 0.5, 0.12, 0.05, 0.02), m, 0, -0.1, -0.18, h); for (const sx of [-1, 1]) mesh(bloco(0.08, 0.42, 0.2, 0.03, 0.015), m, sx * 0.225, -0.08, -0.04, h);
-      [[-0.12, 0.12], [0.0, 0.14], [0.12, 0.12]].forEach(([x, w]) => mesh(bloco(w, 0.08, 0.06, 0.02, 0.01), m, x, 0.17, 0.19, h)); }
+    if (o.longo) { // cabelo comprido com risca de lado: franja varrida (acima das sobrancelhas), mechas emoldurando o rosto até o peito
+      mesh(bola(0.25, 2, 0.02), m, 0, 0.165, -0.06, h).scale.set(1.04, 0.74, 1.04);
+      mesh(lp(new THREE.CylinderGeometry(0.2, 0.17, 0.62, 7, 3), 0.025), m, 0, -0.17, -0.12, h).scale.set(1.18, 1, 0.62);
+      const f1 = mesh(bloco(0.3, 0.08, 0.09, 0.035, 0.012), m, -0.05, 0.245, 0.17, h); f1.rotation.set(0.35, 0, 0.2);
+      const f2 = mesh(bloco(0.16, 0.07, 0.08, 0.03, 0.01), m, 0.11, 0.25, 0.16, h); f2.rotation.set(0.35, 0, -0.1);
+      for (const sx of [-1, 1]) { const l = mesh(lp(new THREE.CylinderGeometry(0.055, 0.035, 0.52, 6, 3), 0.018), m, sx * 0.21, -0.14, 0.05, h); l.rotation.z = sx * 0.05; l.scale.z = 1.3; }
+    }
   }
 
   // ---------- mão: palma (costas para +z), 4 dedos de 2 falanges e polegar; dobram para a palma (-z)
@@ -89,7 +101,7 @@ export function criarPecas(THREE, { mesh, rbox, MOD }) {
 
   // ---------- braço: ombro com manga (barra), braço de pele, cotovelo, antebraço, pulso (relógio no esquerdo) e mão
   function braco(g, sx, o, pele) {
-    const ombro = new THREE.Group(); ombro.position.set(sx * 0.232, 0.755, 0); g.add(ombro);
+    const ombro = new THREE.Group(); ombro.position.set(sx * (o.feminina ? 0.205 : 0.232), 0.755, 0); g.add(ombro);
     const longa = o.manga === "longa" || o.jaqueta, mc = o.jaqueta || o.roupaCor, manga = L(mc, 0.9);
     mesh(bola(0.072, 1, 0.006), manga, 0, -0.012, 0, ombro).scale.set(1, 0.9, 1);
     if (longa) mesh(tubo(0.066, 0.056, 0.23), manga, 0, -0.01, 0, ombro);
@@ -108,7 +120,7 @@ export function criarPecas(THREE, { mesh, rbox, MOD }) {
 
   // ---------- pessoa (adulto, ~1,3 de altura; o chão é y = 0)
   // opções: roupaCor (camiseta), calca, filete (barra e bolsos), tenis (cor), sola, pele, cabelo (cor) + afro | curto (padrão) | longo | careca | topete,
-  //   bone (cor), corrente ("ouro" | "prata"), barba, bigode, sobrancelha, jaqueta (cor, mangas compridas), manga ("longa"), gola, botoes, relogio (true ou cores do modelo), oculos, oculosSol, vestido, cinto
+  //   feminina (rosto, cabelo e ombros femininos; blush, batom), bone (cor), corrente ("ouro" | "prata"), barba, bigode, sobrancelha, jaqueta (cor, mangas compridas), manga ("longa"), gola, botoes, relogio (true ou cores do modelo), oculos, oculosSol, vestido, cinto
   function pessoa(o) {
     const g = new THREE.Group();
     const pele = L(o.pele || "#F0A066", 0.75), corCab = o.cabelo || "#2E1C16", jeans = o.calca || "#2B3159", filete = o.filete || tom(jeans, 1.75);
@@ -127,7 +139,7 @@ export function criarPecas(THREE, { mesh, rbox, MOD }) {
     // tronco: camiseta facetada com barra e gola canelada (ou vestido)
     const tc = o.roupaCor;
     if (o.vestido) { const v = mesh(lp(new THREE.CylinderGeometry(0.2, 0.25, 0.5, 8, 2, false, Math.PI / 8), 0.008), L(tc, 0.9), 0, 0.53, 0, g); v.scale.z = 0.66; }
-    else { const t = mesh(lp(new THREE.CylinderGeometry(0.212, 0.19, 0.3, 8, 3, false, Math.PI / 8), 0.008), L(tc, 0.9), 0, 0.645, 0, g); t.scale.z = 0.64;
+    else { const t = mesh(lp(new THREE.CylinderGeometry(0.212, 0.19, 0.3, 8, 3, false, Math.PI / 8), 0.008), L(tc, 0.9), 0, 0.645, 0, g); t.scale.z = 0.64; if (o.feminina) t.scale.x = 0.88;
       const b = mesh(lp(new THREE.CylinderGeometry(0.195, 0.197, 0.034, 8, 1, false, Math.PI / 8), 0.003), L(tom(tc, 1.35), 0.9), 0, 0.49, 0, g); b.scale.z = 0.66; }
     const gola = mesh(new THREE.TorusGeometry(0.066, 0.014, 4, 8), L(o.gola || tom(tc, 1.35), 0.9), 0, 0.795, 0.005, g); gola.rotation.x = Math.PI / 2; gola.scale.y = 0.85;
     if (o.jaqueta) for (const sx of [-1, 1]) mesh(lp(rbox(0.15, 0.36, 0.28, 0.04), 0.008), L(o.jaqueta, 0.85), sx * 0.13, 0.64, 0.003, g);
@@ -201,7 +213,7 @@ export function criarPecas(THREE, { mesh, rbox, MOD }) {
     const aberta = ["aberta", "susto", "rindo"].includes(nome); r.boca.visible = !aberta; r.aberta.visible = aberta;
     r.aberta.scale.setScalar(nome === "susto" ? 1.25 : 1);
     (h.userData.sobr || []).forEach((s, i) => { s.rotation.z = nome === "desconfiado" ? (i ? -0.3 : 0.05) : nome === "susto" ? (i ? -0.12 : 0.12) : (i ? -0.05 : 0.05);
-      s.position.y = nome === "susto" || nome === "cheirando" ? 0.125 : 0.105; });
+      s.position.y = (nome === "susto" || nome === "cheirando" ? 0.02 : 0) + (s.isGroup ? 0.1 : 0.105); });
   }
   return { pessoa, aplicarPose, maoPose, andar, expr, POSES, MAOS, lp, L };
 }
