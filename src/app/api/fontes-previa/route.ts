@@ -20,9 +20,20 @@ export async function GET(req: Request) {
   }
 }
 
-/** POST {nicho, ligado: boolean} → liga/desliga os posts das fontes do nicho (o robô da grade manda a próxima oferta pronta). */
+/**
+ * POST {nicho, ligado: boolean} → liga/desliga os posts das fontes do nicho (o robô da grade manda a próxima oferta pronta).
+ * POST {testar: url} → troca um link de oferta pelo nosso, do mesmo jeito que as fontes (para conferir um encurtador novo).
+ */
 export async function POST(req: Request) {
-  const b = (await req.json().catch(() => ({}))) as { nicho?: string; ligado?: boolean };
+  const b = (await req.json().catch(() => ({}))) as { nicho?: string; ligado?: boolean; testar?: string };
+  if (b.testar) {
+    const { isMeliUrl } = await import("@/lib/links");
+    if (!isMeliUrl(b.testar)) return Response.json({ ok: false, error: "Não é link do Mercado Livre" });
+    const { convertMeliLink } = await import("@/lib/affiliate");
+    const { getSettings } = await import("@/lib/settings");
+    const c = await convertMeliLink(b.testar, getSettings(), { semPagina: true });
+    return Response.json({ ok: c.ok, resolvido: c.resolved, nosso: c.affiliateUrl, titulo: c.title, erro: c.error });
+  }
   const nicho = nichoFonte(b.nicho).id;
   setFontesNaGrade(nicho, !!b.ligado);
   return Response.json({ ligado: fontesNaGradeLigado(nicho) });
