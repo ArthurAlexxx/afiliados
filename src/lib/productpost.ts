@@ -113,12 +113,63 @@ export async function quadradoDoGrupo(raw: Buffer, size = 1080): Promise<Buffer>
     .toBuffer();
 }
 
+/**
+ * Foto ocupando o quadrado todo (Arthur, 10/dez, Acessórios Masculinos: "as imagens ocupando o quadrado completo do post"
+ * e "melhorar a qualidade da imagem"). Nicho com NichoFonte.fotoCheia; o Mamãe & Bebê segue com quadradoDoGrupo.
+ * - Fundo liso (estúdio, o comum no ML): corta o fundo em volta do produto e amplia o produto até quase a borda, no
+ *   mesmo fundo. O produto fica inteiro e grande, sem faixa sobrando.
+ * - Foto com cenário: preenche o quadrado e corta o que sobra pelo lado de menos interesse (sharp "attention").
+ * Ampliação com lanczos3 e um pouco de nitidez quando a foto cresce.
+ */
+export async function quadradoCheio(raw: Buffer, size = 1080): Promise<Buffer> {
+  const src = await sharp(raw, { failOn: "none" }).rotate().flatten({ background: "#ffffff" }).png().toBuffer();
+  const m = await sharp(src).metadata();
+  const W = m.width || size, H = m.height || size;
+  // cor das 4 bordas (miniatura): lisa = fundo de estúdio
+  const n = 120;
+  const { data } = await sharp(src).resize(n, n, { fit: "fill" }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const px: number[][] = [];
+  for (let y = 0; y < n; y++)
+    for (let x = 0; x < n; x++)
+      if (y < 2 || y >= n - 2 || x < 2 || x >= n - 2) {
+        const i = (y * n + x) * 3;
+        px.push([data[i], data[i + 1], data[i + 2]]);
+      }
+  const med = [0, 1, 2].map((c) => px.map((p) => p[c]).sort((a, b) => a - b)[px.length >> 1]);
+  const liso = px.filter((p) => Math.abs(p[0] - med[0]) + Math.abs(p[1] - med[1]) + Math.abs(p[2] - med[2]) < 30).length / px.length >= 0.9;
+  const nitido = (img: ReturnType<typeof sharp>, cresceu: boolean) => (cresceu ? img.sharpen({ sigma: 0.7 }) : img);
+  if (!liso) {
+    const cresceu = Math.min(W, H) < size * 0.95;
+    return nitido(sharp(src).resize(size, size, { fit: "cover", position: sharp.strategy.attention, kernel: "lanczos3" }), cresceu).png().toBuffer();
+  }
+  const bg = { r: med[0], g: med[1], b: med[2] };
+  // só o produto (sem o fundo em volta); se o corte falhar ou sobrar quase nada, a foto inteira
+  let prod = src;
+  try {
+    const t = await sharp(src).trim({ background: bg, threshold: 25 }).png().toBuffer({ resolveWithObject: true });
+    if (t.info.width > W * 0.15 && t.info.height > H * 0.15) prod = t.data;
+  } catch {
+    /* fundo sem nada para cortar */
+  }
+  const pm = await sharp(prod).metadata();
+  const pw = pm.width || W, ph = pm.height || H;
+  const caixa = Math.round(size * 0.92); // respiro pequeno para o produto não encostar na borda
+  const cresceu = Math.max(pw, ph) < caixa * 0.95;
+  const fg = await nitido(sharp(prod).resize(caixa, caixa, { fit: "inside", kernel: "lanczos3" }), cresceu).png().toBuffer();
+  const fm = await sharp(fg).metadata();
+  return sharp({ create: { width: size, height: size, channels: 3, background: bg } })
+    .composite([{ input: fg, left: Math.round((size - (fm.width || caixa)) / 2), top: Math.round((size - (fm.height || caixa)) / 2) }])
+    .png()
+    .toBuffer();
+}
+
 /** Foto do post com as etiquetas do grupo (a mesma que vai para o WhatsApp). */
 export async function brandedPostPhoto(jid: string, raw: Buffer, pct: number | null, s: Settings = getSettings()): Promise<Buffer> {
   const g = db().prepare("SELECT role, name FROM groups WHERE jid = ?").get(jid) as { role: string; name: string } | undefined;
   // cada nicho com a sua logo na marca d'água (Mamãe & Bebê, Acessórios Masculinos); grupo com "bebê" no nome é do bebê
   const nicho = nichoDoPapel(g?.role) || (/beb[êe]/i.test(g?.name || "") ? NICHOS_FONTE.bebe : null);
-  raw = await quadradoDoGrupo(raw); // sempre quadrada cheia antes das etiquetas (sem faixas borradas)
+  // sempre quadrada antes das etiquetas; no nicho com foto cheia, o produto ocupa o quadrado todo
+  raw = nicho?.fotoCheia ? await quadradoCheio(raw) : await quadradoDoGrupo(raw);
   const { brand } = await import("./curation.ts");
   return brand(raw, pct, s, "bold", null, nicho ? logoDoNicho(nicho) : null, nicho ? BABY_BRAND : null, true);
 }
