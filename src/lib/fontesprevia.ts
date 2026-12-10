@@ -21,7 +21,7 @@ import { telegramTitle, feedGroup } from "./telegram.ts";
 import { buildText } from "./grade.ts";
 import { fraseDoProduto, gerarFrases } from "./frases.ts";
 import { encurtar, tituloDoPost } from "./nomescurtos.ts";
-import { withBaixou } from "./productpost.ts";
+import { fotoDaFonte, withBaixou } from "./productpost.ts";
 import { PERFUME_ATIVO } from "./ativos.ts";
 import { verificarNicho } from "./nichofiltro.ts";
 import { normKey } from "./gradephotos.ts";
@@ -156,19 +156,20 @@ const FALHA_TTL = 10 * 60_000;
 /** Só a mensagem recente vai ao ML; as antigas ficam com o que já foi lido (depois de um deploy, nada de reconverter 24 h). */
 const NOVA_MS = 15 * 60_000;
 
-async function converter(id: string, grupo: { jid: string; name: string }, quando: number, text: string, link: string): Promise<Base> {
+async function converter(id: string, grupo: { jid: string; name: string }, quando: number, text: string, link: string, temFoto: boolean): Promise<Base> {
   const hit = cache.get(id);
   if (hit && Date.now() - hit.at < (hit.v.ok ? TTL : FALHA_TTL)) return hit.v;
   if (Date.now() - quando > NOVA_MS) throw new Error("Chegou antes do painel subir: não lida (só as dos últimos 15 min vão ao ML)");
   const s = getSettings();
-  const c = await convertMeliLink(link, s, { wantImage: true });
+  // uma ida ao ML por oferta: seguir o link curto até o anúncio e gerar o nosso link; o resto vem da mensagem da fonte
+  const c = await convertMeliLink(link, s, { semPagina: true });
   const parsed = parsePromo(text);
   const por = n(parsed.preco);
   let de = n(parsed.preco_antigo);
   if (de && por && de <= por) de = null;
   const pct = de && por ? Math.round((1 - por / de) * 100) : null;
-  // foto principal do anúncio (og:image): sai como veio, só com a nossa marca d'água no quadrado (Arthur, 10/dez: "tire o robô")
-  const foto = c.image && /^https:\/\/http2\.mlstatic\.com\//.test(c.image) ? c.image : null;
+  // foto da própria mensagem da fonte, baixada do WhatsApp na hora do envio; recebe só o quadrado e a nossa marca d'água
+  const foto = temFoto ? fotoDaFonte(grupo.jid, id) : null;
   const v: Base = {
     id,
     grupo: grupo.name,
@@ -180,7 +181,7 @@ async function converter(id: string, grupo: { jid: string; name: string }, quand
     cupom: cupomDoTexto(text, parsed.cupom),
     pkey: c.productKey || null,
     canonical: c.canonical || null,
-    tituloML: (c.title || "").replace(/\s*[|-]\s*Mercado Liv?re.*$/i, "").trim() || parsed.titulo || telegramTitle(text) || "",
+    tituloML: parsed.titulo || telegramTitle(text) || "",
     de,
     por,
     pct: pct && pct >= 1 ? pct : null,
@@ -335,7 +336,7 @@ async function montar(opts: { horas?: number; porGrupo?: number }): Promise<Prev
   const desde = Date.now() - horas * 3600_000;
   const s = getSettings();
   const grupos: PreviaGrupo[] = [];
-  const fila: { id: string; g: { jid: string; name: string }; quando: number; text: string; link: string }[] = [];
+  const fila: { id: string; g: { jid: string; name: string }; quando: number; text: string; link: string; foto: boolean }[] = [];
 
   const t0 = Date.now();
   // os grupos são lidos 5 por vez (em série, 25 grupos levavam boa parte do tempo da leitura)
@@ -367,12 +368,12 @@ async function montar(opts: { horas?: number; porGrupo?: number }): Promise<Prev
         continue;
       }
       row.ml++;
-      fila.push({ id: m.key?.id || `${gr.jid}-${ts}`, g: gr, quando: ts, text, link: ml[0] });
+      fila.push({ id: m.key?.id || `${gr.jid}-${ts}`, g: gr, quando: ts, text, link: ml[0], foto: !!(m.message as { imageMessage?: unknown } | undefined)?.imageMessage });
     }
   }
 
   const convertidas = await emLotes(fila, 2, (x) =>
-    converter(x.id, x.g, x.quando, x.text, x.link).catch(
+    converter(x.id, x.g, x.quando, x.text, x.link, x.foto).catch(
       (e): Base => ({ id: x.id, grupo: x.g.name, grupoJid: x.g.jid, quando: x.quando, original: x.text, ok: false, erro: (e as Error).message, cupom: null, pkey: null, canonical: null, tituloML: telegramTitle(x.text) || "", de: null, por: null, pct: null, linkOriginal: x.link, linkNosso: null, foto: null }),
     ),
   );
