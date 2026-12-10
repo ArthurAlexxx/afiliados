@@ -94,7 +94,7 @@ async function gruposFonte() {
   }
   const rows = db().prepare("SELECT jid, name, role FROM groups ORDER BY name COLLATE NOCASE").all() as { jid: string; name: string; role: string | null }[];
   return rows.filter((r) => {
-    if (NOSSOS.has(r.role || "") || /achadinhos 2r|2r promos|radar ofertas|teste fontes/i.test(r.name)) return false;
+    if (NOSSOS.has(r.role || "") || /achadinhos 2r|2r promos|radar ofertas/i.test(r.name)) return false;
     if (/perfum/i.test(r.name)) return PERFUME_ATIVO && (r.role === "source" || r.role === "babysource");
     return r.role === "source" || r.role === "babysource" || NOME_BEBE.test(r.name);
   });

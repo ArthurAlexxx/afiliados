@@ -146,10 +146,7 @@ export function fmtTime(iso: string | null, t = tz()) {
 /** Janela de posts do grupo: do bom dia ao boa noite (Mensagens do dia), com a margem. */
 export async function groupWindow(jid: string, day: string) {
   const { getDaily } = await import("./daily.ts");
-  // o grupo espelho de teste não tem Mensagens do dia: segue a janela do grupo de destino das fontes
-  const fontes = await import("./fontesgrade.ts");
-  const ref = jid === fontes.espelhoJid() ? fontes.destinoDasFontes() || jid : jid;
-  const list = (getDaily().groups[ref] || []).filter((m) => m.enabled);
+  const list = (getDaily().groups[jid] || []).filter((m) => m.enabled);
   const morning = list.find((m) => m.kind === "morning")?.time || "07:30";
   const night = list.find((m) => m.kind === "night")?.time || "22:00";
   const c = gradeConfig();
@@ -528,24 +525,22 @@ export async function gradeTick(): Promise<string> {
     const jids = (d.prepare("SELECT DISTINCT jid FROM grade WHERE day = ? AND status = 'queued'").all(day) as { jid: string }[]).map((r) => r.jid);
     const { groupOpen } = await import("./daily.ts");
     const fontes = await import("./fontesgrade.ts");
-    // fontes (lib/fontesgrade): oferta pronta entra na fila do grupo de teste e na do de produção ao mesmo tempo
-    const { destino, espelho } = fontes.gruposDasFontes();
-    // o grupo de teste não tem Mensagens do dia: segue o horário do grupo de produção (7:30 às 23h)
-    const aberto = (j: string) => groupOpen(j === espelho && destino ? destino : j);
-    fontes.enfileirarFontes(day, aberto);
-    for (const j of [destino, espelho]) if (j && !jids.includes(j)) jids.push(j);
+    // fontes (lib/fontesgrade): oferta pronta entra na fila do grupo de destino
+    const destino = fontes.fontesNaGradeLigado() ? fontes.destinoDasFontes() : null;
+    fontes.enfileirarFontes(day, (j) => groupOpen(j));
+    if (destino && !jids.includes(destino)) jids.push(destino);
     for (const jid of jids) {
-      if (!robotOn(jid) && jid !== espelho) continue; // o espelho de teste segue a chave das fontes, não o robô da grade
+      if (!robotOn(jid)) continue;
       // posts das fontes ligados: o grupo posta só o que vem das fontes (Arthur, 10/dez: "não iremos mais usar mineração")
-      if (jid === destino || jid === espelho) {
+      if (jid === destino) {
         const tirados = d
           .prepare("UPDATE grade SET status = 'removed', error = 'Só fontes: a mineração não posta' WHERE day = ? AND jid = ? AND status = 'queued' AND COALESCE(source, '') NOT LIKE ?")
           .run(day, jid, `${fontes.FONTE_PREFIXO}%`);
         if (tirados.changes) log("info", `Grade: ${tirados.changes} post(s) minerado(s) tirados da fila em ${groupName(jid)} (só fontes)`);
-        if (!aberto(jid)) continue;
-        // teste: tudo que está pronto sai na hora. Produção: na ordem de chegada, respeitando o respiro desde o último post
-        // (minGapSec; 0 = sai na hora, igual ao teste: Arthur, 10/dez "ficou pronto pode postar") e o teto (0 = sem teto)
-        for (let r = fontes.proximaDaFila(jid, day); r && (jid === espelho || folga(jid, c)); r = fontes.proximaDaFila(jid, day)) {
+        if (!groupOpen(jid)) continue;
+        // na ordem de chegada, respeitando o respiro desde o último post (minGapSec; 0 = sai na hora: Arthur, 10/dez
+        // "ficou pronto pode postar") e o teto (0 = sem teto)
+        for (let r = fontes.proximaDaFila(jid, day); r && folga(jid, c); r = fontes.proximaDaFila(jid, day)) {
           await sendRow(r);
           if ((d.prepare("SELECT status FROM grade WHERE id = ?").get(r.id) as { status: string }).status === "queued") break;
         }
