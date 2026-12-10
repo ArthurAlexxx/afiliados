@@ -3,6 +3,7 @@
 // elenco, câmera, giro, camada de texto e chamada final. Cada vídeo escreve só o seu cena.js (ver README.md e exemplos/).
 import * as THREE from "three";
 import { criarPecas } from "./pecas.js";
+import { criarModelos } from "./modelos.js";
 
 export const OURO = "#D9AE4E";
 
@@ -30,7 +31,8 @@ export function criarCaixa({ tl, DUR, W }) {
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...rep); t.anisotropy = 4; return t; }
   const TM = (draw, rough = 0.9, w = 512, h = 512, rep = [1, 1]) => new THREE.MeshStandardMaterial({ map: tex(draw, w, h, rep), roughness: rough });
   const g3 = (parent, x = 0, y = 0, z = 0, ry = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; parent.add(g); return g; };
-  const P = criarPecas(THREE, { M, mesh, rbox });
+  const MOD = criarModelos(THREE);
+  const P = criarPecas(THREE, { M, mesh, rbox, MOD });
 
   // ---------- luz: chave quente + recorte frio (clima de loja/closet à noite)
   S.add(new THREE.HemisphereLight("#FFF1E0", "#3A4458", 1.35));
@@ -160,11 +162,13 @@ export function criarCaixa({ tl, DUR, W }) {
     g.userData.listras = c1; return g; }; // barbearia: gire listras.rotation.y
 
   // --- os produtos do nicho (escala de "objeto na mão"; para close, use s maior)
-  O.perfume = (p, x = 0, y = 0, z = 0, s = 1, cor = "#C98A2E") => { const g = g3(p, x, y, z); g.scale.setScalar(s);
-    mesh(rbox(0.13, 0.17, 0.07, 0.025), new THREE.MeshStandardMaterial({ color: "#F2E6C8", roughness: 0.05, transparent: true, opacity: 0.55 }), 0, 0.085, 0, g);
-    const liq = mesh(rbox(0.11, 0.12, 0.055, 0.02), M(cor, 0.2), 0, 0.07, 0, g); mesh(rbox(0.04, 0.03, 0.04, 0.01), ouroM, 0, 0.185, 0, g);
-    const tampa = mesh(rbox(0.07, 0.07, 0.07, 0.015), M("#14181F", 0.25), 0, 0.235, 0, g); mesh(rbox(0.06, 0.035, 0.005, 0.005), M("#14181F", 0.5), 0, 0.09, 0.037, g);
-    g.userData = { tampa, liquido: liq }; return g; }; // em pé; topo a y≈0,27·s
+  // perfume e hidratante das referências (modelos.js); s = escala (1 = tamanho na mão do personagem)
+  O.perfume = (p, x = 0, y = 0, z = 0, s = 1, cor) => { const g = MOD.perfume(cor ? { liquido: cor } : {}); g.position.set(x, y, z); g.scale.setScalar(s); p.add(g); return g; }; // topo a y≈0,25·s; userData { tampa, liquido, bico }
+  O.hidratante = (p, x = 0, y = 0, z = 0, s = 1, ry = 0) => { const g = MOD.hidratante(); g.position.set(x, y, z); g.scale.setScalar(s); g.rotation.y = ry; p.add(g); return g; }; // topo a y≈0,3·s; userData { pump, bico }
+  O.bone = (p, x = 0, y = 0, z = 0, s = 1, ry = 0, cor) => { const g = MOD.bone(cor ? { cor } : {}); g.position.set(x, y, z); g.scale.setScalar(s); g.rotation.y = ry; p.add(g); return g; };
+  // relógio de pulso solto (vitrine): pulseira fechada em volta de x, mostrador para +z; userData.hora(h, m, s)
+  O.relogioPulso = (p, x = 0, y = 0, z = 0, s = 1, ry = 0, cores = {}) => { const g = g3(p, x, y, z, ry); g.scale.setScalar(s); const r = MOD.relogio(cores); r.rotation.z = Math.PI / 2; g.add(r);
+    g.userData = r.userData; return g; }; // centro do pulso na origem: apoie com y ≈ 0,05·s
   // borrifo: nuvem de partículas douradas; anime userData.t de 0 a 1 com tl.to (0 = escondido)
   O.borrifo = (p, cor = "#F2D488") => { const g = g3(p); const pts = []; for (let i = 0; i < 18; i++) { const m = mesh(new THREE.SphereGeometry(0.014 + (i % 3) * 0.006, 8, 6), new THREE.MeshBasicMaterial({ color: cor, transparent: true, opacity: 0.9 }), 0, 0, 0, g);
       m.castShadow = false; m.userData.d = [0.25 + ((i * 37) % 10) / 40, (((i * 53) % 10) / 10 - 0.5) * 0.18, (((i * 71) % 10) / 10 - 0.5) * 0.18]; pts.push(m); }
@@ -195,15 +199,8 @@ export function criarCaixa({ tl, DUR, W }) {
     const visor = (txt = "10:10") => { const x2 = c.getContext("2d"); x2.fillStyle = "#AFC2A6"; x2.fillRect(0, 0, 256, 128); x2.fillStyle = "#1B1E24"; x2.font = "900 86px monospace"; x2.textAlign = "center"; x2.fillText(txt, 128, 98); t.needsUpdate = true; };
     visor(); for (const sx of [-1, 1]) for (const sy of [-1, 1]) mesh(rbox(0.03, 0.03, 0.03, 0.008), M("#C9CED6", 0.3, 0.6), sx * 0.18, 0.15 + sy * 0.08, 0, g);
     g.userData = { luz: mat, visor }; return g; }; // acender: tl.to(g.userData.luz, { emissiveIntensity: 0.8 }, t)
-  O.tenis = (p, x = 0, y = 0, z = 0, ry = 0, s = 1, cor = "#F2F0EA", detalhe = "#1E2129") => { const g = g3(p, x, y, z, ry); g.scale.setScalar(s);
-    mesh(rbox(0.5, 0.06, 0.2, 0.025), M("#E9E4DA", 0.7), 0, 0.03, 0, g); mesh(rbox(0.5, 0.012, 0.205, 0.005), M(detalhe, 0.6), 0, 0.065, 0, g);
-    mesh(rbox(0.34, 0.15, 0.19, 0.05), M(cor, 0.7), -0.06, 0.14, 0, g); mesh(rbox(0.2, 0.09, 0.18, 0.04), M(cor, 0.7), 0.15, 0.11, 0, g);
-    mesh(rbox(0.1, 0.18, 0.17, 0.04), M(cor, 0.7), -0.19, 0.18, 0, g); const lingua = mesh(rbox(0.12, 0.05, 0.12, 0.02), M(cor, 0.7), -0.06, 0.23, 0, g); lingua.rotation.z = 0.3;
-    for (let i = 0; i < 4; i++) for (const sz of [-1, 1]) mesh(rbox(0.015, 0.015, 0.01, 0.005), M(detalhe, 0.5), 0.07 - i * 0.055, 0.19 - i * 0.008, sz * 0.096, g); // ilhoses
-    mesh(rbox(0.012, 0.012, 0.01, 0.005), M(OURO, 0.4), -0.17, 0.215, 0.097, g); // o furinho extra (último ilhós, perto do calcanhar)
-    const risco = mesh(rbox(0.18, 0.03, 0.005, 0.01), M(detalhe, 0.6), -0.04, 0.12, 0.098, g); risco.rotation.z = 0.25;
-    for (let i = 0; i < 4; i++) mesh(rbox(0.012, 0.008, 0.19, 0.004), M("#FFFFFF", 0.7), 0.06 - i * 0.055, 0.2, 0, g); // cadarço
-    return g; }; // de lado, bico para +x; topo a y≈0,27·s
+  // tênis da referência (modelos.js): bico para +z (gire com ry); s = 1 é o tamanho do pé do personagem
+  O.tenis = (p, x = 0, y = 0, z = 0, ry = 0, s = 1, cor) => { const g = MOD.tenis(cor ? { cor } : {}); g.position.set(x, y, z); g.rotation.y = ry; g.scale.setScalar(s); p.add(g); return g; }; // topo a y≈0,13·s
   O.oculos = (p, x = 0, y = 0, z = 0, s = 1, lente = "#14181F") => { const g = g3(p, x, y, z); g.scale.setScalar(s);
     for (const sx of [-1, 1]) { mesh(rbox(0.16, 0.1, 0.02, 0.035), M(lente, 0.1, 0.3), sx * 0.1, 0, 0, g); mesh(rbox(0.02, 0.02, 0.22, 0.008), ouroM, sx * 0.18, 0.03, -0.11, g); }
     mesh(rbox(0.06, 0.015, 0.015, 0.005), ouroM, 0, 0.03, 0, g); return g; };
@@ -211,27 +208,49 @@ export function criarCaixa({ tl, DUR, W }) {
     mesh(rbox(0.07, 0.03, 0.08, 0.01), ouroM, 0.17, 0.03, 0, g); return g; };
   O.carteira = (p, x = 0, y = 0, z = 0, s = 1, cor = "#3A2A20") => { const g = g3(p, x, y, z); g.scale.setScalar(s); mesh(rbox(0.22, 0.04, 0.16, 0.015), M(cor, 0.6), 0, 0.02, 0, g);
     mesh(rbox(0.2, 0.002, 0.005, 0.001), M("#8A6A4A", 0.6), 0, 0.041, 0.06, g); return g; };
-  O.corrente = (p, x = 0, y = 0, z = 0, cor = "#D9DDE3") => { const g = g3(p, x, y, z); for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2;
-      const m = mesh(new THREE.TorusGeometry(0.018, 0.006, 4, 8), M(cor, 0.2, 0.9), Math.cos(a) * 0.14, 0.01, Math.sin(a) * 0.1, g); m.rotation.set(Math.PI / 2, 0, a); }
-    g.userData.cor = (c) => g.children.forEach((m) => m.material.color.set(c)); return g; };
+  // corrente grumet da referência (modelos.js), aberta em gota de frente para +z; tipo "ouro" | "prata" | uma cor
+  O.corrente = (p, x = 0, y = 0, z = 0, s = 1, tipo = "ouro") => { const g = MOD.corrente({ tipo }); g.position.set(x, y, z); g.scale.setScalar(s); p.add(g); return g; };
   O.caixaPresente = (p, x, z, s = 0.3, cor = "#1E2129") => { const g = g3(p, x, 0, z); mesh(rbox(s, s, s, 0.02), M(cor, 0.5), 0, s / 2, 0, g);
     mesh(rbox(s + 0.01, s + 0.01, 0.05, 0.01), ouroM, 0, s / 2, 0, g); mesh(rbox(0.05, s + 0.01, s + 0.01, 0.01), ouroM, 0, s / 2, 0, g); return g; };
   // anel dourado de destaque (pulsa sozinho) em volta de um ponto (pulso, pescoço); mostre com tl.set(anel, { visible: true }, t)
   O.anel = (p, x, y, z, r = 0.12) => { const g = g3(p, x, y, z); const m = mesh(new THREE.TorusGeometry(r, 0.012, 6, 40), new THREE.MeshStandardMaterial({ color: OURO, emissive: OURO, emissiveIntensity: 0.6 }), 0, 0, 0, g);
     m.castShadow = false; m.rotation.y = Math.PI / 4; g.visible = false; quadro((t) => m.scale.setScalar(1 + 0.08 * Math.sin(t * 8))); return g; };
+  // partículas: "quente" (brasas que sobem do atrito), "frio" (cristais que descem), "cheiro" (três fitas de bolinhas que sobem ondulando),
+  // "brilho" (estrelinhas piscando). Anime userData.forca de 0 a 1 com tl.to (0 = escondido). Tudo calculado pelo tempo (render em paralelo).
+  // o: { x, y, z, segue (objeto, ex.: leo.userData.foco.pulso: a nuvem acompanha), tam (1 = escala de pulso; 3–4 = escala de sala), n, raio, cor }
+  const frac = (v) => v - Math.floor(v);
+  const PART = { quente: { n: 24, per: 1.1, cores: ["#FFE08A", "#FF9A3C", "#FF5A2A"] }, frio: { n: 20, per: 1.8, cores: ["#E8F7FF", "#9FD8FF", "#5FB4F0"] },
+    cheiro: { n: 27, per: 2.0, cores: ["#F7DC8C", "#E8B85A", "#FFF3D0"] }, brilho: { n: 10, per: 0.9, cores: ["#FFFFFF", "#FFE7A8"] } };
+  O.particulas = (p, tipo, o = {}) => { const cfg = PART[tipo], tam = o.tam || 1, N = o.n || cfg.n, R0 = (o.raio || 0.045) * tam, g = g3(p, o.x || 0, o.y || 0, o.z || 0);
+    const geo = tipo === "frio" ? new THREE.OctahedronGeometry(0.0065 * tam, 0) : tipo === "brilho" ? new THREE.OctahedronGeometry(0.009 * tam, 0) : new THREE.IcosahedronGeometry(0.0058 * tam, 0);
+    const pts = Array.from({ length: N }, (_, i) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: o.cor || cfg.cores[i % cfg.cores.length], transparent: true, opacity: 0, depthWrite: false,
+      blending: tipo === "frio" ? THREE.NormalBlending : THREE.AdditiveBlending })); m.castShadow = false; g.add(m); if (tipo === "brilho") m.scale.y = 2.2;
+      return { m, i, s1: frac(i * 0.618), s2: frac(i * 0.371 + 0.13), s3: frac(i * 0.773 + 0.41) }; });
+    g.userData.forca = 0; const v = new THREE.Vector3();
+    quadro((t) => { const f = g.userData.forca; g.visible = f > 0.01; if (!g.visible) return;
+      if (o.segue) { o.segue.updateMatrixWorld(true); o.segue.getWorldPosition(v); p.worldToLocal(v); g.position.copy(v); }
+      for (const { m, i, s1, s2, s3 } of pts) { const ph = frac(t / cfg.per + s1), a = s2 * Math.PI * 2 + t * (0.6 + s3); let x, y, z, op, sc = 1;
+        if (tipo === "quente") { const r = R0 * (0.3 + 0.7 * s3) * (1 - ph * 0.5); x = Math.cos(a) * r; z = Math.sin(a) * r; y = ph * 0.16 * tam; op = Math.sin(Math.PI * ph); sc = 1.3 - ph; }
+        else if (tipo === "frio") { const r = R0 * (0.6 + 0.9 * s3); x = Math.cos(a * 0.4) * r; z = Math.sin(a * 0.4) * r; y = (0.08 - ph * 0.14) * tam; op = Math.sin(Math.PI * ph) * 0.95; sc = 0.7 + s2 * 0.8; m.rotation.set(t * 2 + s1 * 6, t * 3 + s2 * 6, 0); }
+        else if (tipo === "cheiro") { const k = i % 3; y = ph * 0.42 * tam; x = (k - 1) * R0 * 0.7 + Math.sin(ph * 9 + k * 2.1) * 0.03 * tam * (0.4 + ph); z = Math.cos(ph * 7 + k) * 0.02 * tam; op = (1 - ph) * Math.min(1, ph * 6) * 0.9; sc = 0.8 + ph * 1.6; }
+        else { x = Math.cos(s2 * 6.283) * R0 * (0.6 + s3); y = (s1 - 0.3) * R0 * 1.6; z = Math.sin(s2 * 6.283) * R0 * 0.5 + R0 * 0.4; op = Math.max(0, Math.sin(Math.PI * 2 * ph)) ** 2; sc = 0.3 + op * 1.2; m.rotation.z = Math.PI / 4; }
+        m.position.set(x, y, z); m.scale.set(sc, tipo === "brilho" ? sc * 2.2 : sc, sc); m.material.opacity = op * f; } });
+    return g; };
 
   // ---------- elenco fixo (mesmas roupas em todos os vídeos)
   const ELENCO = {
-    // Léo, o protagonista ("você"), no modelo low poly do Arthur (10/12): black power, barba cheia, camiseta preta, jeans azul-marinho, tênis branco, relógio no pulso
-    leo: (o = {}) => P.pessoa({ afro: true, cabelo: "#3A241C", barba: "#3A241C", pele: "#F0A066", roupaCor: "#231A17", calca: "#2E3A66", sapato: "#EDEDED", sola: "#D9D9D9", relogio: "#2A2A2A", ...o }),
-    // Caio, o amigo: cabelo curto com topete, óculos de grau, camisa verde-oliva, bermuda bege, tênis preto
-    caio: (o = {}) => P.pessoa({ topete: true, cabelo: "#1E1612", pele: "#C68A62", oculos: "#1E2129", roupaCor: "#5E6B3E", gola: "#5E6B3E", botoes: "#E9E4DA", calca: "#C9B48F", sapato: "#1E2129", sola: "#F2F0EA", ...o }),
+    // Léo, o protagonista ("você"), no modelo low poly do Arthur (10/12): black power, barba cheia, camiseta preta, calça jeans marinho de barra dobrada,
+    // tênis branco de velcro e o relógio da referência no pulso esquerdo
+    leo: (o = {}) => P.pessoa({ afro: true, cabelo: "#3A241C", barba: "#3A241C", pele: "#F0A066", roupaCor: "#231A17", calca: "#2B3159", relogio: true, ...o }),
+    // Caio, o amigo: cabelo curto com topete, óculos de grau, camisa verde-oliva, calça bege, tênis preto
+    caio: (o = {}) => P.pessoa({ topete: true, cabelo: "#1E1612", pele: "#C68A62", oculos: "#1E2129", roupaCor: "#5E6B3E", gola: "#4A5530", botoes: "#E9E4DA", calca: "#B8A27C", filete: "#D6C6A6", tenis: "#2A2D35", sola: "#F2F0EA", ...o }),
     // Bia, a namorada do Léo: cabelo comprido escuro, blusa vinho, calça clara
-    bia: (o = {}) => P.pessoa({ longo: true, cabelo: "#2A1A16", sobrancelha: "#2A1A16", pele: "#D69C78", roupaCor: "#7A2E3A", calca: "#D8C7AE", sapato: "#3A2A20", sola: "#2A1A16", ...o }),
+    bia: (o = {}) => P.pessoa({ longo: true, cabelo: "#2A1A16", sobrancelha: "#2A1A16", pele: "#D69C78", roupaCor: "#7A2E3A", calca: "#CDBBA0", filete: "#E6D8C2", tenis: "#F2ECEE", ...o }),
     // o tio (o senso comum de antigamente, depois aliado): grisalho, bigode, camisa social azul-clara, calça cinza, cinto, relógio prateado
-    tio: (o = {}) => P.pessoa({ cabelo: "#BDB5AE", bigode: "#BDB5AE", sobrancelha: "#9A928A", pele: "#E8B896", roupaCor: "#A9C3DE", manga: "longa", gola: "#FFFFFF", botoes: "#FFFFFF", calca: "#5A5E66", cinto: "#3A2418", sapato: "#5A3A24", sola: "#3A2418", relogio: "#C9CED6", ...o }),
+    tio: (o = {}) => P.pessoa({ cabelo: "#BDB5AE", bigode: "#BDB5AE", sobrancelha: "#9A928A", pele: "#E8B896", roupaCor: "#A9C3DE", manga: "longa", gola: "#FFFFFF", botoes: "#FFFFFF", calca: "#5A5E66", cinto: "#3A2418",
+      tenis: "#5A3A24", sola: "#3A2418", relogio: { caixa: "#C9CED6", pulseira: "#5A3A24", mostrador: "#F2F0EA", indice: "#2A2A2A" }, ...o }),
     // barbeiro/vendedor: careca de barba cheia, camisa clara com colete preto
-    barbeiro: (o = {}) => P.pessoa({ careca: true, cabelo: "#3A2A20", barba: "#3A2A20", pele: "#B97A52", roupaCor: "#E9E4DA", jaqueta: "#1E2129", calca: "#1E2129", sapato: "#1E2129", sola: "#14181F", ...o }),
+    barbeiro: (o = {}) => P.pessoa({ careca: true, cabelo: "#3A2A20", barba: "#3A2A20", pele: "#B97A52", roupaCor: "#E9E4DA", jaqueta: "#1E2129", calca: "#1E2129", tenis: "#1E2129", sola: "#14181F", ...o }),
   };
   function pessoa(nome, sala, x = 0, z = 0, ry = 0, o = {}) { const p = ELENCO[nome](o); p.position.set(x, 0, z); p.rotation.y = ry; sala.add(p); p.userData.nome = nome; return p; }
   // senta numa cadeira/poltrona/sofá (assento a y): pernas pra frente
@@ -242,12 +261,31 @@ export function criarCaixa({ tl, DUR, W }) {
   const mao = (p, lado = "bD") => local(p.userData[lado].mao);
 
   // ---------- câmera isométrica: alvo (tx,ty,tz), fov (menor = mais perto), ey (altura do olhar: 0,82 normal, 2–3 de cima, 9 = vista de cima)
-  const C = { tx: 0, ty: 0.75, tz: 0, fov: 25, dist: 22, ey: 0.82 };
-  const FULL = { tx: 0, ty: 0.75, tz: 0, fov: 25, ey: 0.82 };
+  // az gira a câmera em volta do alvo (0 = vista padrão; entre -0,6 e 0,6 sem sair da caixa). sw é o peso do foco (K.foco)
+  const C = { tx: 0, ty: 0.75, tz: 0, fov: 25, dist: 22, ey: 0.82, az: 0, sw: 0 };
+  const FULL = { tx: 0, ty: 0.75, tz: 0, fov: 25, ey: 0.82, az: 0, sw: 0 };
   const DIR = new THREE.Vector3();
   function camera(t, o = {}) { const v = {}; if (o.alvo) { const a = Array.isArray(o.alvo) ? { x: o.alvo[0], y: o.alvo[1], z: o.alvo[2] } : local(o.alvo); v.tx = a.x; v.ty = a.y; v.tz = a.z; }
-    if (o.fov != null) v.fov = o.fov; if (o.ey != null) v.ey = o.ey;
+    if (o.fov != null) v.fov = o.fov; if (o.ey != null) v.ey = o.ey; if (o.az != null) v.az = o.az; v.sw = 0; ultimoFoco = null;
     if (!o.dur) tl.set(C, v, t); else tl.to(C, { ...v, duration: o.dur, ease: o.ease || "sine.inOut" }, t); }
+
+  // ---------- câmera que vai até a parte do corpo que a narração cita e acompanha a parte mesmo com ela se mexendo:
+  // foco(t, leo, "pulso", { fov, dur, ease, ey, az }). Partes: corpo, rosto, cabelo, barba, pescoco, camiseta, calca, bolso, barra, pe, pes, pulso, maoE, maoD.
+  // Também aceita um objeto qualquer no lugar da parte: foco(t, null, frasco, { fov: 3 }). Um foco depois do outro passa direto de uma parte à outra.
+  const FOV_PARTE = { corpo: 5.5, rosto: 1.8, cabelo: 2.2, barba: 1.3, pescoco: 1.5, corrente: 1.2, camiseta: 2.2, calca: 2.6, bolso: 1.1, barra: 1.3, pe: 1.0, pes: 1.6, pulso: 0.75, maoE: 0.9, maoD: 0.9 };
+  const EY_PARTE = { rosto: 0.38, barba: 0.4, cabelo: 0.6, pescoco: 0.45, corrente: 0.5, pe: 0.6, pes: 0.6 }; // olhar mais baixo para o cabelo não tampar o rosto
+  const focos = []; let ultimoFoco = null;
+  function foco(t, pessoa, parte, o = {}) {
+    const alvo = typeof parte === "string" ? pessoa.userData.foco[parte] : parte, dur = o.dur ?? 0.6, ease = o.ease || "power2.inOut";
+    const seg = { t, alvo, de: ultimoFoco, k: ultimoFoco ? 0 : 1 }; focos.push(seg); focos.sort((a, b) => a.t - b.t);
+    if (seg.de) tl.fromTo(seg, { k: 0 }, { k: 1, duration: dur, ease, immediateRender: false }, t);
+    const v = { sw: 1, fov: o.fov ?? FOV_PARTE[parte] ?? 4, ey: o.ey ?? EY_PARTE[parte] ?? 0.82 }; if (o.az != null) v.az = o.az;
+    tl.to(C, { ...v, duration: dur, ease }, t); ultimoFoco = alvo;
+  }
+  const VA = new THREE.Vector3(), VB = new THREE.Vector3();
+  function alvoAtual(t) { const T0 = VA.set(C.tx, C.ty, C.tz); if (C.sw < 1e-4) return T0; let s = null; for (const f of focos) if (f.t <= t + 1e-6) s = f; if (!s) return T0;
+    s.alvo.updateMatrixWorld(true); s.alvo.getWorldPosition(VB); if (s.de && s.k < 1) { const a = new THREE.Vector3(); s.de.updateMatrixWorld(true); s.de.getWorldPosition(a); VB.lerp(a, 1 - s.k); }
+    return T0.lerp(VB, C.sw); }
 
   // ---------- giro da caixa entre cenas (a sala troca no meio do giro)
   const st = { spin: 0, sc: 1 };
@@ -279,7 +317,7 @@ export function criarCaixa({ tl, DUR, W }) {
     mesh(rbox(1.1, 1.1, 0.05, 0.02), ouroM, 0.1, 1.75, -1.57, s);
     mesh(new THREE.PlaneGeometry(1.0, 1.0), new THREE.MeshStandardMaterial({ map: lt, roughness: 0.8 }), 0.1, 1.75, -1.54, s).castShadow = false;
     const peds = [[-1.15, -1.1], [0.95, -1.25], [1.25, -0.25]].map(([x, z]) => O.pedestal(s, x, z, 0.62));
-    const prods = [O.perfume(peds[0], 0, 0.64, 0, 1.4), O.relogio(peds[1], 0, 0.7, 0, 0.75), O.tenis(peds[2], 0, 0.64, 0, 0, 0.9)];
+    const prods = [O.perfume(peds[0], 0, 0.64, 0, 1.4), O.relogioPulso(peds[1], 0, 0.82, 0, 3.2), O.tenis(peds[2], 0, 0.64, 0, -0.6, 1.8)];
     O.holofote(s, -1.15, -1.1); O.holofote(s, 1.2, -1.15);
     const pos = [[0.35, 0.25], [-0.45, 0.6], [0.95, 0.75]];
     const gente = quem.map((n, i) => pessoa(n, s, pos[i][0], pos[i][1], 0.75));
@@ -292,13 +330,18 @@ export function criarCaixa({ tl, DUR, W }) {
     return s;
   }
 
+  // ---------- objeto na mão sem herdar o giro do braço (fica em pé, como na vida real): segura(frasco, leo.userData.foco.maoD, [dx, dy, dz])
+  // o objeto tem que estar na sala (O.perfume(sala, …)); a cada quadro ele vai para a âncora + desvio; gire o objeto à vontade
+  function segura(obj, ancora, desvio = [0, 0, 0]) { const v = new THREE.Vector3(); depois(() => { if (!obj.visible) return; ancora.updateMatrixWorld(true); ancora.getWorldPosition(v); obj.parent.worldToLocal(v); obj.position.set(v.x + desvio[0], v.y + desvio[1], v.z + desvio[2]); }); }
+
   // ---------- quadro a quadro
   const quadros = [];
   const quadro = (fn) => quadros.push(fn);
+  const finais = []; const depois = (fn) => finais.push(fn); // roda depois de todos os quadro() (para seguir poses já aplicadas)
   function render() { const t = tl.time();
     world.rotation.y = st.spin; world.scale.setScalar(st.sc); world.updateMatrixWorld(true);
-    for (const f of quadros) f(t);
-    const T0 = new THREE.Vector3(C.tx, C.ty, C.tz); DIR.set(1, C.ey, 1).normalize(); cam.position.copy(T0).addScaledVector(DIR, C.dist);
+    for (const f of quadros) f(t); for (const f of finais) f(t);
+    const T0 = alvoAtual(t); DIR.set(Math.SQRT2 * Math.sin(Math.PI / 4 + C.az), C.ey, Math.SQRT2 * Math.cos(Math.PI / 4 + C.az)).normalize(); cam.position.copy(T0).addScaledVector(DIR, C.dist);
     cam.fov = C.fov; cam.updateProjectionMatrix(); cam.lookAt(T0); R.render(S, cam); }
   function fechar() {
     tl.set({}, {}, DUR);
@@ -307,6 +350,6 @@ export function criarCaixa({ tl, DUR, W }) {
     render();
   }
 
-  return { THREE, R, S, cam, world, M, OURO, OURO_M, mesh, rbox, cil, tex, TM, g3, P, O, ELENCO, pessoa, senta, sala, salas, naParede, local, mao,
+  return { THREE, MOD, foco, segura, depois, R, S, cam, world, M, OURO, OURO_M, mesh, rbox, cil, tex, TM, g3, P, O, ELENCO, pessoa, senta, sala, salas, naParede, local, mao,
     C, FULL, camera, abre, gira, st, T, pop, off, carimbo, contador, chamada, quadro, render, fechar, tl, DUR, W };
 }
