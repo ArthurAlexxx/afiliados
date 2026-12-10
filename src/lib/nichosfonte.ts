@@ -20,6 +20,8 @@ export type NichoFonte = {
   papelFonte: string;
   /** grupo do número com este nome também vale como fonte, mesmo sem papel marcado */
   nomeFonte?: RegExp;
+  /** grupo do WhatsApp pessoal do Arthur (leitor) com este nome entra na lista do painel, para poder virar fonte */
+  nomeNaLista: RegExp;
   /** logo da marca d'água, em public/brand */
   logo: string;
   /** chave (state) dos posts das fontes ligados */
@@ -34,6 +36,7 @@ export const NICHOS_FONTE: Record<NichoFonteId, NichoFonte> = {
     papelFonte: "babysource",
     // Arthur, 10/dez: "utilize todos os grupos de mamãe e bebê que estamos"
     nomeFonte: /mam[ãa]e|mamy|m[ãa]ezinha|beb[êe]|baby|fralda|matern|gestante|gr[áa]vida|infantil|kids|crian[çc]a|enxoval/i,
+    nomeNaLista: /mam[ãa]e|mamy|m[ãa]ezinha|beb[êe]|baby|fralda|matern|gestante|gr[áa]vida|infantil|kids|crian[çc]a|enxoval/i,
     logo: "2r-mamae-bebe-640.jpg",
     chave: "fontesNaGrade",
   },
@@ -42,6 +45,8 @@ export const NICHOS_FONTE: Record<NichoFonteId, NichoFonte> = {
     nome: "Acessórios Masculinos",
     papelDestino: "men",
     papelFonte: "mensource",
+    // só entra na lista; vira fonte quando o Arthur escolhe (Arthur, 10/dez: as fontes são as que ele listou)
+    nomeNaLista: /homem|masculin|rel[óo]gio|perfume|wrist/i,
     logo: "achadinhos-2r-acessorios-masc-640.jpg",
     chave: "fontesNaGrade:masculino",
   },

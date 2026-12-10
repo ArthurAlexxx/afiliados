@@ -97,7 +97,9 @@ async function gruposFonte(n: NichoFonte) {
   const geral = n.id === "bebe";
   return rows.filter((r) => {
     if (NOSSOS.has(r.role || "") || fonteDeOutro(n, r.role) || /achadinhos 2r|2r promos|radar ofertas/i.test(r.name)) return false;
-    if (r.role === n.papelFonte) return !/perfum/i.test(r.name) || PERFUME_ATIVO;
+    // fonte marcada do nicho vale sempre; só no Mamãe & Bebê um grupo de perfume fica de fora com o perfume desligado
+    // (no masculino, perfume é do nicho: RP Promos, Arthur 10/dez)
+    if (r.role === n.papelFonte) return !geral || !/perfum/i.test(r.name) || PERFUME_ATIVO;
     if (/perfum/i.test(r.name)) return PERFUME_ATIVO && geral && r.role === "source";
     return (geral && r.role === "source") || !!n.nomeFonte?.test(r.name);
   });
