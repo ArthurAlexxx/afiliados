@@ -1,7 +1,7 @@
 # Referências: de onde vêm as ideias dos vídeos (Arthur, 06/12)
 
 Todo roteiro nasce de um Reels que **já deu certo**. O agente faz a engenharia reversa do vídeo (gancho, estrutura, ritmo,
-virada, chamada) e cria um vídeo nosso com **a mesma ideia**, adaptado ao nicho Mamãe & Bebê e aos produtos da semana.
+virada, chamada) e cria um vídeo nosso com **a mesma ideia**, adaptado ao nicho masculino (perfume, relógio, moda, tênis e acessórios) e ao `molde.md`.
 Copiar a ideia e a estrutura, nunca a arte, os personagens, a fala palavra por palavra ou a marca de outro perfil.
 
 ## Fontes, em ordem de prioridade
@@ -20,7 +20,7 @@ daumjeitoofc, seraqueesportes, fiodamateria, esene, omundaoensina, humordocasal,
 
 (06/12: esene, humordocasal, futebolcurioso e betoseliga voltaram sem nenhum Reels no Apify: nome errado ou perfil privado. Conferir os nomes.)
 
-Nicho (mães, bebê, achadinhos): ainda vazio. Quando achar perfis do nicho com Reels acima de 100 mil views, acrescentar aqui.
+Nicho masculino (curiosidade e dicas de perfume, relógio, estilo e tênis): ainda vazio. Quando achar perfis do nicho com Reels acima de 100 mil views, acrescentar aqui.
 
 ## Como desmontar um Reels
 1. `python3 agente-instagram/motor/desmontar.py "/api/instagram/referencias/video?id=SHORTCODE" /tmp/ref/SHORTCODE`
@@ -47,9 +47,9 @@ qual é a surpresa; como termina (pergunta, CTA, loop para o começo?).
 
 ## Por que funcionou (3 motivos no máximo)
 
-## Nossa versão (Mamãe & Bebê)
-mesma ideia com: personagens, lugares, produto da semana, onde entra o preço, como vira "comenta GRUPO".
-O que o motor já faz e o que falta (se faltar, anotar em motor/pedidos.md).
+## Nossa versão (Acessórios Masculinos)
+mesma ideia no `molde.md`: formato (curiosidade, mito ou verdade, modo de uso), elenco, salas e objetos da caixa 3D, a fonte que confere o dado.
+O que o kit já faz e o que falta (peça nova vai para o `kit.js` no dia do vídeo).
 ```
 4. Cada desmontagem vira **um roteiro** na pauta, com `referencia: {perfil, shortcode, url, arquivo}` no registro.
    A mesma referência pode render no máximo 2 vídeos por mês, com histórias diferentes.

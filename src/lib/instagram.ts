@@ -64,9 +64,9 @@ const DEFAULT_CONFIG: IgConfig = {
   dmKeywords: ["GRUPO", "EU QUERO", "QUERO", "SAIBA MAIS", "LINK", "ONDE COMPRA", "QUANTO"],
   dmUseAi: true,
   dmText:
-    "Oi, {nome}! 💗 Que bom que você gostou! Separei pra você o link do Achadinhos 2R · Mamãe & Bebê, onde a gente manda todo dia os melhores achadinhos pra mamãe e pro bebê com desconto de verdade:\n\n{link}\n\nQualquer dúvida é só me chamar aqui 😉",
+    "Fala, {nome}! 👊 Que bom que curtiu! Aqui o link do Achadinhos 2R · Acessórios Masculinos, onde a gente manda todo dia perfume, relógio, tênis e acessórios com desconto de verdade:\n\n{link}\n\nQualquer dúvida é só chamar aqui 😉",
   publicReply: true,
-  publicReplyTexts: ["Te mandei no direct! 💌", "Corre no direct que te mandei o link 💗", "Te chamei no direct, mamãe! 😉", "Enviei no seu direct 💌✨"],
+  publicReplyTexts: ["Te mandei no direct! 📩", "Corre no direct que te mandei o link 👊", "Te chamei no direct! 😉", "Enviei no seu direct 📩"],
 };
 
 export function igConfig(): IgConfig {
@@ -408,7 +408,7 @@ function fallbackCaption(v: IgVideo, kw: string): CaptionVariant {
   const caption =
     v.caption_hint.trim() ||
     hintFromScript(v.script) ||
-    `${v.title}...\n\nMarca aquele amigo que precisa ver isso 👇\n\n#humor #historiaanimada #achadinhos`;
+    `${v.title}...\n\nMarca aquele amigo que precisa ver isso 👇\n\n#curiosidades #dicasmasculinas #achadinhosmasculinos`;
   return { caption: formatarLegenda(caption), firstComment: `Comenta ${kw} aqui embaixo que eu te mando o link no direct 💌`, angle: "sugestão do roteiro" };
 }
 
@@ -419,7 +419,7 @@ export async function writeCaptions(v: IgVideo): Promise<CaptionVariant[]> {
   const base = fallbackCaption(v, kw);
   if (!s.anthropicApiKey) return [base];
   const offers = safeJson<Offer[]>(v.offers_json, []);
-  const prompt = `Você escreve as legendas dos Reels do @achadinhos2r. O objetivo é VIRALIZAR para o público geral do Instagram (não só mães): os vídeos são histórias animadas curtas, de humor e situações do dia a dia, que terminam mostrando um achadinho. Só os anúncios pagos é que são direcionados; o post orgânico fala com todo mundo.
+  const prompt = `Você escreve as legendas dos Reels do @achadinhos2r. O objetivo é VIRALIZAR para o público masculino do Instagram: os vídeos são animações curtas de curiosidade e modo de uso sobre perfume, relógio, moda, tênis e acessórios (de onde vem, mito ou verdade, como usar do jeito certo), e terminam chamando para o grupo Achadinhos 2R · Acessórios Masculinos.
 
 Vídeo: ${v.title}
 Roteiro / narração:
@@ -434,9 +434,9 @@ Siga o padrão de legendas de Reels que viralizaram (estudo de 12 vídeos virais
 - Fórmulas que funcionam: pergunta absurda ("Será que... consegue...?", "E se...?", "Você sabia...?"), situação reconhecível ("Quando você...", "Se você..."), ou o próprio pedido de envio ("Manda pro amigo que...", "Marca aquele amigo...").
 - Fale com "você". Português do Brasil, tom de quem conta pra um amigo. Nada em inglês.
 - Curta: até ~150 caracteres antes das hashtags.
-- No máximo 1 chamada (CTA), específica: marcar/mandar para uma pessoa concreta ("marca o pai que já passou por isso"), ou nenhuma. Nunca duas chamadas. Não peça para comentar palavra na legenda (isso vai no comentário fixado).
+- No máximo 1 chamada (CTA), específica: marcar/mandar para uma pessoa concreta ("marca o amigo que esfrega o pulso"), ou nenhuma. Nunca duas chamadas. Não peça para comentar palavra na legenda (isso vai no comentário fixado).
 - 0 a 2 emojis, com função (👇 na chamada, ou um ligado ao tema). Nenhuma @menção.
-- 3 a 5 hashtags no fim, minúsculas: a maioria do nicho do assunto do vídeo (ex.: #humordecasal #casal #sogra #amigas), mais 1 genérica (#humor ou #curiosidades) e, se couber, #historiaanimada. Nada de hashtag de mãe/maternidade a não ser que o vídeo seja sobre isso.
+- 3 a 5 hashtags no fim, minúsculas: a maioria do nicho do assunto do vídeo (ex.: #perfumemasculino #relogiomasculino #modamasculina #tenis), mais 1 genérica (#curiosidades ou #dicasmasculinas) e #achadinhosmasculinos.
 - Não invente preços.
 - Formato em blocos, separados por uma linha em branco: 1) o gancho (1 frase); 2) o resto do texto/chamada, se houver; 3) as hashtags. Nunca tudo grudado.
 Escreva 3 versões com ganchos de fórmulas diferentes.

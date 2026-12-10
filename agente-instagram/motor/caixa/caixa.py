@@ -11,7 +11,7 @@ import html, json, os, pathlib, re, shutil, subprocess, sys, unicodedata
 
 AQUI = pathlib.Path(__file__).resolve().parent
 HF = os.environ.get("HYPERFRAMES_CLI") or "npx --yes hyperframes@0.10.15"
-CORES = {"rosa": "#F0567A", "verde": "#6FD38F", "azul": "#5BB8F0", "amarelo": "#FFC94D"}
+CORES = {"vermelho": "#FF5A5F", "verde": "#6FD38F", "azul": "#5BB8F0", "dourado": "#E8C063"}
 norm = lambda x: re.sub(r"[^a-z0-9]", "", unicodedata.normalize("NFD", x.lower()).encode("ascii", "ignore").decode())
 
 
@@ -21,7 +21,7 @@ def montar(pasta: pathlib.Path):
     DUR = round(W[-1]["fim"] + v.get("fim", 2.2), 2)
     b = pasta / "build"; (b / "assets").mkdir(parents=True, exist_ok=True)
     for f in ["kit.js", "pecas.js"]: shutil.copy(AQUI / f, b / f)
-    for f in ["three.module.js", "logo.jpg"]: shutil.copy(AQUI / "assets" / f, b / "assets" / f)
+    for f in ["three.module.js", "gsap.min.js", "montserrat.woff2", "logo.jpg"]: shutil.copy(AQUI / "assets" / f, b / "assets" / f)
     shutil.copy(pasta / "cena.js", b / "cena.js")
     for extra in v.get("arquivos", []): shutil.copy(pasta / extra, b / "assets" / pathlib.Path(extra).name)
     wav = b / "assets" / "voz.wav"
@@ -58,7 +58,7 @@ def montar(pasta: pathlib.Path):
         out = out.replace(k, val)
     (b / "index.html").write_text(out)
     for f in ["hyperframes.json", "meta.json", "package.json"]:
-        src = AQUI.parent / "base" / f
+        src = AQUI / "projeto" / f
         if src.exists() and not (b / f).exists(): shutil.copy(src, b / f)
     print("montado:", b / "index.html", "duração", DUR)
     return b, DUR
