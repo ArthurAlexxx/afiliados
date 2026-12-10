@@ -336,14 +336,42 @@ async function emLotes<T, R>(xs: T[], k: number, f: (x: T) => Promise<R>): Promi
   return out;
 }
 
-/** Lê as fontes e monta a prévia. Não envia nem grava post. */
+type GP = typeof globalThis & { __previaProntas?: Map<string, Previa>; __previaAquecendo?: boolean };
+/** Última prévia pronta de cada janela: a tela recebe na hora e a leitura nova corre por trás. */
+const prontas = ((globalThis as GP).__previaProntas ??= new Map<string, Previa>());
+const FRESCA = 20_000;
+
+/**
+ * Lê as fontes e monta a prévia. Não envia nem grava post.
+ * Com uma prévia pronta, devolve ela na hora e atualiza por trás (a leitura completa leva até 2 min
+ * quando chegam muitos produtos novos). Sem nenhuma pronta, espera a primeira leitura.
+ */
 export function previaDasFontes(opts: { horas?: number; porGrupo?: number } = {}): Promise<Previa> {
   const k = `${opts.horas || 48}:${opts.porGrupo || 120}`;
-  const atual = rodando.get(k);
-  if (atual) return atual;
-  const p = montar(opts).finally(() => rodando.delete(k));
-  rodando.set(k, p);
-  return p;
+  const atualizar = () => {
+    let p = rodando.get(k);
+    if (!p) {
+      p = montar(opts)
+        .then((v) => (prontas.set(k, v), v))
+        .finally(() => rodando.delete(k));
+      rodando.set(k, p);
+    }
+    return p;
+  };
+  const pronta = prontas.get(k);
+  if (!pronta) return atualizar();
+  if (Date.now() - pronta.geradoEm > FRESCA) atualizar().catch((e: unknown) => log("warn", `Prévia das fontes: ${(e as Error).message}`));
+  return Promise.resolve(pronta);
+}
+
+/** Mantém a janela padrão da tela (24 h) sempre pronta, para a tela abrir na hora. */
+export function startFontesPrevia() {
+  const gp = globalThis as GP;
+  if (gp.__previaAquecendo) return;
+  gp.__previaAquecendo = true;
+  const aquecer = () => previaDasFontes({ horas: 24 }).catch((e: unknown) => log("warn", `Prévia das fontes: ${(e as Error).message}`));
+  setTimeout(aquecer, 90_000);
+  setInterval(aquecer, 5 * 60_000);
 }
 
 async function montar(opts: { horas?: number; porGrupo?: number }): Promise<Previa> {

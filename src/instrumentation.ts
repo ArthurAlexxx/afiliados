@@ -16,5 +16,8 @@ export async function register() {
     // entradas e saídas dos nossos grupos (conferência de 5 em 5 min; o webhook pega na hora)
     const { startMembros } = await import("./lib/membros");
     startMembros();
+    // tela Fontes ao vivo: a prévia de 24 h fica pronta por trás (só leitura, não envia nada)
+    const { startFontesPrevia } = await import("./lib/fontesprevia");
+    startFontesPrevia();
   }
 }
