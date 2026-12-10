@@ -10,7 +10,6 @@ import { db } from "./db.ts";
 import { Evolution } from "./evolution.ts";
 import { getSettings, type Settings } from "./settings.ts";
 import { parsePromo } from "./parser.ts";
-import { BABY_BRAND } from "./telegram.ts";
 import { logoDoNicho, nichoDoPapel, NICHOS_FONTE } from "./nichosfonte.ts";
 
 /** Põe "📉 Baixou X%" na primeira linha, se ainda não tiver. */
@@ -181,7 +180,7 @@ export async function brandedPostPhoto(jid: string, raw: Buffer, pct: number | n
   // sempre quadrada antes das etiquetas; no nicho com foto cheia, o produto ocupa o quadrado todo
   raw = enquadrada ? await sharp(raw, { failOn: "none" }).resize(1080, 1080, { fit: "fill" }).png().toBuffer() : nicho?.fotoCheia ? await quadradoCheio(raw) : await quadradoDoGrupo(raw);
   const { brand } = await import("./curation.ts");
-  return brand(raw, pct, s, "bold", null, nicho ? logoDoNicho(nicho) : null, nicho ? BABY_BRAND : null, true);
+  return brand(raw, pct, s, "bold", null, nicho ? logoDoNicho(nicho) : null, nicho?.marca ?? null, true);
 }
 
 /** Baixa a foto do post (fetchPostPhoto) e põe as etiquetas do grupo; foto enquadrada na Biblioteca entra sem corte automático. */

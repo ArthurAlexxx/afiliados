@@ -24,6 +24,8 @@ export type NichoFonte = {
   nomeNaLista: RegExp;
   /** logo da marca d'água, em public/brand */
   logo: string;
+  /** nome no selo da marca d'água da foto do post */
+  marca: string;
   /** chave (state) dos posts das fontes ligados */
   chave: string;
   /** agente de foto das fontes (lib/fotofonte): escolhe entre a foto do anúncio e a do grupo */
@@ -46,6 +48,7 @@ export const NICHOS_FONTE: Record<NichoFonteId, NichoFonte> = {
     nomeFonte: /mam[ãa]e|mamy|m[ãa]ezinha|beb[êe]|baby|fralda|matern|gestante|gr[áa]vida|infantil|kids|crian[çc]a|enxoval/i,
     nomeNaLista: /mam[ãa]e|mamy|m[ãa]ezinha|beb[êe]|baby|fralda|matern|gestante|gr[áa]vida|infantil|kids|crian[çc]a|enxoval/i,
     logo: "2r-mamae-bebe-640.jpg",
+    marca: "Achadinhos 2R",
     chave: "fontesNaGrade",
   },
   masculino: {
@@ -56,6 +59,8 @@ export const NICHOS_FONTE: Record<NichoFonteId, NichoFonte> = {
     // só entra na lista; vira fonte quando o Arthur escolhe (Arthur, 10/dez: as fontes são as que ele listou)
     nomeNaLista: /homem|masculin|rel[óo]gio|perfume|wrist|vitrine/i,
     logo: "2r-clube-ofertas-masc-640.jpg",
+    // Arthur, 10/dez: o grupo virou "2R Clube de Ofertas · Estilo Masculino" (nada de "achadinhos")
+    marca: "2R Clube de Ofertas",
     chave: "fontesNaGrade:masculino",
     agenteFoto: true,
     detalhesDaFonte: true,
