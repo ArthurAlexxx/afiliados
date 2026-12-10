@@ -160,6 +160,9 @@ export default async function MamaeBebePage() {
             <IconeWhats />
             <span>Quero entrar no grupo</span>
           </a>
+          <p className="um-passo">
+            Abre no WhatsApp: é só tocar em <b>Entrar no grupo</b>
+          </p>
           <p className="um-garantia">🔒 Grátis · só os admins postam · sai quando quiser</p>
         </section>
       </main>

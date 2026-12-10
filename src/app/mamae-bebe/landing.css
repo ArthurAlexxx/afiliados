@@ -152,8 +152,15 @@ body:has(.um) {
 .um-btn:focus-visible { outline: 3px solid var(--lavanda-2); outline-offset: 3px; }
 .um-btn__ico { width: 26px; height: 26px; flex: none; }
 @keyframes um-chama { 0%, 70%, 100% { scale: 1; } 80% { scale: 1.035; } 90% { scale: 0.995; } }
-.um-garantia {
+.um-passo {
   margin-top: 0.6rem;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--ameixa-2);
+}
+.um-passo b { color: var(--verde-2); font-weight: 900; white-space: nowrap; }
+.um-garantia {
+  margin-top: 0.3rem;
   font-size: 0.76rem;
   font-weight: 700;
   color: var(--ameixa-3);
@@ -180,6 +187,7 @@ body:has(.um) {
 @media (max-width: 350px) {
   .um-contexto { font-size: 0.8rem; }
   .um-garantia { font-size: 0.68rem; }
+  .um-passo { font-size: 0.76rem; }
   .um-btn { font-size: 1.02rem; gap: 0.45rem; padding-inline: 0.7rem; }
   .um-achado__preco b { font-size: 0.85rem; }
 }

@@ -4,6 +4,7 @@ import { Evolution } from "@/lib/evolution";
 import { db } from "@/lib/db";
 import { nichoDoHost } from "@/lib/nichos";
 import { cliqueDoPedido } from "@/lib/lpeventos";
+import { abrirConvite } from "@/lib/convite";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +17,7 @@ const VALIDADE = 6 * 3600_000;
  * 2) senão, o painel pede o convite do grupo Mamãe & Bebê à Evolution (o número
  *    é admin do grupo) e guarda por 6 h. Grupo lotou e trocou? Os anúncios no ar
  *    seguem iguais, só muda o destino aqui.
+ * No celular abre o convite direto no app do WhatsApp (lib/convite).
  * Cada clique é gravado com a origem da visita (tela Análise: funil anúncio → landing → grupo).
  */
 async function convite(): Promise<string | null> {
@@ -50,5 +52,5 @@ export async function GET(req: Request) {
     const volta = nichoDoHost(req.headers.get("host")) ? "/#entrar" : "/mamae-bebe#entrar";
     return new Response(null, { status: 302, headers: { location: volta, "cache-control": "no-store" } });
   }
-  return new Response(null, { status: 302, headers: { location: url, "cache-control": "no-store" } });
+  return abrirConvite(req, url);
 }
