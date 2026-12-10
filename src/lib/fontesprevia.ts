@@ -22,6 +22,7 @@ import { extractText } from "./pipeline.ts";
 import { telegramTitle } from "./telegram.ts";
 import { buildText } from "./grade.ts";
 import { chamadaDaFonte, fraseDoProduto, gerarFrases } from "./frases.ts";
+import { escolherFotosDasFontes, fotoEscolhida } from "./fotofonte.ts";
 import { encurtar, tituloDoPost } from "./nomescurtos.ts";
 import { fotoDaFonte, withBaixou } from "./productpost.ts";
 import { PERFUME_ATIVO } from "./ativos.ts";
@@ -62,7 +63,13 @@ export type Cupom = { codigo: string | null; comCupom: number | null; pix: numbe
 export type PreviaGrupo = { jid: string; nome: string; lidas: number; ml: number; outras: number; semLink: number; erro: string | null };
 export type Previa = { nicho: NichoFonteId; geradoEm: number; iniciadaEm?: number; horas: number; destino: string | null; grupos: PreviaGrupo[]; itens: PreviaItem[] };
 
-type Base = Omit<PreviaItem, "texto" | "titulo" | "nicho" | "fontes" | "deFonte"> & { tituloML: string; canonical: string | null };
+type Base = Omit<PreviaItem, "texto" | "titulo" | "nicho" | "fontes" | "deFonte"> & {
+  tituloML: string;
+  canonical: string | null;
+  /** as duas fotos que a oferta já tem, para o agente de foto (lib/fotofonte) */
+  fotoML?: string | null;
+  fotoFonte?: string | null;
+};
 
 type G = typeof globalThis & { __previaCache?: Map<string, { at: number; v: Base }>; __previaRodando?: Map<string, Promise<Previa>> };
 const g = globalThis as G;
@@ -198,6 +205,8 @@ async function converter(id: string, grupo: { jid: string; name: string }, quand
     linkOriginal: link,
     linkNosso: c.affiliateUrl || null,
     foto,
+    fotoML,
+    fotoFonte: temFoto ? fotoDaFonte(grupo.jid, id) : null,
   };
   cache.set(id, { at: Date.now(), v });
   return v;
@@ -431,15 +440,22 @@ async function montar(opts: Opts): Promise<Previa> {
   const t2 = Date.now();
   // vai ao grupo: o agente aprovou ou a regra da fonte aprovou (RP Promos e Radar do Homem postam tudo de moda)
   const podeIr = (b: (typeof bases)[number]) => {
-    const f = decisaoDaFonte(b.fontes, b.tituloML);
+    const f = decisaoDaFonte(b.fontes, b.tituloML, vereditos.get(b.pkey!));
     return f.por === "fonte" ? f.ok : vereditos.get(b.pkey!)?.ok === true;
   };
   const comChave = bases
     .filter((b) => b.ok && b.pkey && b.tituloML && podeIr(b) && deDoGrupo(b).de)
     .map((b) => ({ pkey: b.pkey!, titulo: b.tituloML, base: chamadaDaFonte(b.original, b.tituloML) }));
+  // nome curto, frase e (no nicho que liga) o agente de foto, os três ao mesmo tempo; o de foto tem prazo de segundos
+  const vaoAoGrupo = new Set(comChave.map((c) => c.pkey));
   await Promise.all([
     encurtar(comChave).catch((e) => log("warn", `Prévia das fontes: nomes curtos: ${(e as Error).message}`)),
     gerarFrases(comChave, nicho.id).catch((e) => log("warn", `Prévia das fontes: frases: ${(e as Error).message}`)),
+    nicho.agenteFoto
+      ? escolherFotosDasFontes(
+          bases.filter((b) => b.pkey && vaoAoGrupo.has(b.pkey)).map((b) => ({ pkey: b.pkey!, titulo: b.tituloML, fotoML: b.fotoML || null, fotoFonte: b.fotoFonte || null })),
+        ).catch((e) => log("warn", `Prévia das fontes: agente de foto: ${(e as Error).message}`))
+      : null,
   ]);
   const t3 = Date.now();
   if (t3 - t0 > 20_000) log("info", `Prévia das fontes: lida em ${Math.round((t3 - t0) / 1000)} s (grupos e links ${Math.round((t1 - t0) / 1000)} s, nicho ${Math.round((t2 - t1) / 1000)} s, nome e frase ${Math.round((t3 - t2) / 1000)} s)`);
@@ -449,9 +465,10 @@ async function montar(opts: Opts): Promise<Previa> {
   const ultima = (b: (typeof bases)[number]) => Math.max(...b.fontes.map((f) => f.quando));
   const itens: PreviaItem[] = bases
     .sort((a, b) => ultima(b) - ultima(a))
-    .map(({ tituloML, canonical: _c, ...base }) => {
+    .map(({ tituloML, canonical: _c, fotoML: _fm, fotoFonte: _ff, ...base }) => {
       const r = deDoGrupo({ ...base, tituloML, canonical: _c });
-      const b = { ...base, de: r.de, por: r.por, pct: r.pct };
+      const foto = (nicho.agenteFoto && base.pkey && fotoEscolhida(base.pkey)) || base.foto;
+      const b = { ...base, foto, de: r.de, por: r.por, pct: r.pct };
       const v = b.pkey ? vereditos.get(b.pkey) : undefined;
       const titulo = b.pkey ? tituloDoPost(b.pkey, tituloML) : tituloML;
       let texto = "";
