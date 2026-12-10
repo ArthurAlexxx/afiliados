@@ -4,7 +4,6 @@ Este manual descreve o que o agente faz sozinho, sem o Arthur pedir. Ele junta t
 
 Arquivos que o agente lê sempre:
 - `agente-instagram/licoes-videos-virais.md`: regras de qualidade (o que o Arthur já corrigiu). **Nunca** quebrar uma lição.
-- `agente-instagram/banco-de-historias.md`: histórias disponíveis e as que já foram usadas.
 - `agente-instagram/formato-video-diario.md`: formato do registro de cada vídeo.
 - `agente-instagram/motor/README.md`: o que o motor sabe desenhar (cenários, personagens, ações).
 - `agente-instagram/aprendizados.md`: o que os números mostraram (é escrito pelo próprio agente, ver rotina 3).
