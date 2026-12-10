@@ -28,6 +28,8 @@ const FRESCA_MS = 3 * 3600e3;
  * A oferta espera essa leitura até ESPERA_PAGINA_MS desde que chegou; depois sai com o que tiver (DE só se for real).
  */
 const ESPERA_PAGINA_MS = 20 * 60e3;
+/** Desconto mínimo para o post mostrar o DE e o "Baixou X%". */
+const DESCONTO_MIN = 10;
 const paginaLida = (i: PreviaItem) => !!extrasDaPagina(normKey(i.pkey!));
 
 /** Sem post das fontes há esse tempo, a grade minerada volta a postar nos horários dela. */
@@ -77,7 +79,9 @@ export function proximaDaFonte(jid: string, day = todayTz()): GradeRow | null {
   const pg = precoDaPagina(pkey);
   const de = pg?.original ?? (it.de && it.de > (pg?.preco ?? it.por!) ? it.de : null);
   const por = pg?.preco ?? it.por;
-  const pct = de && por && de > por ? Math.round((1 - por / de) * 100) || null : null;
+  const pct0 = de && por && de > por ? Math.round((1 - por / de) * 100) : 0;
+  // desconto pequeno (Arthur, 10/dez: "2%?") não vira destaque: abaixo de DESCONTO_MIN sai só com o POR
+  const pct = pct0 >= DESCONTO_MIN ? pct0 : null;
   // o mesmo produto minerado mais tarde no dia sai da grade (vai pelas fontes, agora)
   d.prepare("UPDATE grade SET status = 'removed', error = 'Saiu pelas fontes' WHERE day = ? AND jid = ? AND pkey = ? AND status = 'queued'").run(day, jid, pkey);
   const pos = (d.prepare("SELECT COALESCE(MAX(pos), -1) + 1 p FROM grade WHERE day = ? AND jid = ?").get(day, jid) as { p: number }).p;
@@ -86,6 +90,6 @@ export function proximaDaFonte(jid: string, day = todayTz()): GradeRow | null {
       `INSERT INTO grade (day, jid, pos, slot_at, pkey, title, source, de, por, pct, link, image_url, text, status)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'queued')`,
     )
-    .run(day, jid, pos, new Date().toISOString(), pkey, it.titulo, `${FONTE_PREFIXO}${it.fontes[0].grupo}`.slice(0, 120), de, por, pct, it.linkNosso, it.foto, it.texto);
+    .run(day, jid, pos, new Date().toISOString(), pkey, it.titulo, `${FONTE_PREFIXO}${it.fontes[0].grupo}`.slice(0, 120), pct ? de : null, por, pct, it.linkNosso, it.foto, it.texto);
   return d.prepare("SELECT * FROM grade WHERE id = ?").get(r.lastInsertRowid) as GradeRow;
 }
