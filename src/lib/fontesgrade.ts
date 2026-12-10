@@ -55,7 +55,7 @@ function motivoFora(i: PreviaItem, jid: string | null, aberto: boolean, ctx: { n
     if (i.nicho?.ok === false) return "Fora do nicho";
     if (!i.nicho) return "Ainda sem a checagem de nicho";
   }
-  if (!i.de || !i.pct) return "Sem preço DE ou com desconto pequeno (só postamos com DE e POR, 10% ou mais; Clube e Radar, qualquer desconto)";
+  if (!i.de || !i.pct) return "Sem preço DE ou com desconto pequeno (só postamos com DE e POR, 10% ou mais; Clube, Radar e RP Promos, qualquer desconto)";
   if (!i.foto) return "Sem foto do produto";
   if (!i.pkey || !i.linkNosso || !i.texto) return "Post incompleto (sem o nosso link ou o texto)";
   if (!fontesNaGradeLigado(ctx.nicho)) return "Posts das fontes desligados";
