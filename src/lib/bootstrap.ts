@@ -1,6 +1,7 @@
 import { db, log } from "./db.ts";
 import { AJUSTES_LEITOR, Evolution, PAPEIS, evoDe, leitorConectado, esquecerEstadoLeitor } from "./evolution.ts";
 import { getSettings, getState, setState, webhookUrl, type Settings } from "./settings.ts";
+import { LISTA_NICHOS_FONTE } from "./nichosfonte.ts";
 
 /**
  * MELI_SAMPLE_LINK: um link de afiliado seu (meli.la). O painel descobre a etiqueta e configura
@@ -25,7 +26,6 @@ async function learnAffiliate(s: Settings) {
 }
 
 /** Mesmo critério da prévia das fontes (fontesprevia.ts) para grupo de mamãe e bebê. */
-const NOME_BEBE = /mam[ãa]e|mamy|m[ãa]ezinha|beb[êe]|baby|fralda|matern|gestante|gr[áa]vida|infantil|kids|crian[çc]a|enxoval/i;
 
 /**
  * Atualiza a lista de grupos e guarda em `via` quais números estão em cada grupo (o leitor só nos grupos já conhecidos).
@@ -33,6 +33,7 @@ const NOME_BEBE = /mam[ãa]e|mamy|m[ãa]ezinha|beb[êe]|baby|fralda|matern|gesta
  */
 export async function syncGroups(s: Settings = getSettings()) {
   const lidos = new Map<string, { id: string; subject: string; size?: number }[]>();
+  let erroPrincipal: Error | null = null;
   for (const papel of PAPEIS) {
     if (papel === "leitor" && !(await leitorConectado(s))) continue;
     const evo = evoDe(papel, s);
@@ -40,8 +41,8 @@ export async function syncGroups(s: Settings = getSettings()) {
       const list = await evo.fetchAllGroups();
       if (Array.isArray(list)) lidos.set(evo.instance, list);
     } catch (e) {
-      if (papel === "principal") throw e;
-      log("warn", `Grupos do número leitor: ${(e as Error).message}`);
+      if (papel === "principal") erroPrincipal = e as Error;
+      else log("warn", `Grupos do número leitor: ${(e as Error).message}`);
     }
   }
   const upsert = db().prepare(
@@ -53,9 +54,9 @@ export async function syncGroups(s: Settings = getSettings()) {
   const conhecido = db().prepare("SELECT 1 FROM groups WHERE jid = ?");
   for (const [inst, list] of lidos)
     for (const g of list) {
-      // o leitor é o WhatsApp pessoal do Arthur: dos grupos dele, só entram na lista os que o painel já conhece e os de
-      // mamãe e bebê (fontes possíveis, que a prévia das fontes lê); família e amigos ficam de fora
-      if (inst !== principal && !conhecido.get(g.id) && !NOME_BEBE.test(g.subject || "")) continue;
+      // o leitor é o WhatsApp pessoal do Arthur: dos grupos dele, só entram na lista os que o painel já conhece e os com
+      // nome de algum nicho das fontes (fontes possíveis); família e amigos ficam de fora
+      if (inst !== principal && !conhecido.get(g.id) && !LISTA_NICHOS_FONTE.some((n) => n.nomeNaLista.test(g.subject || ""))) continue;
       upsert.run(g.id, g.subject || g.id, g.size || 0);
       (vistos.get(g.id) || vistos.set(g.id, new Set()).get(g.id)!).add(inst);
     }
@@ -67,6 +68,8 @@ export async function syncGroups(s: Settings = getSettings()) {
     const v = [...via].sort().join(",");
     if (v !== g.via) setVia.run(v, g.jid);
   }
+  // o principal fora do ar (ou limitado pelo WhatsApp) não segura os grupos do leitor, mas a falha aparece
+  if (erroPrincipal) throw erroPrincipal;
   return vistos.size;
 }
 
