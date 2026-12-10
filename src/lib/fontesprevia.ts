@@ -57,7 +57,7 @@ export type PreviaItem = {
 export type Cupom = { codigo: string | null; comCupom: number | null; pix: number | null };
 
 export type PreviaGrupo = { jid: string; nome: string; lidas: number; ml: number; outras: number; semLink: number; erro: string | null };
-export type Previa = { geradoEm: number; horas: number; destino: string | null; grupos: PreviaGrupo[]; itens: PreviaItem[] };
+export type Previa = { geradoEm: number; iniciadaEm?: number; horas: number; destino: string | null; grupos: PreviaGrupo[]; itens: PreviaItem[] };
 
 type Base = Omit<PreviaItem, "texto" | "titulo" | "nicho" | "fontes" | "deFonte"> & { tituloML: string; canonical: string | null };
 
@@ -265,13 +265,19 @@ const POR_GRUPO = 400;
  * Com uma prévia pronta, devolve ela na hora e atualiza por trás (a leitura completa leva até 2 min
  * quando chegam muitos produtos novos). Sem nenhuma pronta, espera a primeira leitura.
  */
-function atualizar(opts: { horas?: number; porGrupo?: number }): Promise<Previa> {
+function atualizar(opts: { horas?: number; porGrupo?: number }, junto = false): Promise<Previa> {
   const k = `${opts.horas || 48}:${opts.porGrupo || POR_GRUPO}`;
   let p = rodando.get(k);
-  if (!p) {
+  if (!p || junto) {
+    const inicio = Date.now();
     p = montar(opts)
-      .then((v) => (prontas.set(k, v), v))
-      .finally(() => rodando.delete(k));
+      .then((v) => {
+        // duas leituras ao mesmo tempo: fica a que começou depois (a mais nova)
+        const atual = prontas.get(k);
+        if (!atual || (atual.iniciadaEm || 0) <= inicio) prontas.set(k, { ...v, iniciadaEm: inicio });
+        return v;
+      })
+      .finally(() => rodando.get(k) === p && rodando.delete(k));
     rodando.set(k, p);
   }
   return p;
@@ -287,18 +293,21 @@ export function previaDasFontes(opts: { horas?: number; porGrupo?: number } = {}
 let deNovo = false;
 /**
  * Chegou mensagem com link do ML num grupo (webhook): relê a janela de 24 h na hora, para o post das fontes sair em
- * segundos (Arthur, 10/dez: "tá demorando 5 a 7 minutos"). Se uma leitura já está correndo, roda outra logo depois dela.
+ * segundos (Arthur, 10/dez). Não espera a leitura que já está correndo: começa outra junto (no máximo duas); se já
+ * há uma extra correndo, roda mais uma logo depois dela.
  */
+let extra: Promise<Previa> | null = null;
 export function ofertaChegou() {
-  const corrente = rodando.get(`24:${POR_GRUPO}`);
-  if (corrente) {
-    if (!deNovo) {
-      deNovo = true;
-      void corrente.finally(() => ((deNovo = false), ofertaChegou()));
-    }
-    return;
+  const erro = (e: unknown) => log("warn", `Prévia das fontes: ${(e as Error).message}`);
+  if (!rodando.get(`24:${POR_GRUPO}`)) return void atualizar({ horas: 24 }).catch(erro);
+  if (!extra) {
+    extra = atualizar({ horas: 24 }, true).finally(() => (extra = null));
+    return void extra.catch(erro);
   }
-  atualizar({ horas: 24 }).catch((e: unknown) => log("warn", `Prévia das fontes: ${(e as Error).message}`));
+  if (!deNovo) {
+    deNovo = true;
+    void extra.finally(() => ((deNovo = false), ofertaChegou()));
+  }
 }
 
 /** Última prévia de 24 h já pronta (sem esperar leitura nova): o robô da grade pega dela os posts das fontes. */
@@ -322,16 +331,19 @@ async function montar(opts: { horas?: number; porGrupo?: number }): Promise<Prev
   const grupos: PreviaGrupo[] = [];
   const fila: { id: string; g: { jid: string; name: string }; quando: number; text: string; link: string }[] = [];
 
-  for (const gr of await gruposFonte()) {
-    const row: PreviaGrupo = { jid: gr.jid, nome: gr.name, lidas: 0, ml: 0, outras: 0, semLink: 0, erro: null };
-    grupos.push(row);
-    let msgs: Record<string, unknown>[] = [];
+  const t0 = Date.now();
+  // os grupos são lidos 5 por vez (em série, 25 grupos levavam boa parte do tempo da leitura)
+  const lidos = await emLotes(await gruposFonte(), 5, async (gr) => {
     try {
-      msgs = await (await evoDoGrupo(gr.jid, s)).findMessages(gr.jid, porGrupo);
+      return { gr, msgs: (await (await evoDoGrupo(gr.jid, s)).findMessages(gr.jid, porGrupo)) as Record<string, unknown>[], erro: null };
     } catch (e) {
-      row.erro = (e as Error).message.slice(0, 160);
-      continue;
+      return { gr, msgs: [] as Record<string, unknown>[], erro: (e as Error).message.slice(0, 160) };
     }
+  });
+  for (const { gr, msgs, erro } of lidos) {
+    const row: PreviaGrupo = { jid: gr.jid, nome: gr.name, lidas: 0, ml: 0, outras: 0, semLink: 0, erro };
+    grupos.push(row);
+    if (erro) continue;
     for (const m of msgs as { key?: { id?: string; fromMe?: boolean }; message?: Parameters<typeof extractText>[0]; messageTimestamp?: number | string }[]) {
       const ts = Number(m.messageTimestamp || 0) * 1000;
       if (!ts || ts < desde || m.key?.fromMe) continue;
@@ -360,12 +372,10 @@ async function montar(opts: { horas?: number; porGrupo?: number }): Promise<Prev
   );
   const bases = juntar(convertidas);
 
-  // nome curto e frase: os mesmos agentes da grade (guardam por produto; cada um vai ao Claude uma vez só)
-  const comChave = bases.filter((b) => b.ok && b.pkey && b.tituloML).map((b) => ({ pkey: b.pkey!, titulo: b.tituloML }));
-  await encurtar(comChave).catch((e) => log("warn", `Prévia das fontes: nomes curtos: ${(e as Error).message}`));
-  await gerarFrases(comChave).catch((e) => log("warn", `Prévia das fontes: frases: ${(e as Error).message}`));
+  const t1 = Date.now();
 
-  // agente do nicho: o mesmo da grade (julga cada produto uma vez e guarda)
+  // agente do nicho primeiro (o mesmo da grade: julga cada produto uma vez e guarda); nome curto e frase só para o que
+  // pode ir ao grupo (no nicho e com DE), os dois ao mesmo tempo (Arthur, 10/dez: montar a oferta em segundos)
   const vereditos = await verificarNicho(
     "bebe",
     bases.filter((b) => b.ok && b.pkey).map((b) => ({ key: b.pkey!, titulo: b.tituloML })),
@@ -373,6 +383,16 @@ async function montar(opts: { horas?: number; porGrupo?: number }): Promise<Prev
     log("warn", `Prévia das fontes: agente do nicho: ${(e as Error).message}`);
     return new Map<string, { ok: boolean; motivo: string }>();
   });
+  const t2 = Date.now();
+  const comChave = bases
+    .filter((b) => b.ok && b.pkey && b.tituloML && vereditos.get(b.pkey)?.ok === true && deDoGrupo(b).de)
+    .map((b) => ({ pkey: b.pkey!, titulo: b.tituloML }));
+  await Promise.all([
+    encurtar(comChave).catch((e) => log("warn", `Prévia das fontes: nomes curtos: ${(e as Error).message}`)),
+    gerarFrases(comChave).catch((e) => log("warn", `Prévia das fontes: frases: ${(e as Error).message}`)),
+  ]);
+  const t3 = Date.now();
+  if (t3 - t0 > 20_000) log("info", `Prévia das fontes: lida em ${Math.round((t3 - t0) / 1000)} s (grupos e links ${Math.round((t1 - t0) / 1000)} s, nicho ${Math.round((t2 - t1) / 1000)} s, nome e frase ${Math.round((t3 - t2) / 1000)} s)`);
 
   const destino = feedGroup("baby");
   // mais recente primeiro (pela última vez que algum grupo mandou)
