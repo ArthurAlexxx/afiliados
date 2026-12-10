@@ -40,6 +40,20 @@ const desde = (nicho: NichoFonteId) =>
 
 const ultimaVez = (i: PreviaItem) => Math.max(...i.fontes.map((f) => f.quando));
 
+/** Fonte que só vale para um tema (Arthur, 10/dez: "o grupo além dos relógios, se eles colocarem sapato lá, não precisa
+ *  postar no nosso"). A oferta que veio só dessas fontes precisa ser do tema; vinda também de outra fonte, vale. */
+const FONTES_DE_TEMA: { grupo: RegExp; titulo: RegExp; tema: string }[] = [
+  { grupo: /al[ée]m dos rel[óo]gios/i, titulo: /rel[óo]gio|smartwatch|smart ?band/i, tema: "relógio" },
+];
+
+function foraDoTemaDaFonte(i: PreviaItem): string | null {
+  for (const f of FONTES_DE_TEMA) {
+    const soDela = i.fontes.length > 0 && i.fontes.every((x) => f.grupo.test(x.grupo));
+    if (soDela && !f.titulo.test(i.titulo || "")) return `Dessa fonte só vai ${f.tema}`;
+  }
+  return null;
+}
+
 /** O mesmo produto em outro anúncio (outro MLB) já saiu ou está na fila do grupo: mesmo título sem as palavras genéricas. */
 function mesmoProdutoNoGrupo(jid: string, pkey: string, i: PreviaItem, repeatDays: number): boolean {
   const alvo = chaveProduto(i.titulo || "");
@@ -62,6 +76,8 @@ function motivoFora(i: PreviaItem, jid: string | null, aberto: boolean, ctx: { n
   if (!i.ok) return "Não deu para montar o post";
   if (i.nicho?.ok === false) return "Fora do nicho";
   if (!i.nicho) return "Ainda sem a checagem de nicho";
+  const tema = foraDoTemaDaFonte(i);
+  if (tema) return tema;
   if (!i.de || !i.pct) return "O grupo não mandou o preço DE (só postamos com DE e POR, 10% ou mais de desconto)";
   if (!i.foto) return "Sem foto do produto";
   if (!i.pkey || !i.linkNosso || !i.texto) return "Post incompleto (sem o nosso link ou o texto)";
