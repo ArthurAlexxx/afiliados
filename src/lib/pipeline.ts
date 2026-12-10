@@ -226,6 +226,11 @@ async function ingestMessage(d: UpsertData, instance: string): Promise<string> {
     // a mensagem prova que o leitor está no grupo: a partir de agora o principal não lê mais esse grupo
     const via = viaDoGrupo(jid);
     if (!via.includes(instance)) db().prepare("UPDATE groups SET via = ? WHERE jid = ?").run([...via, instance].sort().join(","), jid);
+    // grupos de fonte ficam arquivados no WhatsApp pessoal do Arthur
+    if (messageId) {
+      const { arquivarAoReceber } = await import("./leitor.ts");
+      void arquivarAoReceber(jid, { key: { id: messageId, remoteJid: jid, fromMe: Boolean(d.key?.fromMe), participant: d.key?.participant }, messageTimestamp: Number((d as { messageTimestamp?: number | string }).messageTimestamp) || undefined }).catch(() => {});
+    }
   } else if (fonte && (await leitorLeOGrupo(jid, s))) {
     return "ignorado: grupo lido pelo número leitor";
   }
