@@ -14,11 +14,13 @@ export function normalizeUrl(u: string) {
   return /^https?:\/\//i.test(u) ? u : `https://${u}`;
 }
 
+/** Link do Mercado Livre, inclusive encurtador de terceiros com "meli." no começo (ex.: meli.swlink.pro), que leva ao ML. */
 export function isMeliUrl(u: string): boolean {
   try {
     const h = new URL(normalizeUrl(u)).hostname.toLowerCase();
     return (
       h === "meli.la" ||
+      h.startsWith("meli.") ||
       h.endsWith(".meli.la") ||
       /(^|\.)mercadolivre\.com(\.br)?$/.test(h) ||
       /(^|\.)mercadolibre\.com(\.[a-z]{2})?$/.test(h) ||
@@ -29,7 +31,12 @@ export function isMeliUrl(u: string): boolean {
   }
 }
 
-/** Segue redirecionamentos (até 8 saltos) e devolve a URL final. */
+const ML_HOST = /(^|\.)(meli\.la|mercadoliv(re|ri)\.com(\.br)?|mercadolibre\.com(\.[a-z]{2})?)$/i;
+
+/**
+ * Segue redirecionamentos (até 8 saltos) e devolve a URL final. Encurtador de terceiros que responde com uma página
+ * (meta refresh ou JavaScript) em vez de redirecionar: segue o link do Mercado Livre que a página aponta.
+ */
 export async function resolveRedirects(url: string, timeoutMs = 10000): Promise<string> {
   let current = normalizeUrl(url);
   for (let i = 0; i < 8; i++) {
@@ -44,6 +51,15 @@ export async function resolveRedirects(url: string, timeoutMs = 10000): Promise<
     if (res.status >= 300 && res.status < 400 && loc) {
       current = new URL(loc, current).toString();
       continue;
+    }
+    if (res.ok && !ML_HOST.test(new URL(current).hostname)) {
+      const html = (await res.text().catch(() => "")).slice(0, 200_000).replace(/\\\//g, "/").replace(/&amp;/g, "&");
+      const achados = html.match(/https?:\/\/(?:[a-z0-9-]+\.)*(?:meli\.la|mercadoliv(?:re|ri)\.com(?:\.br)?|mercadolibre\.com(?:\.[a-z]{2})?)\/[^\s"'<>\\]+/gi) || [];
+      const alvo = achados.find((u) => /MLB-?\d|meli\.la\/\w|\/sec\/|\/social\//i.test(u)) || achados[0];
+      if (alvo && alvo !== current) {
+        current = alvo;
+        continue;
+      }
     }
     return current;
   }
