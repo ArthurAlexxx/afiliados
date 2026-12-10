@@ -22,7 +22,7 @@ import { juntarDetalhes, lerDetalhes, linhaDoCupom, type DetalhesFonte } from ".
 import { extractText } from "./pipeline.ts";
 import { telegramTitle } from "./telegram.ts";
 import { buildText } from "./grade.ts";
-import { chamadaDaFonte, fraseDoProduto, gerarFrases } from "./frases.ts";
+import { fraseDoProduto, guardarChamadas } from "./frases.ts";
 import { fotoEscolhida } from "./fotofonte.ts";
 import { encurtar, tituloDoPost } from "./nomescurtos.ts";
 import { fotoDaFonte, withBaixou } from "./productpost.ts";
@@ -359,8 +359,8 @@ async function montar(opts: Opts): Promise<Previa> {
 
   const t1 = Date.now();
 
-  // agente do nicho primeiro (o mesmo da grade: julga cada produto uma vez e guarda); nome curto e frase só para o que
-  // pode ir ao grupo (no nicho e com DE), os dois ao mesmo tempo (Arthur, 10/dez: montar a oferta em segundos)
+  // agente do nicho primeiro (o mesmo da grade: julga cada produto uma vez e guarda); nome curto e legenda só para o
+  // que pode ir ao grupo (no nicho e com DE)
   const vereditos = await verificarNicho(
     nicho.id,
     bases.filter((b) => b.ok && b.pkey).map((b) => ({ key: b.pkey!, titulo: b.tituloML })),
@@ -375,16 +375,13 @@ async function montar(opts: Opts): Promise<Previa> {
     const f = decisaoDaFonte(b.fontes, b.tituloML, vereditos.get(b.pkey!));
     return f.por === "fonte" ? f.ok : vereditos.get(b.pkey!)?.ok === true;
   };
-  const comChave = bases
-    .filter((b) => b.ok && b.pkey && b.tituloML && podeIr(b) && deDoGrupo(b).de)
-    .map((b) => ({ pkey: b.pkey!, titulo: b.tituloML, base: chamadaDaFonte(b.original, b.tituloML) }));
-  // nome curto e frase ao mesmo tempo (a foto da galeria é escolhida quando a oferta entra na fila: lib/fotofonte)
-  await Promise.all([
-    encurtar(comChave).catch((e) => log("warn", `Prévia das fontes: nomes curtos: ${(e as Error).message}`)),
-    gerarFrases(comChave, nicho.id).catch((e) => log("warn", `Prévia das fontes: frases: ${(e as Error).message}`)),
-  ]);
+  const vaoAoGrupo = bases.filter((b) => b.ok && b.pkey && b.tituloML && podeIr(b) && deDoGrupo(b).de);
+  // legenda: a chamada que a fonte escreveu (lib/frases); nome curto pelo agente (a foto da galeria é escolhida quando a
+  // oferta entra na fila: lib/fotofonte)
+  guardarChamadas(vaoAoGrupo.map((b) => ({ pkey: b.pkey!, original: b.original, titulo: b.tituloML })), nicho.id);
+  await encurtar(vaoAoGrupo.map((b) => ({ pkey: b.pkey!, titulo: b.tituloML }))).catch((e) => log("warn", `Prévia das fontes: nomes curtos: ${(e as Error).message}`));
   const t3 = Date.now();
-  if (t3 - t0 > 20_000) log("info", `Prévia das fontes: lida em ${Math.round((t3 - t0) / 1000)} s (grupos e links ${Math.round((t1 - t0) / 1000)} s, nicho ${Math.round((t2 - t1) / 1000)} s, nome e frase ${Math.round((t3 - t2) / 1000)} s)`);
+  if (t3 - t0 > 20_000) log("info", `Prévia das fontes: lida em ${Math.round((t3 - t0) / 1000)} s (grupos e links ${Math.round((t1 - t0) / 1000)} s, nicho ${Math.round((t2 - t1) / 1000)} s, nome curto ${Math.round((t3 - t2) / 1000)} s)`);
 
   const destino = grupoDoNicho(nicho);
   // mais recente primeiro (pela última vez que algum grupo mandou)

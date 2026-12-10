@@ -276,7 +276,7 @@ export function buildText(
     cupom,
     // só o que o card do ML mostrou (nada inventado)
     frete_tag: extras.pix || extras.frete ? `(${[extras.pix ? "no Pix" : "", extras.frete ? "frete grátis" : ""].filter(Boolean).join(", ")})` : "",
-    // frase do agente (lib/frases.ts): citação em itálico logo abaixo do nome (Arthur, 09/dez)
+    // legenda: a chamada que a fonte escreveu (lib/frases.ts), em citação em itálico logo abaixo do nome
     frase: extras.frase ? `> _${extras.frase.replace(/[_*~`]/g, "").trim()}_` : "",
     parcelamento: extras.parcelas
       ? `PARCELADO SEM JUROS (${extras.parcelas.replace(/\s*sem juros\s*/i, "").replace(/^em\s+/i, "").trim()})`
