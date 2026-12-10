@@ -1,0 +1,10 @@
+{
+  "fim": 2.4,
+  "cores": {
+    "rosa": ["nunca", "fervendo", "queimam", "ferver", "estraga", "desigual"],
+    "verde": ["banho-maria", "banhomaria", "desligado", "amornar", "pulso", "conferir", "fora"],
+    "azul": ["ministério", "saúde", "morno", "quente"],
+    "amarelo": ["grupo", "ofertas", "garimpa"]
+  },
+  "ui": "<div class=\"ttl\" id=\"ttl\"><span class=\"a\">LEITE NO</span><span class=\"b\">MICRO-ONDAS?</span></div><div class=\"src\" id=\"src\"><span><i>i</i><span style=\"padding:0;box-shadow:none;display:block\"><b>MINISTÉRIO DA SAÚDE</b><small>cartilha da mãe que amamenta</small></span></span></div><div class=\"stamp\" id=\"nunca\"><span>NUNCA</span></div><div class=\"tag\" id=\"tMorno\" style=\"left:170px;top:360px;font-size:80px;color:#2F7FD0\">MORNO POR FORA</div><div class=\"tag\" id=\"tFerve\" style=\"left:250px;top:360px;font-size:90px\">FERVENDO 🔥</div><div class=\"stamp\" id=\"ferver\" style=\"top:330px\"><span style=\"font-size:80px\">FERVER TAMBÉM NÃO</span></div><div class=\"tag\" id=\"tProt\" style=\"left:120px;top:560px;font-size:64px\">ESTRAGA A PROTEÇÃO</div><div class=\"ok\" id=\"okAgua\" style=\"top:300px\"><span>✓ ÁGUA QUENTE</span></div><div class=\"ok\" id=\"okFogo\" style=\"top:410px\"><span>✓ FOGO DESLIGADO</span></div><div class=\"ok\" id=\"okPote\" style=\"top:520px\"><span>✓ ATÉ AMORNAR</span></div><div class=\"tag gr\" id=\"tPulso\" style=\"left:150px;top:360px;font-size:80px\">PINGA NO PULSO 💧</div><div class=\"stamp\" id=\"guarda\" style=\"top:330px\"><span style=\"font-size:80px\">NÃO GUARDA DE NOVO</span></div><div class=\"tag gr\" id=\"tFora\" style=\"left:200px;top:560px;font-size:72px\">SOBROU? VAI FORA</div>"
+}

@@ -59,6 +59,12 @@ Aprovado pelo Arthur em 08/12 ("Agora ficou pica"). Referência de qualidade: `e
   `.bal` (balão branco de fala), `.notif` (notificação). Deixe 60 px de margem dos lados: nada pode sair da tela.
 - **Chamada final**: `K.chamada(K.T("quer"), ["julia", "avo"])` (sala amarela com a logo, presentes, elenco acenando, faixa e marca). Sempre a última coisa.
 
+## Peças feitas dentro dos exemplos (copiar quando precisar)
+- `exemplos/leite-no-micro-ondas`: fogão de mesa com panela (bolhas e chama), mamadeira gigante com pontos quentes pulsando, gota pingando no pulso.
+- `exemplos/bicicleta-sem-pedal`: criança de ~2 anos (`P.pessoa` com escala 0,52, capacete opcional) montada na bicicleta (`bike()`, com rodinhas ou pedal).
+  Para a bicicleta aparecer de lado e a criança em 3/4, use `ry` 1,57 nos dois.
+- `exemplos/o-celular-pra-acalmar`: celular comum sem o grupo (`fone()`), blocos de montar, adulto sentado no chão (`senta()`: pernas −1,5 e y −0,31).
+
 ## Regras do estilo
 - O vídeo é **só a curiosidade**; o grupo só na chamada. Nada de preço, produto ou celular do grupo no meio.
 - Cada dado com fonte entra com a **pílula de fonte** na palavra em que a fonte é dita. Números na tela do jeito exato.
