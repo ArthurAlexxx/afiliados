@@ -439,7 +439,7 @@ async function montar(opts: { horas?: number; porGrupo?: number }): Promise<Prev
     bases.filter((b) => b.ok && b.pkey && vereditos.get(b.pkey)?.ok !== false),
     1, // uma página do ML por vez (como a galeria dos Mais vendidos), para não cair na verificação
     // robô da VPS só para a oferta que ainda pode ir ao grupo: chegou há pouco e tem DE (as antigas ficam com a principal)
-    async (b) => void fotos.set(b.id, await melhorFoto(b, Date.now() - Math.max(...b.fontes.map((f) => f.quando)) <= 15 * 60e3 && !!deDoGrupo(b).de)),
+    async (b) => void fotos.set(b.id, await melhorFoto(b, Date.now() - Math.max(...b.fontes.map((f) => f.quando)) <= 7 * 60e3 && !!deDoGrupo(b).de)),
   );
 
   const destino = feedGroup("baby");
