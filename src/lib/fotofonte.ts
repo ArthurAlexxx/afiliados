@@ -101,6 +101,8 @@ export async function escolherFotosDasFontes(itens: { pkey: string; titulo: stri
   const timer = setTimeout(() => ctl.abort(), PRAZO_MS);
   const salvar = d.prepare("INSERT OR IGNORE INTO foto_fonte (pkey, url, outra, motivo, ms) VALUES (?, ?, ?, ?, ?)");
   let trocou = 0;
+  let feitos = 0;
+  let somaMs = 0;
   await Promise.all(
     novos.slice(0, 12).map(async (i) => {
       const t0 = Date.now();
@@ -108,6 +110,8 @@ export async function escolherFotosDasFontes(itens: { pkey: string; titulo: stri
         const r = await escolher(key, i.titulo, [i.fotoML!, i.fotoFonte!], ctl.signal);
         const [url, outra] = r.melhor === 2 ? [i.fotoFonte!, i.fotoML!] : [i.fotoML!, i.fotoFonte!];
         if (r.melhor === 2) trocou++;
+        feitos++;
+        somaMs += Date.now() - t0;
         salvar.run(i.pkey, url, outra, r.motivo, Date.now() - t0);
       } catch {
         /* passou do prazo ou falhou: fica a foto padrão */
@@ -115,7 +119,10 @@ export async function escolherFotosDasFontes(itens: { pkey: string; titulo: stri
     }),
   );
   clearTimeout(timer);
-  if (trocou) log("info", `Agente de foto das fontes: ${trocou} de ${novos.length} com a foto do grupo`);
+  log(
+    "info",
+    `Agente de foto das fontes: ${feitos} de ${novos.length} decididos no prazo (média ${feitos ? Math.round(somaMs / feitos) : 0} ms), ${trocou} com a foto do grupo`,
+  );
 }
 
 /** Tempo médio e trocas (para conferir). */
