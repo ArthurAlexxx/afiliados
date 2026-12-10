@@ -40,17 +40,28 @@ const desde = (nicho: NichoFonteId) =>
 
 const ultimaVez = (i: PreviaItem) => Math.max(...i.fontes.map((f) => f.quando));
 
-/** O mesmo produto em outro anúncio (outro MLB) já saiu ou está na fila do grupo: mesmo título sem as palavras genéricas. */
+/**
+ * O mesmo produto em outro anúncio (outro MLB) já saiu ou está na fila do grupo. Clube do Homem e Radar do Homem postam
+ * os mesmos produtos com minutos de diferença e títulos um pouco diferentes (Arthur, 10/dez), então vale o nome parecido:
+ * 75% ou mais das palavras do produto em comum (sem as genéricas, plural = singular).
+ */
 function mesmoProdutoNoGrupo(jid: string, pkey: string, i: PreviaItem, repeatDays: number): boolean {
   const alvo = chaveProduto(i.titulo || "");
   if (!alvo) return false;
+  const a = new Set(alvo.split(" "));
   const rows = db()
     .prepare(
       `SELECT title FROM grade WHERE jid = ? AND pkey <> ? AND source LIKE ?
        AND (status IN ('queued','extra','sending') OR (status = 'sent' AND sent_at >= datetime('now', ?)))`,
     )
     .all(jid, pkey, `${FONTE_PREFIXO}%`, `-${Math.max(1, repeatDays) * 24} hours`) as { title: string }[];
-  return rows.some((r) => chaveProduto(r.title || "") === alvo);
+  return rows.some((r) => {
+    const k = chaveProduto(r.title || "");
+    if (!k) return false;
+    const b = new Set(k.split(" "));
+    const comum = [...a].filter((w) => b.has(w)).length;
+    return comum / new Set([...a, ...b]).size >= 0.75;
+  });
 }
 
 /**
@@ -67,7 +78,7 @@ function motivoFora(i: PreviaItem, jid: string | null, aberto: boolean, ctx: { n
     if (i.nicho?.ok === false) return "Fora do nicho";
     if (!i.nicho) return "Ainda sem a checagem de nicho";
   }
-  if (!i.de || !i.pct) return "O grupo não mandou o preço DE (só postamos com DE e POR, 10% ou mais de desconto)";
+  if (!i.de || !i.pct) return "Sem preço DE ou com desconto pequeno (só postamos com DE e POR, 10% ou mais; Clube e Radar, qualquer desconto)";
   if (!i.foto) return "Sem foto do produto";
   if (!i.pkey || !i.linkNosso || !i.texto) return "Post incompleto (sem o nosso link ou o texto)";
   if (!fontesNaGradeLigado(ctx.nicho)) return "Posts das fontes desligados";
