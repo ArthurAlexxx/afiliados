@@ -88,10 +88,10 @@ export const NICHO_FILTRO: Record<string, NichoFiltro> = {
       "eletrônicos (fones, celulares, notebooks), acessório de celular, ferramentas, peças de carro e moto, suplementos, casa e cozinha.",
     regras:
       "Roupa, calçado, relógio, semijoia e acessório unissex ou sem gênero no título são do nicho; só fica fora o que o título disser que é feminino " +
-      "ou infantil. Perfume entra se for masculino ou unissex. Item de guardar ou cuidar de relógio (caixa, estojo, maleta, pulseira, película) entra.",
-    desde: "2026-12-10 17:40:00",
+      "ou infantil. Perfume entra se for masculino ou unissex, e deo parfum, deo colônia e colônia contam como perfume (não como desodorante). Item de guardar ou cuidar de relógio (caixa, estojo, maleta, pulseira, película) entra.",
+    desde: "2026-12-10 18:00:00",
     sinais:
-      /rel[óo]gio|smartwatch|smart ?band|perfume|col[ôo]nia|eau de (parfum|toilette)|body splash|masculin[oa]|camiseta|camisa|polo|regata|cal[çc]a|bermuda|short|jaqueta|moletom|cueca|meia|pijama|t[êe]nis|sapato|bota|chinelo|sand[áa]lia|corrente|cord[ãa]o|pingente|pulseira|bracelete|anel|an[ée]is|semijoia|joia|[óo]culos|carteira|cinto|bon[ée]|chap[ée]u|gravata|abotoadura|porta.?cart[õo]es|chaveiro|mochila|pochete|casio|g-?shock|orient|technos|seiko|citizen|invicta|mondaine|timex|ray-?ban|oakley/i,
+      /rel[óo]gio|smartwatch|smart ?band|perfume|parfum|col[ôo]nia|eau de (parfum|toilette)|body splash|masculin[oa]|camiseta|camisa|polo|regata|cal[çc]a|bermuda|short|jaqueta|moletom|cueca|meia|pijama|t[êe]nis|sapato|bota|chinelo|sand[áa]lia|corrente|cord[ãa]o|pingente|pulseira|bracelete|anel|an[ée]is|semijoia|joia|[óo]culos|carteira|cinto|bon[ée]|chap[ée]u|gravata|abotoadura|porta.?cart[õo]es|chaveiro|mochila|pochete|casio|g-?shock|orient|technos|seiko|citizen|invicta|mondaine|timex|ray-?ban|oakley/i,
     alertas:
       /feminin[oa]|infantil|crian[çc]a|beb[êe]|desodorante|shampoo|barbeador|aparador|fone|celular|notebook|furadeira|parafusadeira|whey|creatina|capinha|carregador/i,
   },

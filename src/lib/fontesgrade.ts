@@ -14,7 +14,7 @@ import { getState, setState } from "./settings.ts";
 import { gradeConfig, todayTz, type GradeRow } from "./grade.ts";
 import { normKey } from "./gradephotos.ts";
 import { chaveProduto, previaPronta, type PreviaItem } from "./fontesprevia.ts";
-import { grupoDoNicho, LISTA_NICHOS_FONTE, NICHOS_FONTE, type NichoFonteId } from "./nichosfonte.ts";
+import { decisaoDaFonte, grupoDoNicho, LISTA_NICHOS_FONTE, NICHOS_FONTE, type NichoFonteId } from "./nichosfonte.ts";
 
 export const FONTE_PREFIXO = "Fontes · ";
 export const fontesNaGradeLigado = (nicho: NichoFonteId) => getState(NICHOS_FONTE[nicho].chave) === "1";
@@ -60,8 +60,13 @@ function mesmoProdutoNoGrupo(jid: string, pkey: string, i: PreviaItem, repeatDay
  */
 function motivoFora(i: PreviaItem, jid: string | null, aberto: boolean, ctx: { nicho: NichoFonteId; agora: number; inicio: number; repeatDays: number }): string | null {
   if (!i.ok) return "Não deu para montar o post";
-  if (i.nicho?.ok === false) return "Fora do nicho";
-  if (!i.nicho) return "Ainda sem a checagem de nicho";
+  const fonte = decisaoDaFonte(i.fontes, i.titulo || "");
+  if (fonte.por === "fonte") {
+    if (!fonte.ok) return fonte.motivo;
+  } else {
+    if (i.nicho?.ok === false) return "Fora do nicho";
+    if (!i.nicho) return "Ainda sem a checagem de nicho";
+  }
   if (!i.de || !i.pct) return "O grupo não mandou o preço DE (só postamos com DE e POR, 10% ou mais de desconto)";
   if (!i.foto) return "Sem foto do produto";
   if (!i.pkey || !i.linkNosso || !i.texto) return "Post incompleto (sem o nosso link ou o texto)";

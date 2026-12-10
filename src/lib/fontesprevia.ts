@@ -21,13 +21,13 @@ import { formatPrice, parsePromo } from "./parser.ts";
 import { extractText } from "./pipeline.ts";
 import { telegramTitle } from "./telegram.ts";
 import { buildText } from "./grade.ts";
-import { fraseDoProduto, gerarFrases } from "./frases.ts";
+import { chamadaDaFonte, fraseDoProduto, gerarFrases } from "./frases.ts";
 import { encurtar, tituloDoPost } from "./nomescurtos.ts";
 import { fotoDaFonte, withBaixou } from "./productpost.ts";
 import { PERFUME_ATIVO } from "./ativos.ts";
 import { verificarNicho } from "./nichofiltro.ts";
 import { normKey } from "./gradephotos.ts";
-import { grupoDoNicho, LISTA_NICHOS_FONTE, NICHOS_FONTE, type NichoFonte, type NichoFonteId } from "./nichosfonte.ts";
+import { decisaoDaFonte, grupoDoNicho, LISTA_NICHOS_FONTE, NICHOS_FONTE, type NichoFonte, type NichoFonteId } from "./nichosfonte.ts";
 
 export type PreviaItem = {
   id: string;
@@ -429,9 +429,14 @@ async function montar(opts: Opts): Promise<Previa> {
     return new Map<string, { ok: boolean; motivo: string }>();
   });
   const t2 = Date.now();
+  // vai ao grupo: o agente aprovou ou a regra da fonte aprovou (RP Promos e Radar do Homem postam tudo de moda)
+  const podeIr = (b: (typeof bases)[number]) => {
+    const f = decisaoDaFonte(b.fontes, b.tituloML);
+    return f.por === "fonte" ? f.ok : vereditos.get(b.pkey!)?.ok === true;
+  };
   const comChave = bases
-    .filter((b) => b.ok && b.pkey && b.tituloML && vereditos.get(b.pkey)?.ok === true && deDoGrupo(b).de)
-    .map((b) => ({ pkey: b.pkey!, titulo: b.tituloML }));
+    .filter((b) => b.ok && b.pkey && b.tituloML && podeIr(b) && deDoGrupo(b).de)
+    .map((b) => ({ pkey: b.pkey!, titulo: b.tituloML, base: chamadaDaFonte(b.original, b.tituloML) }));
   await Promise.all([
     encurtar(comChave).catch((e) => log("warn", `Prévia das fontes: nomes curtos: ${(e as Error).message}`)),
     gerarFrases(comChave, nicho.id).catch((e) => log("warn", `Prévia das fontes: frases: ${(e as Error).message}`)),
