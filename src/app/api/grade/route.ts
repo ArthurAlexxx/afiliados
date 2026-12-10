@@ -133,9 +133,9 @@ export async function POST(req: Request) {
       if (!r || !r.image_url) throw new Error("produto não encontrado na grade");
       const numero = String((b as { number?: string }).number || "").replace(/\D/g, "");
       if (numero.length < 10) throw new Error("informe o número");
-      const { brandedPostPhoto, fetchPostPhoto, withBaixou } = await import("@/lib/productpost");
+      const { fotoDoPost, withBaixou } = await import("@/lib/productpost");
       const { Evolution } = await import("@/lib/evolution");
-      const foto = await brandedPostPhoto(r.jid, await fetchPostPhoto(r.image_url), r.pct);
+      const foto = await fotoDoPost(r.jid, r.image_url, r.pct);
       await new Evolution(getSettings()).sendImage(numero.startsWith("55") ? numero : `55${numero}`, foto.toString("base64"), "image/jpeg", withBaixou(rowText(r), r.pct));
       return Response.json({ ok: true });
     }
