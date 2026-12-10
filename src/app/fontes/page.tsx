@@ -223,7 +223,7 @@ export default function FontesAoVivo() {
     setTrocando(true);
     try {
       const r = await api<{ ligado: boolean }>("/api/fontes-previa", { method: "POST", json: { ligado: !ligado } });
-      toast.success(r.ligado ? "Postando no grupo: cada oferta pronta sai na hora" : "Desligado: o grupo volta a postar a grade minerada");
+      toast.success(r.ligado ? "Postando no grupo: cada oferta pronta vai na hora para o teste e na fila do grupo" : "Desligado: o grupo volta a postar a grade minerada");
       reload();
     } catch (e) {
       toast.error((e as Error).message);
@@ -258,7 +258,7 @@ export default function FontesAoVivo() {
               <span className="inline-flex items-center gap-1.5">
                 {ligado ? (
                   <>
-                    <Send className="size-3.5 text-primary" /> Postando no grupo: cada oferta pronta sai na hora (mín. 3 min entre posts); a mineração não posta
+                    <Send className="size-3.5 text-primary" /> Postando: cada oferta pronta vai na hora para o grupo de teste e entra na fila do grupo (3 min entre posts); a mineração não posta
                   </>
                 ) : (
                   <>

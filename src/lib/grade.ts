@@ -503,6 +503,19 @@ export function listGrade(jid: string, day = todayTz()): GradeRow[] {
 
 /* ---------------- o robô ---------------- */
 
+/**
+ * Respiro mínimo e teto por hora do grupo, para todos os posts (Arthur, 08/dez: "2 promoções no mesmo horário...";
+ * 10/dez: "tá ficando muito spam, 1 a 2 min" e "não precisa ter teto, apenas delay").
+ */
+function folga(jid: string, c: GradeConfig): boolean {
+  const d = db();
+  const ultimo = (d.prepare("SELECT MAX(sent_at) t FROM grade WHERE jid = ? AND status = 'sent'").get(jid) as { t: string | null }).t;
+  if (ultimo && Date.now() - Date.parse(ultimo.replace(" ", "T") + "Z") < c.minGapSec * 1000) return false;
+  if (c.maxPorHora <= 0) return true;
+  const naHora = (d.prepare("SELECT COUNT(*) n FROM grade WHERE jid = ? AND status = 'sent' AND sent_at >= datetime('now', '-60 minutes')").get(jid) as { n: number }).n;
+  return naHora < c.maxPorHora;
+}
+
 let busy = false;
 
 /** Roda a cada 15s com o worker: em cada grupo com o robô ligado, manda o post cujo horário chegou. */
@@ -516,14 +529,35 @@ export async function gradeTick(): Promise<string> {
     const jids = (d.prepare("SELECT DISTINCT jid FROM grade WHERE day = ? AND status = 'queued'").all(day) as { jid: string }[]).map((r) => r.jid);
     const { groupOpen } = await import("./daily.ts");
     const fontes = await import("./fontesgrade.ts");
-    const { previaPronta } = await import("./fontesprevia.ts");
-    // posts das fontes: o grupo de destino entra na rodada mesmo sem post minerado na fila
-    const destino = fontes.fontesNaGradeLigado() ? previaPronta()?.destino : null;
-    if (destino && !jids.includes(destino)) jids.push(destino);
-    const espelho = fontes.fontesNaGradeLigado() ? fontes.espelhoJid() : null;
-    if (espelho && !jids.includes(espelho)) jids.push(espelho);
+    // fontes (lib/fontesgrade): oferta pronta entra na fila do grupo de teste e na do de produção ao mesmo tempo
+    const { destino, espelho } = fontes.gruposDasFontes();
+    // o grupo de teste não tem Mensagens do dia: segue o horário do grupo de produção (7:30 às 23h)
+    const aberto = (j: string) => groupOpen(j === espelho && destino ? destino : j);
+    fontes.enfileirarFontes(day, aberto);
+    for (const j of [destino, espelho]) if (j && !jids.includes(j)) jids.push(j);
     for (const jid of jids) {
       if (!robotOn(jid) && jid !== espelho) continue; // o espelho de teste segue a chave das fontes, não o robô da grade
+      // posts das fontes ligados: o grupo posta só o que vem das fontes (Arthur, 10/dez: "não iremos mais usar mineração")
+      if (jid === destino || jid === espelho) {
+        const tirados = d
+          .prepare("UPDATE grade SET status = 'removed', error = 'Só fontes: a mineração não posta' WHERE day = ? AND jid = ? AND status = 'queued' AND COALESCE(source, '') NOT LIKE ?")
+          .run(day, jid, `${fontes.FONTE_PREFIXO}%`);
+        if (tirados.changes) log("info", `Grade: ${tirados.changes} post(s) minerado(s) tirados da fila em ${groupName(jid)} (só fontes)`);
+        if (!aberto(jid)) continue;
+        if (jid === espelho) {
+          // grupo de teste: tudo que está pronto sai na hora, sem respiro nem teto
+          for (let r = fontes.proximaDaFila(jid, day); r; r = fontes.proximaDaFila(jid, day)) {
+            await sendRow(r);
+            if ((d.prepare("SELECT status FROM grade WHERE id = ?").get(r.id) as { status: string }).status === "queued") break;
+          }
+          continue;
+        }
+        // grupo de produção: um por vez, na ordem de chegada, só depois do respiro desde o último post (sem teto se maxPorHora = 0)
+        if (!folga(jid, c)) continue;
+        const r = fontes.proximaDaFila(jid, day);
+        if (r) await sendRow(r);
+        continue;
+      }
       // grade montada com outro jeito de sortear (ex.: antes dos picos de 12h e 17h): sorteia de novo o que falta, uma vez
       if (getState(shapeKey(jid, day)) !== shapeSig()) {
         const r = await reshuffle(jid, day);
@@ -534,33 +568,7 @@ export async function gradeTick(): Promise<string> {
       const missed = d.prepare("UPDATE grade SET status = 'missed', error = 'Passou do horário (painel fora do ar ou robô desligado)' WHERE day = ? AND jid = ? AND status = 'queued' AND slot_at < ?").run(day, jid, lateCut);
       if (missed.changes) log("warn", `Grade: ${missed.changes} post(s) pularam o horário em ${groupName(jid)}`);
       if (!groupOpen(jid)) continue;
-      // grupo espelho de teste: a oferta das fontes sai na hora, sem respiro nem teto (lib/fontesgrade)
-      if (jid === espelho) {
-        const r = fontes.proximaDaFonte(jid, day);
-        if (r) await sendRow(r);
-        continue;
-      }
-      // respiro mínimo e teto por hora valem para todos os posts do grupo, das fontes e da mineração
-      // (Arthur, 08/dez: "2 promoções no mesmo horário..."; 10/dez, sem eles: "tá ficando muito spam, 1 a 2 min")
-      const ultimo = (d.prepare("SELECT MAX(sent_at) t FROM grade WHERE jid = ? AND status = 'sent'").get(jid) as { t: string | null }).t;
-      if (ultimo && Date.now() - Date.parse(ultimo.replace(" ", "T") + "Z") < c.minGapSec * 1000) continue;
-      const naHora = (d.prepare("SELECT COUNT(*) n FROM grade WHERE jid = ? AND status = 'sent' AND sent_at >= datetime('now', '-60 minutes')").get(jid) as { n: number }).n;
-      if (c.maxPorHora > 0 && naHora >= c.maxPorHora) continue;
-      // oferta das fontes pronta: sai agora, sem esperar horário; a que passa de 15 min esperando é descartada (lib/fontesgrade)
-      const daFonte = fontes.proximaDaFonte(jid, day);
-      if (daFonte) {
-        await sendRow(daFonte);
-        continue;
-      }
-      // posts das fontes ligados: o grupo posta só o que vem das fontes (Arthur, 10/dez: "não iremos mais usar mineração");
-      // os horários minerados que chegam são pulados
-      if (fontes.postaSoFontes(jid)) {
-        const r = d
-          .prepare("UPDATE grade SET status = 'removed', error = 'Só fontes: a mineração não posta' WHERE day = ? AND jid = ? AND status = 'queued' AND slot_at <= ? AND COALESCE(source, '') NOT LIKE ?")
-          .run(day, jid, new Date().toISOString(), `${fontes.FONTE_PREFIXO}%`);
-        if (r.changes) log("info", `Grade: ${r.changes} post(s) minerado(s) pulados em ${groupName(jid)} (só fontes)`);
-        continue;
-      }
+      if (!folga(jid, c)) continue;
       let row = d.prepare("SELECT * FROM grade WHERE day = ? AND jid = ? AND status = 'queued' AND slot_at <= ? ORDER BY slot_at LIMIT 1").get(day, jid, new Date().toISOString()) as GradeRow | undefined;
       // Arthur, 08/dez: post pulado (oferta acabou, preço subiu, sem foto) não pode deixar buraco no grupo:
       // o próximo da fila (até 30 min à frente) sai no lugar dele, na mesma hora. No máximo 4 tentativas por rodada.
