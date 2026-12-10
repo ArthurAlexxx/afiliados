@@ -1,5 +1,5 @@
 import { previaDasFontes } from "@/lib/fontesprevia";
-import { fontesNaGradeHoje, fontesNaGradeLigado, setFontesNaGrade } from "@/lib/fontesgrade";
+import { criarEspelho, fontesNaGradeHoje, fontesNaGradeLigado, setFontesNaGrade } from "@/lib/fontesgrade";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
@@ -20,7 +20,15 @@ export async function GET(req: Request) {
 
 /** POST {ligado: boolean} → liga/desliga os posts das fontes (o robô da grade manda a próxima oferta pronta). */
 export async function POST(req: Request) {
-  const b = (await req.json().catch(() => ({}))) as { ligado?: boolean };
+  const b = (await req.json().catch(() => ({}))) as { ligado?: boolean; espelho?: string };
+  // {espelho: "<número com DDI>"} → cria o grupo espelho de teste (fontes sem respiro nem teto) com esse número
+  if (b.espelho) {
+    try {
+      return Response.json({ espelho: await criarEspelho(String(b.espelho).replace(/\D/g, "")) });
+    } catch (e) {
+      return Response.json({ error: (e as Error).message }, { status: 500 });
+    }
+  }
   setFontesNaGrade(!!b.ligado);
   return Response.json({ ligado: fontesNaGradeLigado() });
 }
