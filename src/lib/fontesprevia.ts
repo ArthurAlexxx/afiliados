@@ -205,7 +205,25 @@ async function converter(id: string, grupo: { jid: string; name: string }, quand
 
 /** Chave do produto para juntar cópias: o anúncio/catálogo do ML; sem ele, o título (anúncio e catálogo do mesmo item). */
 const chaveDe = (b: Base) => (b.ok && b.pkey ? normKey(b.pkey) : `msg:${b.id}`);
-const chaveTitulo = (b: Base) => (b.ok && b.tituloML ? `t:${b.tituloML.toLowerCase().replace(/[^a-z0-9à-ú]+/g, " ").trim()}` : null);
+/** Palavras que mudam de um anúncio para outro do mesmo produto (Arthur, 10/dez: "veio dois perfumes iguais",
+ *  "Perfume Árabe Afnan Turathi Electric 90ml" e "Perfume Afnan Turathi Electric 90ml Unissex", anúncios diferentes). */
+const GENERICAS = new Set(
+  "perfume perfumes arabe masculino masculina masculinos masculinas feminino unissex original originais importado lacrado novo nova eau de da do das dos parfum toilette edp edt para com e o a em".split(" "),
+);
+
+/** Identidade do produto pelo título: sem acento, sem as palavras genéricas, palavras em ordem alfabética. */
+export function chaveProduto(titulo: string): string | null {
+  const p = titulo
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .split(" ")
+    .filter((w) => w && !GENERICAS.has(w));
+  return p.length >= 2 ? [...new Set(p)].sort().join(" ") : null;
+}
+
+const chaveTitulo = (b: Base) => (b.ok && b.tituloML ? chaveProduto(b.tituloML) && `t:${chaveProduto(b.tituloML)}` : null);
 
 /**
  * Grupos copiam a oferta um do outro (Arthur, 10/dez): o mesmo produto vira 1 post só. As informações se somam:

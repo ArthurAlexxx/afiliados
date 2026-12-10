@@ -13,7 +13,7 @@ import { db, log } from "./db.ts";
 import { getState, setState } from "./settings.ts";
 import { gradeConfig, todayTz, type GradeRow } from "./grade.ts";
 import { normKey } from "./gradephotos.ts";
-import { previaPronta, type PreviaItem } from "./fontesprevia.ts";
+import { chaveProduto, previaPronta, type PreviaItem } from "./fontesprevia.ts";
 import { grupoDoNicho, LISTA_NICHOS_FONTE, NICHOS_FONTE, type NichoFonteId } from "./nichosfonte.ts";
 
 export const FONTE_PREFIXO = "Fontes · ";
@@ -40,6 +40,19 @@ const desde = (nicho: NichoFonteId) =>
 
 const ultimaVez = (i: PreviaItem) => Math.max(...i.fontes.map((f) => f.quando));
 
+/** O mesmo produto em outro anúncio (outro MLB) já saiu ou está na fila do grupo: mesmo título sem as palavras genéricas. */
+function mesmoProdutoNoGrupo(jid: string, pkey: string, i: PreviaItem, repeatDays: number): boolean {
+  const alvo = chaveProduto(i.titulo || "");
+  if (!alvo) return false;
+  const rows = db()
+    .prepare(
+      `SELECT title FROM grade WHERE jid = ? AND pkey <> ? AND source LIKE ?
+       AND (status IN ('queued','extra','sending') OR (status = 'sent' AND sent_at >= datetime('now', ?)))`,
+    )
+    .all(jid, pkey, `${FONTE_PREFIXO}%`, `-${Math.max(1, repeatDays) * 24} hours`) as { title: string }[];
+  return rows.some((r) => chaveProduto(r.title || "") === alvo);
+}
+
 /**
  * Por que a oferta não vai ao grupo (null = vai). A mesma regra decide a fila e o aviso de cada oferta na tela /fontes
  * (Arthur, 10/dez: "coloque no painel o porque que esses itens são colocados no nosso layout mas não sobem").
@@ -58,6 +71,7 @@ function motivoFora(i: PreviaItem, jid: string | null, aberto: boolean, ctx: { n
   const pkey = normKey(i.pkey);
   if (d.prepare("SELECT 1 FROM grade WHERE jid = ? AND pkey = ? AND status IN ('sent','sending') AND sent_at >= datetime('now', ?) LIMIT 1").get(jid, pkey, `-${Math.max(1, ctx.repeatDays) * 24} hours`))
     return `Já postado no grupo nos últimos ${ctx.repeatDays} dias`;
+  if (mesmoProdutoNoGrupo(jid, pkey, i, ctx.repeatDays)) return `O mesmo produto (outro anúncio) já foi ao grupo nos últimos ${ctx.repeatDays} dias`;
   if (ultimaVez(i) <= ctx.inicio) return "Chegou antes de o painel subir ou de os posts serem ligados";
   if (!aberto) return "Grupo fora do horário de postar";
   if (ctx.agora - ultimaVez(i) > RECENTE_MS) return `Passou de ${RECENTE_MS / 60e3} min desde que chegou`;
