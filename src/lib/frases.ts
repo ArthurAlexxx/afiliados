@@ -19,6 +19,8 @@ const MODELO = "claude-haiku-5-5";
 const PRECO = { in: 0.1, out: 0.5 };
 /** Arthur, 09/dez: a frase cabe em no máximo 2 linhas no WhatsApp do celular (citação em itálico ≈ 25 letras por linha). */
 const MAX = 48;
+/** Teto do dia por grupo (Arthur, 10/dez: "acabou a legenda com IA?": o masculino entrou e um teto só para os dois
+ *  acabava no fim da tarde). */
 const tetoUsd = () => Number(process.env.FRASE_TETO_USD || 0.2);
 
 /** Tom da frase de cada nicho: para quem o grupo fala, como fala e exemplos. `desde`: frase guardada antes dessa hora
@@ -143,15 +145,15 @@ export function fraseDoProduto(pkey: string, nicho: NichoFonteId = "bebe"): stri
   }
 }
 
-/** Quanto o agente da frase já gastou hoje (US$, dia de São Paulo). */
-function gastoHoje(): number {
+/** Quanto o agente da frase já gastou hoje com esse grupo (US$, dia de São Paulo). */
+function gastoHoje(nicho: NichoFonteId): number {
   try {
     const r = db()
       .prepare(
         `SELECT COALESCE(SUM(input_tokens),0) i, COALESCE(SUM(output_tokens),0) o FROM ai_usage
-         WHERE feature = 'frase-post' AND date(datetime(created_at,'-3 hours')) = date(datetime('now','-3 hours'))`,
+         WHERE feature = ? AND date(datetime(created_at,'-3 hours')) = date(datetime('now','-3 hours'))`,
       )
-      .get() as { i: number; o: number };
+      .get(`frase-post-${nicho}`) as { i: number; o: number };
     return (r.i * PRECO.in + r.o * PRECO.out) / 1e6;
   } catch {
     return 0;
@@ -192,7 +194,7 @@ Responda APENAS um JSON, na mesma ordem: [{"n":1,"frase":"..."}, ...]`;
   });
   if (!res.ok) throw new Error(`Claude HTTP ${res.status} ${(await res.text().catch(() => "")).slice(0, 160)}`);
   const j = (await res.json()) as { content?: { type: string; text?: string }[]; stop_reason?: string };
-  trackClaude("frase-post", j);
+  trackClaude(`frase-post-${nicho}`, j);
   const m = (j.content?.find((c) => c.type === "text")?.text || "").match(/\[[\s\S]*\]/);
   if (!m) throw new Error(`resposta sem JSON (stop_reason ${j.stop_reason || "?"})`);
   const out = new Map<string, string | null>();
@@ -222,8 +224,8 @@ export async function gerarFrases(itens: ItemFrase[], nicho: NichoFonteId = "beb
   const salvar = d.prepare("INSERT INTO frase_nicho (nicho, pkey, titulo, frase) VALUES (?, ?, ?, ?) ON CONFLICT(nicho, pkey) DO UPDATE SET titulo = excluded.titulo, frase = excluded.frase, at = datetime('now')");
   let feitas = 0;
   for (let k = 0; k < novos.length; k += 25) {
-    if (gastoHoje() >= tetoUsd()) {
-      log("info", `Frases dos posts: teto do dia atingido (US$ ${tetoUsd().toFixed(2)}); o resto sai sem frase até amanhã`);
+    if (gastoHoje(nicho) >= tetoUsd()) {
+      log("info", `Frases dos posts (${nicho}): teto do dia atingido (US$ ${tetoUsd().toFixed(2)}); o resto sai sem frase até amanhã`);
       break;
     }
     const parte = novos.slice(k, k + 25);
