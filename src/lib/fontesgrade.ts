@@ -27,7 +27,7 @@ const FRESCA_MS = 3 * 3600e3;
  * A página do anúncio (lida pelo robô do app) traz a loja, o frete, as parcelas e o preço riscado (DE real).
  * A oferta espera essa leitura até ESPERA_PAGINA_MS desde que chegou; depois sai com o que tiver (DE só se for real).
  */
-const ESPERA_PAGINA_MS = 20 * 60e3;
+const ESPERA_PAGINA_MS = 6 * 60e3; // uma volta do robô (confere a fila a cada 4 min)
 /** Desconto mínimo para o post mostrar o DE e o "Baixou X%". */
 const DESCONTO_MIN = 10;
 const paginaLida = (i: PreviaItem) => !!extrasDaPagina(normKey(i.pkey!));
