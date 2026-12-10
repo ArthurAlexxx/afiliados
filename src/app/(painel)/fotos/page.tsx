@@ -74,18 +74,20 @@ function quando(iso: string) {
   return dia === hoje ? `saiu às ${hora}` : `saiu ${d.toLocaleDateString("pt-BR", { day: "2-digit", month: "short", timeZone: TZ })}, ${hora}`;
 }
 
-/** Foto do celular/PC reduzida para no máximo 2000 px (JPEG), pronta para o editor. */
-async function lerFoto(f: Blob): Promise<string> {
-  const bmp = await createImageBitmap(f);
-  const k = Math.min(1, 2000 / Math.max(bmp.width, bmp.height));
-  const c = document.createElement("canvas");
-  c.width = Math.round(bmp.width * k);
-  c.height = Math.round(bmp.height * k);
-  const g = c.getContext("2d")!;
-  g.fillStyle = "#ffffff";
-  g.fillRect(0, 0, c.width, c.height);
-  g.drawImage(bmp, 0, 0, c.width, c.height);
-  return c.toDataURL("image/jpeg", 0.92);
+/** Arquivo como data URL, sem reduzir nem recomprimir: o editor recorta direto da foto original. */
+function lerFoto(f: Blob): Promise<string> {
+  return new Promise((ok, falha) => {
+    const r = new FileReader();
+    r.onload = () => ok(String(r.result));
+    r.onerror = () => falha(new Error("Não deu para ler a foto"));
+    r.readAsDataURL(f);
+  });
+}
+async function tamanho(src: string) {
+  const i = new Image();
+  i.src = src;
+  await i.decode();
+  return i.naturalWidth * i.naturalHeight;
 }
 
 /** O que foi solto no produto: um arquivo, ou os endereços que o navegador manda ao arrastar uma foto (Google Imagens). */
@@ -93,34 +95,38 @@ type Solta = { arquivo: File | null; urls: string[] };
 function lerSolta(dt: DataTransfer): Solta {
   const arquivo = [...dt.files].find((f) => f.type.startsWith("image/")) || null;
   const html = dt.getData("text/html");
-  const srcs = [...html.matchAll(/<img[^>]+src="([^"]+)"/gi)].map((m) => m[1].replace(/&amp;/g, "&"));
+  const attr = (nome: string) => [...html.matchAll(new RegExp(`${nome}="([^"]+)"`, "gi"))].map((m) => m[1].replace(/&amp;/g, "&"));
+  // srcset: cada endereço (o maior costuma vir por último)
+  const srcset = attr("srcset")
+    .flatMap((v) => v.split(",").map((p) => p.trim().split(/\s+/)[0]))
+    .reverse();
   const lista = dt
     .getData("text/uri-list")
     .split(/\r?\n/)
     .filter((l) => l && !l.startsWith("#"));
   const texto = dt.getData("text/plain").trim();
-  const urls = [...lista, ...srcs, texto].filter((u) => /^(https?:|data:image\/)/.test(u));
+  const urls = [...lista, ...attr("href"), ...srcset, ...attr("data-src"), ...attr("src"), texto].filter((u) => /^(https?:|data:image\/)/.test(u));
   return { arquivo, urls: [...new Set(urls)] };
 }
 const temImagem = (dt: DataTransfer) => [...dt.types].some((t) => t === "Files" || t === "text/uri-list" || t === "text/html");
 
-/** Abre o que foi solto como data URL: arquivo direto; endereço baixado pelo painel; miniatura em data: por último. */
+/**
+ * Abre o que foi solto como data URL, na maior resolução que der. Arrastando do Google, o Chrome manda junto um arquivo que
+ * é só a miniatura da tela; o painel busca os endereços (a foto original vem no link do Google) e fica com a maior das duas.
+ */
 async function abrirSolta(d: Solta): Promise<string> {
-  if (d.arquivo) return lerFoto(d.arquivo);
   const web = d.urls.filter((u) => /^https?:/.test(u));
-  const embutida = d.urls.find((u) => u.startsWith("data:image/"));
+  const doArquivo = d.arquivo ? await lerFoto(d.arquivo) : d.urls.find((u) => u.startsWith("data:image/")) || null;
   if (web.length) {
     try {
-      const r = await api<{ dataUrl: string }>("/api/fotos-dia", {
-        method: "POST",
-        json: { action: "baixar", urls: web },
-      });
-      return r.dataUrl;
+      const r = await api<{ dataUrl: string; largura: number; altura: number }>("/api/fotos-dia", { method: "POST", json: { action: "baixar", urls: web } });
+      if (!doArquivo || r.largura * r.altura >= (await tamanho(doArquivo))) return r.dataUrl;
+      return doArquivo;
     } catch (e) {
-      if (!embutida) throw e;
+      if (!doArquivo) throw e;
     }
   }
-  if (embutida) return lerFoto(await (await fetch(embutida)).blob());
+  if (doArquivo) return doArquivo;
   throw new Error("Não veio nenhuma imagem. Arraste a própria foto (não o link da página).");
 }
 

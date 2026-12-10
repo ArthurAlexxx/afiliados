@@ -35,7 +35,11 @@ export function arquivoDaCena(url: string): string | null {
  */
 export async function salvarCena(pkey: string, raw: Buffer, origem: string) {
   if (!/^[A-Za-z0-9-]+$/.test(pkey)) throw new Error("produto inválido");
-  const jpg = await sharp(raw, { failOn: "none" }).rotate().flatten({ background: "#ffffff" }).resize(1080, 1080, { fit: "contain", background: "#ffffff" }).jpeg({ quality: 90 }).toBuffer();
+  // o editor da Biblioteca já manda o quadrado 1080 em PNG: só vira JPEG (uma compressão, alta e sem subamostrar a cor)
+  const img = sharp(raw, { failOn: "none" }).rotate().flatten({ background: "#ffffff" });
+  const m = await sharp(raw, { failOn: "none" }).metadata();
+  const pronta = m.width === 1080 && m.height === 1080 && (m.orientation || 1) === 1;
+  const jpg = await (pronta ? img : img.resize(1080, 1080, { fit: "contain", background: "#ffffff" })).jpeg({ quality: 95, chromaSubsampling: "4:4:4" }).toBuffer();
   const nome = `${pkey}-${createHash("sha1").update(jpg).digest("hex").slice(0, 10)}.jpg`;
   fs.mkdirSync(CENA_DIR, { recursive: true });
   fs.writeFileSync(path.join(CENA_DIR, nome), jpg);
@@ -43,7 +47,8 @@ export async function salvarCena(pkey: string, raw: Buffer, origem: string) {
   // produto sem galeria minerada: guarda a foto do anúncio como a primeira, para o "desfazer" voltar para ela
   const d = db();
   const temGaleria = d.prepare("SELECT 1 FROM grade_photos WHERE pkey = ? AND url NOT LIKE ? LIMIT 1").get(pkey, `%${ROTA}%`);
-  const doAnuncio = (d.prepare("SELECT image_url FROM grade WHERE pkey = ? AND image_url LIKE 'https://http2.mlstatic.com/%' ORDER BY id DESC LIMIT 1").get(pkey) as { image_url: string } | undefined)?.image_url;
+  const doAnuncio = (d.prepare("SELECT image_url FROM grade WHERE pkey = ? AND image_url LIKE 'https://http2.mlstatic.com/%' ORDER BY id DESC LIMIT 1").get(pkey) as { image_url: string } | undefined)
+    ?.image_url;
   if (!temGaleria && doAnuncio) d.prepare("INSERT OR IGNORE INTO grade_photos (pkey, url, pos) VALUES (?, ?, 0)").run(pkey, doAnuncio);
   return { url, posts: chooseCover(pkey, url, "cena") };
 }
