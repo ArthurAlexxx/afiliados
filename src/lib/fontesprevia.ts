@@ -157,12 +157,16 @@ async function melhorFoto(b: Base): Promise<FotoEscolhida | null> {
   if (!v) {
     let gal = galleries([pkey]).get(pkey) || [];
     if (!gal.length) {
+      // catálogo: API oficial do ML; anúncio comum: a página do produto (a API dá 403 para anúncio de outro vendedor)
       try {
-        const { fotosAnuncios, fotosCatalogo, mlStatus } = await import("./mlapi.ts");
-        if (mlStatus().autorizado) {
-          gal = /\/p\//.test(b.canonical || "") ? await fotosCatalogo(pkey) : (await fotosAnuncios([pkey])).get(pkey) || [];
-          if (gal.length) saveGallery(pkey, gal);
+        if (/\/p\//.test(b.canonical || "")) {
+          const { fotosCatalogo, mlStatus } = await import("./mlapi.ts");
+          if (mlStatus().autorizado) gal = await fotosCatalogo(pkey);
+        } else {
+          const { buscarGaleria } = await import("./maisvendidos.ts");
+          gal = (await buscarGaleria({ id: pkey, catalogo: null })).fotos;
         }
+        if (gal.length) saveGallery(pkey, gal);
       } catch (e) {
         log("warn", `Prévia das fontes: galeria de ${pkey}: ${(e as Error).message.slice(0, 120)}`);
       }
@@ -304,7 +308,7 @@ async function montar(opts: { horas?: number; porGrupo?: number }): Promise<Prev
   const fotos = new Map<string, FotoEscolhida | null>();
   await emLotes(
     bases.filter((b) => b.ok && b.pkey && vereditos.get(b.pkey)?.ok !== false),
-    2,
+    1, // uma página do ML por vez (como a galeria dos Mais vendidos), para não cair na verificação
     async (b) => void fotos.set(b.id, await melhorFoto(b)),
   );
 
