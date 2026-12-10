@@ -371,9 +371,13 @@ export function startFontesPrevia() {
   const gp = globalThis as GP;
   if (gp.__previaAquecendo) return;
   gp.__previaAquecendo = true;
-  const aquecer = () => previaDasFontes({ horas: 24 }).catch((e: unknown) => log("warn", `Prévia das fontes: ${(e as Error).message}`));
+  // com os posts das fontes ligados (lib/fontesgrade), cada leitura já põe as ofertas novas na grade
+  const aquecer = () =>
+    previaDasFontes({ horas: 24 })
+      .then(async (p) => (await import("./fontesgrade.ts")).fontesNaGrade(p))
+      .catch((e: unknown) => log("warn", `Prévia das fontes: ${(e as Error).message}`));
   setTimeout(aquecer, 90_000);
-  setInterval(aquecer, 5 * 60_000);
+  setInterval(aquecer, 3 * 60_000);
 }
 
 async function montar(opts: { horas?: number; porGrupo?: number }): Promise<Previa> {

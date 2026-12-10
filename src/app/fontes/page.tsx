@@ -2,8 +2,9 @@
 
 import * as React from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Ban, Camera, Layers, ChevronDown, ExternalLink, ImageOff, ShieldCheck, TriangleAlert } from "lucide-react";
-import { useApi } from "@/lib/client";
+import { Ban, Camera, Layers, Send, ChevronDown, ExternalLink, ImageOff, ShieldCheck, TriangleAlert } from "lucide-react";
+import { api, useApi } from "@/lib/client";
+import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Skel } from "@/components/ui/skeleton";
 import { WaPreview } from "@/components/wa-preview";
@@ -33,6 +34,11 @@ const FOTO_POR: Record<string, string> = {
   anuncio: "Foto principal do anúncio no ML",
 };
 
+type NaGrade = Record<string, { status: string; slot_at: string | null }>;
+type Dados = Previa & { postar?: { ligado: boolean; naGrade: NaGrade } };
+const chave = (k: string | null) => String(k || "").trim().toUpperCase().replace(/^MLB-/, "MLB");
+const SITUACAO: Record<string, string> = { queued: "Na grade", sending: "Enviando", sent: "Postado", removed: "Pulado", failed: "Falhou", missed: "Passou do horário" };
+
 const brl = (n: number | null) => (n == null ? "" : n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }));
 
 function haQuanto(ts: number, agora: number) {
@@ -48,7 +54,7 @@ function horaDe(ts: number) {
   return new Date(ts).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" });
 }
 
-function Oferta({ it, destino, nova, agora }: { it: PreviaItem; destino: string | null; nova: boolean; agora: number }) {
+function Oferta({ it, destino, nova, agora, grade }: { it: PreviaItem; destino: string | null; nova: boolean; agora: number; grade?: { status: string; slot_at: string | null } }) {
   const [aberto, setAberto] = React.useState(false);
   const foto = it.foto && destino ? `/api/fontes-previa/foto?url=${encodeURIComponent(it.foto)}&pct=${it.pct || ""}&jid=${encodeURIComponent(destino)}` : null;
   return (
@@ -68,7 +74,15 @@ function Oferta({ it, destino, nova, agora }: { it: PreviaItem; destino: string 
             {horaDe(it.quando)} · {haQuanto(it.quando, agora)}
           </p>
         </div>
-        {nova ? <span className="shrink-0 rounded-full bg-primary px-2.5 py-1 text-[10.5px] font-bold text-white">Nova</span> : null}
+        <div className="flex shrink-0 items-center gap-1.5">
+          {grade ? (
+            <span className={cn("rounded-full px-2.5 py-1 text-[10.5px] font-bold tabular-nums", grade.status === "sent" ? "bg-primary-soft text-primary" : grade.status === "queued" || grade.status === "sending" ? "bg-accent/15 text-accent" : "bg-muted text-muted-foreground")}>
+              {SITUACAO[grade.status] || grade.status}
+              {grade.status === "queued" && grade.slot_at ? ` · ${horaDe(Date.parse(grade.slot_at))}` : ""}
+            </span>
+          ) : null}
+          {nova ? <span className="rounded-full bg-primary px-2.5 py-1 text-[10.5px] font-bold text-white">Nova</span> : null}
+        </div>
       </header>
       {it.fontes.length > 1 ? (
         <div className="mb-3 rounded-2xl bg-primary-soft px-3 py-2 text-[12px]">
@@ -177,7 +191,7 @@ export default function FontesAoVivo() {
   const [horas, setHoras] = React.useState(24);
   const [grupo, setGrupo] = React.useState<string | null>(null);
   const [verFora, setVerFora] = React.useState(false);
-  const { data, loading } = useApi<Previa>(`/api/fontes-previa?horas=${horas}`, ATUALIZA_MS);
+  const { data, loading, reload } = useApi<Dados>(`/api/fontes-previa?horas=${horas}`, ATUALIZA_MS);
   const [agora, setAgora] = React.useState(() => Date.now());
   // ofertas que chegaram depois que a tela abriu ganham o selo "Nova"
   const vistas = React.useRef<Set<string> | null>(null);
@@ -205,6 +219,20 @@ export default function FontesAoVivo() {
     }
   }, [data]);
 
+  const ligado = !!data?.postar?.ligado;
+  const [trocando, setTrocando] = React.useState(false);
+  async function alternar() {
+    setTrocando(true);
+    try {
+      const r = await api<{ ligado: boolean; trocados: number }>("/api/fontes-previa", { method: "POST", json: { ligado: !ligado } });
+      toast.success(r.ligado ? `Postando no grupo${r.trocados ? `: ${r.trocados} oferta(s) já entraram na grade` : ""}` : "Desligado: a grade volta a ser só a mineração");
+      reload();
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setTrocando(false);
+    }
+  }
   const carregando = loading || !data || !data.horas || data.horas !== horas;
   const fora = (data?.itens || []).filter((i) => i.nicho && !i.nicho.ok);
   const itens = (data?.itens || []).filter((i) => (!grupo || i.fontes.some((f) => f.grupoJid === grupo)) && (verFora || !(i.nicho && !i.nicho.ok)));
@@ -230,11 +258,33 @@ export default function FontesAoVivo() {
                 Atualiza sozinha a cada 10 s
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <ShieldCheck className="size-3.5 text-primary" /> Só prévia: nada é enviado para os grupos
+                {ligado ? (
+                  <>
+                    <Send className="size-3.5 text-primary" /> Postando no grupo: ofertas novas (até 3 h) tomam o lugar dos posts minerados
+                  </>
+                ) : (
+                  <>
+                    <ShieldCheck className="size-3.5 text-primary" /> Só prévia: nada é enviado para os grupos
+                  </>
+                )}
               </span>
             </p>
           </div>
-          <div role="tablist" aria-label="Período" className="ml-auto flex shrink-0 gap-1 rounded-full bg-card p-1">
+          <div className="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-3">
+          <label className="flex h-11 cursor-pointer items-center gap-2.5 rounded-full bg-card pr-4 pl-2 text-[13px] font-semibold">
+            <button
+              type="button"
+              role="switch"
+              aria-checked={ligado}
+              disabled={trocando || !data?.postar}
+              onClick={alternar}
+              className={cn("relative h-6 w-11 shrink-0 rounded-full transition-colors disabled:opacity-60", ligado ? "bg-primary" : "bg-border")}
+            >
+              <span className={cn("absolute top-0.5 size-5 rounded-full bg-white shadow transition-[left]", ligado ? "left-[22px]" : "left-0.5")} />
+            </button>
+            Postar no grupo
+          </label>
+          <div role="tablist" aria-label="Período" className="flex shrink-0 gap-1 rounded-full bg-card p-1">
             {PERIODOS.map((p) => (
               <button
                 key={p.h}
@@ -246,6 +296,7 @@ export default function FontesAoVivo() {
                 {p.label}
               </button>
             ))}
+          </div>
           </div>
         </div>
 
@@ -317,7 +368,7 @@ export default function FontesAoVivo() {
         ) : itens.length ? (
           <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
             {itens.map((it) => (
-              <Oferta key={it.id} it={it} destino={data!.destino} nova={novas.has(it.id)} agora={agora} />
+              <Oferta key={it.id} it={it} destino={data!.destino} nova={novas.has(it.id)} agora={agora} grade={data!.postar?.naGrade[chave(it.pkey)]} />
             ))}
           </div>
         ) : (

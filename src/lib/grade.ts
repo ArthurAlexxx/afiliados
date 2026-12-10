@@ -283,6 +283,8 @@ export function buildText(i: GradeInput, cupom = "", extras: { frete?: boolean; 
 
 /** Texto do post na hora de enviar: com título, preço e link, monta no formato padrão (espaçado); senão, a legenda pronta. */
 export function rowText(r: GradeRow): string {
+  // post das fontes (lib/fontesgrade): o texto já sai pronto da prévia, com o cupom que o grupo mandou
+  if ((r.source || "").startsWith("Fontes · ") && r.text) return r.text;
   // Cupom só quando o robô de cupons (app do PC) viu, na página DESTE produto e perto do envio, um cupom
   // valendo (Arthur, 08/dez: o MUNDOINFANTIL dos sites saiu em todos os posts já esgotado).
   // Código de site de cupons (Promobit, Cuponomia, Méliuz) nunca entra sozinho no post de um produto.
