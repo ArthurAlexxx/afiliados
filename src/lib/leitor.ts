@@ -57,7 +57,8 @@ export async function arquivarAoReceber(jid: string, ultima: Ultima) {
  * 1) Para cada convite: lê o grupo, entra se o leitor ainda não está nele e arquiva.
  * 2) Confere todos os grupos de fonte já conhecidos: onde o leitor está, marca em `via` e arquiva.
  */
-export async function entrarEArquivar(convites: string[], intervaloMs = 45_000): Promise<ResultadoLeitor[]> {
+/** `papel`: papel de fonte do nicho dos convites (lib/nichosfonte), Mamãe & Bebê por padrão. */
+export async function entrarEArquivar(convites: string[], intervaloMs = 45_000, papel = "babysource"): Promise<ResultadoLeitor[]> {
   const s = getSettings();
   const evo = evoDe("leitor", s);
   const out: ResultadoLeitor[] = [];
@@ -83,10 +84,10 @@ export async function entrarEArquivar(convites: string[], intervaloMs = 45_000):
       if (jid) {
         db()
           .prepare(
-            `INSERT INTO groups (jid, name, role) VALUES (?, ?, 'babysource')
-             ON CONFLICT(jid) DO UPDATE SET name = excluded.name, role = CASE WHEN groups.role = 'none' THEN 'babysource' ELSE groups.role END`,
+            `INSERT INTO groups (jid, name, role) VALUES (?, ?, ?)
+             ON CONFLICT(jid) DO UPDATE SET name = excluded.name, role = CASE WHEN COALESCE(groups.role, 'none') = 'none' THEN excluded.role ELSE groups.role END`,
           )
-          .run(jid, nome);
+          .run(jid, nome, papel);
         marcarVia(jid, evo.instance);
         out[out.length - 1].status += ` · ${await arquivar(evo, jid)}`;
         feitos.add(jid);

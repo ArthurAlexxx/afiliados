@@ -15,6 +15,13 @@ import type { Previa, PreviaItem } from "@/lib/fontesprevia";
  * grupos de fonte, já no nosso formato e com a foto oficial do anúncio. Só prévia: nada é enviado.
  */
 const EASE = [0.23, 1, 0.32, 1] as const;
+/** Um nicho por vez: cada um tem os seus grupos fonte, o seu grupo e a sua chave de postar (lib/nichosfonte). */
+const NICHOS = [
+  { id: "bebe", label: "Mamãe & Bebê" },
+  { id: "masculino", label: "Acessórios masc." },
+] as const;
+type NichoId = (typeof NICHOS)[number]["id"];
+
 const PERIODOS = [
   { h: 6, label: "6 h" },
   { h: 24, label: "24 h" },
@@ -191,10 +198,11 @@ function OfertaSkeleton() {
 }
 
 export default function FontesAoVivo() {
+  const [nicho, setNicho] = React.useState<NichoId>("bebe");
   const [horas, setHoras] = React.useState(24);
   const [grupo, setGrupo] = React.useState<string | null>(null);
   const [verFora, setVerFora] = React.useState(false);
-  const { data, loading, reload } = useApi<Dados>(`/api/fontes-previa?horas=${horas}`, ATUALIZA_MS);
+  const { data, loading, reload } = useApi<Dados>(`/api/fontes-previa?nicho=${nicho}&horas=${horas}`, ATUALIZA_MS);
   const [agora, setAgora] = React.useState(() => Date.now());
   // ofertas que chegaram depois que a tela abriu ganham o selo "Nova"
   const vistas = React.useRef<Set<string> | null>(null);
@@ -207,9 +215,10 @@ export default function FontesAoVivo() {
   React.useEffect(() => {
     vistas.current = null;
     setNovas(new Set());
-  }, [horas]);
+    setGrupo(null);
+  }, [horas, nicho]);
   React.useEffect(() => {
-    if (!data) return;
+    if (!data || (data.nicho || "bebe") !== nicho || data.horas !== horas) return;
     setAgora(Date.now());
     if (!vistas.current) {
       vistas.current = new Set(data.itens.map((i) => i.id));
@@ -220,14 +229,14 @@ export default function FontesAoVivo() {
       chegaram.forEach((id) => vistas.current!.add(id));
       setNovas((s) => new Set([...s, ...chegaram]));
     }
-  }, [data]);
+  }, [data, nicho, horas]);
 
   const ligado = !!data?.postar?.ligado;
   const [trocando, setTrocando] = React.useState(false);
   async function alternar() {
     setTrocando(true);
     try {
-      const r = await api<{ ligado: boolean }>("/api/fontes-previa", { method: "POST", json: { ligado: !ligado } });
+      const r = await api<{ ligado: boolean }>("/api/fontes-previa", { method: "POST", json: { nicho, ligado: !ligado } });
       toast.success(r.ligado ? "Postando no grupo: cada oferta pronta sai na hora no grupo" : "Desligado: o grupo volta a postar a grade minerada");
       reload();
     } catch (e) {
@@ -236,7 +245,7 @@ export default function FontesAoVivo() {
       setTrocando(false);
     }
   }
-  const carregando = loading || !data || !data.horas || data.horas !== horas;
+  const carregando = loading || !data || !data.horas || data.horas !== horas || (data.nicho || "bebe") !== nicho;
   const fora = (data?.itens || []).filter((i) => i.nicho && !i.nicho.ok);
   const itens = (data?.itens || []).filter((i) => (!grupo || i.fontes.some((f) => f.grupoJid === grupo)) && (verFora || !(i.nicho && !i.nicho.ok)));
   const total = data?.itens.length || 0;
@@ -297,6 +306,19 @@ export default function FontesAoVivo() {
                 className={cn("h-9 rounded-full px-4 text-[13px] font-semibold transition-colors", horas === p.h ? "bg-primary text-white" : "hover:text-primary")}
               >
                 {p.label}
+              </button>
+            ))}
+          </div>
+          <div role="tablist" aria-label="Nicho" className="flex shrink-0 gap-1 rounded-full bg-card p-1">
+            {NICHOS.map((n) => (
+              <button
+                key={n.id}
+                role="tab"
+                aria-selected={nicho === n.id}
+                onClick={() => setNicho(n.id)}
+                className={cn("h-9 rounded-full px-4 text-[13px] font-semibold whitespace-nowrap transition-colors", nicho === n.id ? "bg-primary text-white" : "hover:text-primary")}
+              >
+                {n.label}
               </button>
             ))}
           </div>

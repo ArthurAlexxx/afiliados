@@ -34,6 +34,8 @@ export type NichoFiltro = {
    */
   soComPublico?: RegExp;
   publico?: RegExp;
+  /** regras de julgamento próprias do nicho (vão no pedido ao Claude) */
+  regras?: string;
 };
 
 export const FORMULA_INFANTIL = /f[óo]rmula|leite em p[óo]|aptamil|\bnan\b|milnutri|neston|nestogeno|enfamil/i;
@@ -54,6 +56,8 @@ export const NICHO_FILTRO: Record<string, NichoFiltro> = {
       "calçado de adulto, eletrônicos, ferramentas, casa e cozinha comuns, suplementos, academia); produtos para pets; " +
       "brinquedos, games e roupas para crianças maiores ou adolescentes; peças e acessórios de carro que não são para o bebê.",
     proibido: FORMULA_INFANTIL,
+    regras:
+      "O ML põe produto de adulto em \"Bebês\". Higiene, banho, beleza e cosméticos só são do nicho se o título disser que são de bebê, criança, gestante ou pós-parto; um kit de shampoo comum de adulto está fora mesmo na categoria Bebês. Na dúvida real (produto que serve tanto para o bebê quanto para outros usos, mas que mães compram para o bebê), aprove.",
     // Arthur, 08/dez: "Kit Viagem Linha Uva: Shampoo+condicionador+sabonete - Ziel" saiu no grupo
     // (estava nas Ofertas do dia de Bebês e o Claude aprovou pela categoria)
     soComPublico:
@@ -65,10 +69,29 @@ export const NICHO_FILTRO: Record<string, NichoFiltro> = {
     alertas:
       /\bpet\b|para c[ãa]es|para cachorro|para gatos|coleira|ra[çc][ãa]o|perfume|maquiagem|batom|barbeador|whey|creatina|notebook|celular|smartphone|fone|pneu|furadeira|parafusadeira|cerveja|vinho|lingerie|adulto|masculin[oa]|feminin[oa] adult|videogame|playstation|xbox/i,
   },
+  // Arthur, 10/dez: "grupo de acessórios masculinos, será semijoias, acessórios e relógios"
+  masculino: {
+    id: "masculino",
+    nome: "Acessórios Masculinos",
+    dentro:
+      "acessórios masculinos: relógios (analógicos, digitais, automáticos, smartwatches com cara de relógio), semijoias e joias masculinas " +
+      "(correntes, cordões, pingentes, pulseiras, anéis, brincos e alargadores masculinos, em aço, prata ou banhados), óculos de sol e armações, " +
+      "carteiras, cintos, bonés e chapéus, abotoaduras, prendedores de gravata, gravatas, porta-cartões e chaveiros masculinos, mochilas e bolsas masculinas.",
+    fora:
+      "roupas e calçados (camisetas, calças, bermudas, tênis, sapatos, chinelos), perfumes e cosméticos, barbeadores e aparadores, eletrônicos " +
+      "(fones, celulares, notebooks), ferramentas, peças de carro e moto, suplementos e academia, casa e cozinha, e qualquer acessório feminino ou infantil.",
+    regras:
+      "Relógio, semijoia e pulseira unissex ou sem gênero no título são do nicho; só fica fora o que o título disser que é feminino ou infantil. " +
+      "Smartwatch e smartband entram; acessório de celular (capinha, carregador) não.",
+    sinais:
+      /rel[óo]gio|smartwatch|smart ?band|corrente|cord[ãa]o|pingente|pulseira|bracelete|anel|an[ée]is|alian[çc]a|semijoia|joia|banhad[oa] a ouro|prata 925|a[çc]o inox|[óo]culos|carteira|cinto|bon[ée]|chap[ée]u|abotoadura|gravata|porta.?cart[õo]es|chaveiro|mochila|pochete|casio|g-?shock|orient|technos|seiko|citizen|invicta|mondaine|timex|tommy hilfiger|ray-?ban|oakley/i,
+    alertas:
+      /feminin[oa]|infantil|crian[çc]a|beb[êe]|camiseta|camisa|cal[çc]a|bermuda|t[êe]nis|sapato|chinelo|perfume|col[ôo]nia|barbeador|aparador|fone|celular|notebook|furadeira|parafusadeira|whey|creatina|capinha|carregador/i,
+  },
 };
 
 /** Papel do grupo (groups.role) → nicho que o agente usa. */
-export const PAPEL_NICHO: Record<string, string> = { baby: "bebe" };
+export const PAPEL_NICHO: Record<string, string> = { baby: "bebe", men: "masculino" };
 
 export type ItemNicho = { key: string; titulo: string; categoria?: string | null };
 export type Veredito = { ok: boolean; motivo: string; por: "claude" | "regra" | "cache" };
@@ -94,7 +117,7 @@ async function lotePeloClaude(n: NichoFiltro, lote: ItemNicho[], key: string, mo
 
 NÃO é do nicho: ${n.fora}
 
-A categoria é a do Mercado Livre e às vezes está errada (o ML põe produto de adulto em \"Bebês\"): julgue pelo produto em si. Higiene, banho, beleza e cosméticos só são do nicho se o título disser que são de bebê, criança, gestante ou pós-parto; um kit de shampoo comum de adulto está fora mesmo na categoria Bebês. Na dúvida real (produto que serve tanto para o bebê quanto para outros usos, mas que mães compram para o bebê), aprove.
+A categoria é a do Mercado Livre e às vezes está errada: julgue pelo produto em si. ${n.regras || ""}
 
 Produtos:
 ${linhas}

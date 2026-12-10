@@ -13,7 +13,7 @@ export async function GET(req: Request) {
   const url = q.get("url") || "";
   const pct = Number(q.get("pct") || 0) || null;
   const jid = q.get("jid") || "";
-  const g = db().prepare("SELECT 1 FROM groups WHERE jid = ? AND role IN ('baby','general','destination')").get(jid);
+  const g = db().prepare("SELECT 1 FROM groups WHERE jid = ? AND role IN ('baby','men','general','destination')").get(jid);
   if (!g || !(/^https:\/\/http2\.mlstatic\.com\//.test(url) || /^fonte:/.test(url) || arquivoDaCena(url))) return new Response("not found", { status: 404 });
   try {
     const out = await brandedPostPhoto(jid, await fetchPostPhoto(url), pct);
