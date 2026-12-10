@@ -1,5 +1,5 @@
 import { previaDasFontes } from "@/lib/fontesprevia";
-import { fontesNaGrade, fontesNaGradeHoje, fontesNaGradeLigado, setFontesNaGrade } from "@/lib/fontesgrade";
+import { fontesNaGradeHoje, fontesNaGradeLigado, setFontesNaGrade } from "@/lib/fontesgrade";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
@@ -18,11 +18,9 @@ export async function GET(req: Request) {
   }
 }
 
-/** POST {ligado: boolean} → liga/desliga os posts das fontes; ligando, já põe as ofertas frescas na grade. */
+/** POST {ligado: boolean} → liga/desliga os posts das fontes (o robô da grade manda a próxima oferta pronta). */
 export async function POST(req: Request) {
   const b = (await req.json().catch(() => ({}))) as { ligado?: boolean };
   setFontesNaGrade(!!b.ligado);
-  let trocados = 0;
-  if (b.ligado) trocados = (await fontesNaGrade(await previaDasFontes({ horas: 24 }))).trocados;
-  return Response.json({ ligado: fontesNaGradeLigado(), trocados });
+  return Response.json({ ligado: fontesNaGradeLigado() });
 }
