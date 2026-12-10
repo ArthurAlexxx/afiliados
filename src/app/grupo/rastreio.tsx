@@ -3,6 +3,9 @@
 import Script from "next/script";
 import * as React from "react";
 
+/** Eventos do clique no botão (os mesmos que a CAPI manda em lib/capi.ts). */
+const EVENTOS_CLIQUE = ["Lead", "CompleteRegistration"] as const;
+
 type Fbq = ((...a: unknown[]) => void) & { callMethod?: unknown; queue?: unknown[]; loaded?: boolean; version?: string; push?: unknown };
 
 /** De onde a pessoa veio: anúncio do Meta, Google, busca orgânica ou direto. */
@@ -22,7 +25,8 @@ function origem(): { src: string; campaign: string | null } {
  * Rastreio da landing page:
  * - visita no painel (beacon em /grupo/visita): conta visitas e visitantes por origem, para o funil anúncio → landing → grupo;
  * - a origem fica num cookie de 1 dia, e o botão "entrar" (/entrar) grava o clique com a mesma origem;
- * - pixel do Meta (sem ID configurado, não carrega): PageView ao abrir e Lead em todo clique num `[data-lead]`.
+ * - pixel do Meta (sem ID configurado, não carrega): PageView ao abrir e, em todo clique num `[data-lead]`,
+ *   Lead (campanhas de Cadastro) e Concluir inscrição / CompleteRegistration (campanhas de Vendas), como manda o curso.
  */
 export function Rastreio({ pixelId, nicho }: { pixelId: string; nicho: "bebe" | "perfume" }) {
   React.useEffect(() => {
@@ -47,7 +51,7 @@ export function Rastreio({ pixelId, nicho }: { pixelId: string; nicho: "bebe" | 
       const a = (e.target as HTMLElement | null)?.closest?.("[data-lead]");
       const fbq = (window as unknown as { fbq?: Fbq }).fbq;
       if (!a) return;
-      // mesmo eventID no pixel e na CAPI (o /entrar lê o eid da URL): a Meta conta o Lead uma vez só
+      // mesmo eventID no pixel e na CAPI (o /entrar lê o eid da URL): a Meta conta cada evento uma vez só
       const eid = crypto.randomUUID?.() || Math.random().toString(36).slice(2) + Date.now().toString(36);
       const href = a.getAttribute("href");
       if (href) {
@@ -57,7 +61,7 @@ export function Rastreio({ pixelId, nicho }: { pixelId: string; nicho: "bebe" | 
         if (fbclid) u.searchParams.set("fbclid", fbclid);
         a.setAttribute("href", u.pathname + u.search + u.hash);
       }
-      if (fbq) fbq("track", "Lead", { content_name: "grupo-whatsapp" }, { eventID: eid });
+      if (fbq) for (const ev of EVENTOS_CLIQUE) fbq("track", ev, { content_name: "grupo-whatsapp" }, { eventID: eid });
     };
     document.addEventListener("click", onClick);
     return () => document.removeEventListener("click", onClick);
