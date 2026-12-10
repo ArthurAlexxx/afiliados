@@ -34,11 +34,10 @@ export async function convertMeliLink(url: string, s: Settings, opts: { wantImag
     result.resolved = resolved;
 
     let ref = findMeliId(resolved);
-    // posts das fontes (Arthur, 10/dez: "única coisa que temos que fazer é gerar nosso link, única req"): não abre a página
-    if (!ref && opts.semPagina) {
-      result.error = /\/social\//.test(resolved)
-        ? "Link de página de afiliado: o produto só aparece abrindo a página, e o painel não abre páginas do ML."
-        : "Não encontrei o ID do produto (MLB) no link.";
+    // posts das fontes (Arthur, 10/dez: "única coisa que temos que fazer é gerar nosso link"): só abre a página quando o
+    // link é de lista de afiliado (/social/), onde o produto só aparece no HTML; nunca para foto ou título
+    if (!ref && opts.semPagina && !/\/social\//.test(resolved)) {
+      result.error = "Não encontrei o ID do produto (MLB) no link.";
       return result;
     }
     let html = "";
@@ -55,6 +54,8 @@ export async function convertMeliLink(url: string, s: Settings, opts: { wantImag
         }
       }
       if (!ref) ref = findMeliId(html);
+      // fontes: a foto da lista de afiliado (og:image do produto em destaque) serve quando a mensagem veio sem foto
+      if (opts.semPagina) result.image = findOgImage(html);
     }
     if (!ref) {
       result.error = "Não encontrei o ID do produto (MLB) no link.";

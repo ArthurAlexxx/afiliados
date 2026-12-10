@@ -168,8 +168,8 @@ async function converter(id: string, grupo: { jid: string; name: string }, quand
   let de = n(parsed.preco_antigo);
   if (de && por && de <= por) de = null;
   const pct = de && por ? Math.round((1 - por / de) * 100) : null;
-  // foto da própria mensagem da fonte, baixada do WhatsApp na hora do envio; recebe só o quadrado e a nossa marca d'água
-  const foto = temFoto ? fotoDaFonte(grupo.jid, id) : null;
+  // foto da própria mensagem da fonte (baixada do WhatsApp no envio); sem foto na mensagem, a do produto na lista de afiliado
+  const foto = temFoto ? fotoDaFonte(grupo.jid, id) : c.image && /^https:\/\/http2\.mlstatic\.com\//.test(c.image) ? c.image : null;
   const v: Base = {
     id,
     grupo: grupo.name,
