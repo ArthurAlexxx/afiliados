@@ -543,18 +543,12 @@ export async function gradeTick(): Promise<string> {
           .run(day, jid, `${fontes.FONTE_PREFIXO}%`);
         if (tirados.changes) log("info", `Grade: ${tirados.changes} post(s) minerado(s) tirados da fila em ${groupName(jid)} (só fontes)`);
         if (!aberto(jid)) continue;
-        if (jid === espelho) {
-          // grupo de teste: tudo que está pronto sai na hora, sem respiro nem teto
-          for (let r = fontes.proximaDaFila(jid, day); r; r = fontes.proximaDaFila(jid, day)) {
-            await sendRow(r);
-            if ((d.prepare("SELECT status FROM grade WHERE id = ?").get(r.id) as { status: string }).status === "queued") break;
-          }
-          continue;
+        // teste: tudo que está pronto sai na hora. Produção: na ordem de chegada, respeitando o respiro desde o último post
+        // (minGapSec; 0 = sai na hora, igual ao teste: Arthur, 10/dez "ficou pronto pode postar") e o teto (0 = sem teto)
+        for (let r = fontes.proximaDaFila(jid, day); r && (jid === espelho || folga(jid, c)); r = fontes.proximaDaFila(jid, day)) {
+          await sendRow(r);
+          if ((d.prepare("SELECT status FROM grade WHERE id = ?").get(r.id) as { status: string }).status === "queued") break;
         }
-        // grupo de produção: um por vez, na ordem de chegada, só depois do respiro desde o último post (sem teto se maxPorHora = 0)
-        if (!folga(jid, c)) continue;
-        const r = fontes.proximaDaFila(jid, day);
-        if (r) await sendRow(r);
         continue;
       }
       // grade montada com outro jeito de sortear (ex.: antes dos picos de 12h e 17h): sorteia de novo o que falta, uma vez
