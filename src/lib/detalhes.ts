@@ -29,7 +29,7 @@ function t() {
         lido_at      TEXT
       );
     `);
-    for (const sql of ["ALTER TABLE produto_detalhes ADD COLUMN frete INTEGER", "ALTER TABLE produto_detalhes ADD COLUMN parcelas TEXT", "ALTER TABLE produto_detalhes ADD COLUMN cupons TEXT"])
+    for (const sql of ["ALTER TABLE produto_detalhes ADD COLUMN frete INTEGER", "ALTER TABLE produto_detalhes ADD COLUMN parcelas TEXT", "ALTER TABLE produto_detalhes ADD COLUMN cupons TEXT", "ALTER TABLE produto_detalhes ADD COLUMN preco REAL", "ALTER TABLE produto_detalhes ADD COLUMN preco_original REAL"])
       try {
         db().exec(sql);
       } catch {
@@ -99,12 +99,15 @@ export type Leitura = {
   cupons?: CupomDaPagina[] | null;
   /** galeria de fotos do anúncio (URLs do mlstatic), para o agente de fotos */
   fotos?: string[] | null;
+  /** preço atual do produto principal e o preço riscado ("Antes") que a página mostra: o DE real do post */
+  preco?: number | null;
+  precoOriginal?: number | null;
 };
 
 export function salvarDetalhes(lista: Leitura[]): number {
   const d = t();
   const up = d.prepare(
-    `UPDATE produto_detalhes SET status = ?, loja = ?, loja_oficial = ?, comissao = ?, nota = ?, vendidos = ?, frete = ?, parcelas = ?, cupons = ?, erro = ?, lido_at = datetime('now') WHERE id = ?`,
+    `UPDATE produto_detalhes SET status = ?, loja = ?, loja_oficial = ?, comissao = ?, nota = ?, vendidos = ?, frete = ?, parcelas = ?, cupons = ?, preco = ?, preco_original = ?, erro = ?, lido_at = datetime('now') WHERE id = ?`,
   );
   const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : v != null && v !== "" && Number.isFinite(Number(String(v).replace(",", "."))) ? Number(String(v).replace(",", ".")) : null);
   let n = 0;
@@ -128,6 +131,8 @@ export function salvarDetalhes(lista: Leitura[]): number {
       x.frete == null ? null : x.frete ? 1 : 0,
       x.parcelas && /sem juros/i.test(String(x.parcelas)) ? String(x.parcelas).replace(/\s+/g, " ").trim().slice(0, 60) : null,
       x.cupons === undefined ? null : JSON.stringify(limparCupons(x.cupons)), // robô sem leitura de cupom: não diz "sem cupom"
+      num(x.preco),
+      num(x.preco) && num(x.precoOriginal)! > num(x.preco)! ? num(x.precoOriginal) : null,
       x.erro ? String(x.erro).slice(0, 200) : null,
       String(x.id),
     ).changes);
@@ -168,6 +173,18 @@ export function extrasDaPagina(pkey: string): { loja: string | null; frete: bool
       .prepare("SELECT loja, frete, parcelas FROM produto_detalhes WHERE id = ? AND status = 'ok' AND lido_at > datetime('now','-6 hours')")
       .get(pkey) as { loja: string | null; frete: number | null; parcelas: string | null } | undefined;
     return r ? { loja: r.loja, frete: r.frete == null ? null : r.frete === 1, parcelas: r.parcelas } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Preço atual e preço riscado ("Antes") que a página do produto mostrou, lida há até 6h; null sem leitura. */
+export function precoDaPagina(pkey: string): { preco: number; original: number | null } | null {
+  try {
+    const r = t()
+      .prepare("SELECT preco, preco_original FROM produto_detalhes WHERE id = ? AND status = 'ok' AND preco > 0 AND lido_at > datetime('now','-6 hours')")
+      .get(pkey) as { preco: number; preco_original: number | null } | undefined;
+    return r ? { preco: r.preco, original: r.preco_original && r.preco_original > r.preco ? r.preco_original : null } : null;
   } catch {
     return null;
   }

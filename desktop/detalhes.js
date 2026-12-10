@@ -113,7 +113,10 @@ function ler(html) {
   const nm = topo.match(/\b([1-5][.,]\d)\s*(?:\(\s*[\d.]+\s*\)|de 5|Classifica)/) || html.match(/"rating_average"\s*:\s*([1-5](?:\.\d+)?)/);
   const nota = nm ? numero(nm[1]) : null;
   const vm = topo.match(/(\+?\s*[\d.]+\s*(?:mil)?)\s+vendidos?/i);
+  const { preco, precoOriginal } = precosDe(html);
   return {
+    preco,
+    precoOriginal,
     fotos: fotosDe(html),
     cupons: cuponsDe(topo, html),
     loja,
@@ -123,6 +126,26 @@ function ler(html) {
     nota: nota != null && nota > 0 && nota <= 5 ? nota : null,
     vendidos: vm ? vm[1].replace(/\s+/g, " ").trim() : null,
   };
+}
+
+/**
+ * Preço do produto principal e o preço riscado ("Antes") que a própria página mostra (Arthur, 10/dez: o post
+ * sem DE precisa de um DE real, nunca inventado). Só o primeiro de cada: o produto principal vem antes das recomendações.
+ */
+function precosDe(html) {
+  const num = (x) => {
+    const n = Number(x);
+    return Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : null;
+  };
+  const preco =
+    num(html.match(/<meta[^>]+itemprop=["']price["'][^>]+content=["']([\d.]+)["']/i)?.[1]) ??
+    num(html.match(/"price"\s*:\s*\{\s*"type"\s*:\s*"price"\s*,\s*"value"\s*:\s*([\d.]+)/)?.[1]);
+  // "Antes: 249 reais com 90 centavos" (rótulo do preço riscado) ou o original_price do estado da página
+  const antes = html.match(/aria-label=["']Antes:\s*([\d.]+)\s*reais(?:\s*com\s*(\d{1,2})\s*centavos)?/i);
+  let original = antes ? reais(antes[1], antes[2] ? antes[2].padStart(2, "0") : null) : null;
+  if (original == null) original = num(html.match(/"original_(?:price|value)"\s*:\s*([\d.]+)/)?.[1]);
+  const valido = preco && original && original > preco && original < preco * 5;
+  return { preco, precoOriginal: valido ? original : null };
 }
 
 const reais = (inteiro, cent) => {
