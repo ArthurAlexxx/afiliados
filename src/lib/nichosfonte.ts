@@ -92,14 +92,21 @@ export function logoDoNicho(n: NichoFonte): Buffer | null {
  * Regras por fonte, acima do agente do nicho (Arthur, 10/dez):
  * - tema: "o grupo além dos relógios, se eles colocarem sapato lá, não precisa postar no nosso" (só o tema passa; o
  *   resto do julgamento continua com o agente);
- * - livre: "tudo que vier do RP Promos deve postar... igualmente para o radar homem... se vier creatina, essas coisas,
- *   não precisa postar, nosso foco é a moda" (posta tudo, menos o que claramente não é moda ou não é masculino).
+ * - livre: Clube do Homem e Radar do Homem postam tudo, menos suplemento (e o que claramente não é moda), item feminino
+ *   e repetido.
  */
 const FONTES_COM_REGRA: { grupo: RegExp; modo: "tema" | "livre"; titulo?: RegExp; tema?: string }[] = [
   { grupo: /al[ée]m dos rel[óo]gios/i, modo: "tema", titulo: /rel[óo]gio|smartwatch|smart ?band/i, tema: "relógio" },
-  { grupo: /\brp promos\b/i, modo: "livre" },
+  // Arthur, 10/dez: RP Promos só com perfume masculino (o feminino o agente do nicho barra)
+  { grupo: /\brp promos\b/i, modo: "tema", titulo: /perfume|parfum|col[ôo]nia|eau de|body splash/i, tema: "perfume" },
+  // Arthur, 10/dez: "tudo que vier nesses dois grupos, o clube do homem e o radar do homem, pode postar, desde que não
+  // seja suplementação e repetido" (feminino continua fora)
+  { grupo: /clube do homem/i, modo: "livre" },
   { grupo: /radar do homem/i, modo: "livre" },
 ];
+
+/** A oferta veio de uma fonte livre (posta tudo de moda masculina, com qualquer desconto). */
+export const deFonteLivre = (fontes: { grupo: string }[]) => fontes.some((f) => FONTES_COM_REGRA.some((r) => r.modo === "livre" && r.grupo.test(f.grupo)));
 
 /** O que claramente não é moda (barrado até nas fontes livres). */
 const NAO_MODA =
@@ -121,7 +128,7 @@ export function decisaoDaFonte(
   const regra = (g: string) => FONTES_COM_REGRA.find((r) => r.grupo.test(g));
   const regras = fontes.map((f) => regra(f.grupo));
   if (regras.some((r) => r?.modo === "livre")) {
-    if (NAO_MODA.test(titulo)) return { por: "fonte", ok: false, motivo: "Não é moda (suplemento, eletrônico, casa...)" };
+    if (NAO_MODA.test(titulo)) return { por: "fonte", ok: false, motivo: "Suplemento ou fora da moda" };
     // Arthur, 10/dez: "se vier perfume feminino no RP Promos, aí não posta... tem que ser coisa masculina" (unissex entra)
     if (NAO_MASCULINO.test(titulo) && !/unissex|unisex/i.test(titulo)) return { por: "fonte", ok: false, motivo: "Não é masculino" };
     if (agente && !agente.ok && /feminin|mulher|infantil|crian/i.test(agente.motivo)) return { por: "fonte", ok: false, motivo: "Não é masculino" };
