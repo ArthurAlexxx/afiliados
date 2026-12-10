@@ -38,6 +38,8 @@ const PERIODOS = [
 ] as const;
 const TZ = "America/Sao_Paulo";
 const brl = (n: number | null) => (n == null ? "" : n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }));
+/** Busca do nome do produto no Google Imagens (Arthur, 10/dez: achar uma foto melhor para subir na biblioteca). */
+const googleImagens = (titulo: string) => `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(titulo)}`;
 const mostravel = (u: string | null | undefined): u is string => !!u && /^https?:\/\//.test(u);
 
 function quando(iso: string) {
@@ -91,12 +93,24 @@ function Cartao({ it, novo, onAbrir }: { it: Item; novo: boolean; onAbrir: () =>
         </span>
       </button>
       <div className="mt-3 min-w-0 px-1">
-        <a href={mlUrl(it.pkey, it.link) || undefined} target="_blank" rel="noreferrer" title={it.titulo} className="line-clamp-2 min-h-[2.6em] text-[13px] leading-snug font-semibold break-words hover:text-primary hover:underline">
+        <a href={googleImagens(it.titulo)} target="_blank" rel="noreferrer" title={`Buscar fotos de "${it.titulo}" no Google Imagens`} className="line-clamp-2 min-h-[2.6em] text-[13px] leading-snug font-semibold break-words hover:text-primary hover:underline">
           {it.titulo}
         </a>
-        <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px]">
-          <span className="font-bold tabular-nums">{brl(it.por)}</span>
-          {it.pct ? <span className="rounded-full bg-accent px-2 py-0.5 text-[10.5px] font-bold text-accent-foreground">-{it.pct}%</span> : null}
+        <div className="mt-1.5 flex items-center justify-between gap-2 text-[12px]">
+          <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+            <span className="font-bold tabular-nums">{brl(it.por)}</span>
+            {it.pct ? <span className="rounded-full bg-accent px-2 py-0.5 text-[10.5px] font-bold text-accent-foreground">-{it.pct}%</span> : null}
+          </span>
+          <a
+            href={mlUrl(it.pkey, it.link) || undefined}
+            target="_blank"
+            rel="noreferrer"
+            title="Abrir no Mercado Livre"
+            aria-label="Abrir no Mercado Livre"
+            className="flex size-7 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-primary"
+          >
+            <ExternalLink className="size-3.5" />
+          </a>
         </div>
         <div className="mt-1.5 flex items-center justify-between gap-2 text-[11.5px] text-muted-foreground">
           <span className="truncate">{quando(it.saiuEm)}</span>
@@ -275,6 +289,9 @@ function Modal({ it, jid, onFechar, onMudou }: { it: Item; jid: string | null; o
                   <RotateCcw className="size-4" /> Voltar para a automática
                 </button>
               )}
+              <a href={googleImagens(it.titulo)} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center gap-2 rounded-full bg-muted px-4 text-[13px] font-semibold hover:text-primary">
+                <Search className="size-4" /> Buscar no Google Imagens
+              </a>
               <a href={mlUrl(it.pkey, it.link) || undefined} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center gap-2 rounded-full bg-muted px-4 text-[13px] font-semibold hover:text-primary">
                 <ExternalLink className="size-4" /> Ver no Mercado Livre
               </a>
