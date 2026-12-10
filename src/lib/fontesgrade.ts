@@ -18,6 +18,7 @@ export const FONTE_PREFIXO = "Fontes · ";
 export const fontesNaGradeLigado = () => getState("fontesNaGrade") === "1";
 export function setFontesNaGrade(on: boolean) {
   setState("fontesNaGrade", on ? "1" : "0");
+  if (on) setState("fontesNaGradeDesde", String(Date.now()));
   log("info", `Posts das fontes ${on ? "ligados: as ofertas dos grupos de fonte vão direto para o grupo" : "desligados: a grade volta a ser só a mineração"}`);
 }
 
@@ -26,6 +27,12 @@ export function setFontesNaGrade(on: boolean) {
  * "como vier a gente posta"), e um deploy ou a chave ligada não despejam o que chegou antes.
  */
 const RECENTE_MS = 5 * 60e3;
+/**
+ * E só a que chegou depois que o painel subiu e a chave foi ligada: deploy ou chave ligada nunca postam o que já tinha
+ * chegado (Arthur, 10/dez: "a partir de agora só, se não vai spamar muito").
+ */
+const SUBIU = Date.now();
+const desde = () => Math.max(SUBIU, Number(getState("fontesNaGradeDesde") || 0));
 
 const ultimaVez = (i: PreviaItem) => Math.max(...i.fontes.map((f) => f.quando));
 /** Só oferta com DE e POR do grupo (desconto de 10%+, regra da prévia): Arthur, 10/dez "só postamos com de e por". */
@@ -66,7 +73,8 @@ export function enfileirarFontes(day: string, aberto: (jid: string) => boolean):
   const d = db();
   const c = gradeConfig();
   const agora = Date.now();
-  const novas = previa.itens.filter((i) => pronta(i) && agora - ultimaVez(i) <= RECENTE_MS).sort((a, b) => ultimaVez(a) - ultimaVez(b));
+  const inicio = desde();
+  const novas = previa.itens.filter((i) => pronta(i) && agora - ultimaVez(i) <= RECENTE_MS && ultimaVez(i) > inicio).sort((a, b) => ultimaVez(a) - ultimaVez(b));
   let n = 0;
   for (const jid of grupos) {
     for (const it of novas) {
