@@ -54,11 +54,12 @@ export async function GET() {
 
 /**
  * Ações de um número (papel: principal | leitor; sem papel = principal):
- * connect (QR ou código; cria a instância se não existir) | logout | setWebhook | syncGroups | bootstrap | testSend.
+ * connect (QR ou código; cria a instância se não existir) | logout | setWebhook | syncGroups | bootstrap | testSend
+ * | createGroup (subject + participants; cria o grupo e já sincroniza a lista de grupos do painel).
  */
 export async function POST(req: Request) {
   const s = getSettings();
-  const body = (await req.json()) as { action: string; papel?: Papel; codes?: string[]; number?: string; text?: string; imageUrl?: string; discountPct?: number; brand?: boolean };
+  const body = (await req.json()) as { action: string; papel?: Papel; codes?: string[]; number?: string; text?: string; imageUrl?: string; discountPct?: number; brand?: boolean; subject?: string; participants?: string[]; description?: string };
   const { action, number, imageUrl } = body;
   const papel: Papel = ehPapel(body.papel) ? body.papel : "principal";
   const evo = evoDe(papel, s);
@@ -111,6 +112,17 @@ export async function POST(req: Request) {
       // card de desconto na foto e a marca d'água do grupo. Desconto: o informado ou o DE/POR do texto.
       const r = await sendProductPost(number, body.text || "", { imageUrl, discountPct: body.discountPct, brand: body.brand }, s);
       return Response.json({ ok: true, ...r });
+    }
+    if (action === "createGroup") {
+      const subject = (body.subject || "").trim();
+      const participants = (body.participants || []).map((n) => n.replace(/\D/g, "")).filter(Boolean);
+      if (!subject || !participants.length) throw new Error("Informe o nome do grupo e ao menos um número.");
+      const g = await evo.createGroup(subject, participants, body.description);
+      const jid = String(g.id || g.groupJid || "");
+      if (!jid) throw new Error("A Evolution não devolveu o id do grupo.");
+      log("info", `Grupo criado: ${subject} (${jid})`);
+      await syncGroups(s).catch(() => 0);
+      return Response.json({ ok: true, jid, subject });
     }
     return Response.json({ error: "ação desconhecida" }, { status: 400 });
   } catch (e) {
