@@ -7,7 +7,8 @@
  * de produtos como pendente (grade.status = 'biblioteca'). Nada vai sozinho ao grupo (Arthur, 11/dez: "os produtos que forem
  * chegando manda pro Biblioteca de produtos antes de ir pro grupo, pra eu ir arrumando as fotos, dai coloca um botao pra eu
  * mandar pro grupo"): o botão "Enviar para o grupo" posta (`enviarDaBiblioteca`), com a foto que estiver salva na hora.
- * Exceção (Arthur, 11/dez): relógio ou perfume com foto pronta (banco do RP PROMOS ou arrumada por ele antes) sai sozinho (`enviarProximoPronto`).
+ * Exceções (Arthur, 11/dez), em `enviarProximoPronto`: relógio ou perfume com foto pronta (banco do RP PROMOS ou arrumada por ele
+ * antes) sai sozinho; relógio que ele não mexeu em ESPERA_FOTO_MIN minutos também sai, com a foto 1 como veio da fonte.
  * Com a chave ligada a grade minerada não posta (Arthur, 10/dez: "não iremos mais usar mineração, tudo é vindo das fontes").
  *
  * Legenda: é a montada quando a oferta chegou (preço, DE, cupom e link da fonte naquele momento) e sai como está.
@@ -266,25 +267,47 @@ export function fotoPronta(pkey: string, titulo: string, chegou: string): string
   return m && m.em <= chegou ? m.url : null;
 }
 
+/** Relógio (perfume, mesmo com "Orient" no nome, não conta): só ele sai sozinho depois da espera, sem foto arrumada. */
+const ehRelogio = (titulo: string) => RELOGIO.test(titulo) && !ehPerfume(titulo);
+
+/** Quanto o relógio novo espera o Arthur trocar a foto antes de sair com a foto 1 da fonte (Arthur, 11/dez: "10 minutos"). */
+export const ESPERA_FOTO_MIN = 10;
+
+/** Relógio pendente que o Arthur não mexeu: qualquer foto salva por ele (antes ou depois da chegada) já é da regra da foto pronta ou do botão. */
+export const relogioSaiSozinho = (pkey: string, titulo: string): boolean => ehRelogio(titulo) && !manualInfo(pkey, titulo);
+
 /**
- * Arthur, 11/dez: relógio ou perfume com foto pronta (do banco do RP PROMOS ou arrumada por ele antes) não espera o botão.
- * O pendente mais antigo nessas condições sai sozinho (um por vez; quem chama respeita robô, grupo aberto e o respiro entre
- * posts; a trava de repetição vale no envio). Produto novo, sem foto pronta, fica na Biblioteca para ele arrumar.
+ * Arthur, 11/dez: o que sai sozinho da Biblioteca, um pendente por vez, o mais antigo primeiro (quem chama respeita robô,
+ * grupo aberto e o respiro entre posts; a trava de repetição vale no envio):
+ * - relógio ou perfume com foto pronta (do banco do RP PROMOS ou arrumada por ele antes): sai com ela;
+ * - relógio que chegou há ESPERA_FOTO_MIN min e o Arthur não trocou a foto: sai com a foto 1 como veio da fonte, sem o
+ *   agente de foto do Mercado Livre.
+ * Perfume sem foto pronta e produto de outro tipo ficam para o botão.
  */
 export async function enviarProximoPronto(jid: string): Promise<boolean> {
-  const pend = db().prepare(`SELECT id, pkey, title, created_at FROM grade WHERE jid = ? AND status = 'biblioteca' AND COALESCE(error, '') NOT LIKE '${DUVIDA_ORIGEM}%' ORDER BY created_at, id`).all(jid) as { id: number; pkey: string; title: string; created_at: string }[];
-  const alvo = pend.find((p) => fotoPronta(p.pkey, p.title, p.created_at));
+  const pend = db()
+    .prepare(
+      `SELECT id, pkey, title, created_at, created_at <= datetime('now', ?) AS vencido FROM grade
+       WHERE jid = ? AND status = 'biblioteca' AND COALESCE(error, '') NOT LIKE '${DUVIDA_ORIGEM}%' ORDER BY created_at, id`,
+    )
+    .all(`-${ESPERA_FOTO_MIN} minutes`, jid) as { id: number; pkey: string; title: string; created_at: string; vencido: number }[];
+  let fotoDaFonte = false;
+  const alvo = pend.find((p) => {
+    if (fotoPronta(p.pkey, p.title, p.created_at)) return true;
+    return (fotoDaFonte = !!p.vencido && relogioSaiSozinho(p.pkey, p.title));
+  });
   if (!alvo) return false;
-  const r = await enviarDaBiblioteca(alvo.id);
-  if (!r.ok) log("warn", `Foto pronta: não saiu "${alvo.title.slice(0, 50)}": ${r.error}`);
+  const r = await enviarDaBiblioteca(alvo.id, { fotoDaFonte });
+  if (!r.ok) log("warn", `Saída automática: não saiu "${alvo.title.slice(0, 50)}": ${r.error}`);
   return r.ok;
 }
 
 /**
  * Botão "Enviar para o grupo" da Biblioteca: posta o pendente na hora, com a foto salva agora (a enquadrada pelo Arthur,
- * senão a escolhida pelo agente, senão a do anúncio) e a legenda de quando chegou. Devolve como ficou.
+ * senão a escolhida pelo agente, senão a do anúncio) e a legenda de quando chegou. Com `fotoDaFonte` (relógio que o Arthur
+ * não mexeu em ESPERA_FOTO_MIN min) vai a foto 1 como entrou, sem o agente. Devolve como ficou.
  */
-export async function enviarDaBiblioteca(id: number): Promise<{ ok: boolean; status: string; error: string | null }> {
+export async function enviarDaBiblioteca(id: number, opts: { fotoDaFonte?: boolean } = {}): Promise<{ ok: boolean; status: string; error: string | null }> {
   const d = db();
   // trava de repetição na hora de enviar (síncrona, junto com o pegar): outro anúncio do mesmo produto que acabou de sair barra este
   const alvo = d.prepare("SELECT jid, pkey, title, por, source FROM grade WHERE id = ? AND status = 'biblioteca'").get(id) as { jid: string; pkey: string; title: string; por: number | null; source: string } | undefined;
@@ -300,7 +323,7 @@ export async function enviarDaBiblioteca(id: number): Promise<{ ok: boolean; sta
     return { ok: false, status: r?.status || "?", error: r ? (r.status === "sent" ? "Este produto já foi enviado" : "Este produto não está mais esperando envio") : "Produto não encontrado" };
   }
   const row = d.prepare("SELECT * FROM grade WHERE id = ?").get(id) as GradeRow;
-  const foto = fotoDoEnvio(row.pkey, row.image_url, row.title);
+  const foto = opts.fotoDaFonte ? row.image_url : fotoDoEnvio(row.pkey, row.image_url, row.title);
   if (foto !== row.image_url) {
     d.prepare("UPDATE grade SET image_url = ? WHERE id = ?").run(foto, id);
     row.image_url = foto;

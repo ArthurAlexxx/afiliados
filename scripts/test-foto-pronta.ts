@@ -28,7 +28,7 @@ ok(fotoPronta("MLB111", "Relógio Casio Vintage A168 Prata", "2026-11-30 10:00:0
 ok(fotoDoEnvio("MLB999", "https://ml/capa.jpg", "Relógio Casio Vintage A168 Prata") === "https://x/MLB111.jpg", "envio usa a foto manual do mesmo nome");
 
 // fila: o pendente sem foto pronta fica; o com foto pronta sai (WhatsApp falha no teste, mas é pego pelo envio)
-ins("MLB777", "Relógio Technos Novo Modelo", depois);
+ins("MLB777", "Relógio Technos Novo Modelo", new Date().toISOString().slice(0, 19).replace("T", " ")); // chegou agora: ainda dentro dos 10 min
 ok((await enviarProximoPronto("g@g")) === false, "só pendente sem foto pronta → nada sai");
 ins("MLB999", "Relógio Casio Vintage A168 Prata", "2026-12-11 11:00:00");
 await enviarProximoPronto("g@g");

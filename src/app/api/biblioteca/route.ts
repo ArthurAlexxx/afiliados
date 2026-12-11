@@ -1,8 +1,9 @@
 import { db } from "@/lib/db";
 import { fotoDoBanco } from "@/lib/bancofotos";
-import { descartarDaBiblioteca, enviarDaBiblioteca } from "@/lib/fontesgrade";
+import { descartarDaBiblioteca, ESPERA_FOTO_MIN, enviarDaBiblioteca, relogioSaiSozinho } from "@/lib/fontesgrade";
 import { fotoEscolhida } from "@/lib/fotofonte";
 import { covers, galleries, manualDoProduto } from "@/lib/gradephotos";
+import { DUVIDA_ORIGEM } from "@/lib/origemperfume";
 import { ehNichoFonte, grupoDoNicho, NICHOS_FONTE } from "@/lib/nichosfonte";
 
 export const dynamic = "force-dynamic";
@@ -96,6 +97,8 @@ export async function GET(req: Request) {
       erro: pendente ? r.error : null,
       legenda: pendente ? r.text : null,
       chegouEm: iso(r.chegou),
+      // relógio novo que o Arthur não mexeu: sai sozinho com a foto 1 da fonte quando passar a espera
+      saiSozinhoEm: pendente && !r.error?.startsWith(DUVIDA_ORIGEM) && relogioSaiSozinho(r.pkey, r.title) ? new Date(Date.parse(iso(r.chegou)!) + ESPERA_FOTO_MIN * 60e3).toISOString() : null,
       saiuEm: iso(r.ultimo),
       vezes: r.vezes,
       fotoDoPost,

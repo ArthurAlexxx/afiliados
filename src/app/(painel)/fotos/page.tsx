@@ -37,6 +37,8 @@ type Item = {
   erro: string | null;
   legenda: string | null;
   chegouEm: string | null;
+  /** relógio novo: hora em que sai sozinho com a foto 1 da fonte, se o Arthur não trocar a foto (null = só pelo botão) */
+  saiSozinhoEm: string | null;
   saiuEm: string | null;
   vezes: number;
   fotoDoPost: string | null;
@@ -313,6 +315,13 @@ function Cartao({
         <div className="mt-0.5 truncate text-[11.5px] text-muted-foreground" title={it.fonte}>
           {it.fonte || "—"}
         </div>
+        {it.pendente != null && it.saiSozinhoEm && !it.erro ? (
+          <p className="mt-1.5 rounded-[10px] bg-primary-soft px-2 py-1 text-[11px] leading-snug text-primary">
+            {Date.parse(it.saiSozinhoEm) > Date.now()
+              ? `Sai sozinho às ${new Date(it.saiSozinhoEm).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: TZ })} com a foto 1, se você não trocar`
+              : "Na vez de sair sozinho, com a foto 1 da fonte"}
+          </p>
+        ) : null}
         {it.pendente != null && it.erro ? (
           <p className="mt-1.5 rounded-[10px] bg-amber-50 px-2 py-1 text-[11px] leading-snug text-warning" title={it.erro}>
             <span className="line-clamp-2 break-words">Não saiu: {it.erro}</span>
