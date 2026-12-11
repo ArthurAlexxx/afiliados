@@ -8,9 +8,8 @@ import { cn } from "@/lib/utils";
 import { Skel } from "@/components/ui/skeleton";
 import { InstagramTabs } from "@/components/instagram/tabs";
 
-type Model = { id: "oferta" | "relampago" | "top3" | "convite"; name: string; about: string };
-type Item = { n: number; time: string; model: Model["id"]; titles: string[]; status: string; error: string | null; simulated: boolean };
-type Data = { day: string; source: "grade" | "exemplo" | "gravado"; offers: number; on: boolean; minGap: number; models: Model[]; plan: Item[] };
+type Item = { n: number; time: string; titles: string[]; status: string; error: string | null; simulated: boolean };
+type Data = { day: string; grupo: string | null; offers: number; on: boolean; minGap: number; plan: Item[] };
 
 const STATUS: Record<string, [string, string]> = {
   preview: ["Prévia", "bg-muted text-foreground/60"],
@@ -24,9 +23,10 @@ const STATUS: Record<string, [string, string]> = {
 
 const dayLabel = (d: string) => new Date(d + "T12:00:00Z").toLocaleDateString("pt-BR", { day: "2-digit", month: "short", timeZone: "UTC" }).replace(".", "");
 
-/** Arte do story com o skeleton até a imagem chegar. */
-function Story({ n, onOpen, className }: { n: number; onOpen?: () => void; className?: string }) {
+/** Arte do story com o skeleton até a imagem chegar (sem oferta no grupo: cartão vazio). */
+function Story({ n, onOpen, className, empty }: { n: number; onOpen?: () => void; className?: string; empty?: boolean }) {
   const [ok, setOk] = React.useState(false);
+  if (empty) return <div className={cn("flex aspect-[9/16] w-full items-center justify-center rounded-[18px] bg-muted p-2 text-center text-[11px] text-muted-foreground", className)}>Sem oferta no grupo</div>;
   return (
     <button onClick={onOpen} className={cn("relative block aspect-[9/16] w-full overflow-hidden rounded-[18px] bg-muted", onOpen && "cursor-zoom-in", className)}>
       {!ok ? <Skel w="100%" h="100%" round="lg" className="absolute inset-0" /> : null}
@@ -53,9 +53,6 @@ export default function InstagramStories() {
     }
   };
   const [open, setOpen] = React.useState<number | null>(null);
-  const names = Object.fromEntries((data?.models || []).map((m) => [m.id, m.name])) as Record<string, string>;
-  const firstOf = (id: string) => data?.plan.find((p) => p.model === id)?.n;
-  const count = (id: string) => data?.plan.filter((p) => p.model === id).length || 0;
 
   React.useEffect(() => {
     if (open == null) return;
@@ -90,7 +87,7 @@ export default function InstagramStories() {
           <span className="text-foreground/70">
             {data ? (
               <>
-                Ofertas {data.source === "exemplo" ? "de exemplo de" : "da grade de"} {dayLabel(data.day)} · {data.offers} produtos · {data.plan.length} stories no dia
+                {dayLabel(data.day)} · {data.grupo || "Grupo masculino não encontrado"} · {data.offers} ofertas do grupo nos últimos 3 dias · {data.plan.length} stories no dia
               </>
             ) : (
               <Skel w={260} h={12} />
@@ -113,49 +110,18 @@ export default function InstagramStories() {
         )}
       </div>
 
-      <section className="mb-10">
-        <h2 className="mb-1 text-[17px] font-bold">Os 4 modelos</h2>
-        <p className="mb-4 text-[12.5px] text-muted-foreground">Com ofertas reais da grade. O Instagram não deixa colocar a figurinha de link pela API, então a arte pede para responder GRUPO e o robô manda o link no direct.</p>
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          {(data?.models || Array.from({ length: 4 }, (_, i) => ({ id: String(i), name: "", about: "" }) as unknown as Model)).map((m) => {
-            const n = data ? firstOf(m.id) : undefined;
-            return (
-              <div key={m.id} className="flex min-w-0 flex-col gap-3 rounded-[24px] bg-card p-3">
-                {n ? <Story n={n} onOpen={() => setOpen(n)} /> : <Skel w="100%" h="auto" round="lg" className="aspect-[9/16]" />}
-                <div className="px-1 pb-1">
-                  {data ? (
-                    <>
-                      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-                        <h3 className="text-[14px] font-bold leading-tight">{m.name}</h3>
-                        <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold">{count(m.id)}× por dia</span>
-                      </div>
-                      <p className="mt-1 text-[12px] leading-snug text-muted-foreground">{m.about}</p>
-                    </>
-                  ) : (
-                    <>
-                      <Skel w="60%" h={14} />
-                      <Skel w="90%" h={10} className="mt-2" />
-                    </>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
       <section>
         <h2 className="mb-1 flex items-center gap-2 text-[17px] font-bold">
           <CalendarClock className="size-[18px]" /> Como fica um dia
         </h2>
         <p className="mb-4 text-[12.5px] text-muted-foreground">
-          20 stories das 8h às 22h, em horários sorteados a cada dia, sempre com pelo menos {data?.minGap ?? 25} min entre um e outro. Toque para ver grande.
+          20 stories das 8h às 22h, em horários sorteados a cada dia, sempre com pelo menos {data?.minGap ?? 25} min entre um e outro. Cada um mostra uma oferta que já saiu no grupo (só relógio, perfume e tênis); o que ainda não saiu mostra a que sairia agora. Toque para ver grande.
         </p>
         <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5 xl:grid-cols-10">
           {(data?.plan || Array.from({ length: 20 }, (_, i) => ({ n: i + 1 }) as Item)).map((p) => (
             <div key={p.n} className="min-w-0">
-              {data ? <Story n={p.n} onOpen={() => setOpen(p.n)} /> : <Skel w="100%" h="auto" round="lg" className="aspect-[9/16]" />}
-              <div className="mt-1 truncate px-0.5 text-[11px] text-muted-foreground">{data ? names[p.model] : null}</div>
+              {data ? <Story n={p.n} empty={!p.titles.length} onOpen={p.titles.length ? () => setOpen(p.n) : undefined} /> : <Skel w="100%" h="auto" round="lg" className="aspect-[9/16]" />}
+              <div className="mt-1 truncate px-0.5 text-[11px] text-muted-foreground" title={p.titles?.[0]}>{data ? p.titles[0] || "—" : <Skel w="80%" h={9} />}</div>
               <div className="mt-0.5 flex items-center justify-between gap-1 px-0.5 text-[11px]">
                 {data ? (
                   <>
@@ -176,7 +142,7 @@ export default function InstagramStories() {
 
       <div className="mt-8 flex items-start gap-3 rounded-[22px] bg-card px-5 py-4 text-[12.5px] text-foreground/75">
         <MessageCircleHeart className="mt-0.5 size-4 shrink-0 text-primary" />
-        <p>Com o robô ligado, ele grava o plano do dia quando a grade chega, publica um story por vez no horário sorteado pela API oficial e responde no direct quem mandar GRUPO, com o link do grupo (uma vez por pessoa a cada 24 h). Se o painel ficar fora do ar, o horário que passou é pulado, nunca saem vários juntos.</p>
+        <p>Com o robô ligado, ele grava os horários do dia, escolhe na hora de cada story a oferta mais recente do grupo que ainda não virou story, publica pela API oficial e responde no direct quem mandar GRUPO, com o link configurado em Comentários e DMs (uma vez por pessoa a cada 24 h). Se o painel ficar fora do ar, o horário que passou é pulado, nunca saem vários juntos.</p>
       </div>
 
       {open != null ? (
@@ -184,7 +150,7 @@ export default function InstagramStories() {
           <div className="relative h-[min(88vh,900px)] aspect-[9/16]" onClick={(e) => e.stopPropagation()}>
             <Story n={open} className="h-full rounded-[22px]" />
             <div className="absolute -top-9 left-0 text-[13px] font-semibold text-white">
-              {data?.plan[open - 1]?.time} · {names[data?.plan[open - 1]?.model || ""]}
+              {data?.plan[open - 1]?.time} · story {String(open).padStart(2, "0")}
             </div>
             <button onClick={() => setOpen(null)} aria-label="Fechar" className="absolute -top-10 right-0 flex size-8 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25">
               <X className="size-4" />
