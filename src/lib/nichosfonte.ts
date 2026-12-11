@@ -37,6 +37,8 @@ export type NichoFonte = {
    * mostra os dois, sem DE sai só com o POR (sem: só com DE e POR e desconto de 10%+)
    */
   semDesconto?: boolean;
+  /** fonte de um tema só: da oferta que só ela mandou, vai apenas o que o título disser (além do agente do nicho) */
+  temas?: { grupo: RegExp; titulo: RegExp; tema: string }[];
   /** foto do post ocupando o quadrado todo (lib/productpost quadradoCheio) */
   fotoCheia?: boolean;
 };
@@ -60,7 +62,7 @@ export const NICHOS_FONTE: Record<NichoFonteId, NichoFonte> = {
     papelDestino: "men",
     papelFonte: "mensource",
     // só entra na lista; vira fonte quando o Arthur escolhe (Arthur, 10/dez: as fontes são as que ele listou)
-    nomeNaLista: /homem|masculin|rel[óo]gio|perfume|wrist|vitrine/i,
+    nomeNaLista: /homem|masculin|rel[óo]gio|perfume|wrist|vitrine|f[óo]rmula ideal/i,
     logo: "2r-clube-ofertas-masc-640.jpg",
     // Arthur, 10/dez: o grupo virou "2R Clube de Ofertas · Estilo Masculino" (nada de "achadinhos")
     marca: "2R Clube de Ofertas",
@@ -70,6 +72,8 @@ export const NICHOS_FONTE: Record<NichoFonteId, NichoFonte> = {
     fotoCheia: true,
     // Arthur, 11/dez: "aceite relógios, aceite tênis, tudo meli... isso para todos os grupos que a gente já pega"
     semDesconto: true,
+    // Arthur, 11/dez: "Fórmula Ideal Fit... lá eles postam bastante tênis. A gente quer tênis masculino, Mercado Livre"
+    temas: [{ grupo: /f[óo]rmula ideal/i, titulo: /\bt[êe]nis\b/i, tema: "tênis" }],
   },
 };
 
@@ -104,4 +108,12 @@ export function logoDoNicho(n: NichoFonte): Buffer | null {
     }
   }
   return logos.get(n.logo) ?? null;
+}
+
+/** Por que o tema da fonte barra a oferta (null = não barra): só quando todas as fontes que a mandaram são de tema e o título não é dele. */
+export function foraDoTema(n: NichoFonte, fontes: { grupo: string }[], titulo: string): string | null {
+  if (!n.temas?.length || !fontes.length) return null;
+  const temas = fontes.map((f) => n.temas!.find((t) => t.grupo.test(f.grupo)));
+  if (temas.some((t) => !t) || temas.some((t) => t!.titulo.test(titulo))) return null;
+  return `Dessa fonte só vai ${temas[0]!.tema}`;
 }

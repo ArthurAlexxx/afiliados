@@ -29,7 +29,7 @@ import { fotoDaFonte, withBaixou } from "./productpost.ts";
 import { PERFUME_ATIVO } from "./ativos.ts";
 import { verificarNicho } from "./nichofiltro.ts";
 import { normKey } from "./gradephotos.ts";
-import { grupoDoNicho, LISTA_NICHOS_FONTE, NICHOS_FONTE, type NichoFonte, type NichoFonteId } from "./nichosfonte.ts";
+import { foraDoTema, grupoDoNicho, LISTA_NICHOS_FONTE, NICHOS_FONTE, type NichoFonte, type NichoFonteId } from "./nichosfonte.ts";
 
 export type PreviaItem = {
   id: string;
@@ -367,9 +367,10 @@ async function montar(opts: Opts): Promise<Previa> {
     return new Map<string, { ok: boolean; motivo: string }>();
   });
   const t2 = Date.now();
-  // vai ao grupo: o agente do nicho aprovou, com preço (e com DE, no nicho que exige desconto)
+  // vai ao grupo: o agente do nicho aprovou, é do tema da fonte, com preço (e com DE, no nicho que exige desconto)
   const vaoAoGrupo = bases.filter(
-    (b) => b.ok && b.pkey && b.tituloML && vereditos.get(b.pkey)?.ok === true && (nicho.semDesconto ? b.por : deDoGrupo(b, nicho).de),
+    (b) =>
+      b.ok && b.pkey && b.tituloML && vereditos.get(b.pkey)?.ok === true && !foraDoTema(nicho, b.fontes, b.tituloML) && (nicho.semDesconto ? b.por : deDoGrupo(b, nicho).de),
   );
   // legenda: a chamada que a fonte escreveu (lib/frases); nome curto pelo agente (a foto da galeria é escolhida quando a
   // oferta entra na fila: lib/fotofonte)
