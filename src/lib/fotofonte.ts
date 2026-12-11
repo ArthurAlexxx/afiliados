@@ -15,7 +15,7 @@ import { claudeErro, trackClaude } from "./costs.ts";
 import { db, log } from "./db.ts";
 import { fotoDoBanco } from "./bancofotos.ts";
 import { pedirDetalhes } from "./detalhes.ts";
-import { capaManual, galleries, normKey } from "./gradephotos.ts";
+import { galleries, manualDoProduto, normKey } from "./gradephotos.ts";
 import { fetchPostPhoto } from "./productpost.ts";
 import { getSettings } from "./settings.ts";
 
@@ -143,12 +143,12 @@ export async function decidirFotos(ids: string[]) {
   );
 }
 
-/** Foto com que o post das fontes sai agora: a foto limpa do banco de perfumes (vale mais que a do Arthur), senão a da Biblioteca, senão a escolhida na galeria, senão a que ele já tem. */
+/** Foto com que o post das fontes sai agora: a foto limpa do banco de perfumes (vale mais que a do Arthur), senão a que o Arthur arrumou (deste anúncio ou de outro do mesmo produto), senão a escolhida na galeria, senão a que ele já tem. */
 export function fotoDoEnvio(pkey: string, atual: string | null, titulo = ""): string | null {
   // Arthur, 11/dez: a foto do banco do RP PROMOS passa por cima da que ele deixou à mão
   const banco = titulo ? fotoDoBanco(titulo) : null;
   if (banco) return banco;
-  const manual = capaManual(pkey);
+  const manual = manualDoProduto(pkey, titulo);
   if (manual) return manual;
   try {
     return pedido(pkey)?.url || atual;
