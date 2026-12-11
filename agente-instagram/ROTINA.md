@@ -1,7 +1,7 @@
 # Rotina dos vídeos do Instagram
 
 ## Como funciona (Arthur, 11/12: economia de tokens)
-Só o grupo masculino tem vídeo (2R Clube de Ofertas · Estilo Masculino: relógios, perfumes e tênis).
+Só o grupo masculino tem vídeo (2R Clube de Ofertas · Estilo Masculino: relógios e perfumes).
 Não há mais vídeos nem anúncios do Achadinhos 2R · Mamãe & Bebê; o conteúdo de bebê desta pasta é histórico e não se usa.
 O grupo de bebê continua recebendo promoções normalmente (fontes, grade do dia); isso não depende desta pasta.
 

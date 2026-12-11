@@ -4,7 +4,7 @@ Regra do Arthur (11/12, economia de tokens): nenhuma rotina roda de hora em hora
 O painel abre uma sessão do "Gerador de vídeo do Instagram" para **um item** quando ele entra na fila (`aprovado`)
 e o post é de hoje ou amanhã (`src/lib/igfila.ts`). Também é assim no **Refazer** do app: o item volta para a fila com
 `erro` = "refazer: motivo" e o painel dispara de novo. Estilo **caixa 3D** (`motor/caixa/README.md`), voz da Bea numa take só.
-Grupo: 2R Clube de Ofertas · Estilo Masculino (relógios, perfumes e tênis). Conteúdo de bebê é histórico, não usar.
+Grupo: 2R Clube de Ofertas · Estilo Masculino (relógios e perfumes). Conteúdo de bebê é histórico, não usar.
 O vídeo sobe para o app do Arthur, que **aceita a postagem** ou pede para **refazer**. Nada sai sem o aceite dele.
 
 ## Antes
@@ -21,7 +21,7 @@ O vídeo sobe para o app do Arthur, que **aceita a postagem** ou pede para **ref
    Se acabou ou subiu, trocar o produto da legenda por outro da semana ligado ao tema.
    **Foto de perfume:** para perfume, pedir a foto limpa (sem marca d'água) ao banco do painel:
    `GET $PAINEL/api/banco-fotos?titulo=<título do anúncio, codificado>` → `{"url": ...}`. Com `url`, usar essa foto no vídeo no lugar
-   da do anúncio (o painel casa por perfume e volume, como nos posts). `url` null: usar a foto de sempre. Relógios e tênis não usam o banco.
+   da do anúncio (o painel casa por perfume e volume, como nos posts). `url` null: usar a foto de sempre. Relógio não usa o banco.
 2. Se mudou algo no roteiro, gravar: `POST /api/instagram/plan {"action":"upsert","registro":{...,"estilo":"caixa-3d"}}` (o status continua `gerando`).
 3. Pasta de trabalho `/tmp/video-ID`: `registro.json`, voz (`python3 agente-instagram/motor/voz.py registro.json /tmp/video-ID/voz`), `video.json` e `cena.js`
    escritos para este roteiro, como em `motor/caixa/exemplos/`. Uma sala por batida forte, 3 a 5 planos, pílula da fonte na palavra da fonte.

@@ -8,6 +8,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { db } from "./db.ts";
+import { masculinoTenisLigado } from "./nichofiltro.ts";
 
 export type NichoFonteId = "bebe" | "masculino";
 
@@ -38,7 +39,8 @@ export type NichoFonte = {
    */
   semDesconto?: boolean;
   /** fonte de um tema só: da oferta que só ela mandou, vai apenas o que o título disser (além do agente do nicho) */
-  temas?: { grupo: RegExp; titulo: RegExp; tema: string }[];
+  /** `soTenis`: fonte que só serve para tênis, sem papel enquanto a chave "Aceitar tênis" está desligada (o cadastro fica) */
+  temas?: { grupo: RegExp; titulo: RegExp; tema: string; soTenis?: boolean }[];
   /** foto do post ocupando o quadrado todo (lib/productpost quadradoCheio) */
   fotoCheia?: boolean;
 };
@@ -74,9 +76,9 @@ export const NICHOS_FONTE: Record<NichoFonteId, NichoFonte> = {
     semDesconto: true,
     // Arthur, 11/dez: "Fórmula Ideal Fit... lá eles postam bastante tênis. A gente quer tênis masculino, Mercado Livre"
     temas: [
-      { grupo: /f[óo]rmula ideal/i, titulo: /\bt[êe]nis\b/i, tema: "tênis" },
+      { grupo: /f[óo]rmula ideal/i, titulo: /\bt[êe]nis\b/i, tema: "tênis", soTenis: true },
       // Arthur, 11/dez: "Liso no Estilo, devemos pegar os tênis meli do grupo"
-      { grupo: /liso no estilo/i, titulo: /\bt[êe]nis\b/i, tema: "tênis" },
+      { grupo: /liso no estilo/i, titulo: /\bt[êe]nis\b/i, tema: "tênis", soTenis: true },
       // Arthur, 11/dez: troca do Wrist Club pelo Além dos Relógios, "de lá só pegamos relógio" (sem pulseira, caixa/estojo, roupa)
       {
         grupo: /al[ée]m dos rel[óo]gios/i,
@@ -124,6 +126,8 @@ export function logoDoNicho(n: NichoFonte): Buffer | null {
 export function foraDoTema(n: NichoFonte, fontes: { grupo: string }[], titulo: string): string | null {
   if (!n.temas?.length || !fontes.length) return null;
   const temas = fontes.map((f) => n.temas!.find((t) => t.grupo.test(f.grupo)));
-  if (temas.some((t) => !t) || temas.some((t) => t!.titulo.test(titulo))) return null;
+  if (temas.some((t) => !t)) return null;
+  if (temas.every((t) => t!.soTenis) && !masculinoTenisLigado()) return "Fonte só de tênis, parada por enquanto (o grupo é só perfume e relógio)";
+  if (temas.some((t) => t!.titulo.test(titulo))) return null;
   return `Dessa fonte só vai ${temas[0]!.tema}`;
 }

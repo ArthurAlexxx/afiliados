@@ -18,6 +18,7 @@ import { db, log } from "./db.ts";
 import { getState, setState } from "./settings.ts";
 import { gradeConfig, sendRow, todayTz, type GradeRow } from "./grade.ts";
 import { fotoDoBanco } from "./bancofotos.ts";
+import { masculinoTenisLigado, TENIS } from "./nichofiltro.ts";
 import { capaManual, normKey } from "./gradephotos.ts";
 import { fotoDoEnvio, pedirFoto } from "./fotofonte.ts";
 import { previaPronta, type PreviaItem } from "./fontesprevia.ts";
@@ -55,7 +56,7 @@ const ultimaVez = (i: PreviaItem) => Math.max(...i.fontes.map((f) => f.quando));
 function motivoFora(i: PreviaItem, jid: string | null, ctx: { nicho: NichoFonteId; agora: number; inicio: number; repeatDays: number }): string | null {
   if (!i.ok) return "Não deu para montar o post";
   if (!i.nicho) return "Ainda sem a checagem de nicho";
-  if (!i.nicho.ok) return ctx.nicho === "masculino" ? "Fora do nicho (o grupo só posta relógios, perfumes e tênis)" : "Fora do nicho";
+  if (!i.nicho.ok) return ctx.nicho === "masculino" ? `Fora do nicho (o grupo só posta relógios e perfumes${masculinoTenisLigado() ? " e tênis" : ""})` : "Fora do nicho";
   const tema = foraDoTema(NICHOS_FONTE[ctx.nicho], i.fontes, i.titulo || "");
   if (tema) return tema;
   if (!i.por) return "Sem preço";
@@ -127,6 +128,14 @@ function arrumarPendentes() {
     const r = d.prepare("UPDATE grade SET status = 'biblioteca', slot_at = NULL WHERE status = 'queued' AND source LIKE ?").run(`${FONTE_PREFIXO}%`);
     if (r.changes) log("info", `Biblioteca: ${r.changes} oferta(s) que estavam na fila das fontes viraram pendentes de envio`);
     migrou = true;
+  }
+  // tênis fora do grupo masculino (chave "Aceitar tênis" desligada): o que já esperava na Biblioteca é descartado, não enviado
+  const mj = grupoDoNicho(NICHOS_FONTE.masculino)?.jid;
+  if (mj && !masculinoTenisLigado()) {
+    const tenis = (d.prepare("SELECT id, title FROM grade WHERE jid = ? AND status = 'biblioteca'").all(mj) as { id: number; title: string }[]).filter((r) => TENIS.test(r.title));
+    const tira = d.prepare("UPDATE grade SET status = 'removed', error = 'Tênis fora do grupo por enquanto' WHERE id = ? AND status = 'biblioteca'");
+    for (const r of tenis) tira.run(r.id);
+    if (tenis.length) log("info", `Biblioteca: ${tenis.length} tênis descartado(s) da lista Para enviar (o grupo masculino é só perfume e relógio)`);
   }
   d.prepare("UPDATE grade SET status = 'removed', error = ? WHERE status = 'biblioteca' AND created_at < datetime('now', ?)").run(
     `Ficou ${PENDENTE_MAX_H} h na Biblioteca sem ser enviado`,
