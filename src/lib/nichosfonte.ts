@@ -32,6 +32,11 @@ export type NichoFonte = {
   agenteFoto?: boolean;
   /** o post traz o que a mensagem da fonte diz além do DE/POR: Pix, frete, parcelas sem juros, cupom e loja (lib/detalhesfonte) */
   detalhesDaFonte?: boolean;
+  /**
+   * toda oferta do Mercado Livre que o agente do nicho aprova vai, de qualquer fonte e sem exigir desconto: com DE e POR
+   * mostra os dois, sem DE sai só com o POR (sem: só com DE e POR e desconto de 10%+)
+   */
+  semDesconto?: boolean;
   /** foto do post ocupando o quadrado todo (lib/productpost quadradoCheio) */
   fotoCheia?: boolean;
 };
@@ -63,6 +68,8 @@ export const NICHOS_FONTE: Record<NichoFonteId, NichoFonte> = {
     agenteFoto: true,
     detalhesDaFonte: true,
     fotoCheia: true,
+    // Arthur, 11/dez: "aceite relógios, aceite tênis, tudo meli... isso para todos os grupos que a gente já pega"
+    semDesconto: true,
   },
 };
 
@@ -97,39 +104,4 @@ export function logoDoNicho(n: NichoFonte): Buffer | null {
     }
   }
   return logos.get(n.logo) ?? null;
-}
-
-/**
- * Regras por fonte (Arthur, 10/dez). Quem decide se o produto é do nicho é sempre o agente do nicho (lib/nichofiltro:
- * no masculino, só relógios, perfumes e tênis); a fonte só:
- * - tema: estreita ainda mais (o Vitrine posta de tudo; dele só vão tênis e relógios/smartwatches);
- * - livre: aceita qualquer desconto com DE e POR (RP Promos, Clube do Homem e Radar do Homem: "tudo que vier pode postar").
- */
-const FONTES_COM_REGRA: { grupo: RegExp; modo: "tema" | "livre"; titulo?: RegExp; tema?: string }[] = [
-  // Arthur, 10/dez: "vamos pegar do grupo vitrine... tênis masculino... pode pegar smart watch" (óculos saiu do grupo em 11/dez)
-  { grupo: /\bvitrine\b/i, modo: "tema", titulo: /t[êe]nis|smart ?watch|rel[óo]gio|smart ?band/i, tema: "tênis e relógios" },
-  { grupo: /\brp promos\b/i, modo: "livre" },
-  { grupo: /clube do homem/i, modo: "livre" },
-  { grupo: /radar do homem/i, modo: "livre" },
-];
-
-/** A oferta veio de uma fonte livre (vale qualquer desconto com DE e POR). */
-export const deFonteLivre = (fontes: { grupo: string }[]) => fontes.some((f) => FONTES_COM_REGRA.some((r) => r.modo === "livre" && r.grupo.test(f.grupo)));
-
-/**
- * Por que a fonte barra a oferta (null = a fonte não barra; o agente do nicho decide). Só barra quando todas as fontes
- * que mandaram a oferta são de tema e o produto não é do tema.
- */
-export function barradoPelaFonte(
-  fontes: { grupo: string }[],
-  titulo: string,
-  /** o que o agente disse do produto: título curto sem a palavra ("Versace Eau Fraîche 200ml") */
-  agente?: { ok: boolean; motivo: string } | null,
-): string | null {
-  if (!fontes.length) return null;
-  const regras = fontes.map((f) => FONTES_COM_REGRA.find((r) => r.grupo.test(f.grupo)));
-  if (!regras.every((r) => r?.modo === "tema")) return null;
-  const tema = regras[0]!;
-  if (tema.titulo!.test(titulo) || (agente?.ok && tema.titulo!.test(agente.motivo))) return null;
-  return `Dessa fonte só vão ${tema.tema}`;
 }
