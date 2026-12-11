@@ -191,7 +191,13 @@ const cache = new Map<string, { at: number; buf: Buffer }>();
 export async function itemImage(n: number): Promise<Buffer | null> {
   const d = dayItems();
   const item = d.items.find((p) => p.n === n);
-  if (!item?.offers[0]) return null;
+  if (!item) return null;
+  // já saiu: a arte que foi publicada de verdade
+  if (item.id && ["published", "publishing"].includes(item.status)) {
+    const f = await storyFile(item.id);
+    if (fs.existsSync(f)) return fs.readFileSync(f);
+  }
+  if (!item.offers[0]) return null;
   const k = `${d.day}:${n}:${item.offers[0].key}`;
   const hit = cache.get(k);
   if (hit && Date.now() - hit.at < 30 * 60e3) return hit.buf;

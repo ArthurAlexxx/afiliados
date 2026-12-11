@@ -120,7 +120,7 @@ export default function InstagramStories() {
         <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5 xl:grid-cols-10">
           {(data?.plan || Array.from({ length: 20 }, (_, i) => ({ n: i + 1 }) as Item)).map((p) => (
             <div key={p.n} className="min-w-0">
-              {data ? <Story n={p.n} empty={!p.titles.length} onOpen={p.titles.length ? () => setOpen(p.n) : undefined} /> : <Skel w="100%" h="auto" round="lg" className="aspect-[9/16]" />}
+              {data ? <Story n={p.n} empty={!p.titles.length && !["published", "publishing"].includes(p.status)} onOpen={() => setOpen(p.n)} /> : <Skel w="100%" h="auto" round="lg" className="aspect-[9/16]" />}
               <div className="mt-1 truncate px-0.5 text-[11px] text-muted-foreground" title={p.titles?.[0]}>{data ? p.titles[0] || "—" : <Skel w="80%" h={9} />}</div>
               <div className="mt-0.5 flex items-center justify-between gap-1 px-0.5 text-[11px]">
                 {data ? (
