@@ -29,10 +29,10 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: (e as Error).message }, { status: 400 });
     }
   }
-  // story montado com um dos modelos: { card: { model: "top3", offers: [...] }, label, preview? }
-  if (b.card && ["oferta", "relampago", "top3", "convite"].includes(b.card.model)) {
+  // story montado no modelo dos stories com uma oferta escolhida: { card: { offer: {...} }, label, preview? }
+  if (b.card?.offer?.title && b.card.offer.por) {
     if (b.preview) return new Response(new Uint8Array(await storyCard(b.card)), { headers: { "content-type": "image/jpeg" } });
-    return NextResponse.json({ ok: true, result: queueCard(b.card, String(b.label || b.card.model)) });
+    return NextResponse.json({ ok: true, result: queueCard(b.card, String(b.label || b.card.offer.title)) });
   }
   if (!Array.isArray(b.files) || !b.files.length) return NextResponse.json({ error: "files obrigatório" }, { status: 400 });
   try {
