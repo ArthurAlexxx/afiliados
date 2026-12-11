@@ -11,7 +11,7 @@ import { db } from "./db.ts";
 import { Evolution } from "./evolution.ts";
 import { getSettings, type Settings } from "./settings.ts";
 import { parsePromo } from "./parser.ts";
-import { logoDoNicho, nichoDoPapel, NICHOS_FONTE } from "./nichosfonte.ts";
+import { logoDoNicho, nichoDoPapel } from "./nichosfonte.ts";
 
 /** Põe "📉 Baixou X%" na primeira linha, se ainda não tiver. */
 export function withBaixou(text: string, pct: number | null): string {
@@ -176,8 +176,8 @@ export async function quadradoCheio(raw: Buffer, size = 1080): Promise<Buffer> {
  */
 export async function brandedPostPhoto(jid: string, raw: Buffer, pct: number | null, s: Settings = getSettings(), enquadrada = false): Promise<Buffer> {
   const g = db().prepare("SELECT role, name FROM groups WHERE jid = ?").get(jid) as { role: string; name: string } | undefined;
-  // cada nicho com a sua logo na marca d'água (Mamãe & Bebê, Estilo Masculino); grupo com "bebê" no nome é do bebê
-  const nicho = nichoDoPapel(g?.role) || (/beb[êe]/i.test(g?.name || "") ? NICHOS_FONTE.bebe : null);
+  // cada nicho com a sua logo na marca d'água
+  const nicho = nichoDoPapel(g?.role);
   // sempre quadrada antes das etiquetas; no nicho com foto cheia, o produto ocupa o quadrado todo
   raw = enquadrada ? await sharp(raw, { failOn: "none" }).resize(1080, 1080, { fit: "fill" }).png().toBuffer() : nicho?.fotoCheia ? await quadradoCheio(raw) : await quadradoDoGrupo(raw);
   const { brand } = await import("./curation.ts");

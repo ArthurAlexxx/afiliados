@@ -10,7 +10,8 @@
  */
 export type Nicho = { slug: string; hosts: string[] };
 
-export const NICHOS: Nicho[] = [{ slug: "mamae-bebe", hosts: ["mamaebebe.", "mamae-bebe.", "bebe."] }];
+/** Nenhum nicho com landing própria no momento (Mamãe & Bebê encerrado em 11/dez). */
+export const NICHOS: Nicho[] = [];
 
 export function nichoDoHost(host: string | null | undefined): Nicho | null {
   const h = (host || "").toLowerCase().split(":")[0];

@@ -19,7 +19,7 @@ const KIND: Record<Kind, { label: string; icon: React.ElementType; tone: string 
   lead: { label: "Chamada para o privado", icon: MessageCircleHeart, tone: "bg-primary-soft text-primary" },
   night: { label: "Boa noite", icon: Moon, tone: "bg-foreground text-white" },
 };
-const ROLE: Record<string, string> = { baby: "Mamãe & Bebê", men: "Estilo Masculino" };
+const ROLE: Record<string, string> = { men: "Estilo Masculino" };
 const sortMsgs = (l: Msg[]) => [...l].sort((a, b) => a.time.localeCompare(b.time));
 const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
 
@@ -255,9 +255,9 @@ export default function MensagensPage() {
   const [jid, setJid] = React.useState<string | null>(null);
   const [dirty, setDirty] = React.useState(false);
   const [saving, setSaving] = React.useState(false);
-  const ORDEM = ["baby", "men"];
+  const ORDEM = ["men"];
   const groups = [...(data?.list || [])].sort((a, b) => ORDEM.indexOf(a.role) - ORDEM.indexOf(b.role));
-  const cur = jid || groups.find((g) => g.role === "baby")?.jid || groups[0]?.jid || "";
+  const cur = jid || groups[0]?.jid || "";
   const msgs = data ? sortMsgs(data.groups[cur] || []) : null;
 
   function edit(next: Msg[]) {

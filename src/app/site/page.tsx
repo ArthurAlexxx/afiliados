@@ -1,7 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { headers } from "next/headers";
 import { dadosBebe, type Oferta } from "@/lib/landing";
-import { linkDoNicho } from "@/lib/nichos";
 import { MenuSite } from "./menu";
 import { MovimentoSite } from "./movimento";
 import { Carrossel } from "./carrossel";
@@ -106,9 +104,7 @@ function Post({ o, curto = false }: { o: Oferta | null; curto?: boolean }) {
 }
 
 export default async function SitePage() {
-  const host = (await headers()).get("host");
   const { ofertas, membros, postsHoje } = await dadosBebe(8);
-  const bebe = linkDoNicho("mamae-bebe", host);
   const [o1, o2, o3] = [ofertas[0] ?? null, ofertas[1] ?? ofertas[0] ?? null, ofertas[2] ?? ofertas[0] ?? null];
   const comPreco = ofertas.find((o) => o.de && o.de > o.por) ?? o2;
 
@@ -313,7 +309,7 @@ export default async function SitePage() {
                 <div className="s-grupo__topo">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img className="s-grupo__logo" src={LOGO_BEBE} alt="" width={640} height={640} loading="lazy" />
-                  <span className="s-status s-status--on">Aberto</span>
+                  <span className="s-status">Encerrado</span>
                 </div>
                 <h3 className="s-grupo__nome">Mamãe & Bebê</h3>
                 <p className="s-grupo__frase">Fralda, lenço, roupinha, brinquedo e enxoval com desconto de verdade, de mãe pra mãe.</p>
@@ -322,11 +318,7 @@ export default async function SitePage() {
                   <li>👶 Enxoval</li>
                   <li>🧸 Brinquedos</li>
                 </ul>
-                {membros && membros >= 50 ? <p className="s-grupo__pessoas">{membros.toLocaleString("pt-BR")} pessoas já estão lá</p> : null}
-                <a className="s-btn s-btn--prim s-btn--cheio" href={bebe}>
-                  <IconeWhats />
-                  Quero entrar
-                </a>
+                <p className="s-grupo__pessoas">Este grupo foi encerrado. Obrigado a quem esteve com a gente!</p>
               </li>
               <li className="s-grupo s-grupo--breve">
                 <div className="s-grupo__topo">
@@ -494,7 +486,7 @@ export default async function SitePage() {
         </section>
       </main>
 
-      <RodapeSite bebe={bebe} />
+      <RodapeSite />
     </div>
   );
 }

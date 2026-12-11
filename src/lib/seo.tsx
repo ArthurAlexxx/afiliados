@@ -28,7 +28,7 @@ export function urlDoNicho(slug: string): string {
 }
 
 /** Nome comercial de cada nicho (usado em títulos e no schema). */
-export const NOME_NICHO: Record<string, string> = { "mamae-bebe": "Achadinhos 2R · Mamãe & Bebê" };
+export const NOME_NICHO: Record<string, string> = {};
 
 /** Quem é este host: o site da marca, um nicho, ou o painel (que nunca deve ser indexado). */
 export type Lugar = { tipo: "site"; base: string } | { tipo: "nicho"; slug: string; base: string } | { tipo: "painel" };

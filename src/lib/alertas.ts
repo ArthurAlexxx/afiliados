@@ -1,5 +1,6 @@
 import { db, log } from "./db.ts";
 import { getSettings, getState, setState } from "./settings.ts";
+import { BEBE_ATIVO } from "./ativos.ts";
 
 /**
  * Coletas paradas (Arthur, 08/dez): o sininho do painel e um aviso no celular/navegador (Web Push)
@@ -23,8 +24,8 @@ export function setRoboDetalhes(estado: string, detalhe: string) {
 export async function alertasAtivos(): Promise<Alerta[]> {
   const out: Alerta[] = [];
   const h = horaLocal();
-  // 1) Ofertas do dia (robô da VPS)
-  try {
+  // 1) Ofertas do dia (robô da VPS); só com o Mamãe & Bebê ligado
+  if (BEBE_ATIVO) try {
     const { saudeRobo } = await import("./ofertas.ts");
     const s = saudeRobo();
     if (s.motivo) out.push({ chave: "ofertas", titulo: "Robô de Ofertas parado", motivo: s.motivo });
@@ -38,7 +39,7 @@ export async function alertasAtivos(): Promise<Alerta[]> {
   // 3) Mais vendidos (Railway, API do ML): lista de Bebês sem coleta ok além do intervalo dela (+1h30), dentro da janela
   try {
     const { MV, mvLigado, mvPausa } = await import("./maisvendidos.ts");
-    if (mvLigado() && h >= 7 && h <= 22) {
+    if (BEBE_ATIVO && mvLigado() && h >= 7 && h <= 22) {
       const p = mvPausa();
       const last = db().prepare("SELECT at FROM mv_runs WHERE cat = 'MLB1384' AND kind = 'lista' AND status = 'ok' ORDER BY id DESC LIMIT 1").get() as { at: string } | undefined;
       if (p) out.push({ chave: "mv", titulo: "Mais vendidos pausados", motivo: p.motivo });

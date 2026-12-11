@@ -53,7 +53,7 @@ export function guardarChamadas(itens: { pkey: string; original: string; titulo:
 }
 
 /** Legenda do produto no nicho: a chamada que a fonte escreveu, ou null. */
-export function fraseDoProduto(pkey: string, nicho: NichoFonteId = "bebe"): string | null {
+export function fraseDoProduto(pkey: string, nicho: NichoFonteId = "masculino"): string | null {
   try {
     return (t().prepare("SELECT chamada FROM chamada_fonte WHERE nicho = ? AND pkey = ?").get(nicho, pkey) as { chamada: string } | undefined)?.chamada || null;
   } catch {

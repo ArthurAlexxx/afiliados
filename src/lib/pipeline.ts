@@ -206,12 +206,12 @@ export async function handleWebhook(payload: unknown): Promise<{ ok: boolean; in
   const results: string[] = [];
   for (const d of items) results.push(await ingestMessage(d, p.instance || ""));
   // oferta do ML num grupo: a prévia das fontes do nicho do grupo relê na hora (o post das fontes sai dela, lib/fontesgrade);
-  // grupo fonte de outro nicho é do nicho dele, o resto é do Mamãe & Bebê (que também lê grupos pelo nome)
+  // só grupo de um nicho (nosso ou fonte) dispara a releitura
   const comOferta = items.filter((d) => (d.key?.remoteJid || "").endsWith("@g.us") && !d.key?.fromMe && /meli\.|mercadoliv/i.test(JSON.stringify(d.message || {})));
   if (comOferta.length) {
     const { nichoDoPapel } = await import("./nichosfonte.ts");
     const nichos = new Set(
-      comOferta.map((d) => nichoDoPapel((db().prepare("SELECT role FROM groups WHERE jid = ?").get(d.key?.remoteJid || "") as { role: string } | undefined)?.role)?.id || "bebe"),
+      comOferta.map((d) => nichoDoPapel((db().prepare("SELECT role FROM groups WHERE jid = ?").get(d.key?.remoteJid || "") as { role: string } | undefined)?.role)?.id).filter((x): x is NonNullable<typeof x> => !!x),
     );
     void import("./fontesprevia.ts").then((m) => nichos.forEach((n) => m.ofertaChegou(n)));
   }

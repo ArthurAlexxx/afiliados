@@ -43,7 +43,7 @@ const RECENTE_MS = 8 * 60e3; // a prévia leva 2 a 3 min para ficar pronta (link
  */
 const SUBIU = Date.now();
 const desde = (nicho: NichoFonteId) =>
-  Math.max(SUBIU, Number(getState(`${NICHOS_FONTE[nicho].chave}:desde`) || (nicho === "bebe" ? getState("fontesNaGradeDesde") : 0) || 0));
+  Math.max(SUBIU, Number(getState(`${NICHOS_FONTE[nicho].chave}:desde`) || 0));
 
 const ultimaVez = (i: PreviaItem) => Math.max(...i.fontes.map((f) => f.quando));
 
