@@ -17,6 +17,7 @@
 import { db, log } from "./db.ts";
 import { getState, setState } from "./settings.ts";
 import { gradeConfig, sendRow, todayTz, type GradeRow } from "./grade.ts";
+import { fotoDoBanco } from "./bancofotos.ts";
 import { capaManual, normKey } from "./gradephotos.ts";
 import { fotoDoEnvio, pedirFoto } from "./fotofonte.ts";
 import { previaPronta, type PreviaItem } from "./fontesprevia.ts";
@@ -158,12 +159,14 @@ function entregarDoNicho(nicho: NichoFonteId, day: string): number {
     const pos = (d.prepare("SELECT COALESCE(MAX(pos), -1) + 1 p FROM grade WHERE day = ? AND jid = ?").get(day, jid) as { p: number }).p;
     // foto que o Arthur já deixou na Biblioteca: o post vem com ela, sem pedir a galeria ao ML
     const manual = capaManual(pkey);
+    // perfume com foto limpa no banco (lib/bancofotos): sai com ela, sem pedir a galeria ao ML
+    const doBanco = manual ? null : fotoDoBanco(it.titulo || "");
     d.prepare(
       `INSERT INTO grade (day, jid, pos, slot_at, pkey, title, source, de, por, pct, link, image_url, text, status)
        VALUES (?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'biblioteca')`,
-    ).run(day, jid, pos, pkey, it.titulo, `${FONTE_PREFIXO}${it.fontes[0].grupo}`.slice(0, 120), it.de, it.por, it.pct, it.linkNosso, manual || it.foto, it.texto);
+    ).run(day, jid, pos, pkey, it.titulo, `${FONTE_PREFIXO}${it.fontes[0].grupo}`.slice(0, 120), it.de, it.por, it.pct, it.linkNosso, manual || doBanco || it.foto, it.texto);
     // nicho com agente de foto: pede a galeria do anúncio, que fica pronta na Biblioteca para o Arthur escolher
-    if (!manual && NICHOS_FONTE[nicho].agenteFoto) pedirFoto({ pkey, titulo: it.titulo || "", foto: it.foto });
+    if (!manual && !doBanco && NICHOS_FONTE[nicho].agenteFoto) pedirFoto({ pkey, titulo: it.titulo || "", foto: it.foto });
     n++;
   }
   if (n) log("info", `Biblioteca: ${n} oferta(s) das fontes chegaram para enviar (${NICHOS_FONTE[nicho].nome})`);
@@ -183,7 +186,7 @@ export async function enviarDaBiblioteca(id: number): Promise<{ ok: boolean; sta
     return { ok: false, status: r?.status || "?", error: r ? (r.status === "sent" ? "Este produto já foi enviado" : "Este produto não está mais esperando envio") : "Produto não encontrado" };
   }
   const row = d.prepare("SELECT * FROM grade WHERE id = ?").get(id) as GradeRow;
-  const foto = fotoDoEnvio(row.pkey, row.image_url);
+  const foto = fotoDoEnvio(row.pkey, row.image_url, row.title);
   if (foto !== row.image_url) {
     d.prepare("UPDATE grade SET image_url = ? WHERE id = ?").run(foto, id);
     row.image_url = foto;
