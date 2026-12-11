@@ -29,7 +29,7 @@ import { fotoDaFonte, withBaixou } from "./productpost.ts";
 import { PERFUME_ATIVO } from "./ativos.ts";
 import { verificarNicho } from "./nichofiltro.ts";
 import { normKey } from "./gradephotos.ts";
-import { barradoPelaFonte, deFonteLivre, grupoDoNicho, LISTA_NICHOS_FONTE, NICHOS_FONTE, type NichoFonte, type NichoFonteId } from "./nichosfonte.ts";
+import { grupoDoNicho, LISTA_NICHOS_FONTE, NICHOS_FONTE, type NichoFonte, type NichoFonteId } from "./nichosfonte.ts";
 
 export type PreviaItem = {
   id: string;
@@ -200,18 +200,16 @@ function juntar(bases: Base[]): (Base & { fontes: PreviaItem["fontes"] })[] {
   return [...porChave.values()];
 }
 
-/** Desconto mínimo para o post mostrar o DE e o "Baixou X%" (Arthur, 10/dez: "2%?"). */
+/** Desconto mínimo para o post mostrar o DE e o "Baixou X%" (Arthur, 10/dez: "2%?"); no nicho sem desconto, qualquer um. */
 const DESCONTO_MIN = 10;
 
 /**
  * DE do post (Arthur, 10/dez: "como vem da fonte a gente posta"): só o DE que um grupo mandou (já juntado entre os grupos),
  * e só com desconto de pelo menos DESCONTO_MIN; abaixo disso, ou sem DE no grupo, o post sai só com o POR. Nunca inventado.
  */
-function deDoGrupo(b: Base & { fontes?: { grupo: string }[] }): { de: number | null; por: number | null; pct: number | null; deFonte: PreviaItem["deFonte"] } {
+function deDoGrupo(b: Base, nicho: NichoFonte): { de: number | null; por: number | null; pct: number | null; deFonte: PreviaItem["deFonte"] } {
   const pct = b.de && b.por && b.de > b.por ? Math.round((1 - b.por / b.de) * 100) : 0;
-  // fonte livre (Clube do Homem, Radar do Homem): "tudo que vier pode postar", então vale qualquer desconto com DE e POR
-  const minimo = b.fontes && deFonteLivre(b.fontes) ? 1 : DESCONTO_MIN;
-  return pct >= minimo ? { de: b.de, por: b.por, pct, deFonte: "grupo" } : { de: null, por: b.por, pct: null, deFonte: null };
+  return pct >= (nicho.semDesconto ? 1 : DESCONTO_MIN) ? { de: b.de, por: b.por, pct, deFonte: "grupo" } : { de: null, por: b.por, pct: null, deFonte: null };
 }
 
 async function emLotes<T, R>(xs: T[], k: number, f: (x: T) => Promise<R>): Promise<R[]> {
@@ -369,10 +367,10 @@ async function montar(opts: Opts): Promise<Previa> {
     return new Map<string, { ok: boolean; motivo: string }>();
   });
   const t2 = Date.now();
-  // vai ao grupo: o agente do nicho aprovou e a fonte não barra (Vitrine: só tênis e relógios)
-  const podeIr = (b: (typeof bases)[number]) =>
-    vereditos.get(b.pkey!)?.ok === true && !barradoPelaFonte(b.fontes, b.tituloML, vereditos.get(b.pkey!));
-  const vaoAoGrupo = bases.filter((b) => b.ok && b.pkey && b.tituloML && podeIr(b) && deDoGrupo(b).de);
+  // vai ao grupo: o agente do nicho aprovou, com preço (e com DE, no nicho que exige desconto)
+  const vaoAoGrupo = bases.filter(
+    (b) => b.ok && b.pkey && b.tituloML && vereditos.get(b.pkey)?.ok === true && (nicho.semDesconto ? b.por : deDoGrupo(b, nicho).de),
+  );
   // legenda: a chamada que a fonte escreveu (lib/frases); nome curto pelo agente (a foto da galeria é escolhida quando a
   // oferta entra na fila: lib/fotofonte)
   guardarChamadas(vaoAoGrupo.map((b) => ({ pkey: b.pkey!, original: b.original, titulo: b.tituloML })), nicho.id);
@@ -386,7 +384,7 @@ async function montar(opts: Opts): Promise<Previa> {
   const itens: PreviaItem[] = bases
     .sort((a, b) => ultima(b) - ultima(a))
     .map(({ tituloML, canonical: _c, ...base }) => {
-      const r = deDoGrupo({ ...base, tituloML, canonical: _c });
+      const r = deDoGrupo({ ...base, tituloML, canonical: _c }, nicho);
       const foto = (nicho.agenteFoto && base.pkey && fotoEscolhida(base.pkey)) || base.foto;
       const b = { ...base, foto, de: r.de, por: r.por, pct: r.pct };
       const v = b.pkey ? vereditos.get(b.pkey) : undefined;
