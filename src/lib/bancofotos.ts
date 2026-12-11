@@ -8,6 +8,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import sharp from "sharp";
+import { arquivoDaCena } from "./cenas.ts";
 import { db, MEDIA_DIR } from "./db.ts";
 import { perfumeInfo, samePerfume, type PerfumeInfo } from "./perfume.ts";
 
@@ -52,6 +53,11 @@ export function arquivoDoBanco(url: string): string | null {
   if (!p.startsWith(ROTA)) return null;
   const n = p.slice(ROTA.length);
   return ARQ.test(n) ? path.join(BANCO_DIR, n) : null;
+}
+
+/** Arquivo de uma foto nossa no volume (cena da Biblioteca ou banco de perfumes) a partir da URL, ou null. */
+export function arquivoNosso(url: string): string | null {
+  return arquivoDaCena(url) || arquivoDoBanco(url);
 }
 
 /** Guarda uma foto no banco (quadrada, JPEG). Devolve false se o nome não descreve um perfume. */

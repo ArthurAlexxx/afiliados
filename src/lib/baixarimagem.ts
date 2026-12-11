@@ -7,7 +7,7 @@ import fs from "node:fs";
 import { lookup } from "node:dns/promises";
 import net from "node:net";
 import sharp from "sharp";
-import { arquivoDaCena } from "./cenas.ts";
+import { arquivoNosso } from "./bancofotos.ts";
 
 const MAX = 10 * 1024 * 1024;
 
@@ -39,7 +39,7 @@ function original(url: string) {
 }
 
 async function baixarUma(url: string): Promise<Buffer> {
-  const cena = arquivoDaCena(url);
+  const cena = arquivoNosso(url);
   if (cena) {
     if (!fs.existsSync(cena)) throw new Error("foto não encontrada");
     return fs.readFileSync(cena);

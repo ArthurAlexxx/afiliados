@@ -6,6 +6,7 @@
 import fs from "node:fs";
 import sharp from "sharp";
 import { arquivoDaCena } from "./cenas.ts";
+import { arquivoNosso } from "./bancofotos.ts";
 import { db } from "./db.ts";
 import { Evolution } from "./evolution.ts";
 import { getSettings, type Settings } from "./settings.ts";
@@ -24,8 +25,8 @@ const FOTO_FONTE = "fonte:";
 export const fotoDaFonte = (jid: string, msgId: string) => `${FOTO_FONTE}${jid}/${msgId}`;
 
 /**
- * Foto do post: a da mensagem da fonte (baixada do WhatsApp), a grande do mlstatic (a pequena vem comprida e o WhatsApp amplia) ou uma foto de cena nossa,
- * guardada no volume (lib/cenas). Nunca baixa de outro endereço.
+ * Foto do post: a da mensagem da fonte (baixada do WhatsApp), a grande do mlstatic (a pequena vem comprida e o WhatsApp amplia) ou uma foto nossa
+ * guardada no volume (cena da Biblioteca em lib/cenas, banco de perfumes em lib/bancofotos). Nunca baixa de outro endereço.
  */
 export async function fetchPostPhoto(imageUrl: string): Promise<Buffer> {
   if (imageUrl.startsWith(FOTO_FONTE)) {
@@ -35,12 +36,12 @@ export async function fetchPostPhoto(imageUrl: string): Promise<Buffer> {
     if (!r.base64) throw new Error("imagem: a mensagem da fonte não tem foto para baixar");
     return Buffer.from(r.base64, "base64");
   }
-  const cena = arquivoDaCena(imageUrl);
-  if (cena) {
-    if (!fs.existsSync(cena)) throw new Error("imagem: foto de cena não encontrada");
-    return fs.readFileSync(cena);
+  const nossa = arquivoNosso(imageUrl);
+  if (nossa) {
+    if (!fs.existsSync(nossa)) throw new Error("imagem: foto nossa não encontrada");
+    return fs.readFileSync(nossa);
   }
-  if (!/^https:\/\/http2\.mlstatic\.com\//.test(imageUrl)) throw new Error("imagem só do mlstatic ou de cena");
+  if (!/^https:\/\/http2\.mlstatic\.com\//.test(imageUrl)) throw new Error("imagem só do mlstatic ou nossa (cena, banco)");
   const big = imageUrl.replace(/D_NQ_NP_(?!2X_)/, "D_NQ_NP_2X_").replace(/-[A-Z]\.(webp|jpg|jpeg|png)$/i, "-F.jpg");
   try {
     const img = await fetch(big, { signal: AbortSignal.timeout(15000) }).then((r) => (r.ok ? r : fetch(imageUrl, { signal: AbortSignal.timeout(15000) })));

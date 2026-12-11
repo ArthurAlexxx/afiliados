@@ -19,6 +19,9 @@ O vídeo sobe para o app do Arthur, que **aceita a postagem** ou pede para **ref
 ### Gerar um item
 1. Conferir o preço da oferta da legenda na grade (`GET /api/grade?day=HOJE`, campo `rows`).
    Se acabou ou subiu, trocar o produto da legenda por outro da semana ligado ao tema.
+   **Foto de perfume:** para perfume, pedir a foto limpa (sem marca d'água) ao banco do painel:
+   `GET $PAINEL/api/banco-fotos?titulo=<título do anúncio, codificado>` → `{"url": ...}`. Com `url`, usar essa foto no vídeo no lugar
+   da do anúncio (o painel casa por perfume e volume, como nos posts). `url` null: usar a foto de sempre. Relógios e tênis não usam o banco.
 2. Se mudou algo no roteiro, gravar: `POST /api/instagram/plan {"action":"upsert","registro":{...,"estilo":"caixa-3d"}}` (o status continua `gerando`).
 3. Pasta de trabalho `/tmp/video-ID`: `registro.json`, voz (`python3 agente-instagram/motor/voz.py registro.json /tmp/video-ID/voz`), `video.json` e `cena.js`
    escritos para este roteiro, como em `motor/caixa/exemplos/`. Uma sala por batida forte, 3 a 5 planos, pílula da fonte na palavra da fonte.

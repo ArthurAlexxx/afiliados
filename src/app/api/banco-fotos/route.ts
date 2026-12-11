@@ -1,9 +1,11 @@
-import { guardarNoBanco, totalNoBanco } from "@/lib/bancofotos";
+import { fotoDoBanco, guardarNoBanco, totalNoBanco } from "@/lib/bancofotos";
 
 export const dynamic = "force-dynamic";
 
-/** GET → quantas fotos o banco tem. POST ?nome=Perfume X 100ml.jpg (corpo = a foto) → guarda no banco. */
-export async function GET() {
+/** GET → quantas fotos o banco tem. GET ?titulo=<anúncio> → a foto limpa desse perfume (ou null). POST ?nome=Perfume X 100ml.jpg (corpo = a foto) → guarda no banco. */
+export async function GET(req: Request) {
+  const titulo = new URL(req.url).searchParams.get("titulo");
+  if (titulo) return Response.json({ url: fotoDoBanco(titulo.slice(0, 300)) });
   return Response.json({ total: totalNoBanco() });
 }
 
