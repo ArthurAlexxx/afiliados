@@ -1,4 +1,5 @@
 import { trackClaude, claudeErro } from "./costs.ts";
+import { motivoNacional } from "./origemperfume.ts";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -327,7 +328,8 @@ export async function saveVideo(fd: FormData) {
     story_no: story !== null && story !== "" ? Number(story) : (cur?.story_no ?? null),
     script: String(fd.get("script") ?? cur?.script ?? ""),
     caption_hint: String(fd.get("captionHint") ?? cur?.caption_hint ?? ""),
-    offers_json: JSON.stringify(offers.filter((o) => o && o.title && Number(o.por) > 0)),
+    // perfume nacional não entra no vídeo (o grupo é só de importado e árabe)
+    offers_json: JSON.stringify(offers.filter((o) => o && o.title && Number(o.por) > 0 && !motivoNacional(null, o.title))),
     reels_path: reels || cur?.reels_path || null,
     feed_path: feed || cur?.feed_path || null,
     cover_path: cover || cur?.cover_path || null,

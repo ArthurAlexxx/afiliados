@@ -364,6 +364,16 @@ function migrate(db: DatabaseSync) {
       PRIMARY KEY (nicho, pkey)
     );
 
+    -- agente de origem do perfume: cada perfume de marca desconhecida é julgado uma vez (nacional | importado | duvida)
+    CREATE TABLE IF NOT EXISTS origem_check (
+      pkey   TEXT PRIMARY KEY,
+      titulo TEXT,
+      origem TEXT NOT NULL,
+      motivo TEXT,
+      por    TEXT NOT NULL,
+      at     TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
     -- uso de IA registrado a cada chamada (tela Custos estima o gasto por aqui)
     CREATE TABLE IF NOT EXISTS ai_usage (
       id            INTEGER PRIMARY KEY AUTOINCREMENT,

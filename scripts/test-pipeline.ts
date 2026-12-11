@@ -2,6 +2,7 @@
 import { parsePromo, renderTemplate } from "../src/lib/parser.ts";
 import { extractUrls, isMeliUrl } from "../src/lib/links.ts";
 import { DEFAULT_TEMPLATE } from "../src/lib/settings.ts";
+import { origemPorMarca } from "../src/lib/origemperfume.ts";
 import { perfumeInfo, samePerfume } from "../src/lib/perfume.ts";
 
 type Case = { text: string; titulo: string; preco: string; preco_antigo?: string; cupom?: string; pct?: number; cupomOnly?: boolean };
@@ -56,5 +57,19 @@ for (const [a, b, want] of pairs) {
 const sample = cases[5].text;
 console.log("\n" + renderTemplate(DEFAULT_TEMPLATE, { ...parsePromo(sample), link: "https://meli.la/SEULINK" }));
 console.log(extractUrls(sample).map((u) => `${u} ${isMeliUrl(u) ? "[ML]" : ""}`));
+// agente de origem do perfume: nacional fora, importado e árabe dentro, desconhecido vai ao Claude
+for (const [t, esperado] of [
+  ["Desodorante Colônia O Boticário Clash 100ml", "nacional"],
+  ["Colônia Natura Kaiak Urbe 100ml", "nacional"],
+  ["Perfume Cor.agio Masculino Eau de Parfum 100ml", "nacional"],
+  ["Contratipo 212 Vip Men 100ml", "nacional"],
+  ["Perfume Lattafa Asad Elixir Masculino 100ml", "importado"],
+  ["Perfume Rayhaan Pacific Aura 100 ml", "importado"],
+  ["Perfume Jean Paul Gaultier Le Male Elixir 75 ml", "importado"],
+  ["Perfume Thahaani Eau de Parfum 100ml", null],
+] as const) {
+  const got = origemPorMarca(t)?.origem ?? null;
+  if (got !== esperado) { fail++; console.log("✗ origem", t, "→", got, "esperado", esperado); } else console.log("✓ origem", t, "→", got);
+}
 if (fail) { console.log(`\n${fail} falha(s)`); process.exit(1); }
 console.log("\nTudo certo");

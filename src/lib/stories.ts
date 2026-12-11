@@ -20,6 +20,7 @@ import { db, log } from "./db.ts";
 import { getState, setState } from "./settings.ts";
 import { localToDate, todayTz } from "./grade.ts";
 import { masculinoTenisLigado, TENIS } from "./nichofiltro.ts";
+import { motivoNacional } from "./origemperfume.ts";
 import { grupoDoNicho, NICHOS_FONTE } from "./nichosfonte.ts";
 import { overlayCard, storyCard, type OverlaySpot, type StoryInput, type StoryOffer } from "./storycard.ts";
 
@@ -81,7 +82,7 @@ export function groupOffers(): DayOffer[] {
   const out: DayOffer[] = [];
   for (const r of rows) {
     const image = fotoDoBanco(r.title) || r.cover;
-    if (!r.por || !image || !temaDoStory(r.title)) continue;
+    if (!r.por || !image || !temaDoStory(r.title) || motivoNacional(r.pkey, r.title)) continue;
     const k = r.title.toLowerCase().normalize("NFD").replace(/[^a-z0-9 ]/g, "").split(" ").slice(0, 5).join(" ");
     if (seen.has(r.pkey) || seen.has(k)) continue;
     seen.add(r.pkey);

@@ -19,6 +19,7 @@ import { getState, setState } from "./settings.ts";
 import { gradeConfig, sendRow, todayTz, type GradeRow } from "./grade.ts";
 import { fotoDoBanco } from "./bancofotos.ts";
 import { masculinoTenisLigado, TENIS } from "./nichofiltro.ts";
+import { DUVIDA_ORIGEM, motivoNacional } from "./origemperfume.ts";
 import { capaManual, normKey } from "./gradephotos.ts";
 import { chaveProduto } from "./estrategia.ts";
 import { fotoDoEnvio, pedirFoto } from "./fotofonte.ts";
@@ -74,6 +75,7 @@ const ultimaVez = (i: PreviaItem) => Math.max(...i.fontes.map((f) => f.quando));
 function motivoFora(i: PreviaItem, jid: string | null, ctx: { nicho: NichoFonteId; agora: number; inicio: number; repeatDays: number }): string | null {
   if (!i.ok) return "Não deu para montar o post";
   if (!i.nicho) return "Ainda sem a checagem de nicho";
+  if (!i.nicho.ok && ctx.nicho === "masculino" && i.nicho.motivo.startsWith("Perfume nacional")) return `${i.nicho.motivo}: o grupo só posta perfume importado e árabe`;
   if (!i.nicho.ok) return ctx.nicho === "masculino" ? `Fora do nicho (o grupo só posta relógios e perfumes${masculinoTenisLigado() ? " e tênis" : ""})` : "Fora do nicho";
   const tema = foraDoTema(NICHOS_FONTE[ctx.nicho], i.fontes, i.titulo || "");
   if (tema) return tema;
@@ -155,6 +157,15 @@ function arrumarPendentes() {
     for (const r of tenis) tira.run(r.id);
     if (tenis.length) log("info", `Biblioteca: ${tenis.length} tênis descartado(s) da lista Para enviar (o grupo masculino é só perfume e relógio)`);
   }
+  // perfume nacional que já esperava na Biblioteca (chegou antes do agente de origem): descartado, não enviado
+  if (mj) {
+    const nac = (d.prepare("SELECT id, pkey, title FROM grade WHERE jid = ? AND status = 'biblioteca'").all(mj) as { id: number; pkey: string; title: string }[])
+      .map((r) => ({ id: r.id, motivo: motivoNacional(r.pkey, r.title) }))
+      .filter((r) => r.motivo);
+    const tira = d.prepare("UPDATE grade SET status = 'removed', error = ? WHERE id = ? AND status = 'biblioteca'");
+    for (const r of nac) tira.run(r.motivo, r.id);
+    if (nac.length) log("info", `Biblioteca: ${nac.length} perfume(s) nacional(is) descartado(s) da lista Para enviar (o grupo masculino só posta importado e árabe)`);
+  }
   d.prepare("UPDATE grade SET status = 'removed', error = ? WHERE status = 'biblioteca' AND created_at < datetime('now', ?)").run(
     `Ficou ${PENDENTE_MAX_H} h na Biblioteca sem ser enviado`,
     `-${PENDENTE_MAX_H} hours`,
@@ -193,9 +204,11 @@ function entregarDoNicho(nicho: NichoFonteId, day: string): number {
     const doBanco = fotoDoBanco(it.titulo || "");
     const manual = doBanco ? null : capaManual(pkey);
     d.prepare(
-      `INSERT INTO grade (day, jid, pos, slot_at, pkey, title, source, de, por, pct, link, image_url, text, status)
-       VALUES (?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'biblioteca')`,
-    ).run(day, jid, pos, pkey, it.titulo, `${FONTE_PREFIXO}${it.fontes[0].grupo}`.slice(0, 120), it.de, it.por, it.pct, it.linkNosso, manual || doBanco || it.foto, it.texto);
+      `INSERT INTO grade (day, jid, pos, slot_at, pkey, title, source, de, por, pct, link, image_url, text, status, error)
+       VALUES (?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'biblioteca', ?)`,
+    ).run(day, jid, pos, pkey, it.titulo, `${FONTE_PREFIXO}${it.fontes[0].grupo}`.slice(0, 120), it.de, it.por, it.pct, it.linkNosso, manual || doBanco || it.foto, it.texto,
+      // origem do perfume em dúvida: espera o Arthur decidir (o envio automático do banco pula)
+      it.nicho?.duvida ? it.nicho.motivo.slice(0, 300) : null);
     // nicho com agente de foto: pede a galeria do anúncio, que fica pronta na Biblioteca para o Arthur escolher
     if (!manual && !doBanco && NICHOS_FONTE[nicho].agenteFoto) pedirFoto({ pkey, titulo: it.titulo || "", foto: it.foto });
     n++;
@@ -209,7 +222,7 @@ function entregarDoNicho(nicho: NichoFonteId, day: string): number {
  * do banco sai sozinho (um por vez; quem chama respeita o respiro entre posts do grupo).
  */
 export async function enviarProximoDoBanco(jid: string): Promise<boolean> {
-  const pend = db().prepare("SELECT id, title FROM grade WHERE jid = ? AND status = 'biblioteca' ORDER BY created_at, id").all(jid) as { id: number; title: string }[];
+  const pend = db().prepare(`SELECT id, title FROM grade WHERE jid = ? AND status = 'biblioteca' AND COALESCE(error, '') NOT LIKE '${DUVIDA_ORIGEM}%' ORDER BY created_at, id`).all(jid) as { id: number; title: string }[];
   const alvo = pend.find((p) => fotoDoBanco(p.title));
   if (!alvo) return false;
   const r = await enviarDaBiblioteca(alvo.id);
