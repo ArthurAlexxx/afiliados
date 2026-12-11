@@ -197,10 +197,6 @@ export default async function GrupoPage() {
         <section className={`lp-hero${destaque ? "" : " lp-hero--so-texto"}`}>
           <div className="lp-wrap lp-hero__in">
             <div className="lp-hero__txt">
-              <p className="lp-hero__status">
-                <span className="lp-hero__status-dot" aria-hidden="true" />
-                Robô ligado · vigiando {gruposTxt} grupos de ofertas
-              </p>
               <h1 className="lp-hero__titulo">
                 Pagou caro num <em>perfume</em> ou <em>relógio</em>?
               </h1>
