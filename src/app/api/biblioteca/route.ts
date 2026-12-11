@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { fotoDoBanco } from "@/lib/bancofotos";
 import { descartarDaBiblioteca, enviarDaBiblioteca } from "@/lib/fontesgrade";
 import { fotoEscolhida } from "@/lib/fotofonte";
 import { capaManual, covers, galleries } from "@/lib/gradephotos";
@@ -80,8 +81,9 @@ export async function GET(req: Request) {
     const c = cov.get(r.pkey);
     const pendente = r.pendente != null;
     // pendente: a foto com que sairia agora (a escolhida pelo agente de foto, quando já decidiu)
-    const fotoDoPost = pendente ? fotoEscolhida(r.pkey) || r.image_url : r.image_url;
-    const fotos = [...new Set([...(gal.get(r.pkey) || []), ...[r.image_url, fotoDoPost].filter((u): u is string => !!u && /^https?:/.test(u))])];
+    const doBanco = fotoDoBanco(r.title);
+    const fotoDoPost = pendente ? doBanco || fotoEscolhida(r.pkey) || r.image_url : r.image_url;
+    const fotos = [...new Set([...(doBanco ? [doBanco] : []), ...(gal.get(r.pkey) || []), ...[r.image_url, fotoDoPost].filter((u): u is string => !!u && /^https?:/.test(u))])];
     return {
       pkey: r.pkey,
       titulo: r.title,
