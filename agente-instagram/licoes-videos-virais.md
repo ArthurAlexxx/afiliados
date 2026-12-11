@@ -70,7 +70,7 @@ Substitui a regra de 08/12 acima (gancho "Você tá grávida", grupo no meio) e 
    (pílula na tela), o dado vira objeto, "então" + o que fazer (a avó como aliada), virada curta, chamada fixa. Cerca de 40 s.
    Às 20h30, o vídeo do casal (Júlia e o marido dividindo a tarefa), no jeito do @bebetemmanual (`referencias-videos/estudos/bebetemmanual/`).
 3. **O grupo só na chamada final.** Produto e preço só na legenda do post.
-4. **Calendário:** roteiros da semana no domingo; os vídeos de cada dia são gerados na madrugada do próprio dia (nunca adiantar outro dia).
+4. **Calendário:** roteiros da semana numa sessão só; cada vídeo é gerado na véspera ou no próprio dia do post, quando o painel dispara o gerador (nunca adiantar mais que isso).
 
 ## Legenda presa na tela (Arthur, 09/12, refazer "O banho é do pai")
 - Pedido: "a legenda está com a escrita Com o travada atrás de todas as falas". Causa: o bloco "com o" durou 0,16 s; a entrada da legenda
