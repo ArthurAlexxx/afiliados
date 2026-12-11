@@ -15,7 +15,9 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import { fotoDoBanco } from "./bancofotos.ts";
 import { db, log } from "./db.ts";
+import { capaManual } from "./gradephotos.ts";
 import { getState, setState } from "./settings.ts";
 import { localToDate, todayTz } from "./grade.ts";
 import { grupoDoNicho, NICHOS_FONTE } from "./nichosfonte.ts";
@@ -75,7 +77,8 @@ export function groupOffers(): DayOffer[] {
   const seen = new Set<string>();
   const out: DayOffer[] = [];
   for (const r of rows) {
-    const image = r.cover || r.image_url;
+    // foto do Arthur na Biblioteca > banco de perfumes (limpa) > capa do agente > a do anúncio
+    const image = capaManual(r.pkey) || fotoDoBanco(r.title) || r.cover || r.image_url;
     if (!r.por || !image || !TEMA.test(r.title)) continue;
     const k = r.title.toLowerCase().normalize("NFD").replace(/[^a-z0-9 ]/g, "").split(" ").slice(0, 5).join(" ");
     if (seen.has(r.pkey) || seen.has(k)) continue;
