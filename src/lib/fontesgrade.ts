@@ -20,6 +20,7 @@ import { gradeConfig, sendRow, todayTz, type GradeRow } from "./grade.ts";
 import { fotoDoBanco } from "./bancofotos.ts";
 import { masculinoTenisLigado, TENIS } from "./nichofiltro.ts";
 import { capaManual, normKey } from "./gradephotos.ts";
+import { chaveProduto } from "./estrategia.ts";
 import { fotoDoEnvio, pedirFoto } from "./fotofonte.ts";
 import { previaPronta, type PreviaItem } from "./fontesprevia.ts";
 import { foraDoTema, grupoDoNicho, LISTA_NICHOS_FONTE, NICHOS_FONTE, type NichoFonteId } from "./nichosfonte.ts";
@@ -37,6 +38,23 @@ export function setFontesNaGrade(nicho: NichoFonteId, on: boolean) {
  * Só entra na Biblioteca a oferta que o grupo mandou há poucos minutos: um deploy ou a chave ligada não despejam o que
  * chegou antes.
  */
+/** Mesmo produto em dois anúncios do ML (códigos diferentes) tem o mesmo nome: a chave é o nome sem cor/tamanho + os ml. */
+export const nomeKey = (titulo: string) => `${chaveProduto((titulo || "").replace(/\d+\s*ml/gi, " "))}|${(titulo || "").match(/(\d+)\s*ml/i)?.[1] || ""}`;
+
+/**
+ * Já saiu no grupo (ou está saindo) nos últimos `dias` dias, por código do anúncio OU pelo nome do produto.
+ * Síncrono de ponta a ponta: quem chama pode checar e pegar o pendente sem outro envio passar no meio.
+ */
+export function jaPostadoNoGrupo(jid: string, pkey: string, titulo: string, dias: number, ignorarId?: number): boolean {
+  const rows = db()
+    .prepare("SELECT id, pkey, title FROM grade WHERE jid = ? AND status IN ('sent','sending') AND sent_at >= datetime('now', ?)")
+    .all(jid, `-${Math.max(1, dias) * 24} hours`) as { id: number; pkey: string; title: string }[];
+  // 'sending' ainda sem sent_at: entra pelo status
+  const envi = db().prepare("SELECT id, pkey, title FROM grade WHERE jid = ? AND status = 'sending'").all(jid) as { id: number; pkey: string; title: string }[];
+  const nk = nomeKey(titulo);
+  return [...rows, ...envi].some((r) => r.id !== ignorarId && (r.pkey === pkey || (nk.length > 1 && nomeKey(r.title) === nk)));
+}
+
 const RECENTE_MS = 8 * 60e3; // a prévia leva 2 a 3 min para ficar pronta (link, nicho, nome e frase) quando chegam várias juntas
 /**
  * E só a que chegou depois que o painel subiu e a chave foi ligada: deploy ou chave ligada nunca postam o que já tinha
@@ -67,7 +85,7 @@ function motivoFora(i: PreviaItem, jid: string | null, ctx: { nicho: NichoFonteI
   if (!jid) return "Sem grupo de destino";
   const d = db();
   const pkey = normKey(i.pkey);
-  if (d.prepare("SELECT 1 FROM grade WHERE jid = ? AND pkey = ? AND status IN ('sent','sending') AND sent_at >= datetime('now', ?) LIMIT 1").get(jid, pkey, `-${Math.max(1, ctx.repeatDays) * 24} hours`))
+  if (jaPostadoNoGrupo(jid, pkey, i.titulo || "", ctx.repeatDays))
     return `Já postado no grupo nos últimos ${ctx.repeatDays} dias`;
   if (ultimaVez(i) <= ctx.inicio) return "Chegou antes de o painel subir ou de os posts serem ligados";
   if (ctx.agora - ultimaVez(i) > RECENTE_MS) return `Passou de ${RECENTE_MS / 60e3} min desde que chegou`;
@@ -160,11 +178,15 @@ function entregarDoNicho(nicho: NichoFonteId, day: string): number {
   const d = db();
   const ctx = { nicho, agora: Date.now(), inicio: desde(nicho), repeatDays: gradeConfig().repeatDays };
   const novas = previa.itens.filter((i) => !motivoFora(i, jid, ctx)).sort((a, b) => ultimaVez(a) - ultimaVez(b));
-  const ja = d.prepare("SELECT 1 FROM grade WHERE jid = ? AND pkey = ? AND source LIKE ? AND (day = ? OR status = 'biblioteca') LIMIT 1");
+  const jaPkey = d.prepare("SELECT 1 FROM grade WHERE jid = ? AND pkey = ? AND source LIKE ? AND (day = ? OR status = 'biblioteca') LIMIT 1");
+  const pendentes = d.prepare("SELECT title FROM grade WHERE jid = ? AND source LIKE ? AND (day = ? OR status = 'biblioteca')");
   let n = 0;
   for (const it of novas) {
     const pkey = normKey(it.pkey!);
-    if (ja.get(jid, pkey, `${FONTE_PREFIXO}%`, day)) continue;
+    if (jaPkey.get(jid, pkey, `${FONTE_PREFIXO}%`, day)) continue;
+    // o mesmo produto em outro anúncio (outro código) que já espera na Biblioteca ou entrou hoje também não entra de novo
+    const nk = nomeKey(it.titulo || "");
+    if (nk.length > 1 && (pendentes.all(jid, `${FONTE_PREFIXO}%`, day) as { title: string }[]).some((r) => nomeKey(r.title) === nk)) continue;
     const pos = (d.prepare("SELECT COALESCE(MAX(pos), -1) + 1 p FROM grade WHERE day = ? AND jid = ?").get(day, jid) as { p: number }).p;
     // perfume com foto limpa no banco (lib/bancofotos): sai com ela, por cima da manual, sem pedir a galeria ao ML;
     // senão a foto que o Arthur já deixou na Biblioteca
@@ -201,6 +223,12 @@ export async function enviarProximoDoBanco(jid: string): Promise<boolean> {
  */
 export async function enviarDaBiblioteca(id: number): Promise<{ ok: boolean; status: string; error: string | null }> {
   const d = db();
+  // trava de repetição na hora de enviar (síncrona, junto com o pegar): outro anúncio do mesmo produto que acabou de sair barra este
+  const alvo = d.prepare("SELECT jid, pkey, title FROM grade WHERE id = ? AND status = 'biblioteca'").get(id) as { jid: string; pkey: string; title: string } | undefined;
+  if (alvo && jaPostadoNoGrupo(alvo.jid, alvo.pkey, alvo.title, gradeConfig().repeatDays, id)) {
+    d.prepare("UPDATE grade SET status = 'removed', error = 'Mesmo produto já postado no grupo' WHERE id = ? AND status = 'biblioteca'").run(id);
+    return { ok: false, status: "removed", error: "Mesmo produto já postado no grupo nos últimos dias" };
+  }
   // pega o pendente de uma vez: dois cliques não mandam duas vezes
   const pego = d.prepare("UPDATE grade SET status = 'sending', day = ?, slot_at = ? WHERE id = ? AND status = 'biblioteca'").run(todayTz(), new Date().toISOString(), id);
   if (!pego.changes) {
