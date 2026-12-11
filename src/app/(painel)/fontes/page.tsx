@@ -30,7 +30,7 @@ const DE_FONTE: Record<string, string> = {
 };
 
 type NaGrade = Record<string, { status: string; slot_at: string | null }>;
-type Dados = Previa & { postar?: { ligado: boolean; naGrade: NaGrade; motivos?: Record<string, string> } };
+type Dados = Previa & { postar?: { ligado: boolean; tenis?: boolean; naGrade: NaGrade; motivos?: Record<string, string> } };
 const chave = (k: string | null) => String(k || "").trim().toUpperCase().replace(/^MLB-/, "MLB");
 const SITUACAO: Record<string, string> = { biblioteca: "Na Biblioteca", queued: "Na grade", sending: "Enviando", sent: "Postado", removed: "Pulado", failed: "Falhou", missed: "Passou do horário" };
 
@@ -242,6 +242,20 @@ export default function FontesAoVivo() {
       setTrocando(false);
     }
   }
+  const tenis = !!data?.postar?.tenis;
+  const [trocandoTenis, setTrocandoTenis] = React.useState(false);
+  async function alternarTenis() {
+    setTrocandoTenis(true);
+    try {
+      const r = await api<{ tenis: boolean }>("/api/fontes-previa", { method: "POST", json: { tenis: !tenis } });
+      toast.success(r.tenis ? "Tênis liberado de novo no grupo masculino" : "Tênis fora: o grupo masculino fica só com perfume e relógio");
+      reload();
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setTrocandoTenis(false);
+    }
+  }
   const carregando = loading || !data || !data.horas || data.horas !== horas || (data.nicho || "bebe") !== nicho;
   const fora = (data?.itens || []).filter((i) => i.nicho && !i.nicho.ok);
   const itens = (data?.itens || []).filter((i) => (!grupo || i.fontes.some((f) => f.grupoJid === grupo)) && (verFora || !(i.nicho && !i.nicho.ok)));
@@ -291,6 +305,21 @@ export default function FontesAoVivo() {
             </button>
             Mandar para a Biblioteca
           </label>
+          {nicho === "masculino" && (
+            <label className="flex h-11 cursor-pointer items-center gap-2.5 rounded-full bg-card pr-4 pl-2 text-[13px] font-semibold">
+              <button
+                type="button"
+                role="switch"
+                aria-checked={tenis}
+                disabled={trocandoTenis || !data?.postar}
+                onClick={alternarTenis}
+                className={cn("relative h-6 w-11 shrink-0 rounded-full transition-colors disabled:opacity-60", tenis ? "bg-primary" : "bg-border")}
+              >
+                <span className={cn("absolute top-0.5 size-5 rounded-full bg-white shadow transition-[left]", tenis ? "left-[22px]" : "left-0.5")} />
+              </button>
+              Aceitar tênis
+            </label>
+          )}
           <div role="tablist" aria-label="Período" className="flex shrink-0 gap-1 rounded-full bg-card p-1">
             {PERIODOS.map((p) => (
               <button

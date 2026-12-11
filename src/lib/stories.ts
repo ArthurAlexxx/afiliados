@@ -3,7 +3,7 @@
  * 20 stories por dia no Instagram, todos com ofertas que já saíram no grupo 2R Clube de Ofertas · Estilo Masculino,
  * das 8h às 22h, um de cada vez no seu horário (nunca vários juntos). Um modelo só, o do print de referência (storycard).
  *
- * - Só relógios, perfumes e tênis (Arthur, 11/dez: "sem roupas, meias, bonés e etc").
+ * - Só relógios e perfumes (Arthur, 11/dez: "sem roupas, meias, bonés e etc"; tênis fora por enquanto).
  * - O plano do dia (os 20 horários) é gravado na tabela ig_stories na primeira volta do dia. A oferta de cada story é
  *   escolhida na hora de publicar: a mais recente do grupo que ainda não virou story, então o story acompanha o grupo
  *   (as ofertas vão ao grupo pela Biblioteca, ao longo do dia).
@@ -19,6 +19,7 @@ import { fotoDoBanco } from "./bancofotos.ts";
 import { db, log } from "./db.ts";
 import { getState, setState } from "./settings.ts";
 import { localToDate, todayTz } from "./grade.ts";
+import { masculinoTenisLigado, TENIS } from "./nichofiltro.ts";
 import { grupoDoNicho, NICHOS_FONTE } from "./nichosfonte.ts";
 import { overlayCard, storyCard, type OverlaySpot, type StoryInput, type StoryOffer } from "./storycard.ts";
 
@@ -29,8 +30,9 @@ const MIN_GAP_MS = 20 * 60e3;
 export const STORIES_POR_DIA = 20;
 /** Ofertas do grupo que podem virar story: as que saíram nos últimos dias. */
 const JANELA_DIAS = 3;
-/** Só o que o grupo masculino tem agora (Arthur, 11/dez): relógio, perfume e tênis. */
-const TEMA = /rel[óo]gio|smart ?watch|smart ?band|perfume|parfum|col[ôo]nia|eau de (parfum|toilette)|body splash|\bedp\b|\bedt\b|t[êe]nis/i;
+/** Só o que o grupo masculino tem agora (Arthur, 11/dez): relógio e perfume; tênis só com a chave "Aceitar tênis" ligada. */
+const TEMA = /rel[óo]gio|smart ?watch|smart ?band|perfume|parfum|col[ôo]nia|eau de (parfum|toilette)|body splash|\bedp\b|\bedt\b/i;
+const temaDoStory = (titulo: string) => TEMA.test(titulo) || (masculinoTenisLigado() && TENIS.test(titulo));
 
 function ensure() {
   db().exec(`CREATE TABLE IF NOT EXISTS ig_stories (
@@ -79,7 +81,7 @@ export function groupOffers(): DayOffer[] {
   const out: DayOffer[] = [];
   for (const r of rows) {
     const image = fotoDoBanco(r.title) || r.cover;
-    if (!r.por || !image || !TEMA.test(r.title)) continue;
+    if (!r.por || !image || !temaDoStory(r.title)) continue;
     const k = r.title.toLowerCase().normalize("NFD").replace(/[^a-z0-9 ]/g, "").split(" ").slice(0, 5).join(" ");
     if (seen.has(r.pkey) || seen.has(k)) continue;
     seen.add(r.pkey);
@@ -298,7 +300,7 @@ function offerOf(r: Row): DayOffer {
   const gravada = r.model === "grupo" ? (JSON.parse(r.offers_json || "[]") as DayOffer[])[0] : undefined;
   if (gravada) return gravada;
   const o = nextOffers(1)[0];
-  if (!o) throw new Error("o grupo masculino não tem oferta de relógio, perfume ou tênis nos últimos dias");
+  if (!o) throw new Error("o grupo masculino não tem oferta de relógio ou perfume nos últimos dias");
   db().prepare("UPDATE ig_stories SET offers_json = ? WHERE id = ?").run(JSON.stringify([o]), r.id);
   return o;
 }

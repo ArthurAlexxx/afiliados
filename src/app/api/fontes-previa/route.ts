@@ -16,7 +16,7 @@ export async function GET(req: Request) {
   try {
     const p = await previaDasFontes({ nicho, horas: Number(q.get("horas") || 48) });
     const fotoAgente = nichoFonte(nicho).agenteFoto ? resumoFotoFonte() : null;
-    return Response.json({ ...p, fotoAgente, postar: { ligado: fontesNaGradeLigado(nicho), naGrade: fontesNaGradeHoje(p.destino), motivos: await motivosDasFontes(nicho, p.itens) } });
+    return Response.json({ ...p, fotoAgente, postar: { ligado: fontesNaGradeLigado(nicho), tenis: (await import("@/lib/nichofiltro")).masculinoTenisLigado(), naGrade: fontesNaGradeHoje(p.destino), motivos: await motivosDasFontes(nicho, p.itens) } });
   } catch (e) {
     return Response.json({ ok: false, error: (e as Error).message }, { status: 500 });
   }
@@ -24,10 +24,16 @@ export async function GET(req: Request) {
 
 /**
  * POST {nicho, ligado: boolean} → liga/desliga os posts das fontes do nicho (o robô da grade manda a próxima oferta pronta).
+ * POST {tenis: boolean} → chave "Aceitar tênis" do grupo masculino (desligada: só perfume e relógio).
  * POST {testar: url} → troca um link de oferta pelo nosso, do mesmo jeito que as fontes (para conferir um encurtador novo).
  */
 export async function POST(req: Request) {
-  const b = (await req.json().catch(() => ({}))) as { nicho?: string; ligado?: boolean; testar?: string };
+  const b = (await req.json().catch(() => ({}))) as { nicho?: string; ligado?: boolean; testar?: string; tenis?: boolean };
+  if (typeof b.tenis === "boolean") {
+    const { setMasculinoTenis, masculinoTenisLigado } = await import("@/lib/nichofiltro");
+    setMasculinoTenis(b.tenis);
+    return Response.json({ tenis: masculinoTenisLigado() });
+  }
   if (b.testar) {
     const { isMeliUrl } = await import("@/lib/links");
     if (!isMeliUrl(b.testar)) return Response.json({ ok: false, error: "Não é link do Mercado Livre" });

@@ -34,7 +34,7 @@ export function defaultMessages(role: string): DailyMessage[] {
         kind: "morning",
         time: "07:30",
         enabled: true,
-        text: `*Bom dia!*\n\nAs ofertas do dia já começaram: relógios, perfumes, roupas, tênis e acessórios, com preço DE e POR de verdade.\n\nAs melhores acabam rápido.`,
+        text: `*Bom dia!*\n\nAs ofertas do dia já começaram: relógios e perfumes, com preço DE e POR de verdade.\n\nAs melhores acabam rápido.`,
       },
       {
         id: "lead1",
