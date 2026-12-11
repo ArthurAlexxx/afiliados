@@ -344,13 +344,12 @@ export async function importGrade(
   const d = db();
   if (opts.replace !== false) d.prepare("DELETE FROM grade WHERE day = ? AND jid = ? AND status IN ('queued','extra')").run(day, jid);
 
-  const recent = new Set(
-    (
-      d
-        .prepare("SELECT pkey FROM grade WHERE jid = ? AND status = 'sent' AND sent_at >= datetime('now', ?)")
-        .all(jid, `-${Math.max(0, c.repeatDays) * 24} hours`) as { pkey: string }[]
-    ).map((r) => r.pkey),
-  );
+  // último preço postado de cada produto dentro de repeatDays (preço 5%+ menor = oferta nova, volta antes do prazo; mesma regra de lib/fontesgrade)
+  const recent = new Map<string, number | null>();
+  for (const r of d
+    .prepare("SELECT pkey, por FROM grade WHERE jid = ? AND status = 'sent' AND sent_at >= datetime('now', ?) ORDER BY sent_at")
+    .all(jid, `-${Math.max(0, c.repeatDays) * 24} hours`) as { pkey: string; por: number | null }[])
+    recent.set(r.pkey, r.por);
   const already = new Set((d.prepare("SELECT pkey FROM grade WHERE day = ? AND jid = ? AND status IN ('queued','sent','extra')").all(day, jid) as { pkey: string }[]).map((r) => r.pkey));
 
   let repeated = 0,
@@ -363,7 +362,9 @@ export async function importGrade(
       continue;
     }
     const pkey = keyOf(raw);
-    if (recent.has(pkey) && !opts.repeatOk?.has(pkey)) {
+    const ultimo = recent.get(pkey);
+    const caiu = !!raw.por && !!ultimo && raw.por <= ultimo * 0.95;
+    if (recent.has(pkey) && !caiu && !opts.repeatOk?.has(pkey)) {
       repeated++;
       continue;
     }
