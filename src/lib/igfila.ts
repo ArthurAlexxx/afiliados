@@ -8,7 +8,8 @@ import { getState, setState } from "./settings.ts";
  *
  * Quem gera é uma sessão do Claude Code na nuvem (rotina "Gerador de vídeo do Instagram"), disparada pela API
  * de rotinas (IG_VIDEO_ROUTINE_URL + IG_VIDEO_ROUTINE_TOKEN no Railway). Cada disparo leva o id de um item.
- * Sem essas variáveis, a fila só anda quando o agente agendado pega itens com a ação "claim".
+ * Economia (Arthur, 11/12): nenhuma rotina roda de hora em hora nem de madrugada; uma sessão só abre quando há
+ * item na fila, e só para vídeos de hoje e amanhã (os da semana esperam a véspera, com o preço da oferta mais perto do post).
  *
  * aprovado (na fila) → gerando → renderizado (esperando o aceite)
  * erro: o agente desistiu ou 2 tentativas sem terminar.
@@ -33,10 +34,20 @@ function gerandoAgora(): number {
   return (db().prepare("SELECT COUNT(*) n FROM ig_plan WHERE status = 'gerando'").get() as { n: number }).n;
 }
 
+const JANELA_DIAS = 1; // gera hoje e amanhã (data de Brasília)
+function ateData(): string {
+  const amanha = new Date(Date.now() + JANELA_DIAS * 86400_000);
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(amanha);
+}
+
 function proximos(n: number): FilaRow[] {
   return db()
-    .prepare(`SELECT id, status, data_post, data_json, erro, aprovado_em, gerando_desde, tentativas FROM ig_plan WHERE status = 'aprovado' ORDER BY COALESCE(aprovado_em, updated_at), data_post LIMIT ?`)
-    .all(n) as FilaRow[];
+    .prepare(
+      `SELECT id, status, data_post, data_json, erro, aprovado_em, gerando_desde, tentativas FROM ig_plan
+       WHERE status = 'aprovado' AND (data_post IS NULL OR substr(data_post, 1, 10) <= ?)
+       ORDER BY data_post, COALESCE(aprovado_em, updated_at) LIMIT ?`,
+    )
+    .all(ateData(), n) as FilaRow[];
 }
 
 function marcarGerando(id: string) {
