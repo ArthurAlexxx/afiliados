@@ -87,8 +87,10 @@ export const NICHO_FILTRO: Record<string, NichoFiltro> = {
       "meias, bonés, chapéus, óculos, semijoias e joias, carteiras, cintos, mochilas, bolsas, gravatas; sapatos, sapatênis, botas, chinelos, sandálias e " +
       "chuteiras; qualquer produto feminino ou infantil (inclusive perfume feminino); cosméticos e higiene (desodorante, shampoo, hidratante, creme e " +
       "óleo de barba), barbeadores, eletrônicos, suplementos, casa e cozinha.",
+    // Arthur, 11/dez: "devemos aceitar tênis, não sapatênis" (o título "Tênis Sapatenis Masculino..." tem a palavra tênis, mas é sapato)
+    proibido: /sapat[êe]nis|sapato|mocassim|loafer|slip.?on|oxford/i,
     regras:
-      "Julgue pelo que o produto é, não pela categoria. Perfume, relógio e tênis sem gênero no título entram, a não ser que o produto seja " +
+      "Julgue pelo que o produto é, não pela categoria. Tênis de verdade entra; sapatênis, sapato casual, mocassim e slip-on são sapato e ficam fora, mesmo quando o título começa com \"Tênis\". Perfume, relógio e tênis sem gênero no título entram, a não ser que o produto seja " +
       "conhecido como feminino (ex.: Lattafa Yara). Kit que mistura um dos três tipos com outra coisa (ex.: relógio + carteira) entra se o item " +
       "principal for um dos três. Desodorante antitranspirante não é perfume; deo colônia e body splash são.",
     desde: "2026-12-11 01:00:00",
