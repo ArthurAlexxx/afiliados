@@ -41,6 +41,11 @@ export type NichoFonte = {
   /** fonte de um tema só: da oferta que só ela mandou, vai apenas o que o título disser (além do agente do nicho) */
   /** `soTenis`: fonte que só serve para tênis, sem papel enquanto a chave "Aceitar tênis" está desligada (o cadastro fica) */
   temas?: { grupo: RegExp; titulo: RegExp; tema: string; soTenis?: boolean }[];
+  /**
+   * fontes sem trava de repetição (Arthur, 11/dez: "postaram, a gente posta"): o que elas mandam sai mesmo que o mesmo
+   * produto tenha saído horas antes; só a duplicata imediata (lib/fontesgrade) barra
+   */
+  fontesLivres?: RegExp;
   /** foto do post ocupando o quadrado todo (lib/productpost quadradoCheio) */
   fotoCheia?: boolean;
 };
@@ -60,6 +65,7 @@ export const NICHOS_FONTE: Record<NichoFonteId, NichoFonte> = {
     agenteFoto: true,
     detalhesDaFonte: true,
     fotoCheia: true,
+    fontesLivres: /rp promos|al[ée]m dos rel[óo]gios/i,
     // Arthur, 11/dez: "aceite relógios, aceite tênis, tudo meli... isso para todos os grupos que a gente já pega"
     semDesconto: true,
     // Arthur, 11/dez: "Fórmula Ideal Fit... lá eles postam bastante tênis. A gente quer tênis masculino, Mercado Livre"
@@ -109,6 +115,9 @@ export function logoDoNicho(n: NichoFonte): Buffer | null {
   }
   return logos.get(n.logo) ?? null;
 }
+
+/** A fonte é livre da trava de repetição de dias? */
+export const fonteLivre = (n: NichoFonte, grupo: string) => !!n.fontesLivres?.test(grupo);
 
 /** Por que o tema da fonte barra a oferta (null = não barra): só quando todas as fontes que a mandaram são de tema e o título não é dele. */
 export function foraDoTema(n: NichoFonte, fontes: { grupo: string }[], titulo: string): string | null {

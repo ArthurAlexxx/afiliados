@@ -25,7 +25,7 @@ import { manualDoProduto, manualInfo, nomeKey, normKey } from "./gradephotos.ts"
 import { chaveProduto } from "./estrategia.ts";
 import { fotoDoEnvio, pedirFoto } from "./fotofonte.ts";
 import { previaPronta, type PreviaItem } from "./fontesprevia.ts";
-import { foraDoTema, grupoDoNicho, LISTA_NICHOS_FONTE, NICHOS_FONTE, type NichoFonteId } from "./nichosfonte.ts";
+import { foraDoTema, fonteLivre, grupoDoNicho, nichoDoGrupo, LISTA_NICHOS_FONTE, NICHOS_FONTE, type NichoFonteId } from "./nichosfonte.ts";
 
 export const FONTE_PREFIXO = "Fontes · ";
 export const fontesNaGradeLigado = (nicho: NichoFonteId) => getState(NICHOS_FONTE[nicho].chave) === "1";
@@ -43,24 +43,50 @@ export function setFontesNaGrade(nicho: NichoFonteId, on: boolean) {
 export { nomeKey };
 
 /**
- * Já saiu no grupo (ou está saindo) nos últimos `dias` dias, por código do anúncio OU pelo nome do produto.
- * Síncrono de ponta a ponta: quem chama pode checar e pegar o pendente sem outro envio passar no meio.
+ * Trava de repetição das fontes, num lugar só (Arthur, 11/dez: "o RP Promos e o de relógio, eles postaram, a gente posta,
+ * independente de eles terem postado a mesma coisa 3 horas antes").
+ *
+ * - Duplicata imediata (vale para todas as fontes): o mesmo produto, pelo código do anúncio OU pelo nome, que está saindo,
+ *   saiu ou foi descartado há menos de JANELA_DUPLICATA_MIN. Pega a mesma mensagem processada duas vezes e dois anúncios
+ *   do mesmo perfume chegando juntos.
+ * - Fonte livre (RP PROMOS e Além dos Relógios): só isso. Postaram, a gente posta.
+ * - Outras fontes: o produto também não volta por `dias` dias, salvo se o preço caiu 5% ou mais.
+ *
+ * Devolve o motivo, ou null se pode ir. Síncrona de ponta a ponta: quem chama checa e pega o pendente sem outro envio no meio.
  */
-export function jaPostadoNoGrupo(jid: string, pkey: string, titulo: string, dias: number, ignorarId?: number, por?: number | null): boolean {
-  const d = db();
-  const rows = d
-    .prepare("SELECT id, pkey, title, por FROM grade WHERE jid = ? AND status IN ('sent','sending') AND (status = 'sending' OR sent_at >= datetime('now', ?))")
-    .all(jid, `-${Math.max(1, dias) * 24} hours`) as { id: number; pkey: string; title: string; por: number | null }[];
-  const nk = nomeKey(titulo);
-  return rows.some((r) => {
-    if (r.id === ignorarId) return false;
-    if (!(r.pkey === pkey || (nk.length > 1 && nomeKey(r.title) === nk))) return false;
-    // preço caiu de verdade (5% ou mais abaixo do que saiu no grupo): é oferta nova, pode voltar antes do prazo
-    return !(por && r.por && por <= r.por * PRECO_CAIU);
-  });
-}
-/** Quanto o preço precisa cair, em relação ao último post do produto, para ele voltar antes de repeatDays. */
+export const JANELA_DUPLICATA_MIN = 10;
+/** Quanto o preço precisa cair, em relação ao último post do produto, para ele voltar antes dos `dias` (fontes não livres). */
 const PRECO_CAIU = 0.95;
+
+export function motivoRepeticao(
+  jid: string,
+  pkey: string,
+  titulo: string,
+  por: number | null | undefined,
+  opts: { livre: boolean; dias: number; ignorarId?: number },
+): string | null {
+  const dias = Math.max(1, opts.dias);
+  const janela = opts.livre ? `-${JANELA_DUPLICATA_MIN} minutes` : `-${dias * 24} hours`;
+  const rows = db()
+    .prepare(
+      `SELECT id, pkey, title, por, (status != 'sent' OR sent_at >= datetime('now', ?)) AS imediata FROM grade
+       WHERE jid = ? AND (status = 'sending'
+         OR (status = 'sent' AND sent_at >= datetime('now', ?))
+         OR (status = 'removed' AND created_at >= datetime('now', ?)))`,
+    )
+    .all(`-${JANELA_DUPLICATA_MIN} minutes`, jid, janela, `-${JANELA_DUPLICATA_MIN} minutes`) as {
+    id: number; pkey: string; title: string; por: number | null; imediata: number;
+  }[];
+  const nk = nomeKey(titulo);
+  for (const r of rows) {
+    if (r.id === opts.ignorarId) continue;
+    if (!(r.pkey === pkey || (nk.length > 1 && nomeKey(r.title) === nk))) continue;
+    if (r.imediata) return `Mesmo produto saiu há menos de ${JANELA_DUPLICATA_MIN} min (anúncio repetido)`;
+    // preço caiu de verdade (5% ou mais abaixo do que saiu no grupo): é oferta nova, pode voltar antes do prazo
+    if (!(por && r.por && por <= r.por * PRECO_CAIU)) return `Já postado no grupo nos últimos ${dias} dias`;
+  }
+  return null;
+}
 
 const RECENTE_MS = 8 * 60e3; // a prévia leva 2 a 3 min para ficar pronta (link, nicho, nome e frase) quando chegam várias juntas
 /**
@@ -91,10 +117,9 @@ function motivoFora(i: PreviaItem, jid: string | null, ctx: { nicho: NichoFonteI
   if (!i.pkey || !i.linkNosso || !i.texto) return "Post incompleto (sem o nosso link ou o texto)";
   if (!fontesNaGradeLigado(ctx.nicho)) return "Posts das fontes desligados";
   if (!jid) return "Sem grupo de destino";
-  const d = db();
   const pkey = normKey(i.pkey);
-  if (jaPostadoNoGrupo(jid, pkey, i.titulo || "", ctx.repeatDays, undefined, i.por))
-    return `Já postado no grupo nos últimos ${ctx.repeatDays} dias`;
+  const rep = motivoRepeticao(jid, pkey, i.titulo || "", i.por, { livre: i.fontes.some((f) => fonteLivre(NICHOS_FONTE[ctx.nicho], f.grupo)), dias: ctx.repeatDays });
+  if (rep) return rep;
   if (ultimaVez(i) <= ctx.inicio) return "Chegou antes de o painel subir ou de os posts serem ligados";
   if (ctx.agora - ultimaVez(i) > RECENTE_MS) return `Passou de ${RECENTE_MS / 60e3} min desde que chegou`;
   return null;
@@ -195,15 +220,16 @@ function entregarDoNicho(nicho: NichoFonteId, day: string): number {
   const d = db();
   const ctx = { nicho, agora: Date.now(), inicio: desde(nicho), repeatDays: gradeConfig().repeatDays };
   const novas = previa.itens.filter((i) => !motivoFora(i, jid, ctx)).sort((a, b) => ultimaVez(a) - ultimaVez(b));
-  const jaPkey = d.prepare("SELECT 1 FROM grade WHERE jid = ? AND pkey = ? AND source LIKE ? AND (day = ? OR status = 'biblioteca') LIMIT 1");
-  const pendentes = d.prepare("SELECT title FROM grade WHERE jid = ? AND source LIKE ? AND (day = ? OR status = 'biblioteca')");
+  // só o que já espera na Biblioteca barra aqui; o que saiu antes é da trava de repetição (motivoRepeticao)
+  const jaPkey = d.prepare("SELECT 1 FROM grade WHERE jid = ? AND pkey = ? AND status = 'biblioteca' LIMIT 1");
+  const pendentes = d.prepare("SELECT title FROM grade WHERE jid = ? AND status = 'biblioteca'");
   let n = 0;
   for (const it of novas) {
     const pkey = normKey(it.pkey!);
-    if (jaPkey.get(jid, pkey, `${FONTE_PREFIXO}%`, day)) continue;
+    if (jaPkey.get(jid, pkey)) continue;
     // o mesmo produto em outro anúncio (outro código) que já espera na Biblioteca ou entrou hoje também não entra de novo
     const nk = nomeKey(it.titulo || "");
-    if (nk.length > 1 && (pendentes.all(jid, `${FONTE_PREFIXO}%`, day) as { title: string }[]).some((r) => nomeKey(r.title) === nk)) continue;
+    if (nk.length > 1 && (pendentes.all(jid) as { title: string }[]).some((r) => nomeKey(r.title) === nk)) continue;
     const pos = (d.prepare("SELECT COALESCE(MAX(pos), -1) + 1 p FROM grade WHERE day = ? AND jid = ?").get(day, jid) as { p: number }).p;
     // perfume com foto limpa no banco (lib/bancofotos): sai com ela, por cima da manual, sem pedir a galeria ao ML;
     // senão a foto que o Arthur já deixou na Biblioteca
@@ -212,7 +238,7 @@ function entregarDoNicho(nicho: NichoFonteId, day: string): number {
     d.prepare(
       `INSERT INTO grade (day, jid, pos, slot_at, pkey, title, source, de, por, pct, link, image_url, text, status, error)
        VALUES (?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'biblioteca', ?)`,
-    ).run(day, jid, pos, pkey, it.titulo, `${FONTE_PREFIXO}${it.fontes[0].grupo}`.slice(0, 120), it.de, it.por, it.pct, it.linkNosso, manual || doBanco || it.foto, it.texto,
+    ).run(day, jid, pos, pkey, it.titulo, `${FONTE_PREFIXO}${(it.fontes.find((f) => fonteLivre(NICHOS_FONTE[nicho], f.grupo)) || it.fontes[0]).grupo}`.slice(0, 120), it.de, it.por, it.pct, it.linkNosso, manual || doBanco || it.foto, it.texto,
       // origem do perfume em dúvida: espera o Arthur decidir (o envio automático do banco pula)
       it.nicho?.duvida ? it.nicho.motivo.slice(0, 300) : null);
     // nicho com agente de foto: pede a galeria do anúncio, que fica pronta na Biblioteca para o Arthur escolher
@@ -261,10 +287,11 @@ export async function enviarProximoPronto(jid: string): Promise<boolean> {
 export async function enviarDaBiblioteca(id: number): Promise<{ ok: boolean; status: string; error: string | null }> {
   const d = db();
   // trava de repetição na hora de enviar (síncrona, junto com o pegar): outro anúncio do mesmo produto que acabou de sair barra este
-  const alvo = d.prepare("SELECT jid, pkey, title, por FROM grade WHERE id = ? AND status = 'biblioteca'").get(id) as { jid: string; pkey: string; title: string; por: number | null } | undefined;
-  if (alvo && jaPostadoNoGrupo(alvo.jid, alvo.pkey, alvo.title, gradeConfig().repeatDays, id, alvo.por)) {
-    d.prepare("UPDATE grade SET status = 'removed', error = 'Mesmo produto já postado no grupo' WHERE id = ? AND status = 'biblioteca'").run(id);
-    return { ok: false, status: "removed", error: "Mesmo produto já postado no grupo nos últimos dias" };
+  const alvo = d.prepare("SELECT jid, pkey, title, por, source FROM grade WHERE id = ? AND status = 'biblioteca'").get(id) as { jid: string; pkey: string; title: string; por: number | null; source: string } | undefined;
+  const rep = alvo && motivoRepeticao(alvo.jid, alvo.pkey, alvo.title, alvo.por, { livre: fonteLivre(NICHOS_FONTE[nichoDoGrupo(alvo.jid)], alvo.source.replace(FONTE_PREFIXO, "")), dias: gradeConfig().repeatDays, ignorarId: id });
+  if (rep) {
+    d.prepare("UPDATE grade SET status = 'removed', error = ? WHERE id = ? AND status = 'biblioteca'").run(rep.slice(0, 300), id);
+    return { ok: false, status: "removed", error: rep };
   }
   // pega o pendente de uma vez: dois cliques não mandam duas vezes
   const pego = d.prepare("UPDATE grade SET status = 'sending', day = ?, slot_at = ? WHERE id = ? AND status = 'biblioteca'").run(todayTz(), new Date().toISOString(), id);
