@@ -34,8 +34,6 @@ export type NichoFonte = {
   detalhesDaFonte?: boolean;
   /** foto do post ocupando o quadrado todo (lib/productpost quadradoCheio) */
   fotoCheia?: boolean;
-  /** produto que nunca vai ao grupo, venha de qualquer fonte (vale antes da regra da fonte e do agente) */
-  nunca?: { titulo: RegExp; motivo: string };
 };
 
 export const NICHOS_FONTE: Record<NichoFonteId, NichoFonte> = {
@@ -65,8 +63,6 @@ export const NICHOS_FONTE: Record<NichoFonteId, NichoFonte> = {
     agenteFoto: true,
     detalhesDaFonte: true,
     fotoCheia: true,
-    // Arthur, 10/dez: "nada a ver postar sapato social" (tênis continua)
-    nunca: { titulo: /sapato social|\boxford\b|mocassim|loafer|\bderby\b|sapat[êe]nis social|\bscarpin\b|sapato (masculino )?(em |de )?couro/i, motivo: "Sapato social não vai ao grupo" },
   },
 };
 
@@ -104,66 +100,36 @@ export function logoDoNicho(n: NichoFonte): Buffer | null {
 }
 
 /**
- * Regras por fonte, acima do agente do nicho (Arthur, 10/dez):
- * - tema: só o tema da fonte passa (Vitrine: tênis, smartwatch e óculos masculinos); o resto do julgamento continua
- *   com o agente;
- * - livre: Clube do Homem e Radar do Homem postam tudo, menos suplemento (e o que claramente não é moda), item feminino
- *   e repetido.
+ * Regras por fonte (Arthur, 10/dez). Quem decide se o produto é do nicho é sempre o agente do nicho (lib/nichofiltro:
+ * no masculino, só relógios, perfumes e tênis); a fonte só:
+ * - tema: estreita ainda mais (o Vitrine posta de tudo; dele só vão tênis e relógios/smartwatches);
+ * - livre: aceita qualquer desconto com DE e POR (RP Promos, Clube do Homem e Radar do Homem: "tudo que vier pode postar").
  */
 const FONTES_COM_REGRA: { grupo: RegExp; modo: "tema" | "livre"; titulo?: RegExp; tema?: string }[] = [
-  // Arthur, 10/dez: "vamos pegar do grupo vitrine... tênis masculino... pode pegar smart watch e óculos masculino também"
-  // (o Vitrine posta de tudo; só esses três temas passam, e só masculino ou unissex)
-  {
-    grupo: /\bvitrine\b/i,
-    modo: "tema",
-    titulo: /t[êe]nis|smart ?watch|rel[óo]gio inteligente|smart ?band|[óo]culos/i,
-    tema: "tênis, smartwatch e óculos masculinos",
-  },
-  // Arthur, 10/dez: "considerar tudo que vem da RP Promos, menos alguma coisa escrito feminino ou que seja perfume feminino"
+  // Arthur, 10/dez: "vamos pegar do grupo vitrine... tênis masculino... pode pegar smart watch" (óculos saiu do grupo em 11/dez)
+  { grupo: /\bvitrine\b/i, modo: "tema", titulo: /t[êe]nis|smart ?watch|rel[óo]gio|smart ?band/i, tema: "tênis e relógios" },
   { grupo: /\brp promos\b/i, modo: "livre" },
-  // Arthur, 10/dez: "tudo que vier nesses dois grupos, o clube do homem e o radar do homem, pode postar, desde que não
-  // seja suplementação e repetido" (feminino continua fora)
   { grupo: /clube do homem/i, modo: "livre" },
   { grupo: /radar do homem/i, modo: "livre" },
 ];
 
-/** A oferta veio de uma fonte livre (posta tudo de moda masculina, com qualquer desconto). */
+/** A oferta veio de uma fonte livre (vale qualquer desconto com DE e POR). */
 export const deFonteLivre = (fontes: { grupo: string }[]) => fontes.some((f) => FONTES_COM_REGRA.some((r) => r.modo === "livre" && r.grupo.test(f.grupo)));
 
-/** O que claramente não é moda: suplemento (inclusive em cápsula, "Testo Essencial com feno grego"), eletrônico, casa. */
-const NAO_MODA =
-  /suplement|c[áa]psula|whey|creatina|prote[íi]na|vitamina|col[áa]geno|pr[ée].?treino|termog[êe]nic|emagrec|bcaa|glutamina|multivitam|polivitam|[ôo]mega ?3|testo|testosteron|feno.?grego|tribulus|maca peruana|\bzma\b|arginina|hipercal[óo]ric|cafe[íi]na|melatonina|\bgummy|\bfone\b|headset|celular|smartphone|notebook|tablet|carregador|capinha|furadeira|parafusadeira|ferramenta|pneu|caiaque|panela|air ?fryer|cafeteira|liquidificador|fralda|cupons? (v[áa]lidos|mercado livre)/i;
-
-/** Feminino ou infantil (barrado nas fontes livres, a não ser que o título diga unissex). */
-const NAO_MASCULINO = /feminin[oa]|\bmulher(es)?\b|\bpara ela\b|\bwoman\b|\bwomen\b|\bfemme\b|\bpour femme\b|\bher\b|infantil|crian[çc]a|beb[êe]|menina|\bkids?\b/i;
-
-export type DecisaoFonte = { por: "agente" } | { por: "fonte"; ok: boolean; motivo: string };
-
-/** Quem decide se a oferta é do nicho: a regra da fonte ou o agente. */
-export function decisaoDaFonte(
+/**
+ * Por que a fonte barra a oferta (null = a fonte não barra; o agente do nicho decide). Só barra quando todas as fontes
+ * que mandaram a oferta são de tema e o produto não é do tema.
+ */
+export function barradoPelaFonte(
   fontes: { grupo: string }[],
   titulo: string,
-  /** o que o agente do nicho disse (pega o perfume feminino que não diz "feminino" no título, ex.: Lattafa Yara) */
+  /** o que o agente disse do produto: título curto sem a palavra ("Versace Eau Fraîche 200ml") */
   agente?: { ok: boolean; motivo: string } | null,
-): DecisaoFonte {
-  if (!fontes.length) return { por: "agente" };
-  const regra = (g: string) => FONTES_COM_REGRA.find((r) => r.grupo.test(g));
-  const regras = fontes.map((f) => regra(f.grupo));
-  if (regras.some((r) => r?.modo === "livre")) {
-    if (NAO_MODA.test(titulo)) return { por: "fonte", ok: false, motivo: "Suplemento ou fora da moda" };
-    // Arthur, 10/dez: "se vier perfume feminino no RP Promos, aí não posta... tem que ser coisa masculina" (unissex entra)
-    // "Feminino e Masculino" no título é unissex (Arthur, 10/dez: tênis casual do Radar do Homem)
-    if (NAO_MASCULINO.test(titulo) && !/unissex|unisex|masculin/i.test(titulo)) return { por: "fonte", ok: false, motivo: "Não é masculino" };
-    // o agente do nicho também pega o que o título não entrega (perfume feminino sem "feminino", suplemento sem "suplemento")
-    if (agente && !agente.ok && /feminin|mulher|infantil|crian/i.test(agente.motivo)) return { por: "fonte", ok: false, motivo: "Não é masculino" };
-    if (agente && !agente.ok && /suplement|c[áa]psula|vitamin|prote[íi]n/i.test(agente.motivo)) return { por: "fonte", ok: false, motivo: "Suplemento ou fora da moda" };
-    return { por: "fonte", ok: true, motivo: "Fonte que posta tudo de moda masculina" };
-  }
-  const tema = regras.every((r) => r?.modo === "tema") ? regras[0]! : null;
-  if (tema) {
-    // título curto sem a palavra ("Versace Eau Fraîche 200ml"): vale também o que o agente do nicho disse do produto
-    if (!tema.titulo!.test(titulo) && !(agente?.ok && tema.titulo!.test(agente.motivo))) return { por: "fonte", ok: false, motivo: `Dessa fonte só vai ${tema.tema}` };
-    if (NAO_MASCULINO.test(titulo) && !/unissex|unisex|masculin/i.test(titulo)) return { por: "fonte", ok: false, motivo: "Não é masculino" };
-  }
-  return { por: "agente" };
+): string | null {
+  if (!fontes.length) return null;
+  const regras = fontes.map((f) => FONTES_COM_REGRA.find((r) => r.grupo.test(f.grupo)));
+  if (!regras.every((r) => r?.modo === "tema")) return null;
+  const tema = regras[0]!;
+  if (tema.titulo!.test(titulo) || (agente?.ok && tema.titulo!.test(agente.motivo))) return null;
+  return `Dessa fonte só vão ${tema.tema}`;
 }
