@@ -14,6 +14,7 @@
 import { trackClaude, claudeErro } from "./costs.ts";
 import { db, log } from "./db.ts";
 import { getSettings, getState, setState } from "./settings.ts";
+import { DUVIDA_ORIGEM, verificarOrigem } from "./origemperfume.ts";
 
 export type NichoFiltro = {
   id: string;
@@ -37,6 +38,8 @@ export type NichoFiltro = {
   soComPublico?: RegExp;
   /** palavras do público do nicho: liberam o `soComPublico` e, no nicho estrito, desfazem o alerta ("Tênis Feminino e Masculino") */
   publico?: RegExp;
+  /** só perfume importado/árabe (agente de origem, lib/origemperfume): nacional sai, origem em dúvida fica para o Arthur decidir */
+  soImportado?: boolean;
   /** regras de julgamento próprias do nicho (vão no pedido ao Claude) */
   regras?: string;
   /** julgamento guardado antes desta data (UTC, "AAAA-MM-DD HH:MM:SS") não vale: o nicho mudou e o produto é julgado de novo */
@@ -92,6 +95,7 @@ function masculinoFiltro(tenis: boolean): NichoFiltro {
     alertas: /feminin[oa]|\bmulher(es)?\b|\bwom[ae]n\b|\bfemme\b|infantil|crian[çc]a|beb[êe]|menina|\bkids?\b/i,
     publico: /masculin|unissex|unisex/i,
     estrito: true,
+    soImportado: true,
   };
 }
 
@@ -134,7 +138,8 @@ export const NICHO_FILTRO: Record<string, NichoFiltro> = {
 export const PAPEL_NICHO: Record<string, string> = { baby: "bebe", men: "masculino" };
 
 export type ItemNicho = { key: string; titulo: string; categoria?: string | null };
-export type Veredito = { ok: boolean; motivo: string; por: "claude" | "regra" | "cache" };
+/** duvida: do nicho, mas a origem do perfume não ficou clara (vai para a Biblioteca marcada, sem envio automático) */
+export type Veredito = { ok: boolean; motivo: string; por: "claude" | "regra" | "cache"; duvida?: boolean };
 
 function porRegra(n: NichoFiltro, i: ItemNicho): Veredito {
   const t = `${i.titulo} ${i.categoria || ""}`;
@@ -204,7 +209,7 @@ Responda APENAS um JSON, uma entrada por produto, na mesma ordem:
  * Julga cada item: true = do nicho. Usa o que já foi julgado antes (por produto) e só manda
  * ao Claude o que é novo.
  */
-export async function verificarNicho(nichoId: string, itens: ItemNicho[], opts: { lote?: number; paralelo?: number } = {}): Promise<Map<string, Veredito>> {
+async function julgarNicho(nichoId: string, itens: ItemNicho[], opts: { lote?: number; paralelo?: number } = {}): Promise<Map<string, Veredito>> {
   const n = NICHO_FILTRO[nichoId];
   const out = new Map<string, Veredito>();
   if (!n) {
@@ -261,6 +266,25 @@ export async function verificarNicho(nichoId: string, itens: ItemNicho[], opts: 
   }
   const regra = novos.length - peloClaude;
   log("info", `Agente do nicho ${n.nome}: ${novos.length} produtos novos julgados (${peloClaude} pelo Claude, ${foraClaude} fora; ${regra} pela regra de palavras${key ? "" : ", sem chave da Anthropic"})`);
+  return out;
+}
+
+/**
+ * Agente do nicho + agente de origem (nicho com `soImportado`): o que é do nicho e é perfume nacional vira fora
+ * ("Perfume nacional (marca)"); origem em dúvida continua do nicho, mas com `duvida`.
+ */
+export async function verificarNicho(nichoId: string, itens: ItemNicho[], opts: { lote?: number; paralelo?: number } = {}): Promise<Map<string, Veredito>> {
+  const out = await julgarNicho(nichoId, itens, opts);
+  if (!NICHO_FILTRO[nichoId]?.soImportado) return out;
+  const orig = await verificarOrigem(
+    itens.filter((i) => out.get(i.key)?.ok),
+    chaveIa(),
+  );
+  for (const [k, o] of orig) {
+    const v = out.get(k)!;
+    if (o.origem === "nacional") out.set(k, { ok: false, motivo: o.motivo, por: o.por });
+    else if (o.origem === "duvida") out.set(k, { ...v, duvida: true, motivo: `${DUVIDA_ORIGEM}: ${o.motivo}` });
+  }
   return out;
 }
 

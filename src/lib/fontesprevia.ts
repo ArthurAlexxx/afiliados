@@ -54,7 +54,7 @@ export type PreviaItem = {
   /** de onde veio o DE: o preço riscado do anúncio (página lida pelo robô), o DE que um grupo mandou, ou o maior preço que já vimos */
   deFonte: "grupo" | null;
   /** agente do nicho: null = não deu para julgar (sem link convertido) */
-  nicho: { ok: boolean; motivo: string } | null;
+  nicho: { ok: boolean; motivo: string; duvida?: boolean } | null;
   texto: string;
 };
 
@@ -359,7 +359,7 @@ async function montar(opts: Opts): Promise<Previa> {
     bases.filter((b) => b.ok && b.pkey).map((b) => ({ key: b.pkey!, titulo: b.tituloML })),
   ).catch((e) => {
     log("warn", `Prévia das fontes: agente do nicho: ${(e as Error).message}`);
-    return new Map<string, { ok: boolean; motivo: string }>();
+    return new Map<string, { ok: boolean; motivo: string; duvida?: boolean }>();
   });
   const t2 = Date.now();
   // vai ao grupo: o agente do nicho aprovou, é do tema da fonte, com preço (e com DE, no nicho que exige desconto)
@@ -397,7 +397,7 @@ async function montar(opts: Opts): Promise<Previa> {
         texto = comLinha(texto, b.detalhes ? linhaDoCupom(b.detalhes, b.por, !!nicho.detalhesDaFonte) : null);
         texto = withBaixou(texto, b.pct);
       }
-      return { ...b, titulo, texto, nicho: v ? { ok: v.ok, motivo: v.motivo } : null, deFonte: r.deFonte };
+      return { ...b, titulo, texto, nicho: v ? { ok: v.ok, motivo: v.motivo, ...(v.duvida ? { duvida: true } : {}) } : null, deFonte: r.deFonte };
     });
   return { nicho: nicho.id, geradoEm: Date.now(), horas, destino: destino?.jid || null, grupos, itens };
 }
