@@ -32,7 +32,7 @@ const DE_FONTE: Record<string, string> = {
 type NaGrade = Record<string, { status: string; slot_at: string | null }>;
 type Dados = Previa & { postar?: { ligado: boolean; naGrade: NaGrade; motivos?: Record<string, string> } };
 const chave = (k: string | null) => String(k || "").trim().toUpperCase().replace(/^MLB-/, "MLB");
-const SITUACAO: Record<string, string> = { queued: "Na grade", sending: "Enviando", sent: "Postado", removed: "Pulado", failed: "Falhou", missed: "Passou do horário" };
+const SITUACAO: Record<string, string> = { biblioteca: "Na Biblioteca", queued: "Na grade", sending: "Enviando", sent: "Postado", removed: "Pulado", failed: "Falhou", missed: "Passou do horário" };
 
 const brl = (n: number | null) => (n == null ? "" : n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }));
 
@@ -61,7 +61,7 @@ function Oferta({ it, destino, nova, agora, grade, motivo }: { it: PreviaItem; d
   const fora = it.nicho && !it.nicho.ok ? `Fora do nicho · ${it.nicho.motivo || "não é do nicho"}` : null;
   const naoVai = !it.ok ? `Não deu para montar o post · ${it.erro || ""}` : fora || (motivo ? motivo : null);
   const situacao = grade ? (
-    <span className={cn("rounded-full px-2 py-0.5 text-[10.5px] font-bold whitespace-nowrap tabular-nums", grade.status === "sent" ? "bg-primary-soft text-primary" : grade.status === "queued" || grade.status === "sending" ? "bg-accent/15 text-accent-foreground" : "bg-muted text-muted-foreground")}>
+    <span className={cn("rounded-full px-2 py-0.5 text-[10.5px] font-bold whitespace-nowrap tabular-nums", grade.status === "sent" ? "bg-primary-soft text-primary" : grade.status === "biblioteca" || grade.status === "queued" || grade.status === "sending" ? "bg-accent/15 text-accent-foreground" : "bg-muted text-muted-foreground")}>
       {SITUACAO[grade.status] || grade.status}
       {grade.status === "queued" && grade.slot_at ? ` · ${horaDe(Date.parse(grade.slot_at))}` : ""}
     </span>
@@ -234,7 +234,7 @@ export default function FontesAoVivo() {
     setTrocando(true);
     try {
       const r = await api<{ ligado: boolean }>("/api/fontes-previa", { method: "POST", json: { nicho, ligado: !ligado } });
-      toast.success(r.ligado ? "Postando no grupo: cada oferta pronta sai na hora no grupo" : "Desligado: as ofertas das fontes param de ir ao grupo");
+      toast.success(r.ligado ? "Ligado: cada oferta pronta entra na Biblioteca de produtos para você enviar" : "Desligado: as ofertas das fontes param de entrar na Biblioteca");
       reload();
     } catch (e) {
       toast.error((e as Error).message);
@@ -267,7 +267,7 @@ export default function FontesAoVivo() {
               <span className="inline-flex items-center gap-1.5">
                 {ligado ? (
                   <>
-                    <Send className="size-3.5 text-primary" /> Postando: cada oferta pronta sai na hora no grupo
+                    <Send className="size-3.5 text-primary" /> Ligado: cada oferta pronta entra na Biblioteca para você enviar
                   </>
                 ) : (
                   <>
@@ -289,7 +289,7 @@ export default function FontesAoVivo() {
             >
               <span className={cn("absolute top-0.5 size-5 rounded-full bg-white shadow transition-[left]", ligado ? "left-[22px]" : "left-0.5")} />
             </button>
-            Postar no grupo
+            Mandar para a Biblioteca
           </label>
           <div role="tablist" aria-label="Período" className="flex shrink-0 gap-1 rounded-full bg-card p-1">
             {PERIODOS.map((p) => (

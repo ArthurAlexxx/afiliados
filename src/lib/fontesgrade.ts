@@ -3,17 +3,22 @@
  * todas as infos e os agentes trabalharem?").
  *
  * Com a chave ligada (tela /fontes), a oferta que um grupo de fonte manda vira o nosso post (nicho, link nosso, foto principal
- * do anúncio com a nossa marca d'água e o texto no nosso formato, com o preço, o DE e o cupom do grupo) e sai no grupo assim que fica pronta
- * (respiro e teto da config em lib/grade, hoje zerados). Com a chave ligada
- * a grade minerada não posta (Arthur, 10/dez: "não iremos mais usar mineração, tudo é vindo das fontes").
+ * do anúncio com a nossa marca d'água e o texto no nosso formato, com o preço, o DE e o cupom do grupo) e entra na Biblioteca
+ * de produtos como pendente (grade.status = 'biblioteca'). Nada vai sozinho ao grupo (Arthur, 11/dez: "os produtos que forem
+ * chegando manda pro Biblioteca de produtos antes de ir pro grupo, pra eu ir arrumando as fotos, dai coloca um botao pra eu
+ * mandar pro grupo"): só o botão "Enviar para o grupo" posta (`enviarDaBiblioteca`), com a foto que estiver salva na hora.
+ * Com a chave ligada a grade minerada não posta (Arthur, 10/dez: "não iremos mais usar mineração, tudo é vindo das fontes").
+ *
+ * Legenda: é a montada quando a oferta chegou (preço, DE, cupom e link da fonte naquele momento) e sai como está.
+ * Pendente há mais de PENDENTE_MAX_H sai da Biblioteca sozinho (o preço da fonte já não vale).
  *
  * Cada nicho (lib/nichosfonte) tem a sua chave, o seu grupo e a sua prévia: nada de um nicho vai para o grupo do outro.
  */
 import { db, log } from "./db.ts";
 import { getState, setState } from "./settings.ts";
-import { gradeConfig, todayTz, type GradeRow } from "./grade.ts";
+import { gradeConfig, sendRow, todayTz, type GradeRow } from "./grade.ts";
 import { capaManual, normKey } from "./gradephotos.ts";
-import { pedirFoto } from "./fotofonte.ts";
+import { fotoDoEnvio, pedirFoto } from "./fotofonte.ts";
 import { previaPronta, type PreviaItem } from "./fontesprevia.ts";
 import { decisaoDaFonte, grupoDoNicho, LISTA_NICHOS_FONTE, NICHOS_FONTE, type NichoFonteId } from "./nichosfonte.ts";
 
@@ -23,12 +28,12 @@ export function setFontesNaGrade(nicho: NichoFonteId, on: boolean) {
   const n = NICHOS_FONTE[nicho];
   setState(n.chave, on ? "1" : "0");
   if (on) setState(`${n.chave}:desde`, String(Date.now()));
-  log("info", `Posts das fontes (${n.nome}) ${on ? "ligados: as ofertas dos grupos de fonte vão direto para o grupo" : "desligados: a grade volta a ser só a mineração"}`);
+  log("info", `Posts das fontes (${n.nome}) ${on ? "ligados: as ofertas dos grupos de fonte entram na Biblioteca de produtos" : "desligados: as ofertas das fontes param de entrar na Biblioteca"}`);
 }
 
 /**
- * Só entra na fila a oferta que o grupo mandou há poucos minutos: o post sai assim que fica pronto (Arthur, 10/dez:
- * "como vier a gente posta"), e um deploy ou a chave ligada não despejam o que chegou antes.
+ * Só entra na Biblioteca a oferta que o grupo mandou há poucos minutos: um deploy ou a chave ligada não despejam o que
+ * chegou antes.
  */
 const RECENTE_MS = 8 * 60e3; // a prévia leva 2 a 3 min para ficar pronta (link, nicho, nome e frase) quando chegam várias juntas
 /**
@@ -46,7 +51,7 @@ const ultimaVez = (i: PreviaItem) => Math.max(...i.fontes.map((f) => f.quando));
  * (Arthur, 10/dez: "coloque no painel o porque que esses itens são colocados no nosso layout mas não sobem").
  * Só oferta com DE e POR do grupo (desconto de 10%+): "só postamos com de e por".
  */
-function motivoFora(i: PreviaItem, jid: string | null, aberto: boolean, ctx: { nicho: NichoFonteId; agora: number; inicio: number; repeatDays: number }): string | null {
+function motivoFora(i: PreviaItem, jid: string | null, ctx: { nicho: NichoFonteId; agora: number; inicio: number; repeatDays: number }): string | null {
   if (!i.ok) return "Não deu para montar o post";
   const nunca = NICHOS_FONTE[ctx.nicho].nunca;
   if (nunca?.titulo.test(i.titulo || "")) return nunca.motivo;
@@ -67,17 +72,16 @@ function motivoFora(i: PreviaItem, jid: string | null, aberto: boolean, ctx: { n
   if (d.prepare("SELECT 1 FROM grade WHERE jid = ? AND pkey = ? AND status IN ('sent','sending') AND sent_at >= datetime('now', ?) LIMIT 1").get(jid, pkey, `-${Math.max(1, ctx.repeatDays) * 24} hours`))
     return `Já postado no grupo nos últimos ${ctx.repeatDays} dias`;
   if (ultimaVez(i) <= ctx.inicio) return "Chegou antes de o painel subir ou de os posts serem ligados";
-  if (!aberto) return "Grupo fora do horário de postar";
   if (ctx.agora - ultimaVez(i) > RECENTE_MS) return `Passou de ${RECENTE_MS / 60e3} min desde que chegou`;
   return null;
 }
 
-/** Situação de cada produto das fontes na grade de hoje (para a tela /fontes). */
+/** Situação de cada produto das fontes hoje e dos pendentes na Biblioteca (para a tela /fontes). */
 export function fontesNaGradeHoje(jid: string | null, day = todayTz()) {
   if (!jid) return {};
   const rows = db()
-    .prepare("SELECT pkey, status, slot_at FROM grade WHERE day = ? AND jid = ? AND source LIKE ? ORDER BY id")
-    .all(day, jid, `${FONTE_PREFIXO}%`) as { pkey: string; status: string; slot_at: string | null }[];
+    .prepare("SELECT pkey, status, slot_at FROM grade WHERE jid = ? AND source LIKE ? AND (day = ? OR status = 'biblioteca') ORDER BY id")
+    .all(jid, `${FONTE_PREFIXO}%`, day) as { pkey: string; status: string; slot_at: string | null }[];
   return Object.fromEntries(rows.map((r) => [r.pkey, { status: r.status, slot_at: r.slot_at }]));
 }
 
@@ -85,13 +89,11 @@ export function fontesNaGradeHoje(jid: string | null, day = todayTz()) {
 export async function motivosDasFontes(nicho: NichoFonteId, itens: PreviaItem[], day = todayTz()): Promise<Record<string, string>> {
   const jid = destinoDasFontes(nicho);
   const naGrade = fontesNaGradeHoje(jid, day) as Record<string, unknown>;
-  const { groupOpen } = await import("./daily.ts");
-  const aberto = !!jid && groupOpen(jid);
   const ctx = { nicho, agora: Date.now(), inicio: desde(nicho), repeatDays: gradeConfig().repeatDays };
   const out: Record<string, string> = {};
   for (const i of itens) {
     if (i.pkey && naGrade[normKey(i.pkey)]) continue;
-    const m = motivoFora(i, jid, aberto, ctx);
+    const m = motivoFora(i, jid, ctx);
     if (m) out[i.id] = m;
   }
   return out;
@@ -114,42 +116,95 @@ export function postaSoFontes(jid: string) {
  */
 export const destinoDasFontes = (nicho: NichoFonteId) => grupoDoNicho(NICHOS_FONTE[nicho])?.jid || null;
 
+/** Pendente na Biblioteca há mais que isso sai sozinho: o preço que a fonte mandou já não vale. */
+export const PENDENTE_MAX_H = 48;
+
+let migrou = false;
 /**
- * Fluxo das fontes (Arthur, 10/dez): a oferta chega da fonte, vira o nosso layout e, pronta, entra na fila do grupo
- * (linha da grade com o horário em que ficou pronta), que manda na ordem de chegada com o respiro e o teto da config
- * (hoje 0 e 0: "ficou pronto pode postar"). Não repete produto postado nos últimos repeatDays nem o que já entrou hoje.
+ * Uma vez por subida: o que estava na fila antiga das fontes (status 'queued', saía sozinho) vira pendente na Biblioteca,
+ * e o pendente velho demais sai.
  */
-export function enfileirarFontes(day: string, aberto: (jid: string) => boolean): number {
-  return LISTA_NICHOS_FONTE.reduce((t, n) => t + enfileirarDoNicho(n.id, day, aberto), 0);
+function arrumarPendentes() {
+  const d = db();
+  if (!migrou) {
+    const r = d.prepare("UPDATE grade SET status = 'biblioteca', slot_at = NULL WHERE status = 'queued' AND source LIKE ?").run(`${FONTE_PREFIXO}%`);
+    if (r.changes) log("info", `Biblioteca: ${r.changes} oferta(s) que estavam na fila das fontes viraram pendentes de envio`);
+    migrou = true;
+  }
+  d.prepare("UPDATE grade SET status = 'removed', error = ? WHERE status = 'biblioteca' AND created_at < datetime('now', ?)").run(
+    `Ficou ${PENDENTE_MAX_H} h na Biblioteca sem ser enviado`,
+    `-${PENDENTE_MAX_H} hours`,
+  );
 }
 
-function enfileirarDoNicho(nicho: NichoFonteId, day: string, aberto: (jid: string) => boolean): number {
+/**
+ * Fluxo das fontes (Arthur, 11/dez): a oferta chega da fonte, vira o nosso layout e, pronta, entra na Biblioteca como
+ * pendente de envio (linha da grade com status 'biblioteca'). Não repete produto postado nos últimos repeatDays nem o que
+ * já está pendente ou entrou hoje.
+ */
+export function entregarNaBiblioteca(day: string): number {
+  arrumarPendentes();
+  return LISTA_NICHOS_FONTE.reduce((t, n) => t + entregarDoNicho(n.id, day), 0);
+}
+
+function entregarDoNicho(nicho: NichoFonteId, day: string): number {
   const previa = previaPronta(nicho);
   const jid = fontesNaGradeLigado(nicho) ? destinoDasFontes(nicho) : null;
-  // fora do horário do grupo (antes das 7:30, depois das 23h) a oferta não entra: não acumula fila para a manhã
-  if (!previa || !jid || !aberto(jid)) return 0;
+  if (!previa || !jid) return 0;
   const d = db();
   const ctx = { nicho, agora: Date.now(), inicio: desde(nicho), repeatDays: gradeConfig().repeatDays };
-  const novas = previa.itens.filter((i) => !motivoFora(i, jid, true, ctx)).sort((a, b) => ultimaVez(a) - ultimaVez(b));
+  const novas = previa.itens.filter((i) => !motivoFora(i, jid, ctx)).sort((a, b) => ultimaVez(a) - ultimaVez(b));
+  const ja = d.prepare("SELECT 1 FROM grade WHERE jid = ? AND pkey = ? AND source LIKE ? AND (day = ? OR status = 'biblioteca') LIMIT 1");
   let n = 0;
   for (const it of novas) {
     const pkey = normKey(it.pkey!);
-    if (d.prepare("SELECT 1 FROM grade WHERE day = ? AND jid = ? AND pkey = ? AND source LIKE ? LIMIT 1").get(day, jid, pkey, `${FONTE_PREFIXO}%`)) continue;
+    if (ja.get(jid, pkey, `${FONTE_PREFIXO}%`, day)) continue;
     const pos = (d.prepare("SELECT COALESCE(MAX(pos), -1) + 1 p FROM grade WHERE day = ? AND jid = ?").get(day, jid) as { p: number }).p;
-    // foto que o Arthur deixou na Biblioteca de produtos: o post sai com ela, sem pedir a galeria ao ML
+    // foto que o Arthur já deixou na Biblioteca: o post vem com ela, sem pedir a galeria ao ML
     const manual = capaManual(pkey);
     d.prepare(
       `INSERT INTO grade (day, jid, pos, slot_at, pkey, title, source, de, por, pct, link, image_url, text, status)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'queued')`,
-    ).run(day, jid, pos, new Date().toISOString(), pkey, it.titulo, `${FONTE_PREFIXO}${it.fontes[0].grupo}`.slice(0, 120), it.de, it.por, it.pct, it.linkNosso, manual || it.foto, it.texto);
-    // nicho com agente de foto: pede a galeria do anúncio; o post espera por ela um pouco na hora de enviar (lib/grade)
+       VALUES (?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'biblioteca')`,
+    ).run(day, jid, pos, pkey, it.titulo, `${FONTE_PREFIXO}${it.fontes[0].grupo}`.slice(0, 120), it.de, it.por, it.pct, it.linkNosso, manual || it.foto, it.texto);
+    // nicho com agente de foto: pede a galeria do anúncio, que fica pronta na Biblioteca para o Arthur escolher
     if (!manual && NICHOS_FONTE[nicho].agenteFoto) pedirFoto({ pkey, titulo: it.titulo || "", foto: it.foto });
     n++;
   }
+  if (n) log("info", `Biblioteca: ${n} oferta(s) das fontes chegaram para enviar (${NICHOS_FONTE[nicho].nome})`);
   return n;
 }
 
-/** Próxima oferta das fontes na fila do grupo (a que entrou primeiro), ou null. */
-export function proximaDaFila(jid: string, day = todayTz()): GradeRow | null {
-  return (db().prepare("SELECT * FROM grade WHERE day = ? AND jid = ? AND status = 'queued' AND source LIKE ? ORDER BY slot_at, id LIMIT 1").get(day, jid, `${FONTE_PREFIXO}%`) as GradeRow | undefined) || null;
+/**
+ * Botão "Enviar para o grupo" da Biblioteca: posta o pendente na hora, com a foto salva agora (a enquadrada pelo Arthur,
+ * senão a escolhida pelo agente, senão a do anúncio) e a legenda de quando chegou. Devolve como ficou.
+ */
+export async function enviarDaBiblioteca(id: number): Promise<{ ok: boolean; status: string; error: string | null }> {
+  const d = db();
+  // pega o pendente de uma vez: dois cliques não mandam duas vezes
+  const pego = d.prepare("UPDATE grade SET status = 'sending', day = ?, slot_at = ? WHERE id = ? AND status = 'biblioteca'").run(todayTz(), new Date().toISOString(), id);
+  if (!pego.changes) {
+    const r = d.prepare("SELECT status FROM grade WHERE id = ?").get(id) as { status: string } | undefined;
+    return { ok: false, status: r?.status || "?", error: r ? (r.status === "sent" ? "Este produto já foi enviado" : "Este produto não está mais esperando envio") : "Produto não encontrado" };
+  }
+  const row = d.prepare("SELECT * FROM grade WHERE id = ?").get(id) as GradeRow;
+  const foto = fotoDoEnvio(row.pkey, row.image_url);
+  if (foto !== row.image_url) {
+    d.prepare("UPDATE grade SET image_url = ? WHERE id = ?").run(foto, id);
+    row.image_url = foto;
+  }
+  await sendRow(row);
+  const fim = d.prepare("SELECT status, error FROM grade WHERE id = ?").get(id) as { status: string; error: string | null };
+  if (fim.status === "sent") {
+    // pronto: sai da lista "Para depois"
+    d.prepare("DELETE FROM produto_depois WHERE pkey = ?").run(row.pkey);
+    return { ok: true, status: "sent", error: null };
+  }
+  // não saiu (WhatsApp falhou ou nenhuma foto baixou): volta para a Biblioteca com o motivo, para tentar de novo
+  d.prepare("UPDATE grade SET status = 'biblioteca', slot_at = NULL WHERE id = ?").run(id);
+  return { ok: false, status: "biblioteca", error: fim.error };
+}
+
+/** Tira o pendente da Biblioteca sem enviar. */
+export function descartarDaBiblioteca(id: number): boolean {
+  return !!db().prepare("UPDATE grade SET status = 'removed', error = 'Descartado na Biblioteca' WHERE id = ? AND status = 'biblioteca'").run(id).changes;
 }
