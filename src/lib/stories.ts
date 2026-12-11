@@ -15,9 +15,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { fotoDoBanco } from "./bancofotos.ts";
 import { db, log } from "./db.ts";
-import { capaManual } from "./gradephotos.ts";
 import { getState, setState } from "./settings.ts";
 import { localToDate, todayTz } from "./grade.ts";
 import { grupoDoNicho, NICHOS_FONTE } from "./nichosfonte.ts";
@@ -60,16 +58,17 @@ export const storiesGrupo = () => grupoDoNicho(NICHOS_FONTE.masculino);
 
 /**
  * Ofertas que já saíram no grupo masculino nos últimos dias (as mais recentes primeiro), só do tema do grupo,
- * com foto e sem repetir o produto.
+ * sem repetir o produto. Arthur, 11/dez: "os stories só devem sair com os produtos que alterei a foto": só entra
+ * produto com a foto que ele deixou à mão na Biblioteca (grade_cover by 'arthur' ou 'cena'), e a story usa essa foto.
  */
 export function groupOffers(): DayOffer[] {
   const g = storiesGrupo();
   if (!g) return [];
-  type R = { pkey: string; title: string; de: number | null; por: number | null; pct: number | null; image_url: string | null; store: string | null; link: string | null; cover: string | null };
+  type R = { pkey: string; title: string; de: number | null; por: number | null; pct: number | null; store: string | null; link: string | null; cover: string };
   const rows = db()
     .prepare(
-      `SELECT g.pkey, g.title, g.de, g.por, g.pct, g.image_url, g.store, g.link, c.url AS cover
-         FROM grade g LEFT JOIN grade_cover c ON c.pkey = g.pkey
+      `SELECT g.pkey, g.title, g.de, g.por, g.pct, g.store, g.link, c.url AS cover
+         FROM grade g JOIN grade_cover c ON c.pkey = g.pkey AND c.by IN ('arthur', 'cena')
         WHERE g.jid = ? AND g.status = 'sent' AND g.por > 0 AND g.sent_at >= datetime('now', ?)
         ORDER BY g.sent_at DESC`,
     )
@@ -77,14 +76,12 @@ export function groupOffers(): DayOffer[] {
   const seen = new Set<string>();
   const out: DayOffer[] = [];
   for (const r of rows) {
-    // foto do Arthur na Biblioteca > banco de perfumes (limpa) > capa do agente > a do anúncio
-    const image = capaManual(r.pkey) || fotoDoBanco(r.title) || r.cover || r.image_url;
-    if (!r.por || !image || !TEMA.test(r.title)) continue;
+    if (!r.por || !TEMA.test(r.title)) continue;
     const k = r.title.toLowerCase().normalize("NFD").replace(/[^a-z0-9 ]/g, "").split(" ").slice(0, 5).join(" ");
     if (seen.has(r.pkey) || seen.has(k)) continue;
     seen.add(r.pkey);
     seen.add(k);
-    out.push({ key: r.pkey, title: r.title, de: r.de, por: r.por, pct: r.pct, image, store: r.store, link: r.link });
+    out.push({ key: r.pkey, title: r.title, de: r.de, por: r.por, pct: r.pct, image: r.cover, store: r.store, link: r.link });
   }
   return out;
 }
