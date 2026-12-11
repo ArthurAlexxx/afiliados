@@ -20,7 +20,7 @@ import { gradeConfig, sendRow, todayTz, type GradeRow } from "./grade.ts";
 import { capaManual, normKey } from "./gradephotos.ts";
 import { fotoDoEnvio, pedirFoto } from "./fotofonte.ts";
 import { previaPronta, type PreviaItem } from "./fontesprevia.ts";
-import { grupoDoNicho, LISTA_NICHOS_FONTE, NICHOS_FONTE, type NichoFonteId } from "./nichosfonte.ts";
+import { foraDoTema, grupoDoNicho, LISTA_NICHOS_FONTE, NICHOS_FONTE, type NichoFonteId } from "./nichosfonte.ts";
 
 export const FONTE_PREFIXO = "Fontes · ";
 export const fontesNaGradeLigado = (nicho: NichoFonteId) => getState(NICHOS_FONTE[nicho].chave) === "1";
@@ -55,6 +55,8 @@ function motivoFora(i: PreviaItem, jid: string | null, ctx: { nicho: NichoFonteI
   if (!i.ok) return "Não deu para montar o post";
   if (!i.nicho) return "Ainda sem a checagem de nicho";
   if (!i.nicho.ok) return ctx.nicho === "masculino" ? "Fora do nicho (o grupo só posta relógios, perfumes e tênis)" : "Fora do nicho";
+  const tema = foraDoTema(NICHOS_FONTE[ctx.nicho], i.fontes, i.titulo || "");
+  if (tema) return tema;
   if (!i.por) return "Sem preço";
   if (!NICHOS_FONTE[ctx.nicho].semDesconto && (!i.de || !i.pct)) return "Sem preço DE ou com desconto pequeno (só postamos com DE e POR, 10% ou mais)";
   if (!i.foto) return "Sem foto do produto";
