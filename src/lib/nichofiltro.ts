@@ -26,13 +26,16 @@ export type NichoFiltro = {
   proibido?: RegExp;
   /** sem IA: palavras que garantem que é do nicho */
   sinais: RegExp;
-  /** sem IA: palavras que indicam que é de fora (só valem se não houver nenhum sinal) */
+  /** sem IA: palavras que indicam que é de fora (só valem se não houver nenhum sinal; no nicho estrito, valem sempre) */
   alertas: RegExp;
+  /** nicho fechado em poucos tipos de produto: sem IA, só entra o que tem sinal do nicho e nenhum alerta */
+  estrito?: boolean;
   /**
    * Sai sempre (vale mais que o Claude e que o julgamento guardado) quando o título bate aqui e não
    * tem nenhuma palavra de `publico`: ex. shampoo/kit de banho de adulto que o ML põe em "Bebês".
    */
   soComPublico?: RegExp;
+  /** palavras do público do nicho: liberam o `soComPublico` e, no nicho estrito, desfazem o alerta ("Tênis Feminino e Masculino") */
   publico?: RegExp;
   /** regras de julgamento próprias do nicho (vão no pedido ao Claude) */
   regras?: string;
@@ -71,29 +74,29 @@ export const NICHO_FILTRO: Record<string, NichoFiltro> = {
     alertas:
       /\bpet\b|para c[ãa]es|para cachorro|para gatos|coleira|ra[çc][ãa]o|perfume|maquiagem|batom|barbeador|whey|creatina|notebook|celular|smartphone|fone|pneu|furadeira|parafusadeira|cerveja|vinho|lingerie|adulto|masculin[oa]|feminin[oa] adult|videogame|playstation|xbox/i,
   },
-  // Arthur, 10/dez: "grupo de acessórios masculinos, será semijoias, acessórios e relógios" e "camisetas e perfumes pode aceitar também"
-  // Arthur, 10/dez: "tudo voltado a relógio, perfume e moda masculina deve ir pro grupo" (com o print de uma maleta
-  // porta-relógios que tinha ficado fora)
+  // Arthur, 11/dez: "vamos deixar o grupo apenas relógios, perfumes e tênis. sem roupas, meias, bonés e etc"
   masculino: {
     id: "masculino",
-    nome: "Moda e acessórios masculinos",
+    nome: "Estilo Masculino",
     dentro:
-      "relógios e tudo de relógio (analógicos, digitais, automáticos, smartwatches, smartbands, pulseiras de relógio, caixas, estojos e maletas porta-relógios, " +
-      "winders); perfumes masculinos ou unissex (perfume, colônia, body splash, kits); moda masculina inteira: camisetas, polos, regatas, camisas, " +
-      "calças, bermudas, shorts, jaquetas, moletons, cuecas, meias, pijamas, roupa de academia, tênis, sapatos, botas, chinelos e sandálias masculinos; " +
-      "semijoias e joias masculinas (correntes, cordões, pingentes, pulseiras, anéis, brincos), óculos de sol e armações, carteiras, cintos, bonés, " +
-      "chapéus, gravatas, abotoaduras, porta-cartões, chaveiros, mochilas, pochetes e bolsas masculinas.",
+      "SOMENTE três tipos de produto: 1) relógios masculinos ou unissex de qualquer tipo (analógico, digital, automático, smartwatch, smartband) " +
+      "e o que é do relógio (pulseira de relógio, caixa, estojo ou maleta porta-relógios); 2) perfumes masculinos ou unissex (perfume, eau de parfum, " +
+      "eau de toilette, colônia, deo colônia, body splash, kits de perfume); 3) tênis masculinos ou unissex (casual, corrida, academia, skate, basquete).",
     fora:
-      "qualquer produto feminino ou infantil, cosméticos e higiene (desodorante, shampoo, hidratante, creme de barba), barbeadores e aparadores, " +
-      "eletrônicos (fones, celulares, notebooks), acessório de celular, ferramentas, peças de carro e moto, suplementos, casa e cozinha.",
+      "todo o resto, mesmo que seja masculino: roupas de qualquer tipo (camisetas, polos, camisas, calças, bermudas, jaquetas, moletons, cuecas, pijamas), " +
+      "meias, bonés, chapéus, óculos, semijoias e joias, carteiras, cintos, mochilas, bolsas, gravatas; sapatos, sapatênis, botas, chinelos, sandálias e " +
+      "chuteiras; qualquer produto feminino ou infantil (inclusive perfume feminino); cosméticos e higiene (desodorante, shampoo, hidratante, creme e " +
+      "óleo de barba), barbeadores, eletrônicos, suplementos, casa e cozinha.",
     regras:
-      "Roupa, calçado, relógio, semijoia e acessório unissex ou sem gênero no título são do nicho; só fica fora o que o título disser que é feminino " +
-      "ou infantil. Perfume entra se for masculino ou unissex, e deo parfum, deo colônia e colônia contam como perfume (não como desodorante). Item de guardar ou cuidar de relógio (caixa, estojo, maleta, pulseira, película) entra.",
-    desde: "2026-12-10 18:00:00",
+      "Julgue pelo que o produto é, não pela categoria. Perfume, relógio e tênis sem gênero no título entram, a não ser que o produto seja " +
+      "conhecido como feminino (ex.: Lattafa Yara). Kit que mistura um dos três tipos com outra coisa (ex.: relógio + carteira) entra se o item " +
+      "principal for um dos três. Desodorante antitranspirante não é perfume; deo colônia e body splash são.",
+    desde: "2026-12-11 01:00:00",
     sinais:
-      /rel[óo]gio|smartwatch|smart ?band|perfume|parfum|col[ôo]nia|eau de (parfum|toilette)|body splash|masculin[oa]|camiseta|camisa|polo|regata|cal[çc]a|bermuda|short|jaqueta|moletom|cueca|meia|pijama|t[êe]nis|sapato|bota|chinelo|sand[áa]lia|corrente|cord[ãa]o|pingente|pulseira|bracelete|anel|an[ée]is|semijoia|joia|[óo]culos|carteira|cinto|bon[ée]|chap[ée]u|gravata|abotoadura|porta.?cart[õo]es|chaveiro|mochila|pochete|casio|g-?shock|orient|technos|seiko|citizen|invicta|mondaine|timex|ray-?ban|oakley/i,
-    alertas:
-      /feminin[oa]|infantil|crian[çc]a|beb[êe]|desodorante|shampoo|barbeador|aparador|fone|celular|notebook|furadeira|parafusadeira|whey|creatina|capinha|carregador/i,
+      /rel[óo]gio|smart ?watch|smart ?band|perfume|parfum|col[ôo]nia|eau de (parfum|toilette)|body splash|\bt[êe]nis\b|casio|g-?shock|orient|technos|seiko|citizen|invicta|mondaine|timex/i,
+    alertas: /feminin[oa]|\bmulher(es)?\b|\bwom[ae]n\b|\bfemme\b|infantil|crian[çc]a|beb[êe]|menina|\bkids?\b/i,
+    publico: /masculin|unissex|unisex/i,
+    estrito: true,
   },
 };
 
@@ -105,6 +108,11 @@ export type Veredito = { ok: boolean; motivo: string; por: "claude" | "regra" | 
 
 function porRegra(n: NichoFiltro, i: ItemNicho): Veredito {
   const t = `${i.titulo} ${i.categoria || ""}`;
+  if (n.estrito) {
+    if (!n.sinais.test(i.titulo)) return { ok: false, motivo: "título sem relógio, perfume ou tênis (regra de palavras)", por: "regra" };
+    if (n.alertas.test(i.titulo) && !n.publico?.test(i.titulo)) return { ok: false, motivo: `título com termo de fora (${i.titulo.match(n.alertas)?.[0]})`, por: "regra" };
+    return { ok: true, motivo: "título com termo do nicho", por: "regra" };
+  }
   if (n.sinais.test(i.titulo)) return { ok: true, motivo: "título com termo do nicho", por: "regra" };
   if (n.alertas.test(t)) return { ok: false, motivo: `título com termo de fora (${t.match(n.alertas)?.[0]})`, por: "regra" };
   return { ok: true, motivo: "sem sinal contra (regra de palavras)", por: "regra" };
