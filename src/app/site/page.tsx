@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { dadosBebe, type Oferta } from "@/lib/landing";
+import { dadosMasculino, type Oferta } from "@/lib/landing";
 import { MenuSite } from "./menu";
 import { MovimentoSite } from "./movimento";
 import { Carrossel } from "./carrossel";
@@ -9,7 +9,7 @@ import "./site.css";
 
 /* SITE DA MARCA ACHADINHOS 2R — raiz de achadinhos2r.com.br (e /site no painel)
    =====================================================================
-   Não é a landing do anúncio (essa é a de cada nicho, ex.: mamaebebe.achadinhos2r.com.br)
+   Não é a landing do anúncio (essa é a de cada nicho, ex.: masculino.achadinhos2r.com.br)
    nem o painel. É a "casa" da marca: o que a gente faz, os grupos de cada nicho, como a
    curadoria funciona, as últimas ofertas que saíram, quem somos e o Instagram.
 
@@ -55,7 +55,7 @@ function waHtml(texto: string) {
 }
 
 const fotoDe = (o: Oferta) => o.foto ?? `/grupo/foto/${o.id}`;
-const LOGO_BEBE = "/brand/achadinhos-2r-mamae-bebe-640.jpg";
+const LOGO_GRUPO = "/brand/2r-clube-ofertas-masc-640.jpg";
 
 /** Moldura de celular. `mini` é a dos cartões da faixa escura. */
 function Celular({ children, mini = false, className = "" }: { children: React.ReactNode; mini?: boolean; className?: string }) {
@@ -71,9 +71,9 @@ function TopoGrupo() {
   return (
     <div className="s-app__topo">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={LOGO_BEBE} alt="" width={36} height={36} />
+      <img src={LOGO_GRUPO} alt="" width={36} height={36} />
       <span>
-        <b>Achadinhos 2R · Mamãe & Bebê</b>
+        <b>2R Clube de Ofertas · Estilo Masculino</b>
         <small>só admins podem enviar</small>
       </span>
     </div>
@@ -86,9 +86,9 @@ function Post({ o, curto = false }: { o: Oferta | null; curto?: boolean }) {
     return (
       <div className="s-wa">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="s-wa__foto" src={LOGO_BEBE} alt="" width={640} height={640} />
+        <img className="s-wa__foto" src={LOGO_GRUPO} alt="" width={640} height={640} />
         <p className="s-wa__texto">
-          <b>Achadinho do dia</b> 💗{"\n"}Preço bom de verdade, com o link do Mercado Livre.
+          <b>Oferta do dia</b> ⌚{"\n"}Preço bom de verdade, com o link do Mercado Livre.
         </p>
       </div>
     );
@@ -104,7 +104,7 @@ function Post({ o, curto = false }: { o: Oferta | null; curto?: boolean }) {
 }
 
 export default async function SitePage() {
-  const { ofertas, membros, postsHoje } = await dadosBebe(8);
+  const { ofertas, membros, postsHoje } = await dadosMasculino(8);
   const [o1, o2, o3] = [ofertas[0] ?? null, ofertas[1] ?? ofertas[0] ?? null, ofertas[2] ?? ofertas[0] ?? null];
   const comPreco = ofertas.find((o) => o.de && o.de > o.por) ?? o2;
 
@@ -163,7 +163,6 @@ export default async function SitePage() {
                   Como funciona
                 </a>
               </div>
-              <FaixaMarcas />
             </div>
 
             <div className="s-hero__cel">
@@ -191,30 +190,14 @@ export default async function SitePage() {
           </div>
         </section>
 
-        {/* ---------- FAIXAS DIAGONAIS + NÚMEROS ----------
-            Números de vitrine (Arthur, 06/dez: "por enquanto tudo fake, mas pra dar um volume
-            a mais"). Ficam todos em NUMEROS, no fim do arquivo, para trocar pelos reais. */}
-        <section className="s-diag" aria-label="Achadinhos 2R em números">
+        {/* ---------- FAIXAS DIAGONAIS ---------- */}
+        <section className="s-diag" aria-label="Achadinhos 2R">
           <div className="s-diag__faixa s-diag__faixa--tinta" aria-hidden="true">
             <Letreiro itens={LETREIRO_B} />
           </div>
           <div className="s-diag__faixa s-diag__faixa--lima">
             <Letreiro itens={LETREIRO_A} />
           </div>
-        </section>
-        <section className="s-wrap s-numeros" aria-label="Números">
-          <ul>
-            {NUMEROS.map((n) => (
-              <li key={n.rotulo}>
-                <b>
-                  {n.antes}
-                  <span data-conta={n.valor}>{n.valor.toLocaleString("pt-BR")}</span>
-                  {n.depois}
-                </b>
-                <span>{n.rotulo}</span>
-              </li>
-            ))}
-          </ul>
         </section>
 
         {/* ---------- FAIXA ESCURA + TRÊS CARTÕES ---------- */}
@@ -253,7 +236,7 @@ export default async function SitePage() {
                     ) : (
                       <>
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={LOGO_BEBE} alt="" width={300} height={300} />
+                        <img src={LOGO_GRUPO} alt="" width={300} height={300} />
                         <p className="s-preco__nome">Preço de antes e de agora</p>
                       </>
                     )}
@@ -269,10 +252,10 @@ export default async function SitePage() {
                     <p className="s-lista__tit">Conversas</p>
                     <div className="s-lista__item">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={LOGO_BEBE} alt="" width={32} height={32} />
+                      <img src={LOGO_GRUPO} alt="" width={32} height={32} />
                       <span>
-                        <b>2R · Mamãe & Bebê</b>
-                        <small>🍼 Fralda com 40% off…</small>
+                        <b>2R Clube · Estilo Masculino</b>
+                        <small>⌚ Relógio com 35% off…</small>
                       </span>
                       <i>3</i>
                     </div>
@@ -308,17 +291,20 @@ export default async function SitePage() {
               <li className="s-grupo">
                 <div className="s-grupo__topo">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img className="s-grupo__logo" src={LOGO_BEBE} alt="" width={640} height={640} loading="lazy" />
-                  <span className="s-status">Encerrado</span>
+                  <img className="s-grupo__logo" src={LOGO_GRUPO} alt="" width={640} height={640} loading="lazy" />
+                  <span className="s-status">Aberto</span>
                 </div>
-                <h3 className="s-grupo__nome">Mamãe & Bebê</h3>
-                <p className="s-grupo__frase">Fralda, lenço, roupinha, brinquedo e enxoval com desconto de verdade, de mãe pra mãe.</p>
+                <h3 className="s-grupo__nome">2R Clube de Ofertas · Estilo Masculino</h3>
+                <p className="s-grupo__frase">Perfumes importados e árabes e relógios masculinos com desconto de verdade, todo dia.</p>
                 <ul className="s-grupo__tags">
-                  <li>🍼 Fraldas e lenços</li>
-                  <li>👶 Enxoval</li>
-                  <li>🧸 Brinquedos</li>
+                  <li>🧴 Perfumes importados</li>
+                  <li>🌙 Perfumes árabes</li>
+                  <li>⌚ Relógios</li>
                 </ul>
-                <p className="s-grupo__pessoas">Este grupo foi encerrado. Obrigado a quem esteve com a gente!</p>
+                <a className="s-btn s-btn--prim s-btn--cheio" href="/grupo/entrar" data-lead="">
+                  <IconeWhats />
+                  Entrar no grupo grátis
+                </a>
               </li>
               <li className="s-grupo s-grupo--breve">
                 <div className="s-grupo__topo">
@@ -469,7 +455,7 @@ export default async function SitePage() {
                     ))}
                     {Array.from({ length: Math.max(0, 6 - Math.min(6, ofertas.length)) }).map((_, i) => (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img key={`v${i}`} src={i % 2 ? "/brand/achadinhos2r-perfil.jpg" : LOGO_BEBE} alt="" width={120} height={120} loading="lazy" />
+                      <img key={`v${i}`} src={i % 2 ? "/brand/achadinhos2r-perfil.jpg" : LOGO_GRUPO} alt="" width={120} height={120} loading="lazy" />
                     ))}
                   </div>
                 </div>
@@ -487,70 +473,6 @@ export default async function SitePage() {
       </main>
 
       <RodapeSite />
-    </div>
-  );
-}
-
-/* FAIXA DE MARCAS (Arthur, 08/dez): no lugar da lista de nomes do topo, as logos das marcas
-   que mais aparecem nas ofertas dos grupos, rodando devagar. São só marcas dos produtos que a
-   gente divulga; o texto não sugere parceria. Arquivos em public/brand/marcas (SVG oficial
-   quando existe, PNG recortado quando não). `r` é largura/altura da logo já recortada: o
-   tamanho sai de uma área fixa (logo comprida fica baixa, logo quadrada fica mais alta), assim
-   todas pesam parecido na faixa. */
-const MARCAS: { nome: string; arquivo: string; r: number }[] = [
-  { nome: "Huggies", arquivo: "huggies.svg", r: 4.341 },
-  { nome: "Pampers", arquivo: "pampers.svg", r: 1.671 },
-  { nome: "Johnson's", arquivo: "johnsons.svg", r: 2.76 },
-  { nome: "Mustela", arquivo: "mustela.svg", r: 3.134 },
-  { nome: "Fisher-Price", arquivo: "fisher-price.svg", r: 2.594 },
-  { nome: "Turma da Mônica", arquivo: "turma-da-monica.svg", r: 2.396 },
-  { nome: "Chicco", arquivo: "chicco.svg", r: 1.794 },
-  { nome: "Granado", arquivo: "granado.svg", r: 7.671 },
-  { nome: "MAM", arquivo: "mam.svg", r: 1 },
-  { nome: "Philips Avent", arquivo: "philips-avent.svg", r: 2.143 },
-  { nome: "Dove", arquivo: "dove.png", r: 1.415 },
-  { nome: "Pom Pom", arquivo: "pompom.png", r: 1.4 },
-  { nome: "Babysec", arquivo: "babysec.svg", r: 1.584 },
-  { nome: "Galzerano", arquivo: "galzerano.png", r: 3.826 },
-  { nome: "NUK", arquivo: "nuk.png", r: 1 },
-  { nome: "Natura", arquivo: "natura.png", r: 5.116 },
-];
-const AREA_LOGO = 1700; // px² de cada logo no celular (o CSS aumenta no desktop)
-const ALTURA_MAX = 34;
-
-function FaixaMarcas() {
-  const linha = (oculto: boolean) => (
-    <ul className="s-marcas__linha" aria-hidden={oculto || undefined}>
-      {MARCAS.map((m) => {
-        const h = Math.min(ALTURA_MAX, Math.sqrt(AREA_LOGO / m.r));
-        const w = h * m.r;
-        return (
-          <li key={m.arquivo}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={`/brand/marcas/${m.arquivo}`}
-              alt={oculto ? "" : m.nome}
-              width={Math.round(w)}
-              height={Math.round(h)}
-              loading="eager"
-              decoding="async"
-              draggable={false}
-              style={{ "--w": w.toFixed(1), "--h": h.toFixed(1) } as React.CSSProperties}
-            />
-          </li>
-        );
-      })}
-    </ul>
-  );
-  return (
-    <div className="s-marcas">
-      <p id="s-marcas-titulo">Achados das marcas que você já conhece</p>
-      <div className="s-marcas__faixa" role="group" aria-labelledby="s-marcas-titulo">
-        <div className="s-marcas__trilho">
-          {linha(false)}
-          {linha(true)}
-        </div>
-      </div>
     </div>
   );
 }
@@ -580,21 +502,14 @@ function Letreiro({ itens }: { itens: string[] }) {
 }
 
 const LETREIRO_A = [
-  "+10.000 pessoas nos nossos grupos",
-  "8 grupos de ofertas no WhatsApp",
-  "+300 achadinhos por semana",
-  "Descontos de até 70%",
+  "Grupo grátis no WhatsApp",
   "100% links do Mercado Livre",
-  "Grátis pra sempre",
+  "Só admins postam",
+  "Sem spam",
+  "Sai quando quiser",
+  "Menor preço que o robô achou",
 ];
-const LETREIRO_B = ["Fralda", "Enxoval", "Brinquedos", "Cozinha", "Organização", "Casa", "Achadinho do dia", "Menor preço"];
-
-const NUMEROS = [
-  { antes: "+", valor: 10000, depois: "", rotulo: "pessoas recebendo nossas ofertas" },
-  { antes: "", valor: 8, depois: "", rotulo: "grupos ativos no WhatsApp" },
-  { antes: "+", valor: 15000, depois: "", rotulo: "ofertas enviadas" },
-  { antes: "até ", valor: 70, depois: "%", rotulo: "de desconto nas ofertas" },
-];
+const LETREIRO_B = ["Perfumes importados", "Perfumes árabes", "Relógios masculinos", "Oferta do dia", "Menor preço", "Mercado Livre"];
 
 const FAQ: [string, string][] = [
   [

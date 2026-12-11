@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import { dadosLanding, ehPerfumeDoAnuncio, type Oferta } from "@/lib/landing";
+import { dadosMasculino, type Oferta } from "@/lib/landing";
 import { getSettings } from "@/lib/settings";
-import { db } from "@/lib/db";
 import { Rastreio } from "./rastreio";
 import { GrupoFixo } from "./grupo-fixo";
 import { GrupoCarrossel } from "./grupo-carrossel";
@@ -16,6 +15,9 @@ import "./grupo.css";
    cabeçalho de seção eyebrow (nome ··· linha pontilhada ··· qualificador)
    + sec-head, cards --ink-2 com hover que sobe 2px, botão pílula lima com
    texto escuro. O lima aqui é o #b6ff1a dos anúncios, não o #D4EA4A de lá.
+
+   GRUPO: "2R Clube de Ofertas · Estilo Masculino" (perfumes importados e árabes + relógios;
+   tênis fora por enquanto). Também abre no subdomínio masculino.achadinhos2r.com.br.
 
    A ORDEM DAS SEÇÕES vem das landing pages dos grupos de oferta que estão
    rodando há mais tempo na Biblioteca de Anúncios (Tá Baratasso, Garimpeiros,
@@ -32,14 +34,16 @@ import "./grupo.css";
 
 export const dynamic = "force-dynamic";
 
-const TITULO = "2R PROMOS · Grupo de promoções de perfume";
+const NOME = "2R Clube de Ofertas · Estilo Masculino";
+const LOGO = "/brand/2r-clube-ofertas-masc-640.jpg";
+const TITULO = `${NOME} | Perfumes importados e relógios em promoção`;
 const DESCRICAO =
-  "Nosso robô vigia mais de 200 grupos de promoção e manda pro nosso grupo só o menor preço de todos. Perfume original, link do Mercado Livre, grátis e sem spam.";
+  "Grupo grátis no WhatsApp com ofertas de perfumes importados e árabes e de relógios masculinos, todo dia, com o link do Mercado Livre. Sem spam: só os admins postam.";
 
 export const metadata: Metadata = {
   title: TITULO,
   description: DESCRICAO,
-  openGraph: { title: TITULO, description: DESCRICAO, images: ["/brand/2r-promos-640.jpg"], locale: "pt_BR", type: "website" },
+  openGraph: { title: TITULO, description: DESCRICAO, images: [LOGO], locale: "pt_BR", type: "website" },
   robots: { index: true, follow: true },
 };
 
@@ -55,15 +59,6 @@ function haQuanto(iso: string) {
   if (h < 24) return `há ${h} h`;
   const d = Math.round(h / 24);
   return d === 1 ? "ontem" : `há ${d} dias`;
-}
-
-function membrosDoGrupo(): number | null {
-  try {
-    const r = db().prepare("SELECT MAX(size) n FROM groups WHERE role = 'destination'").get() as { n: number | null } | undefined;
-    return r?.n ?? null;
-  } catch {
-    return null;
-  }
 }
 
 /** Botão principal. `data-lead` é o que o pixel escuta para marcar o Lead. */
@@ -90,15 +85,13 @@ function IconeWhats() {
 
 function Marca() {
   return (
-    <span className="lp-marca" aria-label="2R PROMOS">
-      <span className="lp-marca__2r" aria-hidden="true">
-        2R
-        <svg className="lp-marca__sinal" viewBox="0 0 20 20" aria-hidden="true">
-          <path d="M4 9a9 9 0 0 1 9 9" />
-          <path d="M4 3a15 15 0 0 1 15 15" />
-        </svg>
+    <span className="lp-marca" aria-label={NOME}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className="lp-marca__logo" src={LOGO} alt="" width={36} height={36} />
+      <span className="lp-marca__txt" aria-hidden="true">
+        <b>2R Clube de Ofertas</b>
+        <small>Estilo Masculino</small>
       </span>
-      <span className="lp-marca__promos" aria-hidden="true">PROMOS</span>
     </span>
   );
 }
@@ -124,6 +117,7 @@ function waHtml(texto: string) {
     .replace(/`([^`\n]+)`/g, "<code>$1</code>");
 }
 
+const fotoDe = (o: Oferta) => o.foto ?? `/grupo/foto/${o.id}`;
 const hora = (iso: string) =>
   new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" });
 
@@ -134,7 +128,7 @@ function Balao({ o, eager = false }: { o: Oferta; eager?: boolean }) {
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         className="lp-wa__foto"
-        src={`/grupo/foto/${o.id}`}
+        src={fotoDe(o)}
         alt={o.nome}
         width={o.largura ?? undefined}
         height={o.altura ?? undefined}
@@ -151,7 +145,7 @@ function Balao({ o, eager = false }: { o: Oferta; eager?: boolean }) {
 function Miniatura({ o }: { o?: Oferta }) {
   if (!o) return null;
   // eslint-disable-next-line @next/next/no-img-element
-  return <img className="lp-card__foto" src={`/grupo/foto/${o.id}`} alt="" aria-hidden="true" loading="lazy" decoding="async" />;
+  return <img className="lp-card__foto" src={fotoDe(o)} alt="" aria-hidden="true" loading="lazy" decoding="async" />;
 }
 
 /** O post como ele chega no WhatsApp: é a peça do hero (o "você vai receber assim"). */
@@ -159,10 +153,11 @@ function Celular({ o }: { o: Oferta }) {
   return (
     <figure className="lp-celular">
       <div className="lp-celular__topo">
-        <span className="lp-celular__avatar" aria-hidden="true">2R</span>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="lp-celular__avatar" src={LOGO} alt="" width={40} height={40} />
         <span>
-          <b>2R PROMOS</b>
-          <small>grupo de ofertas · só admins postam</small>
+          <b>{NOME}</b>
+          <small>só admins postam</small>
         </span>
       </div>
       <div className="lp-celular__chat">
@@ -174,12 +169,11 @@ function Celular({ o }: { o: Oferta }) {
 }
 
 export default async function GrupoPage() {
-  const { grupos, ofertas24h, postsHoje, ofertas, destaque } = await dadosLanding();
+  const { grupos, ofertas24h, postsHoje, ofertas, destaque, membros } = await dadosMasculino();
   const { metaPixelId } = getSettings();
-  const membros = membrosDoGrupo();
 
-  // O anúncio promete "mais de 200 grupos". O número real só aparece quando confirma isso.
-  const gruposTxt = grupos && grupos >= 200 ? `${grupos}` : "200+";
+  // número real de grupos que o robô vigia (nada de "200+" inventado)
+  const gruposTxt = grupos && grupos > 0 ? `${grupos}` : "vários";
   const maiorPct = Math.max(0, ...ofertas.map((o) => o.pct || 0));
   // Foto real de perfume ao lado do título de cada benefício (no lugar dos ícones).
   const fotos = ofertas.filter((o) => o.id !== destaque?.id);
@@ -205,14 +199,14 @@ export default async function GrupoPage() {
             <div className="lp-hero__txt">
               <p className="lp-hero__status">
                 <span className="lp-hero__status-dot" aria-hidden="true" />
-                Robô ligado · vigiando {gruposTxt} grupos
+                Robô ligado · vigiando {gruposTxt} grupos de ofertas
               </p>
               <h1 className="lp-hero__titulo">
-                Pagou mais de <em>R$&nbsp;200</em> num perfume?
+                Pagou caro num <em>perfume</em> ou <em>relógio</em>?
               </h1>
               <p className="lp-hero__frase">
-                Nosso robô vigia mais de 200 grupos de promoção o dia inteiro e manda pro nosso grupo só o{" "}
-                <b>menor preço de todos</b>. Perfume original, link do Mercado Livre, compra garantida.
+                Nosso robô vigia grupos de promoção o dia inteiro e manda pro nosso grupo só o{" "}
+                <b>menor preço</b> de perfumes importados e árabes e de relógios masculinos. Link do Mercado Livre, compra garantida.
               </p>
               <div className="lp-hero__acoes" data-hero-cta="">
                 <BotaoEntrar grande />
@@ -227,7 +221,7 @@ export default async function GrupoPage() {
               <div className="lp-hero__vitrine">
                 <Celular o={destaque} />
                 <p className="lp-hero__legenda" aria-hidden="true">
-                  ↑ post real do grupo{ehPerfumeDoAnuncio(destaque.nome) ? ", o mesmo perfume do anúncio" : ", do jeito que chega"}
+                  ↑ post real do grupo", do jeito que chega"
                 </p>
               </div>
             ) : null}
@@ -262,15 +256,14 @@ export default async function GrupoPage() {
                 <div className="lp-head">
                   <h2>Olha o que saiu no grupo</h2>
                   <p>
-                    As melhores promoções do dia, do jeito que chegaram no WhatsApp. Primeiro as que mais vendem no Mercado
-                    Livre. Promoção acaba rápido: quem está no grupo vê primeiro.
+                    As melhores promoções do dia, do jeito que chegaram no WhatsApp. Promoção acaba rápido: quem está no
+                    grupo vê primeiro.
                   </p>
                 </div>
                 <GrupoCarrossel>
                   {ofertas.map((o) => (
-                    <li className="lp-chat__item" key={o.id}>
+                    <li className="lp-chat__item" key={o.chave ?? o.id}>
                       <p className="lp-chat__meta">
-                        {o.vendas ? <span className="lp-chat__selo">🔥 {o.vendas}</span> : null}
                         <span>{haQuanto(o.quando)}</span>
                       </p>
                       <Balao o={o} />
@@ -291,7 +284,7 @@ export default async function GrupoPage() {
             <Eyebrow nome="Como funciona" label="3 passos" />
             <div className="lp-head">
               <h2>A gente garimpa. Você só compra.</h2>
-              <p>Ninguém tem tempo de ficar em 200 grupos. O robô fica, e te manda só o que vale a pena.</p>
+              <p>Ninguém tem tempo de ficar olhando grupo de promoção. O robô fica, e te manda só o que vale a pena.</p>
             </div>
             <ol className="lp-passos">
               <li className="lp-card">
@@ -299,7 +292,7 @@ export default async function GrupoPage() {
                   <span className="lp-card__n">01</span>
                   <h3>Vigia {gruposTxt} grupos</h3>
                 </div>
-                <p>Lê cada promoção de perfume que cai nos maiores grupos de oferta do Brasil, 24 horas por dia.</p>
+                <p>Lê cada promoção de perfume e relógio que cai nos grupos de oferta que a gente acompanha, o dia inteiro.</p>
               </li>
               <li className="lp-card">
                 <div className="lp-card__topo">
@@ -307,7 +300,7 @@ export default async function GrupoPage() {
                   <h3>Compara e fica com o menor</h3>
                 </div>
                 <p>
-                  O mesmo perfume saiu em 10 grupos? Ele compara e fica só com o <b>menor preço</b>. Desconto de mentira, com o
+                  O mesmo produto saiu em mais de um grupo? Ele compara e fica só com o <b>menor preço</b>. Desconto de mentira, com o
                   &quot;DE&quot; inflado, fica de fora.
                 </p>
               </li>
@@ -334,9 +327,9 @@ export default async function GrupoPage() {
               <li className="lp-card">
                 <div className="lp-card__topo">
                   <Miniatura o={fotos[0]} />
-                  <h3>Menor preço de todos os grupos</h3>
+                  <h3>Menor preço que o robô achou</h3>
                 </div>
-                <p>Não é a promoção de uma loja: é a melhor entre todas as que apareceram.</p>
+                <p>Não é a promoção de uma loja só: é a melhor entre as que apareceram.</p>
               </li>
               <li className="lp-card">
                 <div className="lp-card__topo">
@@ -350,14 +343,14 @@ export default async function GrupoPage() {
                   <Miniatura o={fotos[2]} />
                   <h3>Original, vendedor verificado</h3>
                 </div>
-                <p>Só loja oficial ou vendedor com reputação alta. Contratipo e réplica ficam de fora.</p>
+                <p>Só loja oficial ou vendedor com boa reputação. Réplica e contratipo disfarçado ficam de fora.</p>
               </li>
               <li className="lp-card">
                 <div className="lp-card__topo">
                   <Miniatura o={fotos[3]} />
                   <h3>Sem spam</h3>
                 </div>
-                <p>Só os admins postam, e só promoção de perfume. Nada de corrente nem conversa.</p>
+                <p>Só os admins postam, e só perfume e relógio. Nada de corrente nem conversa.</p>
               </li>
             </ul>
           </div>
@@ -413,7 +406,7 @@ export default async function GrupoPage() {
         {/* ---------- CTA FINAL ---------- */}
         <section className="lp-sec lp-final" id="entrar">
           <div className="lp-wrap lp-final__in">
-            <h2>A próxima promoção pode sair agora</h2>
+            <h2>A próxima oferta pode sair agora</h2>
             <p>Entra no grupo e deixa o robô procurar por você.</p>
             <BotaoEntrar grande />
             <ul className="lp-selos lp-selos--centro" aria-label="Condições">
@@ -428,7 +421,7 @@ export default async function GrupoPage() {
       <footer className="lp-rodape">
         <div className="lp-wrap lp-rodape__in">
           <Marca />
-          <p>© {new Date().getFullYear()} 2R PROMOS</p>
+          <p>© {new Date().getFullYear()} {NOME}</p>
         </div>
       </footer>
 
@@ -450,12 +443,12 @@ const FAQ: [string, string][] = [
     "Não. O grupo só manda a promoção com o link. A compra é no Mercado Livre, com Compra Garantida: se não chegar ou vier diferente do anúncio, o dinheiro volta.",
   ],
   [
-    "Os perfumes são originais?",
-    "Só entra link de loja oficial ou de vendedor com reputação alta no Mercado Livre. Contratipo, réplica e 'inspirado em' ficam de fora.",
+    "Os produtos são originais?",
+    "Só entra link de loja oficial ou de vendedor com boa reputação no Mercado Livre. Réplica não entra. Os árabes e importados são os de marca original, vendidos no Mercado Livre.",
   ],
   [
     "Vou receber spam?",
-    "Não. Só os admins postam, e só promoção de perfume. Ninguém manda corrente nem fica conversando. Dá pra silenciar ou sair quando quiser.",
+    "Não. Só os admins postam, e só perfume e relógio. Ninguém manda corrente nem fica conversando. Dá pra silenciar ou sair quando quiser.",
   ],
   [
     "Quantas mensagens chegam por dia?",
@@ -463,6 +456,6 @@ const FAQ: [string, string][] = [
   ],
   [
     "Por que fica tão barato?",
-    "Preço de perfume muda toda hora: cupom, oferta relâmpago, loja baixando pra vender. O robô pega esse momento e avisa na hora.",
+    "Preço de perfume e relógio muda toda hora: cupom, oferta relâmpago, loja baixando pra vender. O robô pega esse momento e avisa na hora.",
   ],
 ];

@@ -101,7 +101,7 @@ export function grafoMarca() {
       "@type": "Organization",
       "@id": `${URL_SITE}/#organizacao`,
       name: NOME_SITE,
-      alternateName: ["Achadinhos2R", "Achadinhos 2R Ofertas", "Achadinhos 2R Mamãe & Bebê"],
+      alternateName: ["Achadinhos2R", "Achadinhos 2R Ofertas", "2R Clube de Ofertas"],
       url: URL_SITE,
       logo: `${URL_SITE}/brand/favicon-192.png`,
       image: `${URL_SITE}/brand/achadinhos2r-perfil.jpg`,

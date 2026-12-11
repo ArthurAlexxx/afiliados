@@ -54,10 +54,11 @@ body:has(.lp){background:#0d0f12}
 .lp-skip:focus{left:0}
 
 /* ---------- Marca: "2R" com o sinal do logo, em lima ---------- */
-.lp-marca{display:inline-flex;align-items:baseline;gap:.4rem;line-height:1}
-.lp-marca__2r{position:relative;font-family:var(--ff-d);font-size:1.45rem;letter-spacing:-.02em;color:var(--white)}
-.lp-marca__sinal{position:absolute;top:-.55rem;right:-.75rem;width:.8rem;height:.8rem;fill:none;stroke:var(--lima);stroke-width:2.6;stroke-linecap:round}
-.lp-marca__promos{font-family:var(--ff-m);font-size:.7rem;letter-spacing:.22em;color:var(--mist);margin-left:.45rem}
+.lp-marca{display:inline-flex;align-items:center;gap:.6rem;line-height:1.1}
+.lp-marca__logo{width:36px;height:36px;border-radius:50%;object-fit:cover;flex:none}
+.lp-marca__txt{display:flex;flex-direction:column;gap:.15rem}
+.lp-marca__txt b{font-family:var(--ff-d);font-weight:400;font-size:1rem;letter-spacing:-.01em;color:var(--white);white-space:nowrap}
+.lp-marca__txt small{font-family:var(--ff-m);font-size:.6rem;letter-spacing:.2em;text-transform:uppercase;color:var(--lima)}
 
 /* ---------- Topo ---------- */
 .lp-topo{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--ink) 82%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
@@ -170,7 +171,7 @@ body:has(.lp){background:#0d0f12}
 .lp-celular__topo b{display:block;font-family:var(--ff-b);font-size:.92rem;color:#e9edef}
 .lp-celular__topo small{display:block;font-family:var(--ff-b);font-weight:400;font-size:.7rem;color:#8696a0}
 .lp-celular__avatar{
-  width:38px;height:38px;border-radius:50%;flex:none;display:grid;place-items:center;
+  width:38px;height:38px;border-radius:50%;flex:none;object-fit:cover;display:grid;place-items:center;
   background:var(--lima);color:var(--ink);font-family:var(--ff-d);font-size:.85rem;
 }
 .lp-celular__chat{
