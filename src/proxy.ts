@@ -12,7 +12,7 @@ const isLanding = (p: string) =>
 
 // No subdomínio de um nicho (ex.: mamaebebe.achadinhos2r.com.br) só existe a landing dele:
 // "/" é a página, "/entrar" é o botão. Fotos, fontes e logos passam; o resto volta pra "/".
-const LP_ARQUIVOS = ["/robots.txt", "/sitemap.xml", "/grupo/foto/", "/grupo/visita", "/lp/", "/brand/", "/icons/", "/favicon.ico", "/icon.png", "/_next/"];
+const LP_ARQUIVOS = ["/robots.txt", "/sitemap.xml", "/grupo/foto/", "/grupo/visita", "/grupo/entrar", "/lp/", "/brand/", "/icons/", "/favicon.ico", "/icon.png", "/_next/"];
 
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
@@ -33,8 +33,8 @@ export async function proxy(req: NextRequest) {
   const nicho = nichoDoHost(host);
   if (nicho) {
     const base = `/${nicho.slug}`;
-    // "/" é a landing; "/entrar" o botão; "/ofertas" e "/produto/..." a vitrine indexável (SEO)
-    if (pathname === "/" || pathname === "/entrar" || pathname === "/ofertas" || pathname.startsWith("/ofertas/") || pathname.startsWith("/produto/")) {
+    // "/" é a landing; "/entrar" o botão
+    if (pathname === "/" || pathname === "/entrar") {
       const url = req.nextUrl.clone();
       url.pathname = pathname === "/" ? base : `${base}${pathname}`;
       return NextResponse.rewrite(url);

@@ -21,7 +21,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   if (lugar.tipo === "nicho") {
     const lista: MetadataRoute.Sitemap = [
       { url: `${lugar.base}/`, lastModified: agora, changeFrequency: "hourly", priority: 1 },
-      { url: `${lugar.base}/ofertas`, lastModified: agora, changeFrequency: "hourly", priority: 0.9 },
     ];
     return lista;
   }
