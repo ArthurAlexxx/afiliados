@@ -221,7 +221,7 @@ export default async function GrupoPage() {
               <div className="lp-hero__vitrine">
                 <Celular o={destaque} />
                 <p className="lp-hero__legenda" aria-hidden="true">
-                  ↑ post real do grupo", do jeito que chega"
+                  ↑ post real do grupo, do jeito que chega
                 </p>
               </div>
             ) : null}
