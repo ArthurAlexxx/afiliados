@@ -502,8 +502,9 @@ export function espacarTipos(jid: string, day = todayTz()) {
   return trocas;
 }
 
+/** Posts do dia no grupo (os pendentes da Biblioteca de produtos ficam de fora: têm a tela deles). */
 export function listGrade(jid: string, day = todayTz()): GradeRow[] {
-  return db().prepare("SELECT * FROM grade WHERE day = ? AND jid = ? ORDER BY slot_at IS NULL, slot_at, pos").all(day, jid) as GradeRow[];
+  return db().prepare("SELECT * FROM grade WHERE day = ? AND jid = ? AND status != 'biblioteca' ORDER BY slot_at IS NULL, slot_at, pos").all(day, jid) as GradeRow[];
 }
 
 /* ---------------- o robô ---------------- */
@@ -534,27 +535,17 @@ export async function gradeTick(): Promise<string> {
     const jids = (d.prepare("SELECT DISTINCT jid FROM grade WHERE day = ? AND status = 'queued'").all(day) as { jid: string }[]).map((r) => r.jid);
     const { groupOpen } = await import("./daily.ts");
     const fontes = await import("./fontesgrade.ts");
-    // fontes (lib/fontesgrade): oferta pronta entra na fila do grupo de destino
+    // fontes (lib/fontesgrade): oferta pronta entra na Biblioteca de produtos; só o botão de lá manda para o grupo
     const destinos = fontes.destinosSoFontes();
-    fontes.enfileirarFontes(day, (j) => groupOpen(j));
-    for (const j of destinos) if (!jids.includes(j)) jids.push(j);
+    fontes.entregarNaBiblioteca(day);
     for (const jid of jids) {
       if (!robotOn(jid)) continue;
-      // posts das fontes ligados: o grupo posta só o que vem das fontes (Arthur, 10/dez: "não iremos mais usar mineração")
+      // posts das fontes ligados: a mineração não posta no grupo (Arthur, 10/dez: "não iremos mais usar mineração")
       if (destinos.includes(jid)) {
         const tirados = d
           .prepare("UPDATE grade SET status = 'removed', error = 'Só fontes: a mineração não posta' WHERE day = ? AND jid = ? AND status = 'queued' AND COALESCE(source, '') NOT LIKE ?")
           .run(day, jid, `${fontes.FONTE_PREFIXO}%`);
         if (tirados.changes) log("info", `Grade: ${tirados.changes} post(s) minerado(s) tirados da fila em ${groupName(jid)} (só fontes)`);
-        if (!groupOpen(jid)) continue;
-        // na ordem de chegada, respeitando o respiro desde o último post (minGapSec; 0 = sai na hora: Arthur, 10/dez
-        // "ficou pronto pode postar") e o teto (0 = sem teto)
-        const { segurarPelaFoto } = await import("./fotofonte.ts");
-        for (let r = fontes.proximaDaFila(jid, day); r && folga(jid, c); r = fontes.proximaDaFila(jid, day)) {
-          if (segurarPelaFoto(r)) break; // foto da galeria a caminho (no máximo fotofonte.ESPERA_MS)
-          await sendRow(r);
-          if ((d.prepare("SELECT status FROM grade WHERE id = ?").get(r.id) as { status: string }).status === "queued") break;
-        }
         continue;
       }
       // grade montada com outro jeito de sortear (ex.: antes dos picos de 12h e 17h): sorteia de novo o que falta, uma vez

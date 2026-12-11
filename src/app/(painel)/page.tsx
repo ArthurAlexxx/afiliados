@@ -101,7 +101,7 @@ function GrupoCard({ g, id, delay }: { g: ResumoGrupo | undefined; id: GrupoId; 
           {g ? (
             <span className={cn("flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold", g.ligado ? "bg-white/20" : "bg-black/25")}>
               <span className={cn("size-1.5 rounded-full", g.ligado ? "bg-accent" : "bg-white/60")} />
-              {g.ligado ? "Postando" : "Desligado"}
+              {g.ligado ? "Recebendo" : "Desligado"}
             </span>
           ) : (
             <Skel onGreen w={70} h={22} />
@@ -122,7 +122,7 @@ function GrupoCard({ g, id, delay }: { g: ResumoGrupo | undefined; id: GrupoId; 
         </div>
       </div>
       <div className="grid grid-cols-3 gap-2">
-        <Numero label="Na fila" value={g ? g.hoje.fila : <Skel w={24} h={18} />} />
+        <Numero label="Para enviar" value={g ? g.hoje.fila : <Skel w={24} h={18} />} />
         <Numero label="Falharam" value={g ? g.hoje.falhas : <Skel w={24} h={18} />} tone={g?.hoje.falhas ? "danger" : undefined} />
         <Numero label="Grupos fonte" value={g ? g.fontes : <Skel w={24} h={18} />} />
       </div>

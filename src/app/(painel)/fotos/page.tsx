@@ -3,7 +3,7 @@
 import * as React from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
-import { Check, Clock, Crop, ExternalLink, ImageOff, ImagePlus, RotateCcw, Search, Upload, X } from "lucide-react";
+import { Check, Clock, Crop, ExternalLink, ImageOff, ImagePlus, Loader2, RotateCcw, Search, Send, Trash2, Upload, X } from "lucide-react";
 import { api, useApi } from "@/lib/client";
 import { mlUrl } from "@/lib/ml";
 import { cn } from "@/lib/utils";
@@ -12,7 +12,10 @@ import { Abas, GRUPOS, useGrupo } from "@/components/grupo-tabs";
 import { Enquadrar } from "@/components/enquadrar";
 
 /**
- * Biblioteca de produtos (Arthur, 10/dez): cada produto que saiu no grupo, em tempo real e na ordem em que saiu. Clicando
+ * Biblioteca de produtos (Arthur, 10/dez): cada produto das fontes, em tempo real. Desde 11/dez o que chega das fontes
+ * espera aqui, em "Para enviar", e só vai ao grupo pelo botão "Enviar para o grupo" (Arthur: "os produtos que forem chegando
+ * manda pro Biblioteca de produtos antes de ir pro grupo, pra eu ir arrumando as fotos"); o post sai com a foto salva na hora
+ * e a legenda montada quando a oferta chegou. "Enviados" tem o que já saiu, do mais recente. Clicando
  * na foto abre o produto: dá para escolher outra foto da galeria do anúncio ou enviar uma foto mais profissional. Da
  * próxima vez que o produto sair, o post usa essa foto (com a marca d'água do grupo) e nem pede a galeria ao ML.
  * A foto (escolhida, arrastada do Google para o produto ou a atual) passa pelo editor de enquadramento: o quadrado do post,
@@ -28,7 +31,13 @@ type Item = {
   pct: number | null;
   link: string | null;
   fonte: string;
-  saiuEm: string;
+  /** id do post pendente na Biblioteca (null = não está esperando envio) */
+  pendente: number | null;
+  /** por que a última tentativa de envio falhou */
+  erro: string | null;
+  legenda: string | null;
+  chegouEm: string | null;
+  saiuEm: string | null;
   vezes: number;
   fotoDoPost: string | null;
   manual: {
@@ -39,10 +48,16 @@ type Item = {
   fotos: string[];
   depois: boolean;
 };
-type Lista = "todos" | "depois";
+type Lista = "enviar" | "enviados" | "depois";
+const LISTAS: { id: Lista; label: string }[] = [
+  { id: "enviar", label: "Para enviar" },
+  { id: "enviados", label: "Enviados" },
+  { id: "depois", label: "Para depois" },
+];
 type Biblioteca = {
   nicho: string;
   lista: Lista;
+  paraEnviar: number;
   paraDepois: number;
   grupo: string | null;
   jid?: string;
@@ -62,7 +77,11 @@ const brl = (n: number | null) => (n == null ? "" : n.toLocaleString("pt-BR", { 
 const googleImagens = (titulo: string) => `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(titulo)}`;
 const mostravel = (u: string | null | undefined): u is string => !!u && /^https?:\/\//.test(u);
 
-function quando(iso: string) {
+/** "chegou às 14:05" para o pendente, "saiu às 14:05" para o que já foi ao grupo. */
+function quando(it: Item) {
+  const iso = it.pendente != null || !it.saiuEm ? it.chegouEm : it.saiuEm;
+  if (!iso) return "";
+  const verbo = it.pendente != null || !it.saiuEm ? "chegou" : "saiu";
   const d = new Date(iso);
   const hoje = new Date().toLocaleDateString("pt-BR", { timeZone: TZ });
   const dia = d.toLocaleDateString("pt-BR", { timeZone: TZ });
@@ -71,7 +90,7 @@ function quando(iso: string) {
     minute: "2-digit",
     timeZone: TZ,
   });
-  return dia === hoje ? `saiu às ${hora}` : `saiu ${d.toLocaleDateString("pt-BR", { day: "2-digit", month: "short", timeZone: TZ })}, ${hora}`;
+  return dia === hoje ? `${verbo} às ${hora}` : `${verbo} ${d.toLocaleDateString("pt-BR", { day: "2-digit", month: "short", timeZone: TZ })}, ${hora}`;
 }
 
 /** Arquivo como data URL, sem reduzir nem recomprimir: o editor recorta direto da foto original. */
@@ -172,7 +191,51 @@ function BotaoDepois({ it, onDepois, grande }: { it: Item; onDepois: (v: boolean
   );
 }
 
-function Cartao({ it, novo, onAbrir, onSoltar, onDepois }: { it: Item; novo: boolean; onAbrir: () => void; onSoltar: (d: Solta) => void; onDepois: (v: boolean) => void }) {
+/** Botão "Enviar para o grupo": posta o pendente na hora, com a foto salva agora. */
+function BotaoEnviar({ enviando, onEnviar, curto, className }: { enviando: boolean; onEnviar: () => void; curto?: boolean; className?: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onEnviar}
+      disabled={enviando}
+      className={cn(
+        "inline-flex h-10 items-center justify-center gap-2 rounded-full bg-primary px-4 text-[13px] font-semibold whitespace-nowrap text-white transition-opacity hover:opacity-90 disabled:opacity-70",
+        className,
+      )}
+    >
+      {enviando ? <Loader2 className="size-4 shrink-0 animate-spin" /> : <Send className="size-4 shrink-0" />}
+      {enviando ? (
+        <span className="truncate">Enviando…</span>
+      ) : curto ? (
+        <span className="truncate">
+          Enviar<span className="hidden sm:inline"> ao grupo</span>
+        </span>
+      ) : (
+        "Enviar para o grupo"
+      )}
+    </button>
+  );
+}
+
+function Cartao({
+  it,
+  novo,
+  enviando,
+  onAbrir,
+  onSoltar,
+  onDepois,
+  onEnviar,
+  onDescartar,
+}: {
+  it: Item;
+  novo: boolean;
+  enviando: boolean;
+  onAbrir: () => void;
+  onSoltar: (d: Solta) => void;
+  onDepois: (v: boolean) => void;
+  onEnviar: () => void;
+  onDescartar: () => void;
+}) {
   const capa = it.manual?.url || it.fotoDoPost;
   const [alvo, setAlvo] = React.useState(false);
   return (
@@ -244,18 +307,38 @@ function Cartao({ it, novo, onAbrir, onSoltar, onDepois }: { it: Item; novo: boo
           </a>
         </div>
         <div className="mt-1.5 flex items-center justify-between gap-2 text-[11.5px] text-muted-foreground">
-          <span className="truncate">{quando(it.saiuEm)}</span>
-          {it.vezes > 1 ? <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 tabular-nums">{it.vezes}x</span> : null}
+          <span className="truncate">{quando(it)}</span>
+          {it.vezes > 1 ? <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 tabular-nums">saiu {it.vezes}x</span> : null}
         </div>
         <div className="mt-0.5 truncate text-[11.5px] text-muted-foreground" title={it.fonte}>
           {it.fonte || "—"}
         </div>
+        {it.pendente != null && it.erro ? (
+          <p className="mt-1.5 rounded-[10px] bg-amber-50 px-2 py-1 text-[11px] leading-snug text-warning" title={it.erro}>
+            <span className="line-clamp-2 break-words">Não saiu: {it.erro}</span>
+          </p>
+        ) : null}
       </div>
+      {it.pendente != null && (
+        <div className="mt-auto flex items-center gap-1.5 pt-3">
+          <BotaoEnviar enviando={enviando} onEnviar={onEnviar} curto className="h-9 min-w-0 flex-1 gap-1.5 px-3 text-[12.5px]" />
+          <button
+            type="button"
+            onClick={onDescartar}
+            disabled={enviando}
+            title="Descartar: não vai ao grupo"
+            aria-label="Descartar: não vai ao grupo"
+            className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground hover:text-danger disabled:opacity-60"
+          >
+            <Trash2 className="size-4" />
+          </button>
+        </div>
+      )}
     </motion.li>
   );
 }
 
-function CartaoSkel({ i }: { i: number }) {
+function CartaoSkel({ i, pendente }: { i: number; pendente?: boolean }) {
   return (
     <li className="flex flex-col rounded-[24px] bg-card p-3">
       <span className="skel block aspect-square w-full rounded-[18px]" />
@@ -265,11 +348,30 @@ function CartaoSkel({ i }: { i: number }) {
         <Skel w={70} h={12} />
         <Skel w={120} h={9} />
       </div>
+      {pendente && <span className="skel mt-3 block h-9 w-full rounded-full" />}
     </li>
   );
 }
 
-function Modal({ it, jid, solta, onFechar, onMudou, onDepois }: { it: Item; jid: string | null; solta: Solta | null; onFechar: () => void; onMudou: () => void; onDepois: (v: boolean) => void }) {
+function Modal({
+  it,
+  jid,
+  solta,
+  enviando,
+  onFechar,
+  onMudou,
+  onDepois,
+  onEnviar,
+}: {
+  it: Item;
+  jid: string | null;
+  solta: Solta | null;
+  enviando: boolean;
+  onFechar: () => void;
+  onMudou: () => void;
+  onDepois: (v: boolean) => void;
+  onEnviar: () => void;
+}) {
   const [busy, setBusy] = React.useState<string | null>(null);
   const [editando, setEditando] = React.useState<string | null>(null);
   const [arrastando, setArrastando] = React.useState(false);
@@ -351,7 +453,7 @@ function Modal({ it, jid, solta, onFechar, onMudou, onDepois }: { it: Item; jid:
           <div className="min-w-0">
             <h2 className="line-clamp-2 text-[15px] leading-snug font-bold">{it.titulo}</h2>
             <p className="mt-0.5 truncate text-[12px] text-muted-foreground">
-              {it.pkey} · {quando(it.saiuEm)} · {it.fonte}
+              {it.pkey} · {quando(it)} · {it.fonte}
             </p>
           </div>
           <button onClick={onFechar} aria-label="Fechar" className="flex size-9 shrink-0 items-center justify-center rounded-full border border-border hover:bg-muted" autoFocus>
@@ -375,8 +477,8 @@ function Modal({ it, jid, solta, onFechar, onMudou, onDepois }: { it: Item; jid:
               <p className="mt-2 text-[12px] text-muted-foreground">
                 {it.manual
                   ? it.manual.tipo === "enviada"
-                    ? "Está com a foto que você enquadrou. O próximo post sai com ela."
-                    : "Está com a foto que você escolheu da galeria. O próximo post sai com ela."
+                    ? `Está com a foto que você enquadrou. ${it.pendente != null ? "O envio sai com ela." : "O próximo post sai com ela."}`
+                    : `Está com a foto que você escolheu da galeria. ${it.pendente != null ? "O envio sai com ela." : "O próximo post sai com ela."}`
                   : "Ainda com a foto automática do anúncio."}
               </p>
               {mostravel(atual) && (
@@ -399,6 +501,12 @@ function Modal({ it, jid, solta, onFechar, onMudou, onDepois }: { it: Item; jid:
                   <Crop className="size-4" /> {busy === "abrir" ? "Abrindo…" : "Ajustar o enquadramento desta foto"}
                 </button>
               )}
+              {it.legenda ? (
+                <div className="mt-4">
+                  <p className="mb-2 text-[12px] font-semibold text-muted-foreground">Legenda que vai junto</p>
+                  <p className="max-h-48 overflow-y-auto rounded-[16px] bg-muted px-3 py-2.5 text-[12px] leading-relaxed break-words whitespace-pre-wrap">{it.legenda}</p>
+                </div>
+              ) : null}
             </div>
             <div className="flex min-w-0 flex-col gap-4">
               <div>
@@ -507,28 +615,38 @@ function Modal({ it, jid, solta, onFechar, onMudou, onDepois }: { it: Item; jid:
             </div>
           </div>
         )}
+        {it.pendente != null && !editando && (
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-3">
+            <p className="min-w-0 flex-1 text-[12px] text-muted-foreground">
+              {it.erro ? <span className="text-warning">Não saiu da última vez: {it.erro}</span> : "Sai na hora no grupo, com a foto e a legenda acima."}
+            </p>
+            <BotaoEnviar enviando={enviando} onEnviar={onEnviar} className="w-full sm:w-auto" />
+          </div>
+        )}
       </motion.div>
     </motion.div>
   );
 }
 
+const chaveNovo = (i: Item) => `${i.pkey}${i.pendente ?? ""}${i.saiuEm ?? ""}`;
+
 export default function BibliotecaPage() {
   const [grupo, setGrupo] = useGrupo();
   const [dias, setDias] = React.useState<number>(7);
-  const [lista, setLista] = React.useState<Lista>("todos");
+  const [lista, setLista] = React.useState<Lista>("enviar");
   const [busca, setBusca] = React.useState("");
   const [q, setQ] = React.useState("");
   React.useEffect(() => {
     const t = setTimeout(() => setQ(busca.trim()), 300);
     return () => clearTimeout(t);
   }, [busca]);
-  const url = `/api/biblioteca?nicho=${grupo}&dias=${dias}${lista === "depois" ? "&lista=depois" : ""}${q ? `&q=${encodeURIComponent(q)}` : ""}`;
+  const url = `/api/biblioteca?nicho=${grupo}&lista=${lista}&dias=${dias}${q ? `&q=${encodeURIComponent(q)}` : ""}`;
   const { data: raw, reload } = useApi<Biblioteca & { _url?: string }>(url, 10_000);
   const data = raw && raw.nicho === grupo && raw.lista === lista ? raw : null;
   const [aberto, setAberto] = React.useState<string | null>(null);
   const [solta, setSolta] = React.useState<Solta | null>(null);
 
-  // produtos que saíram depois que a tela abriu ganham o selo "Novo"
+  // produtos que chegaram (ou saíram) depois que a tela abriu ganham o selo "Novo"
   const vistos = React.useRef<Set<string> | null>(null);
   const [novos, setNovos] = React.useState<Set<string>>(new Set());
   React.useEffect(() => {
@@ -538,10 +656,10 @@ export default function BibliotecaPage() {
   React.useEffect(() => {
     if (!data) return;
     if (!vistos.current) {
-      vistos.current = new Set(data.itens.map((i) => i.pkey + i.saiuEm));
+      vistos.current = new Set(data.itens.map(chaveNovo));
       return;
     }
-    const chegaram = data.itens.map((i) => i.pkey + i.saiuEm).filter((k) => !vistos.current!.has(k));
+    const chegaram = data.itens.map(chaveNovo).filter((k) => !vistos.current!.has(k));
     if (chegaram.length) {
       chegaram.forEach((k) => vistos.current!.add(k));
       setNovos((s) => new Set([...s, ...chegaram]));
@@ -555,6 +673,38 @@ export default function BibliotecaPage() {
     if (itemAberto) setUltimo(itemAberto);
   }, [itemAberto]);
   const noModal = itemAberto || (aberto && ultimo?.pkey === aberto ? ultimo : null);
+
+  const [enviando, setEnviando] = React.useState<Set<number>>(new Set());
+  async function enviar(it: Item) {
+    const id = it.pendente;
+    if (id == null || enviando.has(id)) return;
+    setEnviando((s) => new Set(s).add(id));
+    try {
+      await api("/api/biblioteca", { method: "POST", json: { acao: "enviar", id } });
+      toast.success(`Enviado no grupo: ${it.titulo.slice(0, 60)}`);
+      if (aberto === it.pkey) setAberto(null);
+    } catch (e) {
+      toast.error(`Não saiu: ${(e as Error).message}`);
+    } finally {
+      setEnviando((s) => {
+        const n = new Set(s);
+        n.delete(id);
+        return n;
+      });
+      reload();
+    }
+  }
+  async function descartar(it: Item) {
+    if (it.pendente == null) return;
+    try {
+      await api("/api/biblioteca", { method: "POST", json: { acao: "descartar", id: it.pendente } });
+      toast.success("Descartado: não vai ao grupo");
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      reload();
+    }
+  }
 
   async function marcarDepois(it: Item, v: boolean) {
     try {
@@ -588,29 +738,30 @@ export default function BibliotecaPage() {
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
-          <div role="tablist" aria-label="Lista" className="flex shrink-0 gap-1 rounded-full bg-card p-1">
-            {(["todos", "depois"] as const).map((l) => (
-              <button
-                key={l}
-                role="tab"
-                aria-selected={lista === l}
-                onClick={() => setLista(l)}
-                className={cn("inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-[13px] font-semibold transition-colors", lista === l ? "bg-primary text-white" : "hover:text-primary")}
-              >
-                {l === "todos" ? (
-                  "Todos"
-                ) : (
-                  <>
-                    <Clock className="size-3.5" /> Para depois
-                    <span className={cn("min-w-5 rounded-full px-1.5 text-center text-[11px] tabular-nums", lista === l ? "bg-white/25" : "bg-muted")}>
-                      {raw && raw.nicho === grupo ? raw.paraDepois : "·"}
-                    </span>
-                  </>
-                )}
-              </button>
-            ))}
+          <div role="tablist" aria-label="Lista" className="flex w-full shrink-0 gap-1 rounded-full bg-card p-1 sm:w-auto">
+            {LISTAS.map((l) => {
+              const n = l.id === "enviados" ? null : raw && raw.nicho === grupo ? (l.id === "enviar" ? raw.paraEnviar : raw.paraDepois) : undefined;
+              return (
+                <button
+                  key={l.id}
+                  role="tab"
+                  aria-selected={lista === l.id}
+                  onClick={() => setLista(l.id)}
+                  className={cn(
+                    "inline-flex h-9 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-2.5 text-[12.5px] font-semibold whitespace-nowrap transition-colors sm:flex-none sm:px-4 sm:text-[13px]",
+                    lista === l.id ? "bg-primary text-white" : "hover:text-primary",
+                  )}
+                >
+                  {l.id === "enviar" ? <Send className="hidden size-3.5 sm:block" /> : l.id === "depois" ? <Clock className="hidden size-3.5 sm:block" /> : null}
+                  {l.label}
+                  {n !== null && (
+                    <span className={cn("min-w-5 rounded-full px-1.5 text-center text-[11px] tabular-nums", lista === l.id ? "bg-white/25" : "bg-muted")}>{n ?? "·"}</span>
+                  )}
+                </button>
+              );
+            })}
           </div>
-          {lista === "todos" && (
+          {lista === "enviados" && (
             <div role="tablist" aria-label="Período" className="flex shrink-0 gap-1 rounded-full bg-card p-1">
               {PERIODOS.map((p) => (
                 <button
@@ -626,7 +777,17 @@ export default function BibliotecaPage() {
             </div>
           )}
           <p className="text-[12.5px] text-muted-foreground tabular-nums">
-            {data ? lista === "depois" ? `${data.total} para ajustar a foto` : `${data.total} produtos · ${data.comFoto} com foto sua` : <Skel w={160} h={11} />}
+            {data ? (
+              lista === "depois" ? (
+                `${data.total} para ajustar a foto`
+              ) : lista === "enviar" ? (
+                `${data.total} esperando envio · ${data.comFoto} com foto sua`
+              ) : (
+                `${data.total} produtos · ${data.comFoto} com foto sua`
+              )
+            ) : (
+              <Skel w={160} h={11} />
+            )}
           </p>
         </div>
         <label className="flex h-11 w-full items-center gap-2 rounded-full bg-card px-4 sm:w-[300px]">
@@ -638,7 +799,7 @@ export default function BibliotecaPage() {
       {!data ? (
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
           {Array.from({ length: 12 }, (_, i) => (
-            <CartaoSkel key={i} i={i} />
+            <CartaoSkel key={i} i={i} pendente={lista === "enviar"} />
           ))}
         </ul>
       ) : data.itens.length ? (
@@ -647,21 +808,30 @@ export default function BibliotecaPage() {
             <Cartao
               key={it.pkey}
               it={it}
-              novo={novos.has(it.pkey + it.saiuEm)}
+              novo={novos.has(chaveNovo(it))}
+              enviando={it.pendente != null && enviando.has(it.pendente)}
               onAbrir={() => setAberto(it.pkey)}
               onSoltar={(d) => {
                 setSolta(d);
                 setAberto(it.pkey);
               }}
               onDepois={(v) => marcarDepois(it, v)}
+              onEnviar={() => enviar(it)}
+              onDescartar={() => descartar(it)}
             />
           ))}
         </ul>
       ) : (
         <div className="rounded-[26px] bg-card px-6 py-14 text-center">
-          <p className="text-[15px] font-bold">{q ? "Nenhum produto com essa busca" : lista === "depois" ? "Nada separado para depois" : "Nenhum produto saiu nesse período"}</p>
+          <p className="text-[15px] font-bold">
+            {q ? "Nenhum produto com essa busca" : lista === "depois" ? "Nada separado para depois" : lista === "enviar" ? "Nenhum produto esperando envio" : "Nenhum produto saiu nesse período"}
+          </p>
           <p className="mt-1 text-[12.5px] text-muted-foreground">
-            {lista === "depois" ? "Toque no relógio de um produto para separar aqui e ajustar a foto depois." : "Cada produto que sair no grupo aparece aqui sozinho."}
+            {lista === "depois"
+              ? "Toque no relógio de um produto para separar aqui e ajustar a foto depois."
+              : lista === "enviar"
+                ? "Cada oferta que chegar das fontes aparece aqui sozinha. Ajuste a foto e toque em Enviar para o grupo."
+                : "Cada produto enviado ao grupo aparece aqui sozinho."}
           </p>
         </div>
       )}
@@ -676,8 +846,10 @@ export default function BibliotecaPage() {
               setAberto(null);
               setSolta(null);
             }}
+            enviando={noModal.pendente != null && enviando.has(noModal.pendente)}
             onMudou={reload}
             onDepois={(v) => marcarDepois(noModal, v)}
+            onEnviar={() => enviar(noModal)}
           />
         )}
       </AnimatePresence>

@@ -65,10 +65,10 @@ async function resumoDoNicho(id: NichoFonteId): Promise<ResumoGrupo> {
   if (!g) return { nicho: id, nome: n.nome, jid: null, grupo: null, membros: null, ligado: false, hoje: { postados: 0, fila: 0, falhas: 0 }, ultimoPost: null, fontes, leitura: null, dias: dias.map((day) => ({ day, n: 0 })) };
   const hoje = d
     .prepare(
-      `SELECT SUM(status = 'sent') postados, SUM(status = 'queued') fila, SUM(status IN ('failed','missed')) falhas
-       FROM grade WHERE jid = ? AND day = ?`,
+      `SELECT SUM(day = ? AND status = 'sent') postados, SUM(status = 'biblioteca') fila, SUM(day = ? AND status IN ('failed','missed')) falhas
+       FROM grade WHERE jid = ? AND (day = ? OR status = 'biblioteca')`,
     )
-    .get(g.jid, day) as { postados: number | null; fila: number | null; falhas: number | null };
+    .get(day, day, g.jid, day) as { postados: number | null; fila: number | null; falhas: number | null };
   const membros = (d.prepare("SELECT size FROM groups WHERE jid = ?").get(g.jid) as { size: number | null } | undefined)?.size ?? null;
   const ultimo = (d.prepare("SELECT MAX(sent_at) t FROM grade WHERE jid = ? AND status = 'sent'").get(g.jid) as { t: string | null }).t;
   const porDia = new Map(
