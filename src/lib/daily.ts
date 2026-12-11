@@ -58,8 +58,7 @@ export function defaultMessages(role: string): DailyMessage[] {
         text: `*Boa noite!*\n\nPor hoje é só. Amanhã tem mais ofertas.`,
       },
     ];
-  if (role === "baby")
-    return [
+  return [
       {
         id: "morning",
         kind: "morning",

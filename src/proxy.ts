@@ -8,7 +8,7 @@ const PUBLIC = ["/robots.txt", "/sitemap.xml", "/manifest.webmanifest", "/sw.js"
 // Landing page do anúncio: /grupo e o que mora embaixo dela (/grupo/entrar, /grupo/foto/123).
 // Comparação exata, não startsWith("/grupo"): isso abriria também /grupos, que é do painel.
 const isLanding = (p: string) =>
-  p === "/grupo" || p.startsWith("/grupo/") || p === "/mamae-bebe" || p.startsWith("/mamae-bebe/") || p === "/site" || p === "/privacidade";
+  p === "/grupo" || p.startsWith("/grupo/") || p === "/site" || p === "/privacidade";
 
 // No subdomínio de um nicho (ex.: mamaebebe.achadinhos2r.com.br) só existe a landing dele:
 // "/" é a página, "/entrar" é o botão. Fotos, fontes e logos passam; o resto volta pra "/".

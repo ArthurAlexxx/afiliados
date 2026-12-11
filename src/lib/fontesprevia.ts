@@ -26,7 +26,6 @@ import { fraseDoProduto, guardarChamadas } from "./frases.ts";
 import { fotoEscolhida } from "./fotofonte.ts";
 import { encurtar, tituloDoPost } from "./nomescurtos.ts";
 import { fotoDaFonte, withBaixou } from "./productpost.ts";
-import { PERFUME_ATIVO } from "./ativos.ts";
 import { verificarNicho } from "./nichofiltro.ts";
 import { normKey } from "./gradephotos.ts";
 import { foraDoTema, grupoDoNicho, LISTA_NICHOS_FONTE, NICHOS_FONTE, type NichoFonte, type NichoFonteId } from "./nichosfonte.ts";
@@ -98,14 +97,10 @@ async function gruposFonte(n: NichoFonte) {
     await syncGroups(getSettings()).catch((e) => log("warn", `Prévia das fontes: lista de grupos: ${(e as Error).message}`));
   }
   const rows = db().prepare("SELECT jid, name, role FROM groups ORDER BY name COLLATE NOCASE").all() as { jid: string; name: string; role: string | null }[];
-  const geral = n.id === "bebe";
   return rows.filter((r) => {
     if (NOSSOS.has(r.role || "") || fonteDeOutro(n, r.role) || /achadinhos 2r|2r promos|radar ofertas/i.test(r.name)) return false;
-    // fonte marcada do nicho vale sempre; só no Mamãe & Bebê um grupo de perfume fica de fora com o perfume desligado
-    // (no masculino, perfume é do nicho: RP Promos, Arthur 10/dez)
-    if (r.role === n.papelFonte) return !geral || !/perfum/i.test(r.name) || PERFUME_ATIVO;
-    if (/perfum/i.test(r.name)) return PERFUME_ATIVO && geral && r.role === "source";
-    return (geral && r.role === "source") || !!n.nomeFonte?.test(r.name);
+    // fonte marcada do nicho vale sempre (no masculino, perfume é do nicho: RP Promos, Arthur 10/dez)
+    return r.role === n.papelFonte || !!n.nomeFonte?.test(r.name);
   });
 }
 
@@ -239,7 +234,7 @@ const POR_GRUPO = 400;
  * quando chegam muitos produtos novos). Sem nenhuma pronta, espera a primeira leitura.
  */
 type Opts = { nicho?: NichoFonteId; horas?: number; porGrupo?: number };
-const chave = (o: Opts) => `${o.nicho || "bebe"}:${o.horas || 48}:${o.porGrupo || POR_GRUPO}`;
+const chave = (o: Opts) => `${o.nicho || "masculino"}:${o.horas || 48}:${o.porGrupo || POR_GRUPO}`;
 
 function atualizar(opts: Opts, junto = false): Promise<Previa> {
   const k = chave(opts);
@@ -306,7 +301,7 @@ export function startFontesPrevia() {
 }
 
 async function montar(opts: Opts): Promise<Previa> {
-  const nicho = NICHOS_FONTE[opts.nicho || "bebe"];
+  const nicho = NICHOS_FONTE[opts.nicho || "masculino"];
   const horas = Math.min(Math.max(opts.horas || 48, 1), 24 * 7);
   const porGrupo = Math.min(Math.max(opts.porGrupo || POR_GRUPO, 10), 600);
   const desde = Date.now() - horas * 3600_000;

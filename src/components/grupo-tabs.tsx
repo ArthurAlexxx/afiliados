@@ -5,7 +5,6 @@ import { cn } from "@/lib/utils";
 
 /** Os grupos nossos, um por nicho (lib/nichosfonte), na ordem em que aparecem nas abas. */
 export const GRUPOS = [
-  { id: "bebe", label: "Mamãe & Bebê" },
   { id: "masculino", label: "Estilo Masculino" },
 ] as const;
 export type GrupoId = (typeof GRUPOS)[number]["id"];
@@ -22,6 +21,7 @@ export function Abas<T extends string>({
   options: readonly { id: T; label: string; count?: number | null }[];
   className?: string;
 }) {
+  if (options.length < 2) return null; // um grupo só: sem abas
   return (
     <div role="tablist" className={cn("flex max-w-full shrink-0 overflow-x-auto rounded-full bg-card p-1", className)}>
       {options.map((o) => (
@@ -48,10 +48,10 @@ export function Abas<T extends string>({
 
 /** Aba do grupo guardada na URL (?grupo=), para o link abrir no mesmo grupo. */
 export function useGrupo(): [GrupoId, (g: GrupoId) => void] {
-  const [g, setG] = React.useState<GrupoId>("bebe");
+  const [g, setG] = React.useState<GrupoId>("masculino");
   React.useEffect(() => {
     const q = new URLSearchParams(window.location.search).get("grupo");
-    if (q === "bebe" || q === "masculino") setG(q);
+    if (q === "masculino") setG(q);
   }, []);
   const set = React.useCallback((v: GrupoId) => {
     setG(v);

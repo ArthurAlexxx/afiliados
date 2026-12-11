@@ -10,7 +10,7 @@ import path from "node:path";
 import { db } from "./db.ts";
 import { masculinoTenisLigado } from "./nichofiltro.ts";
 
-export type NichoFonteId = "bebe" | "masculino";
+export type NichoFonteId = "masculino";
 
 export type NichoFonte = {
   id: NichoFonteId;
@@ -46,18 +46,6 @@ export type NichoFonte = {
 };
 
 export const NICHOS_FONTE: Record<NichoFonteId, NichoFonte> = {
-  bebe: {
-    id: "bebe",
-    nome: "Mamãe & Bebê",
-    papelDestino: "baby",
-    papelFonte: "babysource",
-    // Arthur, 10/dez: "utilize todos os grupos de mamãe e bebê que estamos"
-    nomeFonte: /mam[ãa]e|mamy|m[ãa]ezinha|beb[êe]|baby|fralda|matern|gestante|gr[áa]vida|infantil|kids|crian[çc]a|enxoval/i,
-    nomeNaLista: /mam[ãa]e|mamy|m[ãa]ezinha|beb[êe]|baby|fralda|matern|gestante|gr[áa]vida|infantil|kids|crian[çc]a|enxoval/i,
-    logo: "2r-mamae-bebe-640.jpg",
-    marca: "Achadinhos 2R",
-    chave: "fontesNaGrade",
-  },
   masculino: {
     id: "masculino",
     nome: "Estilo Masculino",
@@ -91,7 +79,7 @@ export const NICHOS_FONTE: Record<NichoFonteId, NichoFonte> = {
 
 export const LISTA_NICHOS_FONTE = Object.values(NICHOS_FONTE);
 export const ehNichoFonte = (x: unknown): x is NichoFonteId => typeof x === "string" && x in NICHOS_FONTE;
-export const nichoFonte = (x: unknown): NichoFonte => NICHOS_FONTE[ehNichoFonte(x) ? x : "bebe"];
+export const nichoFonte = (x: unknown): NichoFonte => NICHOS_FONTE[ehNichoFonte(x) ? x : "masculino"];
 
 /** Nosso grupo do nicho (o primeiro com o papel de destino). */
 export function grupoDoNicho(n: NichoFonte): { jid: string; name: string } | null {
@@ -105,10 +93,10 @@ export function nichoDoPapel(role: string | null | undefined): NichoFonte | null
 
 const logos = new Map<string, Buffer | null>();
 /** Logo do nicho para a marca d'água da foto (lida uma vez). */
-/** Nicho do grupo (pelo papel dele em groups); grupo de fora dos nichos conta como Mamãe & Bebê. */
+/** Nicho do grupo (pelo papel dele em groups); grupo de fora dos nichos conta como Estilo Masculino. */
 export function nichoDoGrupo(jid: string): NichoFonteId {
   const r = db().prepare("SELECT role FROM groups WHERE jid = ?").get(jid) as { role: string | null } | undefined;
-  return nichoDoPapel(r?.role)?.id || "bebe";
+  return nichoDoPapel(r?.role)?.id || "masculino";
 }
 
 export function logoDoNicho(n: NichoFonte): Buffer | null {

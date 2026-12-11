@@ -41,7 +41,7 @@ const iso = (t: string | null) => (t ? t.replace(" ", "T") + "Z" : null);
 
 export async function GET(req: Request) {
   const q = new URL(req.url).searchParams;
-  const nicho = ehNichoFonte(q.get("nicho")) ? (q.get("nicho") as keyof typeof NICHOS_FONTE) : "bebe";
+  const nicho = ehNichoFonte(q.get("nicho")) ? (q.get("nicho") as keyof typeof NICHOS_FONTE) : "masculino";
   const lista: Lista = LISTAS.includes(q.get("lista") as Lista) ? (q.get("lista") as Lista) : "enviar";
   const dias = Math.min(60, Math.max(1, Number(q.get("dias") || 7)));
   const busca = String(q.get("q") || "")

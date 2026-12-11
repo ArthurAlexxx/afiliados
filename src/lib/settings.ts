@@ -64,8 +64,6 @@ export type Settings = {
   // Landing page do anúncio (/grupo)
   /** link de convite do grupo; o botão da página passa por /grupo/entrar e cai aqui */
   groupInviteUrl: string;
-  /** link de convite do Mamãe & Bebê (/mamae-bebe/entrar). Vazio = o painel pede o link à Evolution. */
-  bebeInviteUrl: string;
   /** Pixel do Meta (só o número). Vazio = página sem pixel. */
   metaPixelId: string;
   /** Token da Conversions API do pixel (Gerenciador de Eventos > Configurações). Vazio = só o pixel no navegador. */
@@ -157,7 +155,6 @@ export function defaults(): Settings {
     brandInstagram: env.BRAND_INSTAGRAM || "",
 
     groupInviteUrl: env.GROUP_INVITE_URL || "",
-    bebeInviteUrl: env.BEBE_INVITE_URL || "",
     metaPixelId: env.META_PIXEL_ID || "",
     metaCapiToken: env.META_CAPI_TOKEN || "",
 
