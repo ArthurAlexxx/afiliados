@@ -62,7 +62,7 @@ export const NICHOS_FONTE: Record<NichoFonteId, NichoFonte> = {
     papelDestino: "men",
     papelFonte: "mensource",
     // só entra na lista; vira fonte quando o Arthur escolhe (Arthur, 10/dez: as fontes são as que ele listou)
-    nomeNaLista: /homem|masculin|rel[óo]gio|perfume|wrist|vitrine|f[óo]rmula ideal|liso no estilo/i,
+    nomeNaLista: /homem|masculin|rel[óo]gio|perfume|vitrine|f[óo]rmula ideal|liso no estilo/i,
     logo: "2r-clube-ofertas-masc-640.jpg",
     // Arthur, 10/dez: o grupo virou "2R Clube de Ofertas · Estilo Masculino" (nada de "achadinhos")
     marca: "2R Clube de Ofertas",
@@ -77,6 +77,12 @@ export const NICHOS_FONTE: Record<NichoFonteId, NichoFonte> = {
       { grupo: /f[óo]rmula ideal/i, titulo: /\bt[êe]nis\b/i, tema: "tênis" },
       // Arthur, 11/dez: "Liso no Estilo, devemos pegar os tênis meli do grupo"
       { grupo: /liso no estilo/i, titulo: /\bt[êe]nis\b/i, tema: "tênis" },
+      // Arthur, 11/dez: troca do Wrist Club pelo Além dos Relógios, "de lá só pegamos relógio" (sem pulseira, caixa/estojo, roupa)
+      {
+        grupo: /al[ée]m dos rel[óo]gios/i,
+        titulo: /^(?!.*\b(pulseira|caixa|estojo|maleta|porta|movimentador|organizador|expositor|suporte|feminino)\b).*\brel[óo]gios?\b/i,
+        tema: "relógio",
+      },
     ],
   },
 };

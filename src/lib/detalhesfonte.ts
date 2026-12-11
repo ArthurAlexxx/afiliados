@@ -4,7 +4,7 @@
  * mensagem, sem pedido ao ML, e só o que estiver escrito: nada é inventado.
  *
  * Jeitos que as fontes escrevem (10/dez):
- * - RP Promos / Wrist Club: "✅ POR: R$287,91 (no pix, frete grátis)", "💳 PARCELADO SEM JUROS",
+ * - RP Promos: "✅ POR: R$287,91 (no pix, frete grátis)", "💳 PARCELADO SEM JUROS",
  *   "🎟️ CUPOM: *10% OFF* (hoje, preço acima já com o cupom)", "🛒 LOJA: *Loja Oficial O Boticário*",
  *   "🛒 ❗Selecione a loja: *SHOP ELETRONICO*"
  * - Radar do Homem: "Por R$ 134 no Pix", "🎟️ Cupom *MELISUPERCLUB*", "🚨 Loja Oficial Primacial no Mercado Livre"
