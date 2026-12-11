@@ -538,8 +538,8 @@ export async function gradeTick(): Promise<string> {
     // fontes (lib/fontesgrade): oferta pronta entra na Biblioteca de produtos; só o botão de lá manda para o grupo
     const destinos = fontes.destinosSoFontes();
     fontes.entregarNaBiblioteca(day);
-    // perfume com foto do banco do RP PROMOS sai sozinho, sem o botão da Biblioteca (respeita robô, grupo aberto e respiro)
-    for (const jid of destinos) if (robotOn(jid) && groupOpen(jid) && folga(jid, c)) await fontes.enviarProximoDoBanco(jid);
+    // relógio ou perfume com foto pronta (banco do RP PROMOS ou arrumada pelo Arthur) sai sozinho, sem o botão da Biblioteca (respeita robô, grupo aberto e respiro)
+    for (const jid of destinos) if (robotOn(jid) && groupOpen(jid) && folga(jid, c)) await fontes.enviarProximoPronto(jid);
     for (const jid of jids) {
       if (!robotOn(jid)) continue;
       // posts das fontes ligados: a mineração não posta no grupo (Arthur, 10/dez: "não iremos mais usar mineração")

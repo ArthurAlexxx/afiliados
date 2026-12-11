@@ -6,7 +6,8 @@
  * do anúncio com a nossa marca d'água e o texto no nosso formato, com o preço, o DE e o cupom do grupo) e entra na Biblioteca
  * de produtos como pendente (grade.status = 'biblioteca'). Nada vai sozinho ao grupo (Arthur, 11/dez: "os produtos que forem
  * chegando manda pro Biblioteca de produtos antes de ir pro grupo, pra eu ir arrumando as fotos, dai coloca um botao pra eu
- * mandar pro grupo"): só o botão "Enviar para o grupo" posta (`enviarDaBiblioteca`), com a foto que estiver salva na hora.
+ * mandar pro grupo"): o botão "Enviar para o grupo" posta (`enviarDaBiblioteca`), com a foto que estiver salva na hora.
+ * Exceção (Arthur, 11/dez): relógio ou perfume com foto pronta (banco do RP PROMOS ou arrumada por ele antes) sai sozinho (`enviarProximoPronto`).
  * Com a chave ligada a grade minerada não posta (Arthur, 10/dez: "não iremos mais usar mineração, tudo é vindo das fontes").
  *
  * Legenda: é a montada quando a oferta chegou (preço, DE, cupom e link da fonte naquele momento) e sai como está.
@@ -19,8 +20,8 @@ import { getState, setState } from "./settings.ts";
 import { gradeConfig, sendRow, todayTz, type GradeRow } from "./grade.ts";
 import { fotoDoBanco } from "./bancofotos.ts";
 import { masculinoTenisLigado, TENIS } from "./nichofiltro.ts";
-import { DUVIDA_ORIGEM, motivoNacional } from "./origemperfume.ts";
-import { capaManual, normKey } from "./gradephotos.ts";
+import { DUVIDA_ORIGEM, ehPerfume, motivoNacional } from "./origemperfume.ts";
+import { manualDoProduto, manualInfo, nomeKey, normKey } from "./gradephotos.ts";
 import { chaveProduto } from "./estrategia.ts";
 import { fotoDoEnvio, pedirFoto } from "./fotofonte.ts";
 import { previaPronta, type PreviaItem } from "./fontesprevia.ts";
@@ -39,8 +40,7 @@ export function setFontesNaGrade(nicho: NichoFonteId, on: boolean) {
  * Só entra na Biblioteca a oferta que o grupo mandou há poucos minutos: um deploy ou a chave ligada não despejam o que
  * chegou antes.
  */
-/** Mesmo produto em dois anúncios do ML (códigos diferentes) tem o mesmo nome: a chave é o nome sem cor/tamanho + os ml. */
-export const nomeKey = (titulo: string) => `${chaveProduto((titulo || "").replace(/\d+\s*ml/gi, " "))}|${(titulo || "").match(/(\d+)\s*ml/i)?.[1] || ""}`;
+export { nomeKey };
 
 /**
  * Já saiu no grupo (ou está saindo) nos últimos `dias` dias, por código do anúncio OU pelo nome do produto.
@@ -202,7 +202,7 @@ function entregarDoNicho(nicho: NichoFonteId, day: string): number {
     // perfume com foto limpa no banco (lib/bancofotos): sai com ela, por cima da manual, sem pedir a galeria ao ML;
     // senão a foto que o Arthur já deixou na Biblioteca
     const doBanco = fotoDoBanco(it.titulo || "");
-    const manual = doBanco ? null : capaManual(pkey);
+    const manual = doBanco ? null : manualDoProduto(pkey, it.titulo || "");
     d.prepare(
       `INSERT INTO grade (day, jid, pos, slot_at, pkey, title, source, de, por, pct, link, image_url, text, status, error)
        VALUES (?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'biblioteca', ?)`,
@@ -217,16 +217,34 @@ function entregarDoNicho(nicho: NichoFonteId, day: string): number {
   return n;
 }
 
+/** Relógio ou perfume (o grupo masculino só posta isso; perfume nacional já saiu antes, e o de origem em dúvida espera o Arthur). */
+const RELOGIO = /rel[óo]gio|smart ?watch|smart ?band|casio|g-?shock|orient|technos|seiko|citizen|invicta|mondaine|timex/i;
+const relogioOuPerfume = (titulo: string) => RELOGIO.test(titulo) || ehPerfume(titulo);
+
 /**
- * Arthur, 11/dez: perfume com foto do banco do RP PROMOS não precisa da aprovação dele. O pendente mais antigo com foto
- * do banco sai sozinho (um por vez; quem chama respeita o respiro entre posts do grupo).
+ * Foto pronta, sem o Arthur: a limpa do banco do RP PROMOS (perfume) ou a que ele já tinha arrumado à mão na Biblioteca
+ * para este relógio ou perfume (mesmo código de anúncio ou mesmo nome) ANTES de o pendente chegar. A do banco vale mais
+ * (Arthur, 11/dez), como no envio. Foto que ele salvou depois da chegada é ajuste em andamento: espera o botão.
  */
-export async function enviarProximoDoBanco(jid: string): Promise<boolean> {
-  const pend = db().prepare(`SELECT id, title FROM grade WHERE jid = ? AND status = 'biblioteca' AND COALESCE(error, '') NOT LIKE '${DUVIDA_ORIGEM}%' ORDER BY created_at, id`).all(jid) as { id: number; title: string }[];
-  const alvo = pend.find((p) => fotoDoBanco(p.title));
+export function fotoPronta(pkey: string, titulo: string, chegou: string): string | null {
+  const banco = fotoDoBanco(titulo);
+  if (banco) return banco;
+  if (!relogioOuPerfume(titulo)) return null;
+  const m = manualInfo(pkey, titulo);
+  return m && m.em <= chegou ? m.url : null;
+}
+
+/**
+ * Arthur, 11/dez: relógio ou perfume com foto pronta (do banco do RP PROMOS ou arrumada por ele antes) não espera o botão.
+ * O pendente mais antigo nessas condições sai sozinho (um por vez; quem chama respeita robô, grupo aberto e o respiro entre
+ * posts; a trava de repetição vale no envio). Produto novo, sem foto pronta, fica na Biblioteca para ele arrumar.
+ */
+export async function enviarProximoPronto(jid: string): Promise<boolean> {
+  const pend = db().prepare(`SELECT id, pkey, title, created_at FROM grade WHERE jid = ? AND status = 'biblioteca' AND COALESCE(error, '') NOT LIKE '${DUVIDA_ORIGEM}%' ORDER BY created_at, id`).all(jid) as { id: number; pkey: string; title: string; created_at: string }[];
+  const alvo = pend.find((p) => fotoPronta(p.pkey, p.title, p.created_at));
   if (!alvo) return false;
   const r = await enviarDaBiblioteca(alvo.id);
-  if (!r.ok) log("warn", `Banco de fotos: não saiu "${alvo.title.slice(0, 50)}": ${r.error}`);
+  if (!r.ok) log("warn", `Foto pronta: não saiu "${alvo.title.slice(0, 50)}": ${r.error}`);
   return r.ok;
 }
 

@@ -2,7 +2,7 @@ import { db } from "@/lib/db";
 import { fotoDoBanco } from "@/lib/bancofotos";
 import { descartarDaBiblioteca, enviarDaBiblioteca } from "@/lib/fontesgrade";
 import { fotoEscolhida } from "@/lib/fotofonte";
-import { capaManual, covers, galleries } from "@/lib/gradephotos";
+import { covers, galleries, manualDoProduto } from "@/lib/gradephotos";
 import { ehNichoFonte, grupoDoNicho, NICHOS_FONTE } from "@/lib/nichosfonte";
 
 export const dynamic = "force-dynamic";
@@ -78,7 +78,7 @@ export async function GET(req: Request) {
   ).n;
   const itens = lst.map((r) => {
     const doBanco = fotoDoBanco(r.title);
-    const manual = doBanco ? null : capaManual(r.pkey);
+    const manual = doBanco ? null : manualDoProduto(r.pkey, r.title);
     const c = cov.get(r.pkey);
     const pendente = r.pendente != null;
     // pendente: a foto com que sairia agora (a escolhida pelo agente de foto, quando já decidiu)
@@ -111,7 +111,7 @@ export async function GET(req: Request) {
     jid: g.jid,
     itens,
     total: rows.length,
-    comFoto: rows.filter((r) => capaManual(r.pkey)).length,
+    comFoto: rows.filter((r) => manualDoProduto(r.pkey, r.title)).length,
     paraEnviar,
     paraDepois,
   });
