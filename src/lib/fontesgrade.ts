@@ -46,15 +46,21 @@ export { nomeKey };
  * Já saiu no grupo (ou está saindo) nos últimos `dias` dias, por código do anúncio OU pelo nome do produto.
  * Síncrono de ponta a ponta: quem chama pode checar e pegar o pendente sem outro envio passar no meio.
  */
-export function jaPostadoNoGrupo(jid: string, pkey: string, titulo: string, dias: number, ignorarId?: number): boolean {
-  const rows = db()
-    .prepare("SELECT id, pkey, title FROM grade WHERE jid = ? AND status IN ('sent','sending') AND sent_at >= datetime('now', ?)")
-    .all(jid, `-${Math.max(1, dias) * 24} hours`) as { id: number; pkey: string; title: string }[];
-  // 'sending' ainda sem sent_at: entra pelo status
-  const envi = db().prepare("SELECT id, pkey, title FROM grade WHERE jid = ? AND status = 'sending'").all(jid) as { id: number; pkey: string; title: string }[];
+export function jaPostadoNoGrupo(jid: string, pkey: string, titulo: string, dias: number, ignorarId?: number, por?: number | null): boolean {
+  const d = db();
+  const rows = d
+    .prepare("SELECT id, pkey, title, por FROM grade WHERE jid = ? AND status IN ('sent','sending') AND (status = 'sending' OR sent_at >= datetime('now', ?))")
+    .all(jid, `-${Math.max(1, dias) * 24} hours`) as { id: number; pkey: string; title: string; por: number | null }[];
   const nk = nomeKey(titulo);
-  return [...rows, ...envi].some((r) => r.id !== ignorarId && (r.pkey === pkey || (nk.length > 1 && nomeKey(r.title) === nk)));
+  return rows.some((r) => {
+    if (r.id === ignorarId) return false;
+    if (!(r.pkey === pkey || (nk.length > 1 && nomeKey(r.title) === nk))) return false;
+    // preço caiu de verdade (5% ou mais abaixo do que saiu no grupo): é oferta nova, pode voltar antes do prazo
+    return !(por && r.por && por <= r.por * PRECO_CAIU);
+  });
 }
+/** Quanto o preço precisa cair, em relação ao último post do produto, para ele voltar antes de repeatDays. */
+const PRECO_CAIU = 0.95;
 
 const RECENTE_MS = 8 * 60e3; // a prévia leva 2 a 3 min para ficar pronta (link, nicho, nome e frase) quando chegam várias juntas
 /**
@@ -87,7 +93,7 @@ function motivoFora(i: PreviaItem, jid: string | null, ctx: { nicho: NichoFonteI
   if (!jid) return "Sem grupo de destino";
   const d = db();
   const pkey = normKey(i.pkey);
-  if (jaPostadoNoGrupo(jid, pkey, i.titulo || "", ctx.repeatDays))
+  if (jaPostadoNoGrupo(jid, pkey, i.titulo || "", ctx.repeatDays, undefined, i.por))
     return `Já postado no grupo nos últimos ${ctx.repeatDays} dias`;
   if (ultimaVez(i) <= ctx.inicio) return "Chegou antes de o painel subir ou de os posts serem ligados";
   if (ctx.agora - ultimaVez(i) > RECENTE_MS) return `Passou de ${RECENTE_MS / 60e3} min desde que chegou`;
@@ -255,8 +261,8 @@ export async function enviarProximoPronto(jid: string): Promise<boolean> {
 export async function enviarDaBiblioteca(id: number): Promise<{ ok: boolean; status: string; error: string | null }> {
   const d = db();
   // trava de repetição na hora de enviar (síncrona, junto com o pegar): outro anúncio do mesmo produto que acabou de sair barra este
-  const alvo = d.prepare("SELECT jid, pkey, title FROM grade WHERE id = ? AND status = 'biblioteca'").get(id) as { jid: string; pkey: string; title: string } | undefined;
-  if (alvo && jaPostadoNoGrupo(alvo.jid, alvo.pkey, alvo.title, gradeConfig().repeatDays, id)) {
+  const alvo = d.prepare("SELECT jid, pkey, title, por FROM grade WHERE id = ? AND status = 'biblioteca'").get(id) as { jid: string; pkey: string; title: string; por: number | null } | undefined;
+  if (alvo && jaPostadoNoGrupo(alvo.jid, alvo.pkey, alvo.title, gradeConfig().repeatDays, id, alvo.por)) {
     d.prepare("UPDATE grade SET status = 'removed', error = 'Mesmo produto já postado no grupo' WHERE id = ? AND status = 'biblioteca'").run(id);
     return { ok: false, status: "removed", error: "Mesmo produto já postado no grupo nos últimos dias" };
   }
