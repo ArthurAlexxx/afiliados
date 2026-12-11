@@ -62,7 +62,7 @@ export const NICHOS_FONTE: Record<NichoFonteId, NichoFonte> = {
     papelDestino: "men",
     papelFonte: "mensource",
     // só entra na lista; vira fonte quando o Arthur escolhe (Arthur, 10/dez: as fontes são as que ele listou)
-    nomeNaLista: /homem|masculin|rel[óo]gio|perfume|wrist|vitrine|f[óo]rmula ideal/i,
+    nomeNaLista: /homem|masculin|rel[óo]gio|perfume|wrist|vitrine|f[óo]rmula ideal|liso no estilo/i,
     logo: "2r-clube-ofertas-masc-640.jpg",
     // Arthur, 10/dez: o grupo virou "2R Clube de Ofertas · Estilo Masculino" (nada de "achadinhos")
     marca: "2R Clube de Ofertas",
@@ -73,7 +73,11 @@ export const NICHOS_FONTE: Record<NichoFonteId, NichoFonte> = {
     // Arthur, 11/dez: "aceite relógios, aceite tênis, tudo meli... isso para todos os grupos que a gente já pega"
     semDesconto: true,
     // Arthur, 11/dez: "Fórmula Ideal Fit... lá eles postam bastante tênis. A gente quer tênis masculino, Mercado Livre"
-    temas: [{ grupo: /f[óo]rmula ideal/i, titulo: /\bt[êe]nis\b/i, tema: "tênis" }],
+    temas: [
+      { grupo: /f[óo]rmula ideal/i, titulo: /\bt[êe]nis\b/i, tema: "tênis" },
+      // Arthur, 11/dez: "Liso no Estilo, devemos pegar os tênis meli do grupo"
+      { grupo: /liso no estilo/i, titulo: /\bt[êe]nis\b/i, tema: "tênis" },
+    ],
   },
 };
 
