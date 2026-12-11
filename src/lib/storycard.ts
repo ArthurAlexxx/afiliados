@@ -1,11 +1,9 @@
 /**
- * Stories automáticos do Instagram (Arthur, 11/dez: "100% stories agora deve ser voltado ao grupo masculino" e
- * "o stories é no tipo do que te mandei"): um modelo só, no molde do print de referência, para o grupo
+ * Stories automáticos do Instagram: um modelo só, "Neon" (11/dez, escolhido pelo Arthur), para o grupo
  * 2R Clube de Ofertas · Estilo Masculino.
  *
- * - Arte 9:16 (1080×1920): fundo escuro com a própria foto do produto desfocada, "NO GRUPO 2R CLUBE DE OFERTAS | 03"
- *   espaçado no topo, a foto num cartão de cantos redondos, o nome, o DE riscado ao lado do POR grande, o selo verde
- *   de % OFF e "Link na bio".
+ * - Arte 9:16 (1080×1920): grafite com verde-limão, nome do grupo no topo, foto num cartão inclinado com sombra dura,
+ *   nome do produto, "-XX%" gigante ao lado do preço POR (DE riscado em cima) e barra "Link na bio".
  * - Desenhada em SVG e passada para JPG pelo sharp, como as outras artes do painel.
  * - Faixas de cima (~230 px) e de baixo (~220 px) ficam livres: o Instagram põe o perfil e a caixa de resposta ali.
  */
@@ -31,13 +29,12 @@ export type StoryInput = { offer: StoryOffer; n?: number | null };
 /** Nome do grupo no topo da arte. */
 export const STORY_GRUPO = "2R Clube de Ofertas";
 
-const GREEN = "#22C55E";
-const FONT = `font-family="Inter, DejaVu Sans, sans-serif"`;
-const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+export const FONT = `font-family="Inter, DejaVu Sans, sans-serif"`;
+export const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 export const brl = (n: number) => "R$ " + n.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /** Largura aproximada do texto no Inter (bom o bastante para quebrar linhas e medir caixinhas). */
-function textW(s: string, size: number, weight = 800) {
+export function textW(s: string, size: number, weight = 800) {
   const k = weight >= 800 ? 0.6 : weight >= 600 ? 0.56 : 0.53;
   let w = 0;
   for (const ch of s) w += /[MWmw]/.test(ch) ? 1.35 : /[A-Z0-9%$]/.test(ch) ? 1.12 : /[il.,:;!|' ]/.test(ch) ? 0.5 : 1;
@@ -45,7 +42,7 @@ function textW(s: string, size: number, weight = 800) {
 }
 
 /** Quebra o texto em linhas que cabem na largura; a última leva "…" se sobrar. */
-function wrap(text: string, size: number, maxW: number, maxLines: number, weight = 800): string[] {
+export function wrap(text: string, size: number, maxW: number, maxLines: number, weight = 800): string[] {
   const words = text.replace(/\s+/g, " ").trim().split(" ");
   const out: string[] = [];
   let cur = "";
@@ -79,7 +76,7 @@ export function shortTitle(t: string) {
     .trim();
 }
 
-async function loadImage(src: StoryOffer["image"]): Promise<Buffer | null> {
+export async function loadImage(src: StoryOffer["image"]): Promise<Buffer | null> {
   if (!src) return null;
   if (Buffer.isBuffer(src)) return src;
   try {
@@ -96,28 +93,10 @@ async function loadImage(src: StoryOffer["image"]): Promise<Buffer | null> {
 
 type Layer = { input: Buffer; left: number; top: number };
 
-const pctOf = (o: StoryOffer) => o.pct ?? (o.de && o.de > o.por ? Math.round((1 - o.por / o.de) * 100) : 0);
-
-/** Fundo: a própria foto ampliada, bem desfocada e escurecida (como no print); sem foto, grafite liso. */
-async function backdrop(photo: Buffer | null): Promise<Buffer> {
-  const W = STORY_W, H = STORY_H;
-  const shade = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">
-    <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#0B0B0D" stop-opacity="0.62"/><stop offset="0.45" stop-color="#0B0B0D" stop-opacity="0.5"/><stop offset="1" stop-color="#0B0B0D" stop-opacity="0.82"/>
-    </linearGradient></defs><rect width="${W}" height="${H}" fill="url(#g)"/></svg>`);
-  let base: ReturnType<typeof sharp>;
-  try {
-    base = photo
-      ? sharp(await sharp(photo).rotate().resize(W, H, { fit: "cover" }).blur(70).modulate({ brightness: 0.55, saturation: 0.8 }).toBuffer())
-      : sharp({ create: { width: W, height: H, channels: 3, background: "#1A1A1D" } });
-  } catch {
-    base = sharp({ create: { width: W, height: H, channels: 3, background: "#1A1A1D" } });
-  }
-  return base.composite([{ input: shade, left: 0, top: 0 }]).png().toBuffer();
-}
+export const pctOf = (o: StoryOffer) => o.pct ?? (o.de && o.de > o.por ? Math.round((1 - o.por / o.de) * 100) : 0);
 
 /** Foto do produto num cartão de cantos redondos, preenchendo o cartão (foto de fundo branco fica inteira, sem corte). */
-async function photoCard(photo: Buffer | null, w: number, h: number, radius: number): Promise<Buffer> {
+export async function photoCard(photo: Buffer | null, w: number, h: number, radius: number): Promise<Buffer> {
   const mask = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="${w}" height="${h}" rx="${radius}" fill="#fff"/></svg>`);
   let ph: Buffer;
   try {
@@ -135,50 +114,42 @@ async function photoCard(photo: Buffer | null, w: number, h: number, radius: num
   return sharp(ph).composite([{ input: mask, blend: "dest-in" }]).png().toBuffer();
 }
 
-/** A arte do story: uma oferta do grupo masculino. */
-export async function storyCard({ offer: o, n }: StoryInput): Promise<Buffer> {
-  const W = STORY_W, H = STORY_H;
+const W = STORY_W, H = STORY_H;
+const svgBuf = (b: string) => Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">${b}</svg>`);
+const T = (x: number, y: number, size: number, weight: number, fill: string, txt: string, extra = "") =>
+  `<text x="${x}" y="${y}" ${FONT} font-size="${size}" font-weight="${weight}" fill="${fill}" ${extra}>${esc(txt)}</text>`;
+const out = (base: Buffer, layers: Layer[]) => sharp(base).composite(layers).jpeg({ quality: 90, mozjpeg: true }).toBuffer();
+const nn = (n?: number | null) => (n ? ` · ${String(n).padStart(2, "0")}` : "");
+
+/** A arte do story: uma oferta do grupo masculino. Grafite com verde-limão, cartão inclinado com sombra dura e percentual gigante. */
+export async function storyCard({ offer: o, n }: StoryInput) {
   const photo = await loadImage(o.image);
   const pct = pctOf(o);
-  const cardW = 800, cardH = 800, cardX = (W - cardW) / 2, cardY = 430;
-  const [bg, card] = await Promise.all([backdrop(photo), photoCard(photo, cardW, cardH, 44)]);
-
-  const head = `NO GRUPO ${STORY_GRUPO.toUpperCase()}${n ? ` | ${String(n).padStart(2, "0")}` : ""}`;
-  const title = wrap(shortTitle(o.title), 50, 940, 2, 800);
-  const ty = cardY + cardH + 100;
-  const py = ty + (title.length - 1) * 62 + 150;
-  const porTxt = brl(o.por);
-  const deTxt = o.de && o.de > o.por ? brl(o.de) : "";
-  const deW = deTxt ? textW(deTxt, 42, 600) : 0;
-  const gap = deTxt ? 34 : 0;
-  // preço de quatro dígitos com DE ao lado: o POR diminui para a linha caber
-  const porSize = Math.min(112, Math.floor(((940 - deW - gap) / textW(porTxt, 100, 900)) * 100));
-  const porW = textW(porTxt, porSize, 900);
-  const x0 = (W - (deW + gap + porW)) / 2;
-  const pillTxt = `${pct}% OFF`;
-  const pillW = textW(pillTxt, 44, 900) + 64;
-  const pillY = py + 40;
-  const linkY = pct >= 5 ? pillY + 76 + 112 : py + 130;
-
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">
-    <defs><filter id="sh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="22" stdDeviation="28" flood-color="#000" flood-opacity="0.45"/></filter></defs>
-    <text x="${W / 2}" y="${cardY - 70}" text-anchor="middle" ${FONT} font-size="34" font-weight="600" fill="#fff" fill-opacity="0.78" letter-spacing="9">${esc(head)}</text>
-    <rect x="${cardX}" y="${cardY}" width="${cardW}" height="${cardH}" rx="44" fill="#000" fill-opacity="0.35" filter="url(#sh)"/>
-  </svg>`;
-  const front = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">
-    ${title.map((l, i) => `<text x="${W / 2}" y="${ty + i * 62}" text-anchor="middle" ${FONT} font-size="50" font-weight="800" fill="#fff">${esc(l)}</text>`).join("")}
-    ${deTxt ? `<text x="${x0}" y="${py - 8}" ${FONT} font-size="42" font-weight="600" fill="#fff" fill-opacity="0.6" text-decoration="line-through">${esc(deTxt)}</text>` : ""}
-    <text x="${x0 + deW + gap}" y="${py}" ${FONT} font-size="${porSize}" font-weight="900" fill="#fff">${esc(porTxt)}</text>
-    ${pct >= 5 ? `<rect x="${(W - pillW) / 2}" y="${pillY}" width="${pillW}" height="76" rx="38" fill="${GREEN}"/>
-    <text x="${W / 2}" y="${pillY + 54}" text-anchor="middle" ${FONT} font-size="44" font-weight="900" fill="#0B3B1E">${esc(pillTxt)}</text>` : ""}
-    <text x="${W / 2}" y="${linkY}" text-anchor="middle" ${FONT} font-size="42" font-weight="700" fill="#fff">Link na bio ↑</text>
-  </svg>`;
-  const layers: Layer[] = [
-    { input: Buffer.from(svg), left: 0, top: 0 },
-    { input: card, left: cardX, top: cardY },
-    { input: Buffer.from(front), left: 0, top: 0 },
-  ];
-  return sharp(bg).composite(layers).jpeg({ quality: 90, mozjpeg: true }).toBuffer();
+  const LIME = "#C6F432";
+  const cw = 780, ch = 780, cx = 150, cy = 380;
+  const card = await photoCard(photo, cw, ch, 28);
+  const rot = await sharp(card).rotate(-4, { background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toBuffer();
+  const m = await sharp(rot).metadata();
+  const rl = Math.round(cx + cw / 2 - (m.width || cw) / 2), rt = Math.round(cy + ch / 2 - (m.height || ch) / 2);
+  const title = wrap(shortTitle(o.title), 46, 860, 2, 800);
+  const ty = cy + ch + 130;
+  const porTxt = brl(o.por), deTxt = o.de && o.de > o.por ? brl(o.de) : "";
+  const rowY = ty + (title.length - 1) * 56 + 170;
+  const porSize = Math.min(104, Math.floor((500 / textW(porTxt, 100, 900)) * 100));
+  const bg = await sharp({ create: { width: W, height: H, channels: 3, background: "#0E1116" } }).png().toBuffer();
+  const back = svgBuf(`
+    <rect x="0" y="${rowY - 200}" width="${W}" height="3" fill="${LIME}" fill-opacity="0"/>
+    ${T(70, 292, 32, 800, "#fff", `${STORY_GRUPO.toUpperCase()}${nn(n)}`, 'letter-spacing="4"')}
+    ${T(70, 330, 24, 600, LIME, "ESTILO MASCULINO", 'letter-spacing="7"')}
+    <g transform="rotate(-4 ${cx + cw / 2} ${cy + ch / 2})"><rect x="${cx + 22}" y="${cy + 22}" width="${cw}" height="${ch}" rx="28" fill="${LIME}"/></g>`);
+  const front = svgBuf(`
+    ${title.map((l, i) => T(70, ty + i * 56, 46, 800, "#fff", l)).join("")}
+    ${pct >= 5 ? `${T(66, rowY + 50, 150, 900, LIME, `-${pct}%`, 'letter-spacing="-4"')}` : ""}
+    ${deTxt ? T(W - 70, rowY - 70, 34, 600, "#ffffff80", deTxt, 'text-anchor="end" text-decoration="line-through"') : ""}
+    ${T(W - 70, rowY + 36, porSize, 900, "#fff", porTxt, 'text-anchor="end"')}
+    <rect x="70" y="${rowY + 110}" width="${W - 140}" height="84" rx="14" fill="${LIME}"/>
+    ${T(W / 2, rowY + 166, 38, 900, "#0E1116", "LINK NA BIO ↑", 'text-anchor="middle" letter-spacing="6"')}`);
+  return out(bg, [{ input: back, left: 0, top: 0 }, { input: rot, left: rl, top: rt }, { input: front, left: 0, top: 0 }]);
 }
 
 /* ---------------- arte pronta com fotos por cima ---------------- */

@@ -1,7 +1,7 @@
 /**
  * Stories automáticos (Arthur, 06/dez; refeito em 11/dez: "100% stories agora deve ser voltado ao grupo masculino"):
  * 20 stories por dia no Instagram, todos com ofertas que já saíram no grupo 2R Clube de Ofertas · Estilo Masculino,
- * das 8h às 22h, um de cada vez no seu horário (nunca vários juntos). Um modelo só, o do print de referência (storycard).
+ * das 8h às 22h, um de cada vez no seu horário (nunca vários juntos). Um modelo só, o Neon (storycard).
  *
  * - Só relógios e perfumes (Arthur, 11/dez: "sem roupas, meias, bonés e etc"; tênis fora por enquanto).
  * - O plano do dia (os 20 horários) é gravado na tabela ig_stories na primeira volta do dia. A oferta de cada story é
