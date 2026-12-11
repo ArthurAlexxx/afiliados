@@ -77,11 +77,11 @@ export async function GET(req: Request) {
     db().prepare("SELECT COUNT(DISTINCT d.pkey) n FROM produto_depois d JOIN grade gr ON gr.pkey = d.pkey AND gr.jid = ? AND gr.status IN ('sent', 'biblioteca')").get(g.jid) as { n: number }
   ).n;
   const itens = lst.map((r) => {
-    const manual = capaManual(r.pkey);
+    const doBanco = fotoDoBanco(r.title);
+    const manual = doBanco ? null : capaManual(r.pkey);
     const c = cov.get(r.pkey);
     const pendente = r.pendente != null;
     // pendente: a foto com que sairia agora (a escolhida pelo agente de foto, quando já decidiu)
-    const doBanco = fotoDoBanco(r.title);
     const fotoDoPost = pendente ? doBanco || fotoEscolhida(r.pkey) || r.image_url : r.image_url;
     const fotos = [...new Set([...(doBanco ? [doBanco] : []), ...(gal.get(r.pkey) || []), ...[r.image_url, fotoDoPost].filter((u): u is string => !!u && /^https?:/.test(u))])];
     return {
