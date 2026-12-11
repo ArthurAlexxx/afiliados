@@ -157,10 +157,10 @@ function entregarDoNicho(nicho: NichoFonteId, day: string): number {
     const pkey = normKey(it.pkey!);
     if (ja.get(jid, pkey, `${FONTE_PREFIXO}%`, day)) continue;
     const pos = (d.prepare("SELECT COALESCE(MAX(pos), -1) + 1 p FROM grade WHERE day = ? AND jid = ?").get(day, jid) as { p: number }).p;
-    // foto que o Arthur já deixou na Biblioteca: o post vem com ela, sem pedir a galeria ao ML
-    const manual = capaManual(pkey);
-    // perfume com foto limpa no banco (lib/bancofotos): sai com ela, sem pedir a galeria ao ML
-    const doBanco = manual ? null : fotoDoBanco(it.titulo || "");
+    // perfume com foto limpa no banco (lib/bancofotos): sai com ela, por cima da manual, sem pedir a galeria ao ML;
+    // senão a foto que o Arthur já deixou na Biblioteca
+    const doBanco = fotoDoBanco(it.titulo || "");
+    const manual = doBanco ? null : capaManual(pkey);
     d.prepare(
       `INSERT INTO grade (day, jid, pos, slot_at, pkey, title, source, de, por, pct, link, image_url, text, status)
        VALUES (?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'biblioteca')`,
@@ -171,6 +171,19 @@ function entregarDoNicho(nicho: NichoFonteId, day: string): number {
   }
   if (n) log("info", `Biblioteca: ${n} oferta(s) das fontes chegaram para enviar (${NICHOS_FONTE[nicho].nome})`);
   return n;
+}
+
+/**
+ * Arthur, 11/dez: perfume com foto do banco do RP PROMOS não precisa da aprovação dele. O pendente mais antigo com foto
+ * do banco sai sozinho (um por vez; quem chama respeita o respiro entre posts do grupo).
+ */
+export async function enviarProximoDoBanco(jid: string): Promise<boolean> {
+  const pend = db().prepare("SELECT id, title FROM grade WHERE jid = ? AND status = 'biblioteca' ORDER BY created_at, id").all(jid) as { id: number; title: string }[];
+  const alvo = pend.find((p) => fotoDoBanco(p.title));
+  if (!alvo) return false;
+  const r = await enviarDaBiblioteca(alvo.id);
+  if (!r.ok) log("warn", `Banco de fotos: não saiu "${alvo.title.slice(0, 50)}": ${r.error}`);
+  return r.ok;
 }
 
 /**
