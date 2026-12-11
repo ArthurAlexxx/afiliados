@@ -50,6 +50,7 @@ export function RodapeSite({ inicio = "" }: { inicio?: string }) {
           <nav className="s-rodape__cols" aria-label="Links do rodapé">
             <div>
               <h3>Grupos</h3>
+              <a href="/grupo/entrar">Estilo Masculino</a>
               <a href={`${inicio}#grupos`}>Casa (em breve)</a>
             </div>
             <div>
