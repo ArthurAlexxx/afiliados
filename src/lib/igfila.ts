@@ -3,7 +3,7 @@ import { getState, setState } from "./settings.ts";
 
 /**
  * Fila de geração dos vídeos (Arthur, 08/12): todo roteiro escrito entra aprovado na fila e o vídeo é gerado direto,
- * com a voz da Bea (ElevenLabs), sem prévia. O vídeo pronto espera o aceite do Arthur (ver igplan.ts).
+ * com a voz masculina (Marcio, ElevenLabs), sem prévia. O vídeo pronto espera o aceite do Arthur (ver igplan.ts).
  * No máximo 2 gerando ao mesmo tempo; os outros esperam, na ordem em que foram aprovados.
  *
  * Quem gera é uma sessão do Claude Code na nuvem (rotina "Gerador de vídeo do Instagram"), disparada pela API
@@ -91,7 +91,7 @@ async function disparar(r: FilaRow): Promise<boolean> {
     /* usa o id */
   }
   const refazer = r.erro?.startsWith("refazer") ? ` O Arthur pediu para refazer: "${r.erro.replace(/^refazer:\s*/, "")}".` : "";
-  const text = `Gerar o vídeo com a voz da Bea do item da pauta id=${r.id} ("${titulo}", post em ${r.data_post}).${refazer} Siga agente-instagram/GERAR-VIDEO.md só para este item.`;
+  const text = `Gerar o vídeo (voz masculina, caixa 3D) do item da pauta id=${r.id} ("${titulo}", post em ${r.data_post}).${refazer} Siga agente-instagram/GERAR-VIDEO.md só para este item.`;
   try {
     const res = await fetch(url, {
       method: "POST",

@@ -3,7 +3,7 @@
 Regra do Arthur (11/12, economia de tokens): nenhuma rotina roda de hora em hora nem de madrugada.
 O painel abre uma sessão do "Gerador de vídeo do Instagram" para **um item** quando ele entra na fila (`aprovado`)
 e o post é de hoje ou amanhã (`src/lib/igfila.ts`). Também é assim no **Refazer** do app: o item volta para a fila com
-`erro` = "refazer: motivo" e o painel dispara de novo. Estilo **caixa 3D** (`motor/caixa/README.md`), voz da Bea numa take só.
+`erro` = "refazer: motivo" e o painel dispara de novo. Estilo **caixa 3D** (`motor/caixa/README.md`), voz masculina (Marcio, ElevenLabs) numa take só. Regras de cena em `molde.md` (4 cenários fixos, física, perfume no pulso direito).
 Grupo: 2R Clube de Ofertas · Estilo Masculino (relógios e perfumes). Conteúdo de bebê é histórico, não usar.
 O vídeo sobe para o app do Arthur, que **aceita a postagem** ou pede para **refazer**. Nada sai sem o aceite dele.
 
@@ -11,7 +11,7 @@ O vídeo sobe para o app do Arthur, que **aceita a postagem** ou pede para **ref
 1. `PAINEL=https://painel-production-70761ccd.up.railway.app`, chamadas com `Authorization: Bearer $IG_AGENT_TOKEN`.
    Sem `IG_AGENT_TOKEN` ou sem `ELEVENLABS_API_KEY`: parar e dizer isso.
 2. Confirmar o item: `POST $PAINEL/api/instagram/plan {"action":"claim","id":"ID"}`. `id` null: terminar na hora.
-3. Ler `motor/caixa/README.md` e `licoes-videos-virais.md`. Abrir `contrato-api.md` e um exemplo de `motor/caixa/exemplos/`
+3. Ler `molde.md`, `motor/caixa/README.md` e `licoes-videos-virais.md`. Abrir `contrato-api.md` e um exemplo de `motor/caixa/exemplos/`
    só se precisar (economia: não ler tudo).
 4. Pedido de refazer (`erro` começando com "refazer:" ou "vídeo recusado:"): aplicar só o pedido e anotar a lição geral
    em `licoes-videos-virais.md`. Não mudar a história além disso.
@@ -33,7 +33,7 @@ O vídeo sobe para o app do Arthur, que **aceita a postagem** ou pede para **ref
 
 ## Se não der
 Falha que você não consegue resolver: `POST /api/instagram/plan {"action":"fail","id":"ID","motivo":"..."}` e terminar.
-Peça nova que faltou no kit: criar no `kit.js`/`pecas.js` (blocos, cores pastel) e documentar no README da caixa.
+Peça nova que faltou no kit: criar no `modelos.js`/`kit.js`/`pecas.js` (low poly, como as peças que já existem) e documentar no README da caixa.
 
 ## Ao terminar
 PR com as mudanças em `agente-instagram/` e merge na main. Uma linha em português: o vídeo que subiu (título e horário) ou o motivo da falha. Resolver a conversa.

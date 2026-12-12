@@ -48,9 +48,9 @@ type C = { id: string; text: string; username: string | null; user_id: string | 
 async function classify(items: C[]): Promise<Set<string>> {
   const key = getSettings().anthropicApiKey;
   if (!key || !items.length) return new Set();
-  const prompt = `Você modera os comentários do Instagram @achadinhos2r (achadinhos e ofertas para mamãe e bebê).
+  const prompt = `Você modera os comentários do Instagram @achadinhos2r (curiosidades e ofertas masculinas: perfume, relógio, moda, tênis e acessórios).
 Para cada comentário, diga se vale mandar uma DM com o link do nosso grupo de ofertas.
-Responda "sim" quando a pessoa gostou, elogiou, se interessou, perguntou preço/onde comprar/link, marcou uma amiga para ver, ou se identificou com o vídeo (ex.: "amei", "que lindo", "preciso disso", "muito bom", "kkkk verdade", "@fulana olha isso").
+Responda "sim" quando a pessoa gostou, elogiou, se interessou, perguntou preço/onde comprar/link, marcou um amigo para ver, ou se identificou com o vídeo (ex.: "amei", "que lindo", "preciso disso", "muito bom", "kkkk verdade", "@fulano olha isso").
 Responda "nao" para reclamação, crítica, ofensa, spam, propaganda de outra loja, pedido para parar, ou texto sem relação.
 
 Comentários:

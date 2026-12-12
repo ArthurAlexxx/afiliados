@@ -16,7 +16,7 @@ Arquivos que o agente lê sempre:
 5. Registrar as 7 pautas no calendário (status "ideia").
 
 > **Fluxo (Arthur, 06/12):** os roteiros nascem da engenharia reversa de Reels que deram certo (`referencias.md`).
-> Desde 09/12 o roteiro entra aprovado sozinho e o vídeo é gerado direto com a voz da Bea (fila de no máximo 2, `GERAR-VIDEO.md`).
+> Desde 09/12 o roteiro entra aprovado sozinho e o vídeo é gerado direto com a voz masculina (Marcio) (fila de no máximo 2, `GERAR-VIDEO.md`).
 > O vídeo pronto chega no app do Arthur, que aceita a postagem ou pede para refazer. Onde este manual diverge, vale a `ROTINA.md`.
 
 ## Rotina 2 · Diária: produção
@@ -24,7 +24,7 @@ Arquivos que o agente lê sempre:
 2. Escrever o registro completo: narração (take única, 55 a 70 s, gancho em 2ª pessoa escrito na cena 1, escalada em cadeia, o nosso grupo só como um momento no meio, final que fecha a história SEM chamada; o "comenta GRUPO" vai só na legenda do post; regras completas em formato-video-diario.md) e cenas usando só o que o motor sabe fazer.
 3. Revisar o registro contra cada lição de `licoes-videos-virais.md`, item por item.
 4. Prévia sem áudio, conferir os quadros (pés no chão, nada cortado, um destaque por vez, preços legíveis) e subir para o Arthur aprovar.
-5. Prévia aprovada: voz da Bea (take única), vídeo final, subir; o post já nasce agendado.
+5. Prévia aprovada: voz masculina (Marcio) (take única), vídeo final, subir; o post já nasce agendado.
 6. Se o Arthur reprovar ou corrigir algo, transformar a correção em uma lição nova em `licoes-videos-virais.md` (regra geral, não só "neste vídeo").
 7. Se faltar no motor um cenário, personagem ou ação que a história pede, **não improvisar**: anotar o pedido em `agente-instagram/motor/pedidos.md` e escolher outra história.
 

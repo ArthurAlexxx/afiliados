@@ -123,7 +123,7 @@ Endpoints:
 - O token do agente (`IG_AGENT_TOKEN`) abre: pauta, envio de vídeos e, só leitura, `/api/grade`, `/api/instagram/insights` e `/api/instagram/referencias*`.
 
 # Aceite do vídeo pronto (09/12, substitui a prévia sem áudio e a aprovação de roteiro)
-Regra do Arthur: os roteiros são aprovados sozinhos e o vídeo sai direto com a voz da Bea. O vídeo pronto chega no app para ele aceitar ou refazer. Nada sai sem o aceite.
+Regra do Arthur: os roteiros são aprovados sozinhos e o vídeo sai direto com a voz masculina (Marcio). O vídeo pronto chega no app para ele aceitar ou refazer. Nada sai sem o aceite.
 - Status da pauta: `ideia` → `aprovado` (fila) → `gerando` → `renderizado` (esperando o aceite) → `agendado` → `publicado` (+ `erro`, `recusado`). Não existem mais `previa`, `previa_aprovada`, `voz`, nem `etapa`, `previa_url` e `preview_video_id`.
 - `upsert` com status `roteiro` grava o item já como `aprovado` e a fila anda na hora. O agente não precisa chamar `approve`.
 - `POST /api/instagram/videos` com `planId` (sem `preview`): o vídeo com voz; o post nasce **sempre em rascunho** e o Arthur recebe um push "Vídeo pronto para aceitar". `preview=1` é recusado.

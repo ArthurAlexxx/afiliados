@@ -1,6 +1,0 @@
-<svg class="pr" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300"><g stroke="#4A2333" stroke-width="7" stroke-linejoin="round" stroke-linecap="round">
-<path d="M80 130 Q150 20 220 130" fill="none" stroke-width="12"/>
-<path d="M40 130 H260 L234 260 H66 Z" fill="#F4A3A8"/>
-<path d="M90 130 L100 260 M150 130 V260 M210 130 L200 260 M52 180 H248 M60 220 H240" fill="none" stroke-width="5"/>
-<circle cx="150" cy="128" r="16" fill="#fff"/>
-</g></svg>

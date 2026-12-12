@@ -53,7 +53,7 @@ Vale para os próximos roteiros (primeiro vídeo: "Você tá grávida", 09/12 12
 - No registro, `legenda_post` usa `\n\n` entre os blocos.
 
 ## Duração (Arthur, 08/12)
-- Os vídeos ficam por volta de **40 s** (com a voz da Bea). No roteiro, isso dá cerca de 100 a 110 palavras, incluindo a chamada.
+- Os vídeos ficam por volta de **40 s** (com a voz do Marcio). No roteiro, isso dá cerca de 100 a 110 palavras, incluindo a chamada.
   A prévia sem voz sai uns 15% mais longa que o final, porque o motor estima a fala devagar.
 - O grupo não tem tela própria: passa de leve no meio (notificação, celular de alguém) e volta no fim.
 

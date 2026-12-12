@@ -1,0 +1,37 @@
+{
+ "fim": 2.4,
+ "cores": {
+  "vermelho": [
+   "esfrega",
+   "esfregar",
+   "ninguém",
+   "esquenta",
+   "estraga",
+   "vapor"
+  ],
+  "verde": [
+   "hidratada",
+   "hidratante",
+   "circulação",
+   "secar",
+   "pulso",
+   "cotovelo",
+   "pescoço",
+   "ela"
+  ],
+  "azul": [
+   "perfumista",
+   "Boticário",
+   "Cesar",
+   "Veiga"
+  ],
+  "dourado": [
+   "primeiro",
+   "segundo",
+   "terceiro",
+   "achadinhos",
+   "separa"
+  ]
+ },
+ "ui": "<div class=\"ttl\" id=\"ttl\"><span class=\"a\">PERFUME QUE SOME</span><span class=\"b\">EM 1 HORA?</span></div><div class=\"stamp\" id=\"naoesf\"><span>NÃO ESFREGA</span></div><div class=\"tag\" id=\"saida\" style=\"left:110px;top:430px\">NOTAS DE SAÍDA 💨</div><div class=\"src\" id=\"src\"><span><i>i</i><span style=\"padding:0;box-shadow:none;display:block;background:none\"><b>O BOTICÁRIO</b><small>Cesar Veiga, perfumista</small></span></span></div><div class=\"chk\" id=\"chk\"><b>FIXAÇÃO</b><p class=\"v\" id=\"c1\">✓ hidratante</p><p class=\"v\" id=\"c2\">✓ pulso · cotovelo · pescoço</p><p class=\"v\" id=\"c3\">✓ deixa secar</p></div><div class=\"stamp\" id=\"vapor\" style=\"top:470px\"><span>VAPOR ESTRAGA</span></div><div class=\"ok\" id=\"gaveta\" style=\"top:330px\"><span>✓ GAVETA DO QUARTO</span></div><div class=\"bal\" id=\"bbia\" style=\"left:0;right:0;margin:0 auto;width:fit-content;top:360px\">que perfume é esse? 😍</div>"
+}
