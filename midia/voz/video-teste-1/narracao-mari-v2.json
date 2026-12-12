@@ -1,0 +1,672 @@
+{
+ "arquivo": "narracao-mari-v2.wav",
+ "motor": "faster-whisper large-v3 (modelo do VoiceStudio), word_timestamps",
+ "idioma": "pt",
+ "duracao_s": 34.101,
+ "texto": "Ela pediu para o marido comprar a fralda Erro número 1 Ele voltou duas horas depois, todo orgulhoso Com fralda RN O bebê usa XG Ela mandou voltar, dessa vez ele acertou o tamanho Mas pagou R$197 no pacote Erro número 2 Na terceira vez ela não mandou o marido Mandou o link do grupo A mesma Huggies XG Por R$145 R$52 de volta no bolso E o marido? Agora ele só carrega o pacote? Comenta a grupo que eu te mando o link E marca o pai que já passou por isso",
+ "palavras": [
+  {
+   "palavra": "Ela",
+   "inicio": 0.0,
+   "fim": 0.32,
+   "confianca": 0.624
+  },
+  {
+   "palavra": "pediu",
+   "inicio": 0.32,
+   "fim": 0.64,
+   "confianca": 0.997
+  },
+  {
+   "palavra": "para",
+   "inicio": 0.64,
+   "fim": 0.72,
+   "confianca": 0.386
+  },
+  {
+   "palavra": "o",
+   "inicio": 0.72,
+   "fim": 0.8,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "marido",
+   "inicio": 0.8,
+   "fim": 1.08,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "comprar",
+   "inicio": 1.08,
+   "fim": 1.28,
+   "confianca": 0.987
+  },
+  {
+   "palavra": "a",
+   "inicio": 1.28,
+   "fim": 1.42,
+   "confianca": 0.746
+  },
+  {
+   "palavra": "fralda",
+   "inicio": 1.42,
+   "fim": 1.82,
+   "confianca": 0.999
+  },
+  {
+   "palavra": "Erro",
+   "inicio": 1.82,
+   "fim": 2.54,
+   "confianca": 0.718
+  },
+  {
+   "palavra": "número",
+   "inicio": 2.54,
+   "fim": 2.7,
+   "confianca": 0.986
+  },
+  {
+   "palavra": "1",
+   "inicio": 2.7,
+   "fim": 3.02,
+   "confianca": 0.729
+  },
+  {
+   "palavra": "Ele",
+   "inicio": 3.02,
+   "fim": 3.92,
+   "confianca": 0.974
+  },
+  {
+   "palavra": "voltou",
+   "inicio": 3.92,
+   "fim": 4.3,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "duas",
+   "inicio": 4.3,
+   "fim": 4.48,
+   "confianca": 0.78
+  },
+  {
+   "palavra": "horas",
+   "inicio": 4.48,
+   "fim": 4.8,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "depois,",
+   "inicio": 4.8,
+   "fim": 5.02,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "todo",
+   "inicio": 5.18,
+   "fim": 5.36,
+   "confianca": 0.999
+  },
+  {
+   "palavra": "orgulhoso",
+   "inicio": 5.36,
+   "fim": 5.92,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "Com",
+   "inicio": 5.92,
+   "fim": 6.04,
+   "confianca": 0.52
+  },
+  {
+   "palavra": "fralda",
+   "inicio": 6.04,
+   "fim": 6.48,
+   "confianca": 0.99
+  },
+  {
+   "palavra": "RN",
+   "inicio": 6.48,
+   "fim": 6.66,
+   "confianca": 0.991
+  },
+  {
+   "palavra": "O",
+   "inicio": 6.66,
+   "fim": 7.34,
+   "confianca": 0.928
+  },
+  {
+   "palavra": "bebê",
+   "inicio": 7.34,
+   "fim": 7.82,
+   "confianca": 0.999
+  },
+  {
+   "palavra": "usa",
+   "inicio": 7.82,
+   "fim": 7.98,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "XG",
+   "inicio": 7.98,
+   "fim": 8.46,
+   "confianca": 0.982
+  },
+  {
+   "palavra": "Ela",
+   "inicio": 8.46,
+   "fim": 9.34,
+   "confianca": 0.996
+  },
+  {
+   "palavra": "mandou",
+   "inicio": 9.34,
+   "fim": 9.64,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "voltar,",
+   "inicio": 9.64,
+   "fim": 9.88,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "dessa",
+   "inicio": 10.14,
+   "fim": 10.58,
+   "confianca": 0.999
+  },
+  {
+   "palavra": "vez",
+   "inicio": 10.58,
+   "fim": 10.96,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "ele",
+   "inicio": 10.96,
+   "fim": 11.14,
+   "confianca": 0.964
+  },
+  {
+   "palavra": "acertou",
+   "inicio": 11.14,
+   "fim": 11.64,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "o",
+   "inicio": 11.64,
+   "fim": 11.72,
+   "confianca": 0.991
+  },
+  {
+   "palavra": "tamanho",
+   "inicio": 11.72,
+   "fim": 11.94,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "Mas",
+   "inicio": 11.94,
+   "fim": 12.4,
+   "confianca": 0.999
+  },
+  {
+   "palavra": "pagou",
+   "inicio": 12.4,
+   "fim": 12.8,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "R",
+   "inicio": 12.8,
+   "fim": 13.06,
+   "confianca": 0.577
+  },
+  {
+   "palavra": "$197",
+   "inicio": 13.06,
+   "fim": 13.84,
+   "confianca": 0.97
+  },
+  {
+   "palavra": "no",
+   "inicio": 13.84,
+   "fim": 14.44,
+   "confianca": 0.576
+  },
+  {
+   "palavra": "pacote",
+   "inicio": 14.44,
+   "fim": 14.9,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "Erro",
+   "inicio": 14.9,
+   "fim": 15.66,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "número",
+   "inicio": 15.66,
+   "fim": 15.84,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "2",
+   "inicio": 15.84,
+   "fim": 16.16,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "Na",
+   "inicio": 16.16,
+   "fim": 16.78,
+   "confianca": 0.966
+  },
+  {
+   "palavra": "terceira",
+   "inicio": 16.78,
+   "fim": 17.16,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "vez",
+   "inicio": 17.16,
+   "fim": 17.36,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "ela",
+   "inicio": 17.36,
+   "fim": 17.56,
+   "confianca": 0.945
+  },
+  {
+   "palavra": "não",
+   "inicio": 17.56,
+   "fim": 17.72,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "mandou",
+   "inicio": 17.72,
+   "fim": 17.98,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "o",
+   "inicio": 17.98,
+   "fim": 18.06,
+   "confianca": 0.998
+  },
+  {
+   "palavra": "marido",
+   "inicio": 18.06,
+   "fim": 18.34,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "Mandou",
+   "inicio": 18.34,
+   "fim": 18.86,
+   "confianca": 0.998
+  },
+  {
+   "palavra": "o",
+   "inicio": 18.86,
+   "fim": 19.4,
+   "confianca": 0.991
+  },
+  {
+   "palavra": "link",
+   "inicio": 19.4,
+   "fim": 19.58,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "do",
+   "inicio": 19.58,
+   "fim": 19.74,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "grupo",
+   "inicio": 19.74,
+   "fim": 19.94,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "A",
+   "inicio": 19.94,
+   "fim": 20.5,
+   "confianca": 0.999
+  },
+  {
+   "palavra": "mesma",
+   "inicio": 20.5,
+   "fim": 20.9,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "Huggies",
+   "inicio": 20.9,
+   "fim": 21.2,
+   "confianca": 0.68
+  },
+  {
+   "palavra": "XG",
+   "inicio": 21.2,
+   "fim": 21.58,
+   "confianca": 0.792
+  },
+  {
+   "palavra": "Por",
+   "inicio": 21.58,
+   "fim": 21.84,
+   "confianca": 0.371
+  },
+  {
+   "palavra": "R",
+   "inicio": 21.84,
+   "fim": 22.02,
+   "confianca": 0.995
+  },
+  {
+   "palavra": "$145",
+   "inicio": 22.02,
+   "fim": 22.82,
+   "confianca": 0.999
+  },
+  {
+   "palavra": "R",
+   "inicio": 22.82,
+   "fim": 23.54,
+   "confianca": 0.977
+  },
+  {
+   "palavra": "$52",
+   "inicio": 23.54,
+   "fim": 25.34,
+   "confianca": 0.998
+  },
+  {
+   "palavra": "de",
+   "inicio": 25.34,
+   "fim": 25.9,
+   "confianca": 0.937
+  },
+  {
+   "palavra": "volta",
+   "inicio": 25.9,
+   "fim": 26.12,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "no",
+   "inicio": 26.12,
+   "fim": 26.28,
+   "confianca": 0.989
+  },
+  {
+   "palavra": "bolso",
+   "inicio": 26.28,
+   "fim": 26.68,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "E",
+   "inicio": 26.68,
+   "fim": 27.22,
+   "confianca": 0.999
+  },
+  {
+   "palavra": "o",
+   "inicio": 27.22,
+   "fim": 27.28,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "marido?",
+   "inicio": 27.28,
+   "fim": 27.6,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "Agora",
+   "inicio": 28.58,
+   "fim": 28.94,
+   "confianca": 0.967
+  },
+  {
+   "palavra": "ele",
+   "inicio": 28.94,
+   "fim": 29.14,
+   "confianca": 0.979
+  },
+  {
+   "palavra": "só",
+   "inicio": 29.14,
+   "fim": 29.32,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "carrega",
+   "inicio": 29.32,
+   "fim": 29.68,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "o",
+   "inicio": 29.68,
+   "fim": 29.68,
+   "confianca": 0.998
+  },
+  {
+   "palavra": "pacote?",
+   "inicio": 29.68,
+   "fim": 30.08,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "Comenta",
+   "inicio": 30.8,
+   "fim": 31.16,
+   "confianca": 0.999
+  },
+  {
+   "palavra": "a",
+   "inicio": 31.16,
+   "fim": 31.18,
+   "confianca": 0.582
+  },
+  {
+   "palavra": "grupo",
+   "inicio": 31.18,
+   "fim": 31.32,
+   "confianca": 0.953
+  },
+  {
+   "palavra": "que",
+   "inicio": 31.32,
+   "fim": 31.5,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "eu",
+   "inicio": 31.5,
+   "fim": 31.54,
+   "confianca": 0.999
+  },
+  {
+   "palavra": "te",
+   "inicio": 31.54,
+   "fim": 31.62,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "mando",
+   "inicio": 31.62,
+   "fim": 31.82,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "o",
+   "inicio": 31.82,
+   "fim": 31.84,
+   "confianca": 0.994
+  },
+  {
+   "palavra": "link",
+   "inicio": 31.84,
+   "fim": 31.98,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "E",
+   "inicio": 31.98,
+   "fim": 32.44,
+   "confianca": 0.033
+  },
+  {
+   "palavra": "marca",
+   "inicio": 32.44,
+   "fim": 32.72,
+   "confianca": 0.998
+  },
+  {
+   "palavra": "o",
+   "inicio": 32.72,
+   "fim": 32.84,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "pai",
+   "inicio": 32.84,
+   "fim": 33.02,
+   "confianca": 0.999
+  },
+  {
+   "palavra": "que",
+   "inicio": 33.02,
+   "fim": 33.18,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "já",
+   "inicio": 33.18,
+   "fim": 33.28,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "passou",
+   "inicio": 33.28,
+   "fim": 33.5,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "por",
+   "inicio": 33.5,
+   "fim": 33.66,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "isso",
+   "inicio": 33.66,
+   "fim": 33.86,
+   "confianca": 1.0
+  }
+ ],
+ "frases": [
+  {
+   "inicio": 0.0,
+   "fim": 1.82,
+   "texto": "Ela pediu para o marido comprar a fralda"
+  },
+  {
+   "inicio": 1.82,
+   "fim": 3.02,
+   "texto": "Erro número 1"
+  },
+  {
+   "inicio": 3.02,
+   "fim": 5.92,
+   "texto": "Ele voltou duas horas depois, todo orgulhoso"
+  },
+  {
+   "inicio": 5.92,
+   "fim": 6.66,
+   "texto": "Com fralda RN"
+  },
+  {
+   "inicio": 6.66,
+   "fim": 8.46,
+   "texto": "O bebê usa XG"
+  },
+  {
+   "inicio": 8.46,
+   "fim": 11.94,
+   "texto": "Ela mandou voltar, dessa vez ele acertou o tamanho"
+  },
+  {
+   "inicio": 11.94,
+   "fim": 14.9,
+   "texto": "Mas pagou R$197 no pacote"
+  },
+  {
+   "inicio": 14.9,
+   "fim": 16.16,
+   "texto": "Erro número 2"
+  },
+  {
+   "inicio": 16.16,
+   "fim": 18.34,
+   "texto": "Na terceira vez ela não mandou o marido"
+  },
+  {
+   "inicio": 18.34,
+   "fim": 19.94,
+   "texto": "Mandou o link do grupo"
+  },
+  {
+   "inicio": 19.94,
+   "fim": 21.58,
+   "texto": "A mesma Huggies XG"
+  },
+  {
+   "inicio": 21.58,
+   "fim": 22.82,
+   "texto": "Por R$145"
+  },
+  {
+   "inicio": 22.82,
+   "fim": 26.68,
+   "texto": "R$52 de volta no bolso"
+  },
+  {
+   "inicio": 26.68,
+   "fim": 27.6,
+   "texto": "E o marido?"
+  },
+  {
+   "inicio": 28.58,
+   "fim": 30.08,
+   "texto": "Agora ele só carrega o pacote?"
+  },
+  {
+   "inicio": 30.8,
+   "fim": 31.98,
+   "texto": "Comenta a grupo que eu te mando o link"
+  },
+  {
+   "inicio": 31.98,
+   "fim": 33.86,
+   "texto": "E marca o pai que já passou por isso"
+  }
+ ]
+}
