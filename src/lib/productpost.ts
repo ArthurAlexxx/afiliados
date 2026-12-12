@@ -6,12 +6,12 @@
 import fs from "node:fs";
 import sharp from "sharp";
 import { arquivoDaCena } from "./cenas.ts";
+import { arquivoNosso } from "./bancofotos.ts";
 import { db } from "./db.ts";
 import { Evolution } from "./evolution.ts";
 import { getSettings, type Settings } from "./settings.ts";
 import { parsePromo } from "./parser.ts";
-import { BABY_BRAND } from "./telegram.ts";
-import { logoDoNicho, nichoDoPapel, NICHOS_FONTE } from "./nichosfonte.ts";
+import { logoDoNicho, nichoDoPapel } from "./nichosfonte.ts";
 
 /** Põe "📉 Baixou X%" na primeira linha, se ainda não tiver. */
 export function withBaixou(text: string, pct: number | null): string {
@@ -25,8 +25,8 @@ const FOTO_FONTE = "fonte:";
 export const fotoDaFonte = (jid: string, msgId: string) => `${FOTO_FONTE}${jid}/${msgId}`;
 
 /**
- * Foto do post: a da mensagem da fonte (baixada do WhatsApp), a grande do mlstatic (a pequena vem comprida e o WhatsApp amplia) ou uma foto de cena nossa,
- * guardada no volume (lib/cenas). Nunca baixa de outro endereço.
+ * Foto do post: a da mensagem da fonte (baixada do WhatsApp), a grande do mlstatic (a pequena vem comprida e o WhatsApp amplia) ou uma foto nossa
+ * guardada no volume (cena da Biblioteca em lib/cenas, banco de perfumes em lib/bancofotos). Nunca baixa de outro endereço.
  */
 export async function fetchPostPhoto(imageUrl: string): Promise<Buffer> {
   if (imageUrl.startsWith(FOTO_FONTE)) {
@@ -36,12 +36,12 @@ export async function fetchPostPhoto(imageUrl: string): Promise<Buffer> {
     if (!r.base64) throw new Error("imagem: a mensagem da fonte não tem foto para baixar");
     return Buffer.from(r.base64, "base64");
   }
-  const cena = arquivoDaCena(imageUrl);
-  if (cena) {
-    if (!fs.existsSync(cena)) throw new Error("imagem: foto de cena não encontrada");
-    return fs.readFileSync(cena);
+  const nossa = arquivoNosso(imageUrl);
+  if (nossa) {
+    if (!fs.existsSync(nossa)) throw new Error("imagem: foto nossa não encontrada");
+    return fs.readFileSync(nossa);
   }
-  if (!/^https:\/\/http2\.mlstatic\.com\//.test(imageUrl)) throw new Error("imagem só do mlstatic ou de cena");
+  if (!/^https:\/\/http2\.mlstatic\.com\//.test(imageUrl)) throw new Error("imagem só do mlstatic ou nossa (cena, banco)");
   const big = imageUrl.replace(/D_NQ_NP_(?!2X_)/, "D_NQ_NP_2X_").replace(/-[A-Z]\.(webp|jpg|jpeg|png)$/i, "-F.jpg");
   try {
     const img = await fetch(big, { signal: AbortSignal.timeout(15000) }).then((r) => (r.ok ? r : fetch(imageUrl, { signal: AbortSignal.timeout(15000) })));
@@ -170,15 +170,23 @@ export async function quadradoCheio(raw: Buffer, size = 1080): Promise<Buffer> {
     .toBuffer();
 }
 
-/** Foto do post com as etiquetas do grupo (a mesma que vai para o WhatsApp). */
-export async function brandedPostPhoto(jid: string, raw: Buffer, pct: number | null, s: Settings = getSettings()): Promise<Buffer> {
+/**
+ * Foto do post com as etiquetas do grupo (a mesma que vai para o WhatsApp). `enquadrada`: a foto já é o quadrado que o
+ * Arthur enquadrou na Biblioteca (lib/cenas) e entra como está, sem o corte automático (Arthur, 10/dez).
+ */
+export async function brandedPostPhoto(jid: string, raw: Buffer, pct: number | null, s: Settings = getSettings(), enquadrada = false): Promise<Buffer> {
   const g = db().prepare("SELECT role, name FROM groups WHERE jid = ?").get(jid) as { role: string; name: string } | undefined;
-  // cada nicho com a sua logo na marca d'água (Mamãe & Bebê, Acessórios Masculinos); grupo com "bebê" no nome é do bebê
-  const nicho = nichoDoPapel(g?.role) || (/beb[êe]/i.test(g?.name || "") ? NICHOS_FONTE.bebe : null);
+  // cada nicho com a sua logo na marca d'água
+  const nicho = nichoDoPapel(g?.role);
   // sempre quadrada antes das etiquetas; no nicho com foto cheia, o produto ocupa o quadrado todo
-  raw = nicho?.fotoCheia ? await quadradoCheio(raw) : await quadradoDoGrupo(raw);
+  raw = enquadrada ? await sharp(raw, { failOn: "none" }).resize(1080, 1080, { fit: "fill" }).png().toBuffer() : nicho?.fotoCheia ? await quadradoCheio(raw) : await quadradoDoGrupo(raw);
   const { brand } = await import("./curation.ts");
-  return brand(raw, pct, s, "bold", null, nicho ? logoDoNicho(nicho) : null, nicho ? BABY_BRAND : null, true);
+  return brand(raw, pct, s, "bold", null, nicho ? logoDoNicho(nicho) : null, nicho?.marca ?? null, true);
+}
+
+/** Baixa a foto do post (fetchPostPhoto) e põe as etiquetas do grupo; foto enquadrada na Biblioteca entra sem corte automático. */
+export async function fotoDoPost(jid: string, imageUrl: string, pct: number | null, s: Settings = getSettings()): Promise<Buffer> {
+  return brandedPostPhoto(jid, await fetchPostPhoto(imageUrl), pct, s, !!arquivoDaCena(imageUrl));
 }
 
 export async function sendProductPost(
@@ -191,8 +199,7 @@ export async function sendProductPost(
   const pct = Number(opts.discountPct) || Number(parsePromo(text || "").desconto_pct) || null;
   const caption = withBaixou(text, pct);
   if (opts.imageUrl) {
-    const raw = await fetchPostPhoto(opts.imageUrl);
-    const sq = opts.brand !== false ? await brandedPostPhoto(jid, raw, pct, s) : await sharp(await quadradoDoGrupo(raw)).jpeg({ quality: 88 }).toBuffer();
+    const sq = opts.brand !== false ? await fotoDoPost(jid, opts.imageUrl, pct, s) : await sharp(await quadradoDoGrupo(await fetchPostPhoto(opts.imageUrl))).jpeg({ quality: 88 }).toBuffer();
     await evo.sendImage(jid, sq.toString("base64"), "image/jpeg", caption || "");
     return { image: true };
   }

@@ -3,12 +3,13 @@ import { getState, setState } from "./settings.ts";
 
 /**
  * Fila de geração dos vídeos (Arthur, 08/12): todo roteiro escrito entra aprovado na fila e o vídeo é gerado direto,
- * com a voz da Bea (ElevenLabs), sem prévia. O vídeo pronto espera o aceite do Arthur (ver igplan.ts).
+ * com a voz masculina (Marcio, ElevenLabs), sem prévia. O vídeo pronto espera o aceite do Arthur (ver igplan.ts).
  * No máximo 2 gerando ao mesmo tempo; os outros esperam, na ordem em que foram aprovados.
  *
  * Quem gera é uma sessão do Claude Code na nuvem (rotina "Gerador de vídeo do Instagram"), disparada pela API
  * de rotinas (IG_VIDEO_ROUTINE_URL + IG_VIDEO_ROUTINE_TOKEN no Railway). Cada disparo leva o id de um item.
- * Sem essas variáveis, a fila só anda quando o agente agendado pega itens com a ação "claim".
+ * Economia (Arthur, 11/12): nenhuma rotina roda de hora em hora nem de madrugada; uma sessão só abre quando há
+ * item na fila, e só para vídeos de hoje e amanhã (os da semana esperam a véspera, com o preço da oferta mais perto do post).
  *
  * aprovado (na fila) → gerando → renderizado (esperando o aceite)
  * erro: o agente desistiu ou 2 tentativas sem terminar.
@@ -33,10 +34,20 @@ function gerandoAgora(): number {
   return (db().prepare("SELECT COUNT(*) n FROM ig_plan WHERE status = 'gerando'").get() as { n: number }).n;
 }
 
+const JANELA_DIAS = 1; // gera hoje e amanhã (data de Brasília)
+function ateData(): string {
+  const amanha = new Date(Date.now() + JANELA_DIAS * 86400_000);
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(amanha);
+}
+
 function proximos(n: number): FilaRow[] {
   return db()
-    .prepare(`SELECT id, status, data_post, data_json, erro, aprovado_em, gerando_desde, tentativas FROM ig_plan WHERE status = 'aprovado' ORDER BY COALESCE(aprovado_em, updated_at), data_post LIMIT ?`)
-    .all(n) as FilaRow[];
+    .prepare(
+      `SELECT id, status, data_post, data_json, erro, aprovado_em, gerando_desde, tentativas FROM ig_plan
+       WHERE status = 'aprovado' AND (data_post IS NULL OR substr(data_post, 1, 10) <= ?)
+       ORDER BY data_post, COALESCE(aprovado_em, updated_at) LIMIT ?`,
+    )
+    .all(ateData(), n) as FilaRow[];
 }
 
 function marcarGerando(id: string) {
@@ -80,7 +91,7 @@ async function disparar(r: FilaRow): Promise<boolean> {
     /* usa o id */
   }
   const refazer = r.erro?.startsWith("refazer") ? ` O Arthur pediu para refazer: "${r.erro.replace(/^refazer:\s*/, "")}".` : "";
-  const text = `Gerar o vídeo com a voz da Bea do item da pauta id=${r.id} ("${titulo}", post em ${r.data_post}).${refazer} Siga agente-instagram/GERAR-VIDEO.md só para este item.`;
+  const text = `Gerar o vídeo (voz masculina, caixa 3D) do item da pauta id=${r.id} ("${titulo}", post em ${r.data_post}).${refazer} Siga agente-instagram/GERAR-VIDEO.md só para este item.`;
   try {
     const res = await fetch(url, {
       method: "POST",

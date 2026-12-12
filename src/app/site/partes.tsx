@@ -34,7 +34,7 @@ export function IconeWhats() {
 }
 
 /** Rodapé claro em caixa arredondada (como o da referência). `inicio` = caminho da home ("" na própria home). */
-export function RodapeSite({ inicio = "", bebe }: { inicio?: string; bebe?: string }) {
+export function RodapeSite({ inicio = "" }: { inicio?: string }) {
   return (
     <footer className="s-rodape">
       <div className="s-wrap">
@@ -50,7 +50,7 @@ export function RodapeSite({ inicio = "", bebe }: { inicio?: string; bebe?: stri
           <nav className="s-rodape__cols" aria-label="Links do rodapé">
             <div>
               <h3>Grupos</h3>
-              <a href={bebe ?? `${inicio}#grupos`}>Mamãe & Bebê</a>
+              <a href="/grupo/entrar">Estilo Masculino</a>
               <a href={`${inicio}#grupos`}>Casa (em breve)</a>
             </div>
             <div>
@@ -65,8 +65,6 @@ export function RodapeSite({ inicio = "", bebe }: { inicio?: string; bebe?: stri
               <h3>Ajuda</h3>
               <a href={`${inicio}#duvidas`}>Dúvidas</a>
               <a href="/privacidade">Privacidade</a>
-              {/* vitrine indexável (SEO): na coluna que tinha 2 links, então o rodapé não muda de altura */}
-              <a href={`${bebe ?? "https://mamaebebe.achadinhos2r.com.br"}/ofertas`}>Ofertas de bebê</a>
             </div>
           </nav>
         </div>

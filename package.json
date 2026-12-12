@@ -7,7 +7,10 @@
     "build": "next build",
     "start": "next start",
     "lint": "tsc --noEmit",
-    "test": "node --experimental-strip-types --no-warnings scripts/test-pipeline.ts"
+    "test": "node --experimental-strip-types --no-warnings scripts/test-pipeline.ts",
+    "test:repeticao": "DATA_DIR=/tmp/repeticao node --experimental-transform-types --no-warnings scripts/test-repeticao.ts",
+    "test:foto-pronta": "DATA_DIR=/tmp/foto-pronta node --experimental-transform-types --no-warnings scripts/test-foto-pronta.ts",
+    "test:relogio-sem-troca": "DATA_DIR=/tmp/relogio-sem-troca node --experimental-transform-types --no-warnings scripts/test-relogio-sem-troca.ts"
   },
   "engines": {
     "node": ">=22.13"

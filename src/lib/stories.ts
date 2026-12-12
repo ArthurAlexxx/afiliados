@@ -1,25 +1,39 @@
 /**
- * Stories automáticos (Arthur, 06/dez): 20 stories por dia no Instagram da Achadinhos 2R · Mamãe & Bebê,
- * com as ofertas da grade do dia, das 8h às 22h, um de cada vez no seu horário (nunca vários juntos).
+ * Stories automáticos (Arthur, 06/dez; refeito em 11/dez: "100% stories agora deve ser voltado ao grupo masculino"):
+ * 20 stories por dia no Instagram, todos com ofertas que já saíram no grupo 2R Clube de Ofertas · Estilo Masculino,
+ * das 8h às 22h, um de cada vez no seu horário (nunca vários juntos). Um modelo só, o Neon (storycard).
  *
- * - O plano do dia é gravado na tabela ig_stories na primeira volta do dia (as ofertas ficam fixas).
- * - No dia em que o robô foi ligado, os horários que já tinham passado ficam como "marcado" (Arthur: começa agora).
+ * - Só relógios e perfumes (Arthur, 11/dez: "sem roupas, meias, bonés e etc"; tênis fora por enquanto).
+ * - O plano do dia (os 20 horários) é gravado na tabela ig_stories na primeira volta do dia. A oferta de cada story é
+ *   escolhida na hora de publicar: a mais recente do grupo que ainda não virou story, então o story acompanha o grupo
+ *   (as ofertas vão ao grupo pela Biblioteca, ao longo do dia).
+ * - No dia em que o robô foi ligado, os horários que já tinham passado ficam como "marcado".
  * - Publicação pela API oficial (media_type=STORIES, image_url com link assinado do domínio do painel).
  * - Horários sorteados com pelo menos 25 min entre dois; painel fora do ar: horário que passou de 30 min é pulado
  *   e, mesmo atrasado, nunca saem dois com menos de 20 min.
- * - A API não põe figurinha de link: a arte manda tocar no link da bio (o app não tem acesso avançado para responder DM de story).
+ * - A API não põe figurinha de link: a arte manda tocar no link da bio.
  */
 import fs from "node:fs";
 import path from "node:path";
+import { fotoDoBanco } from "./bancofotos.ts";
 import { db, log } from "./db.ts";
 import { getState, setState } from "./settings.ts";
 import { localToDate, todayTz } from "./grade.ts";
-import { overlayCard, storyCard, type OverlaySpot, type StoryInput, type StoryModel, type StoryOffer } from "./storycard.ts";
+import { masculinoTenisLigado, TENIS } from "./nichofiltro.ts";
+import { motivoNacional } from "./origemperfume.ts";
+import { grupoDoNicho, NICHOS_FONTE } from "./nichosfonte.ts";
+import { overlayCard, storyCard, type OverlaySpot, type StoryInput, type StoryOffer } from "./storycard.ts";
 
 export type DayOffer = StoryOffer & { key: string; link?: string | null; image?: string | null };
 
 const LATE_MAX_MS = 30 * 60e3;
 const MIN_GAP_MS = 20 * 60e3;
+export const STORIES_POR_DIA = 20;
+/** Ofertas do grupo que podem virar story: as que saíram nos últimos dias. */
+const JANELA_DIAS = 3;
+/** Só o que o grupo masculino tem agora (Arthur, 11/dez): relógio e perfume; tênis só com a chave "Aceitar tênis" ligada. */
+const TEMA = /rel[óo]gio|smart ?watch|smart ?band|perfume|parfum|col[ôo]nia|eau de (parfum|toilette)|body splash|\bedp\b|\bedt\b/i;
+const temaDoStory = (titulo: string) => TEMA.test(titulo) || (masculinoTenisLigado() && TENIS.test(titulo));
 
 function ensure() {
   db().exec(`CREATE TABLE IF NOT EXISTS ig_stories (
@@ -41,56 +55,71 @@ function ensure() {
   )`);
 }
 
-/* ---------------- ofertas e plano ---------------- */
+/* ---------------- ofertas ---------------- */
 
-/** Ofertas do dia: a grade de hoje (todos os grupos, sem repetir produto), as de maior desconto primeiro. */
-export function dayOffers(day = todayTz()): { day: string; source: "grade" | "exemplo"; offers: DayOffer[] } {
-  type R = { pkey: string; title: string; de: number | null; por: number | null; pct: number | null; image_url: string | null; store: string | null; link: string | null; cover: string | null };
-  const sql = `SELECT g.pkey, g.title, g.de, g.por, g.pct, g.image_url, g.store, g.link, c.url AS cover
-       FROM grade g LEFT JOIN grade_cover c ON c.pkey = g.pkey WHERE g.day = ? AND g.por > 0 ORDER BY g.id`;
-  let use = day;
-  let rows = db().prepare(sql).all(use) as R[];
-  if (!rows.length) {
-    const last = db().prepare("SELECT MAX(day) AS d FROM grade WHERE day <= ?").get(day) as { d: string | null };
-    if (last?.d) {
-      use = last.d;
-      rows = db().prepare(sql).all(use) as R[];
-    }
-  }
+/** O grupo dos stories: o nosso grupo do nicho masculino. */
+export const storiesGrupo = () => grupoDoNicho(NICHOS_FONTE.masculino);
+
+/**
+ * Ofertas que já saíram no grupo masculino nos últimos dias (as mais recentes primeiro), só do tema do grupo,
+ * sem repetir o produto. Arthur, 11/dez: "os stories só devem sair com os produtos que alterei a foto" e "a foto do
+ * RP PROMOS passa por cima da manual": só entra produto com foto do banco do RP PROMOS (vale mais) ou com a foto que ele
+ * deixou à mão na Biblioteca (grade_cover by 'arthur' ou 'cena'), e a story usa essa foto.
+ */
+export function groupOffers(): DayOffer[] {
+  const g = storiesGrupo();
+  if (!g) return [];
+  type R = { pkey: string; title: string; de: number | null; por: number | null; pct: number | null; store: string | null; link: string | null; cover: string | null };
+  const rows = db()
+    .prepare(
+      `SELECT g.pkey, g.title, g.de, g.por, g.pct, g.store, g.link, c.url AS cover
+         FROM grade g LEFT JOIN grade_cover c ON c.pkey = g.pkey AND c.by IN ('arthur', 'cena')
+        WHERE g.jid = ? AND g.status = 'sent' AND g.por > 0 AND g.sent_at >= datetime('now', ?)
+        ORDER BY g.sent_at DESC`,
+    )
+    .all(g.jid, `-${JANELA_DIAS} days`) as R[];
   const seen = new Set<string>();
-  let offers: DayOffer[] = [];
+  const out: DayOffer[] = [];
   for (const r of rows) {
-    if (seen.has(r.pkey) || !r.por) continue;
+    const image = fotoDoBanco(r.title) || r.cover;
+    if (!r.por || !image || !temaDoStory(r.title) || motivoNacional(r.pkey, r.title)) continue;
+    const k = r.title.toLowerCase().normalize("NFD").replace(/[^a-z0-9 ]/g, "").split(" ").slice(0, 5).join(" ");
+    if (seen.has(r.pkey) || seen.has(k)) continue;
     seen.add(r.pkey);
-    offers.push({ key: r.pkey, title: r.title, de: r.de, por: r.por, pct: r.pct, image: r.cover || r.image_url, store: r.store, link: r.link });
+    seen.add(k);
+    out.push({ key: r.pkey, title: r.title, de: r.de, por: r.por, pct: r.pct, image, store: r.store, link: r.link });
   }
-  let source: "grade" | "exemplo" = "grade";
-  if (!offers.length) {
-    // painel sem grade (ex.: rodando local): a lista da mineração que vem junto do código
-    source = "exemplo";
-    const dir = path.join(/*turbopackIgnore: true*/ process.cwd(), "public", "grade-seed");
-    const f = fs.existsSync(dir) ? fs.readdirSync(dir).filter((x) => x.endsWith(".json")).sort().pop() : null;
-    const list = f ? (JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")) as { key?: string; title: string; de?: number; por?: number; pct?: number; image?: string; store?: string; link?: string }[]) : [];
-    offers = list.filter((x) => x.por).map((x, i) => ({ key: x.key || String(i), title: x.title, de: x.de, por: x.por!, pct: x.pct, image: x.image, store: x.store, link: x.link }));
-    use = f ? f.replace(".json", "") : day;
-  }
-  // com foto e desconto de verdade primeiro; o mesmo produto em outra cor/estampa sai uma vez só
-  offers.sort((a, b) => Number(Boolean(b.image)) - Number(Boolean(a.image)) || (b.pct || 0) - (a.pct || 0));
-  const base = new Set<string>();
-  offers = offers.filter((o) => {
-    const k = o.title.toLowerCase().normalize("NFD").replace(/[^a-z0-9 ]/g, "").split(" ").slice(0, 5).join(" ");
-    if (base.has(k)) return false;
-    base.add(k);
-    return true;
-  });
-  return { day: use, source, offers };
+  return out;
 }
 
-/** Ordem dos modelos ao longo do dia (20 stories): convite de manhã e à noite, top 3 e "preço caiu" quebrando a sequência. */
-const SEQ: StoryModel[] = [
-  "convite", "oferta", "oferta", "relampago", "oferta", "oferta", "top3", "oferta", "oferta", "relampago",
-  "oferta", "convite", "oferta", "oferta", "relampago", "top3", "oferta", "oferta", "relampago", "convite",
-];
+/** Produtos que já viraram story nos últimos dias, do mais recente ao mais antigo. */
+function storiedKeys(): string[] {
+  const rows = db()
+    .prepare(`SELECT offers_json FROM ig_stories WHERE model != 'fixo' AND status IN ('published','publishing','marked') AND day >= date('now', ?) ORDER BY at DESC`)
+    .all(`-${JANELA_DIAS} days`) as { offers_json: string }[];
+  return rows.flatMap((r) => (JSON.parse(r.offers_json || "[]") as DayOffer[]).map((o) => o.key));
+}
+
+/**
+ * As próximas `qtd` ofertas para story: primeiro as do grupo que ainda não viraram story (a mais nova antes); acabando,
+ * volta às que viraram story há mais tempo, sem repetir o produto do story anterior.
+ */
+function nextOffers(qtd: number, already: string[] = storiedKeys()): DayOffer[] {
+  const pool = groupOffers();
+  if (!pool.length) return [];
+  const out: DayOffer[] = [];
+  const used = [...already];
+  for (let i = 0; i < qtd; i++) {
+    const fresh = pool.find((o) => !used.includes(o.key));
+    // todas já foram: a que virou story há mais tempo
+    const pick = fresh || [...pool].sort((a, b) => used.indexOf(a.key) - used.indexOf(b.key)).reverse().find((o) => o.key !== used[0]) || pool[0];
+    out.push(pick);
+    used.unshift(pick.key);
+  }
+  return out;
+}
+
+/* ---------------- plano do dia ---------------- */
 
 /**
  * Horários sorteados (Arthur): aleatórios a cada dia, mas com segurança contra spam:
@@ -112,7 +141,7 @@ function rng(seedText: string) {
   };
 }
 
-export function dayTimes(day: string, total = SEQ.length): string[] {
+export function dayTimes(day: string, total = STORIES_POR_DIA): string[] {
   const r = rng(`${day}:${getState("storiesSeed") || "2r"}`);
   const slack = DAY_END - DAY_START - (total - 1) * MIN_GAP_MIN;
   const pts = Array.from({ length: total }, () => Math.floor(r() * slack)).sort((a, b) => a - b);
@@ -127,7 +156,6 @@ export type StoryItem = {
   id: number | null;
   n: number;
   time: string;
-  model: StoryModel;
   offers: DayOffer[];
   status: string;
   error: string | null;
@@ -135,62 +163,33 @@ export type StoryItem = {
   published_at: string | null;
 };
 
-function computedPlan(day: string, offers: DayOffer[]): Omit<StoryItem, "id" | "status" | "error" | "simulated" | "published_at">[] {
-  const times = dayTimes(day);
-  let next = 0;
-  const take = () => offers[next++ % offers.length];
-  return SEQ.map((m, i) => {
-    const model: StoryModel = offers.length ? m : "convite";
-    const list = model === "convite" ? [] : model === "top3" ? [take(), take(), take()] : [take()];
-    return { n: i + 1, time: times[i], model, offers: list };
-  });
-}
-
-type Row = { id: number; day: string; n: number; time: string; at: string; model: StoryModel | "fixo"; offers_json: string; status: string; container_id: string | null; error: string | null; simulated: number; published_at: string | null };
+type Row = { id: number; day: string; n: number; time: string; at: string; model: string; offers_json: string; status: string; container_id: string | null; error: string | null; simulated: number; published_at: string | null };
 
 const rowItem = (r: Row): StoryItem => ({
   id: r.id,
   n: r.n,
   time: r.time,
-  model: r.model as StoryModel,
-  offers: JSON.parse(r.offers_json || "[]"),
+  offers: r.model === "grupo" || r.status !== "queued" ? JSON.parse(r.offers_json || "[]") : [],
   status: r.status,
   error: r.error,
   simulated: Boolean(r.simulated),
   published_at: r.published_at,
 });
 
-/** Os 20 stories do dia: os gravados (robô ligado) ou a prévia calculada. */
-export function dayItems(day = todayTz()): { day: string; source: "grade" | "exemplo" | "gravado"; offers: number; items: StoryItem[] } {
+/**
+ * Os 20 stories do dia: os gravados (robô ligado) ou a prévia. O que ainda não saiu mostra a oferta que sairia se fosse
+ * agora (a escolha de verdade é na hora de publicar).
+ */
+export function dayItems(day = todayTz()): { day: string; grupo: string | null; offers: number; items: StoryItem[] } {
   ensure();
   const rows = db().prepare("SELECT * FROM ig_stories WHERE day = ? AND model != 'fixo' ORDER BY n").all(day) as Row[];
-  if (rows.length) {
-    const nOffers = new Set(rows.flatMap((r) => (JSON.parse(r.offers_json || "[]") as DayOffer[]).map((o) => o.key))).size;
-    return { day, source: "gravado", offers: nOffers, items: rows.map(rowItem) };
-  }
-  const d = dayOffers(day);
-  return {
-    day: d.day,
-    source: d.source,
-    offers: d.offers.length,
-    items: computedPlan(day, d.offers).map((p) => ({ ...p, id: null, status: "preview", error: null, simulated: false, published_at: null })),
-  };
-}
-
-/** Quantas ofertas já saíram hoje no grupo (pela grade). */
-function sentToday(day: string) {
-  const r = db().prepare("SELECT MAX(n) AS n FROM (SELECT COUNT(*) AS n FROM grade WHERE day = ? AND status = 'sent' GROUP BY jid)").get(day) as { n: number | null };
-  return r?.n || 0;
-}
-
-export function storyInput(item: Pick<StoryItem, "model" | "offers">, day = todayTz()): StoryInput {
-  if (item.model === "convite") {
-    const d = dayOffers(day);
-    const sent = Math.floor(sentToday(day) / 10) * 10;
-    return { model: "convite", count: sent >= 10 ? sent : null, best: d.offers.reduce((mx, o) => Math.max(mx, o.pct || 0), 0) || null };
-  }
-  if (item.model === "top3") return { model: "top3", offers: item.offers };
-  return { model: item.model, offer: item.offers[0] };
+  const base: StoryItem[] = rows.length
+    ? rows.map(rowItem)
+    : dayTimes(day).map((time, i) => ({ id: null, n: i + 1, time, offers: [], status: "preview", error: null, simulated: false, published_at: null }));
+  const pend = base.filter((it) => !it.offers.length && ["preview", "queued"].includes(it.status));
+  const prox = nextOffers(pend.length);
+  pend.forEach((it, i) => (it.offers = prox[i] ? [prox[i]] : []));
+  return { day, grupo: storiesGrupo()?.name || null, offers: groupOffers().length, items: base };
 }
 
 /** Arte de um story do dia (guarda em memória por 30 min, para a tela abrir rápido). */
@@ -199,10 +198,16 @@ export async function itemImage(n: number): Promise<Buffer | null> {
   const d = dayItems();
   const item = d.items.find((p) => p.n === n);
   if (!item) return null;
-  const k = `${d.day}:${n}:${item.model}:${item.offers.map((o) => o.key).join(",")}`;
+  // já saiu: a arte que foi publicada de verdade
+  if (item.id && ["published", "publishing"].includes(item.status)) {
+    const f = await storyFile(item.id);
+    if (fs.existsSync(f)) return fs.readFileSync(f);
+  }
+  if (!item.offers[0]) return null;
+  const k = `${d.day}:${n}:${item.offers[0].key}`;
   const hit = cache.get(k);
   if (hit && Date.now() - hit.at < 30 * 60e3) return hit.buf;
-  const buf = await storyCard(storyInput(item));
+  const buf = await storyCard({ offer: item.offers[0], n });
   if (cache.size > 80) cache.clear();
   cache.set(k, { at: Date.now(), buf });
   return buf;
@@ -218,21 +223,19 @@ export function setStoriesOn(on: boolean) {
   log("info", `Stories automáticos ${on ? "ligados" : "desligados"}`);
 }
 
-/** Grava o plano do dia. No dia em que o robô foi ligado, o que já passou fica "marcado". */
+/** Grava os 20 horários do dia. No dia em que o robô foi ligado, o que já passou fica "marcado". */
 function materialize(day: string) {
   ensure();
-  const has = db().prepare("SELECT 1 FROM ig_stories WHERE day = ? LIMIT 1").get(day);
+  const has = db().prepare("SELECT 1 FROM ig_stories WHERE day = ? AND model != 'fixo' LIMIT 1").get(day);
   if (has) return;
-  const d = dayOffers(day);
-  if (d.source !== "grade" || d.day !== day) return; // sem grade de hoje ainda: espera
   const start = Date.parse(getState("storiesStartAt") || "") || 0;
-  const ins = db().prepare("INSERT OR IGNORE INTO ig_stories (day, n, time, at, model, offers_json, status, error) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
-  for (const p of computedPlan(day, d.offers)) {
-    const at = localToDate(day, p.time);
+  const ins = db().prepare("INSERT OR IGNORE INTO ig_stories (day, n, time, at, model, offers_json, status, error) VALUES (?, ?, ?, ?, 'grupo', '[]', ?, ?)");
+  dayTimes(day).forEach((time, i) => {
+    const at = localToDate(day, time);
     const past = at.getTime() < start;
-    ins.run(day, p.n, p.time, at.toISOString(), p.model, JSON.stringify(p.offers), past ? "marked" : "queued", past ? "Antes de ligar o robô: marcado como postado" : null);
-  }
-  log("info", `Stories: plano de ${day} gravado (20 stories)`);
+    ins.run(day, i + 1, time, at.toISOString(), past ? "marked" : "queued", past ? "Antes de ligar o robô: marcado como postado" : null);
+  });
+  log("info", `Stories: plano de ${day} gravado (${STORIES_POR_DIA} stories do grupo masculino)`);
 }
 
 /* ---------------- publicação ---------------- */
@@ -292,6 +295,17 @@ function fail(r: Row, e: unknown) {
   log("warn", `Stories: o das ${r.time} falhou (${msg})`);
 }
 
+/** A oferta do story: a gravada (plano antigo) ou a escolhida agora, gravada na linha. */
+function offerOf(r: Row): DayOffer {
+  // linha do plano de antes (modelos de bebê) ainda na fila: ganha oferta do grupo masculino
+  const gravada = r.model === "grupo" ? (JSON.parse(r.offers_json || "[]") as DayOffer[])[0] : undefined;
+  if (gravada) return gravada;
+  const o = nextOffers(1)[0];
+  if (!o) throw new Error("o grupo masculino não tem oferta de relógio ou perfume nos últimos dias");
+  db().prepare("UPDATE ig_stories SET offers_json = ? WHERE id = ?").run(JSON.stringify([o]), r.id);
+  return o;
+}
+
 async function startPublish(r: Row) {
   const { igAccount, igConfig, graph, ig, publicMediaUrl } = await import("./instagram.ts");
   const buf =
@@ -303,7 +317,7 @@ async function startPublish(r: Row) {
         : JSON.parse(r.offers_json)[0]?.card
         ? await storyCard(JSON.parse(r.offers_json)[0].card as StoryInput)
         : fs.readFileSync(fixoPath(JSON.parse(r.offers_json)[0]?.file))
-      : await storyCard(storyInput(rowItem(r), r.day));
+      : await storyCard({ offer: offerOf(r), n: r.n });
   fs.writeFileSync(await storyFile(r.id), buf);
   const acc = igAccount();
   if (igConfig().dryRun || !acc) {

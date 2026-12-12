@@ -4,6 +4,7 @@
  * Depois um agente vai escolher sozinho (by = 'agente').
  */
 import { db, log } from "./db.ts";
+import { chaveProduto } from "./estrategia.ts";
 
 const clean = (u: string) => String(u || "").trim();
 const okUrl = (u: string) => /^https?:\/\//i.test(u);
@@ -49,6 +50,25 @@ export function coverFor(pkey: string): string | null {
 export function capaManual(pkey: string): string | null {
   return (db().prepare("SELECT url FROM grade_cover WHERE pkey = ? AND by IN ('arthur', 'cena')").get(pkey) as { url: string } | undefined)?.url || null;
 }
+
+/** Mesmo produto em dois anúncios do ML (códigos diferentes) tem o mesmo nome: a chave é o nome sem cor/tamanho + os ml. */
+export const nomeKey = (titulo: string) => `${chaveProduto((titulo || "").replace(/\d+\s*ml/gi, " "))}|${(titulo || "").match(/(\d+)\s*ml/i)?.[1] || ""}`;
+
+/**
+ * Foto que o Arthur arrumou para ESTE produto: pelo código do anúncio e, se não houver, pelo nome (outro anúncio do mesmo
+ * relógio ou perfume que ele já ajustou). Com mais de uma, vale a mais recente.
+ */
+export function manualInfo(pkey: string, titulo: string): { url: string; em: string } | null {
+  const direta = db().prepare("SELECT url, chosen_at em FROM grade_cover WHERE pkey = ? AND by IN ('arthur', 'cena')").get(pkey) as { url: string; em: string } | undefined;
+  if (direta) return direta;
+  const nk = nomeKey(titulo);
+  if (nk.length <= 1) return null;
+  const rows = db()
+    .prepare("SELECT c.url, c.chosen_at em, g.title FROM grade_cover c JOIN grade g ON g.pkey = c.pkey WHERE c.by IN ('arthur', 'cena') GROUP BY c.pkey, g.title ORDER BY c.chosen_at DESC")
+    .all() as { url: string; em: string; title: string }[];
+  return rows.find((r) => nomeKey(r.title) === nk) || null;
+}
+export const manualDoProduto = (pkey: string, titulo: string): string | null => manualInfo(pkey, titulo)?.url || null;
 
 export function covers(pkeys: string[]): Map<string, { url: string; by: string; chosen_at: string }> {
   const out = new Map<string, { url: string; by: string; chosen_at: string }>();

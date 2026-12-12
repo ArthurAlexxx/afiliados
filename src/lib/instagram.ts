@@ -1,4 +1,5 @@
 import { trackClaude, claudeErro } from "./costs.ts";
+import { motivoNacional } from "./origemperfume.ts";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -64,7 +65,7 @@ const DEFAULT_CONFIG: IgConfig = {
   dmKeywords: ["GRUPO", "EU QUERO", "QUERO", "SAIBA MAIS", "LINK", "ONDE COMPRA", "QUANTO"],
   dmUseAi: true,
   dmText:
-    "Fala, {nome}! 👊 Que bom que curtiu! Aqui o link do Achadinhos 2R · Acessórios Masculinos, onde a gente manda todo dia perfume, relógio, tênis e acessórios com desconto de verdade:\n\n{link}\n\nQualquer dúvida é só chamar aqui 😉",
+    "Fala, {nome}! 👊 Que bom que curtiu! Aqui o link do 2R Clube de Ofertas · Estilo Masculino, onde a gente manda todo dia perfume, relógio, tênis e acessórios com desconto de verdade:\n\n{link}\n\nQualquer dúvida é só chamar aqui 😉",
   publicReply: true,
   publicReplyTexts: ["Te mandei no direct! 📩", "Corre no direct que te mandei o link 👊", "Te chamei no direct! 😉", "Enviei no seu direct 📩"],
 };
@@ -327,7 +328,8 @@ export async function saveVideo(fd: FormData) {
     story_no: story !== null && story !== "" ? Number(story) : (cur?.story_no ?? null),
     script: String(fd.get("script") ?? cur?.script ?? ""),
     caption_hint: String(fd.get("captionHint") ?? cur?.caption_hint ?? ""),
-    offers_json: JSON.stringify(offers.filter((o) => o && o.title && Number(o.por) > 0)),
+    // perfume nacional não entra no vídeo (o grupo é só de importado e árabe)
+    offers_json: JSON.stringify(offers.filter((o) => o && o.title && Number(o.por) > 0 && !motivoNacional(null, o.title))),
     reels_path: reels || cur?.reels_path || null,
     feed_path: feed || cur?.feed_path || null,
     cover_path: cover || cur?.cover_path || null,
@@ -408,7 +410,7 @@ function fallbackCaption(v: IgVideo, kw: string): CaptionVariant {
   const caption =
     v.caption_hint.trim() ||
     hintFromScript(v.script) ||
-    `${v.title}...\n\nMarca aquele amigo que precisa ver isso 👇\n\n#curiosidades #dicasmasculinas #achadinhosmasculinos`;
+    `${v.title}...\n\nMarca aquele amigo que precisa ver isso 👇\n\n#curiosidades #dicasmasculinas #clubedeofertas`;
   return { caption: formatarLegenda(caption), firstComment: `Comenta ${kw} aqui embaixo que eu te mando o link no direct 💌`, angle: "sugestão do roteiro" };
 }
 
@@ -419,7 +421,7 @@ export async function writeCaptions(v: IgVideo): Promise<CaptionVariant[]> {
   const base = fallbackCaption(v, kw);
   if (!s.anthropicApiKey) return [base];
   const offers = safeJson<Offer[]>(v.offers_json, []);
-  const prompt = `Você escreve as legendas dos Reels do @achadinhos2r. O objetivo é VIRALIZAR para o público masculino do Instagram: os vídeos são animações curtas de curiosidade e modo de uso sobre perfume, relógio, moda, tênis e acessórios (de onde vem, mito ou verdade, como usar do jeito certo), e terminam chamando para o grupo Achadinhos 2R · Acessórios Masculinos.
+  const prompt = `Você escreve as legendas dos Reels do @achadinhos2r. O objetivo é VIRALIZAR para o público masculino do Instagram: os vídeos são animações curtas de curiosidade e modo de uso sobre perfume, relógio, moda, tênis e acessórios (de onde vem, mito ou verdade, como usar do jeito certo), e terminam chamando para o grupo 2R Clube de Ofertas · Estilo Masculino.
 
 Vídeo: ${v.title}
 Roteiro / narração:
@@ -436,7 +438,7 @@ Siga o padrão de legendas de Reels que viralizaram (estudo de 12 vídeos virais
 - Curta: até ~150 caracteres antes das hashtags.
 - No máximo 1 chamada (CTA), específica: marcar/mandar para uma pessoa concreta ("marca o amigo que esfrega o pulso"), ou nenhuma. Nunca duas chamadas. Não peça para comentar palavra na legenda (isso vai no comentário fixado).
 - 0 a 2 emojis, com função (👇 na chamada, ou um ligado ao tema). Nenhuma @menção.
-- 3 a 5 hashtags no fim, minúsculas: a maioria do nicho do assunto do vídeo (ex.: #perfumemasculino #relogiomasculino #modamasculina #tenis), mais 1 genérica (#curiosidades ou #dicasmasculinas) e #achadinhosmasculinos.
+- 3 a 5 hashtags no fim, minúsculas: a maioria do nicho do assunto do vídeo (ex.: #perfumemasculino #relogiomasculino #modamasculina #tenis), mais 1 genérica (#curiosidades ou #dicasmasculinas) e #clubedeofertas.
 - Não invente preços.
 - Formato em blocos, separados por uma linha em branco: 1) o gancho (1 frase); 2) o resto do texto/chamada, se houver; 3) as hashtags. Nunca tudo grudado.
 Escreva 3 versões com ganchos de fórmulas diferentes.

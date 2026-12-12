@@ -23,7 +23,7 @@ const nf = new Intl.NumberFormat("pt-BR");
 const WEEK = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 const wd = (d: string) => WEEK[new Date(d + "T12:00:00Z").getUTCDay()];
 const brl = (v: number | null) => (v == null ? "" : v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }));
-const curto = (id: GrupoId) => (id === "bebe" ? "Mamãe & Bebê" : "Acessórios");
+const curto = (_id: GrupoId) => "Estilo Masculino";
 
 function Card({ className, children, delay = 0 }: { className?: string; children: React.ReactNode; delay?: number }) {
   return (
@@ -101,7 +101,7 @@ function GrupoCard({ g, id, delay }: { g: ResumoGrupo | undefined; id: GrupoId; 
           {g ? (
             <span className={cn("flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold", g.ligado ? "bg-white/20" : "bg-black/25")}>
               <span className={cn("size-1.5 rounded-full", g.ligado ? "bg-accent" : "bg-white/60")} />
-              {g.ligado ? "Postando" : "Desligado"}
+              {g.ligado ? "Recebendo" : "Desligado"}
             </span>
           ) : (
             <Skel onGreen w={70} h={22} />
@@ -122,7 +122,7 @@ function GrupoCard({ g, id, delay }: { g: ResumoGrupo | undefined; id: GrupoId; 
         </div>
       </div>
       <div className="grid grid-cols-3 gap-2">
-        <Numero label="Na fila" value={g ? g.hoje.fila : <Skel w={24} h={18} />} />
+        <Numero label="Para enviar" value={g ? g.hoje.fila : <Skel w={24} h={18} />} />
         <Numero label="Falharam" value={g ? g.hoje.falhas : <Skel w={24} h={18} />} tone={g?.hoje.falhas ? "danger" : undefined} />
         <Numero label="Grupos fonte" value={g ? g.fontes : <Skel w={24} h={18} />} />
       </div>
@@ -180,7 +180,7 @@ function GrupoCard({ g, id, delay }: { g: ResumoGrupo | undefined; id: GrupoId; 
 /* ---------- atividade ---------- */
 
 function Atividade({ grupos }: { grupos: ResumoGrupo[] | undefined }) {
-  const [id, setId] = React.useState<GrupoId>("bebe");
+  const [id, setId] = React.useState<GrupoId>("masculino");
   const g = grupos?.find((x) => x.nicho === id);
   const dias = g?.dias || [];
   const vals = dias.map((d) => d.n);
@@ -425,7 +425,7 @@ export default function Dashboard() {
             Bem-vindo de volta, <span className="text-muted-foreground">Arthur</span>
           </h1>
           <p className="mt-1 text-[13px] text-muted-foreground">
-            {total == null ? <Skel w={240} h={11} /> : `${nf.format(total)} posts hoje nos dois grupos, todos vindos dos grupos fonte.`}
+            {total == null ? <Skel w={240} h={11} /> : `${nf.format(total)} posts hoje no grupo, todos vindos dos grupos fonte.`}
           </p>
         </div>
         <button onClick={refresh} className="flex shrink-0 items-center gap-2 rounded-full bg-card px-4 py-2.5 text-[13px] font-semibold transition-colors hover:bg-primary-soft">
@@ -435,12 +435,9 @@ export default function Dashboard() {
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-12">
         <div className="h-full xl:col-span-4">
-          <GrupoCard g={grupo("bebe")} id="bebe" delay={0} />
+          <GrupoCard g={grupo("masculino")} id="masculino" delay={0} />
         </div>
-        <div className="h-full xl:col-span-4">
-          <GrupoCard g={grupo("masculino")} id="masculino" delay={0.04} />
-        </div>
-        <div className="md:col-span-2 xl:col-span-4">
+        <div className="md:col-span-2 xl:col-span-8">
           <Fontes rows={data?.porFonte} />
         </div>
         <div className="md:col-span-2 xl:col-span-12">

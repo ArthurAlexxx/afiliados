@@ -115,8 +115,8 @@ export async function montarGradeMaisVendidos(jid: string, opts: { day?: string;
   // agente do nicho: só entra o que é mesmo do nicho do grupo
   const nicho = nichoDoGrupo(jid);
   const vered = nicho ? await verificarNicho(nicho, comPreco.map((i) => ({ key: i.id, titulo: i.titulo || "", categoria: sub(i.fontes) }))) : null;
-  const todos = vered ? comPreco.filter((i) => vered.get(i.id)?.ok !== false) : comPreco;
-  const fora = vered ? comPreco.filter((i) => vered.get(i.id)?.ok === false) : [];
+  const todos = vered ? comPreco.filter((i) => vered.get(i.id)?.ok !== false && !vered.get(i.id)?.duvida) : comPreco;
+  const fora = vered ? comPreco.filter((i) => vered.get(i.id)?.ok === false || vered.get(i.id)?.duvida) : [];
   // enviados nas últimas 20h (top pode repetir de um dia para o outro, mas não no mesmo dia)
   const hoje = new Set((db().prepare("SELECT pkey FROM grade WHERE jid = ? AND status IN ('sent','queued') AND (sent_at >= datetime('now','-20 hours') OR day = ?)").all(jid, day) as { pkey: string }[]).map((r) => r.pkey));
   const ehTop = (i: (typeof todos)[number]) => i.fontes.includes("MLB1384") && i.pos <= MVG.top;
@@ -277,7 +277,7 @@ async function candidatosNota(jid: string, day: string) {
     );
   const nicho = nichoDoGrupo(jid);
   const vered = nicho ? await verificarNicho(nicho, base.map((i) => ({ key: i.id, titulo: i.titulo, categoria: i.sub }))) : null;
-  const nicho2 = vered ? base.filter((i) => vered.get(i.id)?.ok !== false) : base;
+  const nicho2 = vered ? base.filter((i) => vered.get(i.id)?.ok !== false && !vered.get(i.id)?.duvida) : base;
   // mesmo produto em outra cor/tamanho: fica só a variação de melhor nota, e nada do que já está no dia
   // (nem o que foi tirado hoje à mão, pelo agente do nicho ou pela checagem de preço)
   const vistas = new Set(

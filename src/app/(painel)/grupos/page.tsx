@@ -13,16 +13,14 @@ type Group = { jid: string; name: string; size: number | null; role: string; wat
 type Info = { ok: boolean; subject?: string; description?: string; announce?: boolean; restrict?: boolean; size?: number; admins?: number; error?: string };
 
 const EASE = [0.23, 1, 0.32, 1] as const;
-const OURS = ["baby", "men"];
-/** perfume desligado (Arthur, 06/dez): só dá para marcar fonte de bebê; promoções e cópia de posts eram só de perfume */
+const OURS = ["men"];
+/** perfume e bebê desligados (Arthur, 06/dez e 11/dez): só dá para marcar fonte do masculino */
 const ROLE: Record<string, string> = {
-  baby: "Mamãe & Bebê",
   general: "Geral",
   destination: "Perfumes",
   deals: "Ofertas boas",
   source: "Fonte de perfumes",
-  babysource: "Fonte de bebê",
-  men: "Acessórios Masculinos",
+  men: "Estilo Masculino",
   mensource: "Fonte de acessórios masculinos",
   none: "Sem uso",
 };

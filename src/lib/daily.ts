@@ -19,7 +19,7 @@ export type DailyMessage = { id: string; kind: DailyKind; time: string; text: st
 export type DailyConfig = { privateNumber: string; groups: Record<string, DailyMessage[]> };
 
 const STATE_KEY = "dailyMessages";
-/** Nossos grupos: o grupo de cada nicho das fontes (Mamãe & Bebê e Acessórios Masculinos). */
+/** Nossos grupos: o grupo de cada nicho das fontes (Mamãe & Bebê e Estilo Masculino). */
 export const OUR_ROLES = LISTA_NICHOS_FONTE.map((n) => n.papelDestino);
 
 export const KIND_LABEL: Record<DailyKind, string> = { morning: "Bom dia", lead: "Chamada para o privado", night: "Boa noite" };
@@ -34,7 +34,7 @@ export function defaultMessages(role: string): DailyMessage[] {
         kind: "morning",
         time: "07:30",
         enabled: true,
-        text: `*Bom dia!*\n\nAs ofertas do dia já começaram: relógios, perfumes, roupas, tênis e acessórios, com preço DE e POR de verdade.\n\nAs melhores acabam rápido.`,
+        text: `*Bom dia!*\n\nAs ofertas do dia já começaram: relógios e perfumes, com preço DE e POR de verdade.\n\nAs melhores acabam rápido.`,
       },
       {
         id: "lead1",
@@ -58,8 +58,7 @@ export function defaultMessages(role: string): DailyMessage[] {
         text: `*Boa noite!*\n\nPor hoje é só. Amanhã tem mais ofertas.`,
       },
     ];
-  if (role === "baby")
-    return [
+  return [
       {
         id: "morning",
         kind: "morning",

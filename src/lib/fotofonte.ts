@@ -3,26 +3,25 @@
  * bonita de lá. Vamos voltar com essa requisição do Mercado Livre"). Só no nicho que liga (NichoFonte.agenteFoto; hoje o
  * masculino). A foto da mensagem da fonte não entra: vem com marca d'água deles.
  *
- * 1. A oferta entra na fila do grupo (lib/fontesgrade) → `pedirFoto` pede a página do anúncio ao robô da VPS, na frente
- *    de tudo (a Railway não abre a página: cai na verificação do ML). Galeria lida nas últimas 6h já serve na hora.
+ * 1. A oferta entra na Biblioteca de produtos (lib/fontesgrade) → `pedirFoto` pede a página do anúncio ao robô da VPS, na
+ *    frente de tudo (a Railway não abre a página: cai na verificação do ML). Galeria lida nas últimas 6h já serve na hora.
  * 2. O robô devolve a galeria (/api/detalhes) → `decidirFotos`: um modelo com visão barato olha as fotos pequenas e
  *    escolhe a que faz o homem parar, com PRAZO_MS. Cada produto é decidido uma vez (tabela foto_anuncio).
- * 3. Na hora de enviar (lib/grade), `segurarPelaFoto`: decidida, o post sai com ela; ainda não, o post espera até
- *    ESPERA_MS desde que entrou na fila e então sai com a foto principal do anúncio. Nunca fica preso.
+ * 3. No botão "Enviar para o grupo" da Biblioteca, `fotoDoEnvio`: a foto do Arthur manda; senão a escolhida; senão a do
+ *    anúncio. Nada espera.
  */
 import sharp from "sharp";
 import { claudeErro, trackClaude } from "./costs.ts";
 import { db, log } from "./db.ts";
+import { fotoDoBanco } from "./bancofotos.ts";
 import { pedirDetalhes } from "./detalhes.ts";
-import { capaManual, galleries, normKey } from "./gradephotos.ts";
+import { galleries, manualDoProduto, normKey } from "./gradephotos.ts";
 import { fetchPostPhoto } from "./productpost.ts";
 import { getSettings } from "./settings.ts";
 
 const MODELO = "claude-haiku-5-5";
 /** prazo do modelo para escolher (Arthur, 10/dez: "coloca pelo menos 30 segundos") */
 const PRAZO_MS = 30_000;
-/** quanto o post espera pela galeria na fila; passou, sai com a foto principal do anúncio */
-export const ESPERA_MS = 90_000;
 const LADO = 384;
 const MAX_FOTOS = 6;
 
@@ -144,30 +143,18 @@ export async function decidirFotos(ids: string[]) {
   );
 }
 
-/**
- * Na hora de enviar o post das fontes: true = segura mais um pouco (galeria ainda não decidida e dentro da espera).
- * Decidida, troca a foto do post pela escolhida.
- */
-export function segurarPelaFoto(row: { id: number; pkey: string; image_url: string | null }): boolean {
-  // foto da Biblioteca de produtos manda: não espera o agente nem troca pela da galeria
-  const manual = capaManual(row.pkey);
-  if (manual) {
-    if (manual !== row.image_url) {
-      db().prepare("UPDATE grade SET image_url = ? WHERE id = ?").run(manual, row.id);
-      row.image_url = manual;
-    }
-    return false;
+/** Foto com que o post das fontes sai agora: a foto limpa do banco de perfumes (vale mais que a do Arthur), senão a que o Arthur arrumou (deste anúncio ou de outro do mesmo produto), senão a escolhida na galeria, senão a que ele já tem. */
+export function fotoDoEnvio(pkey: string, atual: string | null, titulo = ""): string | null {
+  // Arthur, 11/dez: a foto do banco do RP PROMOS passa por cima da que ele deixou à mão
+  const banco = titulo ? fotoDoBanco(titulo) : null;
+  if (banco) return banco;
+  const manual = manualDoProduto(pkey, titulo);
+  if (manual) return manual;
+  try {
+    return pedido(pkey)?.url || atual;
+  } catch {
+    return atual;
   }
-  const p = pedido(row.pkey);
-  if (!p) return false;
-  if (p.url) {
-    if (p.url !== row.image_url) {
-      db().prepare("UPDATE grade SET image_url = ? WHERE id = ?").run(p.url, row.id);
-      row.image_url = p.url;
-    }
-    return false;
-  }
-  return Date.now() - p.pedido_at < ESPERA_MS;
 }
 
 /** Tempo e trocas nas últimas 24h (para conferir). */

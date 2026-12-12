@@ -68,7 +68,7 @@ export async function PATCH(req: Request) {
     else db().prepare("UPDATE images SET disabled = 0 WHERE group_jid = ?").run(jid);
     return Response.json({ ok: true });
   }
-  if (!jid || !role || !["none", "source", "destination", "deals", "general", "baby", "babysource", "men", "mensource"].includes(role)) {
+  if (!jid || !role || !["none", "source", "destination", "deals", "general", "men", "mensource"].includes(role)) {
     return Response.json({ error: "dados inválidos" }, { status: 400 });
   }
   // perfume desligado (só Mamãe & Bebê): não deixa marcar grupo de perfume de novo pelo painel
@@ -77,7 +77,6 @@ export async function PATCH(req: Request) {
   }
   // só um grupo de ofertas boas por vez
   if (role === "general") db().prepare("UPDATE groups SET role = 'none' WHERE role = 'general' AND jid <> ?").run(jid.trim());
-  if (role === "baby") db().prepare("UPDATE groups SET role = 'none' WHERE role = 'baby' AND jid <> ?").run(jid.trim());
   if (role === "men") db().prepare("UPDATE groups SET role = 'none' WHERE role = 'men' AND jid <> ?").run(jid.trim());
   if (role === "deals") db().prepare("UPDATE groups SET role = 'none' WHERE role = 'deals' AND jid <> ?").run(jid.trim());
   db()
