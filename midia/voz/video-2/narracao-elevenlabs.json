@@ -1,0 +1,617 @@
+{
+ "arquivo": "narracao-elevenlabs.mp3",
+ "motor": "faster-whisper large-v3 (modelo do VoiceStudio), word_timestamps",
+ "idioma": "pt",
+ "duracao_s": 39.2,
+ "texto": "Toda vez que eu e a Júlia compramos a mesma coisa, ela paga menos. Lenço umedecido. Eu paguei 96. Ela, 57. Kit de body. Eu, 139. Ela, 76. Fralda. Eu, 197. Ela, 120. Aí eu perguntei, qual é o segredo? Ela me mostrou o celular. Um grupo de achadinhos de mãe com tudo mais barato. 180 reais de diferença. Agora eu tô no grupo. E o segredo é seu também. Comenta grupo que eu te mando o link. E marca a amiga que sempre paga menos.",
+ "palavras": [
+  {
+   "palavra": "Toda",
+   "inicio": 0.0,
+   "fim": 0.14,
+   "confianca": 0.947
+  },
+  {
+   "palavra": "vez",
+   "inicio": 0.14,
+   "fim": 0.4,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "que",
+   "inicio": 0.4,
+   "fim": 0.72,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "eu",
+   "inicio": 0.72,
+   "fim": 0.96,
+   "confianca": 0.998
+  },
+  {
+   "palavra": "e",
+   "inicio": 0.96,
+   "fim": 1.06,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "a",
+   "inicio": 1.06,
+   "fim": 1.16,
+   "confianca": 0.999
+  },
+  {
+   "palavra": "Júlia",
+   "inicio": 1.16,
+   "fim": 1.52,
+   "confianca": 0.914
+  },
+  {
+   "palavra": "compramos",
+   "inicio": 1.52,
+   "fim": 2.06,
+   "confianca": 0.999
+  },
+  {
+   "palavra": "a",
+   "inicio": 2.06,
+   "fim": 2.18,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "mesma",
+   "inicio": 2.18,
+   "fim": 2.5,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "coisa,",
+   "inicio": 2.5,
+   "fim": 2.96,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "ela",
+   "inicio": 3.28,
+   "fim": 3.8,
+   "confianca": 0.999
+  },
+  {
+   "palavra": "paga",
+   "inicio": 3.8,
+   "fim": 4.14,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "menos.",
+   "inicio": 4.14,
+   "fim": 4.42,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "Lenço",
+   "inicio": 4.96,
+   "fim": 5.66,
+   "confianca": 0.963
+  },
+  {
+   "palavra": "umedecido.",
+   "inicio": 5.66,
+   "fim": 6.28,
+   "confianca": 0.989
+  },
+  {
+   "palavra": "Eu",
+   "inicio": 6.44,
+   "fim": 6.86,
+   "confianca": 0.998
+  },
+  {
+   "palavra": "paguei",
+   "inicio": 6.86,
+   "fim": 7.18,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "96.",
+   "inicio": 7.18,
+   "fim": 7.6,
+   "confianca": 0.826
+  },
+  {
+   "palavra": "Ela,",
+   "inicio": 8.18,
+   "fim": 8.82,
+   "confianca": 0.999
+  },
+  {
+   "palavra": "57.",
+   "inicio": 8.92,
+   "fim": 9.5,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "Kit",
+   "inicio": 10.64,
+   "fim": 10.98,
+   "confianca": 0.998
+  },
+  {
+   "palavra": "de",
+   "inicio": 10.98,
+   "fim": 11.18,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "body.",
+   "inicio": 11.18,
+   "fim": 11.44,
+   "confianca": 0.738
+  },
+  {
+   "palavra": "Eu,",
+   "inicio": 11.66,
+   "fim": 12.3,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "139.",
+   "inicio": 12.4,
+   "fim": 13.46,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "Ela,",
+   "inicio": 13.68,
+   "fim": 14.38,
+   "confianca": 0.999
+  },
+  {
+   "palavra": "76.",
+   "inicio": 14.52,
+   "fim": 15.04,
+   "confianca": 0.999
+  },
+  {
+   "palavra": "Fralda.",
+   "inicio": 16.0,
+   "fim": 16.7,
+   "confianca": 0.95
+  },
+  {
+   "palavra": "Eu,",
+   "inicio": 16.76,
+   "fim": 17.4,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "197.",
+   "inicio": 17.48,
+   "fim": 18.14,
+   "confianca": 0.999
+  },
+  {
+   "palavra": "Ela,",
+   "inicio": 18.96,
+   "fim": 19.66,
+   "confianca": 0.999
+  },
+  {
+   "palavra": "120.",
+   "inicio": 19.8,
+   "fim": 20.42,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "Aí",
+   "inicio": 21.1,
+   "fim": 21.52,
+   "confianca": 0.989
+  },
+  {
+   "palavra": "eu",
+   "inicio": 21.52,
+   "fim": 21.64,
+   "confianca": 0.989
+  },
+  {
+   "palavra": "perguntei,",
+   "inicio": 21.64,
+   "fim": 22.32,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "qual",
+   "inicio": 22.32,
+   "fim": 22.76,
+   "confianca": 0.997
+  },
+  {
+   "palavra": "é",
+   "inicio": 22.76,
+   "fim": 22.92,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "o",
+   "inicio": 22.92,
+   "fim": 22.98,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "segredo?",
+   "inicio": 22.98,
+   "fim": 23.56,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "Ela",
+   "inicio": 23.62,
+   "fim": 24.12,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "me",
+   "inicio": 24.12,
+   "fim": 24.26,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "mostrou",
+   "inicio": 24.26,
+   "fim": 24.68,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "o",
+   "inicio": 24.68,
+   "fim": 24.78,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "celular.",
+   "inicio": 24.78,
+   "fim": 25.02,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "Um",
+   "inicio": 25.38,
+   "fim": 25.78,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "grupo",
+   "inicio": 25.78,
+   "fim": 26.14,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "de",
+   "inicio": 26.14,
+   "fim": 26.34,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "achadinhos",
+   "inicio": 26.34,
+   "fim": 26.82,
+   "confianca": 0.999
+  },
+  {
+   "palavra": "de",
+   "inicio": 26.82,
+   "fim": 27.0,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "mãe",
+   "inicio": 27.0,
+   "fim": 27.24,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "com",
+   "inicio": 27.24,
+   "fim": 27.48,
+   "confianca": 0.966
+  },
+  {
+   "palavra": "tudo",
+   "inicio": 27.48,
+   "fim": 27.9,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "mais",
+   "inicio": 27.9,
+   "fim": 28.18,
+   "confianca": 0.991
+  },
+  {
+   "palavra": "barato.",
+   "inicio": 28.18,
+   "fim": 28.76,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "180",
+   "inicio": 28.76,
+   "fim": 29.58,
+   "confianca": 0.682
+  },
+  {
+   "palavra": "reais",
+   "inicio": 29.58,
+   "fim": 30.2,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "de",
+   "inicio": 30.2,
+   "fim": 30.5,
+   "confianca": 0.998
+  },
+  {
+   "palavra": "diferença.",
+   "inicio": 30.5,
+   "fim": 30.78,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "Agora",
+   "inicio": 31.18,
+   "fim": 31.68,
+   "confianca": 0.999
+  },
+  {
+   "palavra": "eu",
+   "inicio": 31.68,
+   "fim": 31.92,
+   "confianca": 0.992
+  },
+  {
+   "palavra": "tô",
+   "inicio": 31.92,
+   "fim": 32.0,
+   "confianca": 0.751
+  },
+  {
+   "palavra": "no",
+   "inicio": 32.0,
+   "fim": 32.12,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "grupo.",
+   "inicio": 32.12,
+   "fim": 32.34,
+   "confianca": 0.982
+  },
+  {
+   "palavra": "E",
+   "inicio": 32.56,
+   "fim": 32.86,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "o",
+   "inicio": 32.86,
+   "fim": 32.94,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "segredo",
+   "inicio": 32.94,
+   "fim": 33.44,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "é",
+   "inicio": 33.44,
+   "fim": 33.46,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "seu",
+   "inicio": 33.46,
+   "fim": 33.78,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "também.",
+   "inicio": 33.78,
+   "fim": 34.1,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "Comenta",
+   "inicio": 34.4,
+   "fim": 34.96,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "grupo",
+   "inicio": 34.96,
+   "fim": 35.22,
+   "confianca": 0.889
+  },
+  {
+   "palavra": "que",
+   "inicio": 35.22,
+   "fim": 35.58,
+   "confianca": 0.99
+  },
+  {
+   "palavra": "eu",
+   "inicio": 35.58,
+   "fim": 35.66,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "te",
+   "inicio": 35.66,
+   "fim": 35.72,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "mando",
+   "inicio": 35.72,
+   "fim": 36.06,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "o",
+   "inicio": 36.06,
+   "fim": 36.06,
+   "confianca": 0.365
+  },
+  {
+   "palavra": "link.",
+   "inicio": 36.06,
+   "fim": 36.24,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "E",
+   "inicio": 36.46,
+   "fim": 36.74,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "marca",
+   "inicio": 36.74,
+   "fim": 37.12,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "a",
+   "inicio": 37.12,
+   "fim": 37.24,
+   "confianca": 0.953
+  },
+  {
+   "palavra": "amiga",
+   "inicio": 37.24,
+   "fim": 37.44,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "que",
+   "inicio": 37.44,
+   "fim": 37.68,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "sempre",
+   "inicio": 37.68,
+   "fim": 38.02,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "paga",
+   "inicio": 38.02,
+   "fim": 38.5,
+   "confianca": 1.0
+  },
+  {
+   "palavra": "menos.",
+   "inicio": 38.5,
+   "fim": 38.66,
+   "confianca": 0.999
+  }
+ ],
+ "frases": [
+  {
+   "inicio": 0.0,
+   "fim": 4.42,
+   "texto": "Toda vez que eu e a Júlia compramos a mesma coisa, ela paga menos."
+  },
+  {
+   "inicio": 4.96,
+   "fim": 6.28,
+   "texto": "Lenço umedecido."
+  },
+  {
+   "inicio": 6.44,
+   "fim": 7.6,
+   "texto": "Eu paguei 96."
+  },
+  {
+   "inicio": 8.18,
+   "fim": 9.5,
+   "texto": "Ela, 57."
+  },
+  {
+   "inicio": 10.64,
+   "fim": 11.44,
+   "texto": "Kit de body."
+  },
+  {
+   "inicio": 11.66,
+   "fim": 13.46,
+   "texto": "Eu, 139."
+  },
+  {
+   "inicio": 13.68,
+   "fim": 15.04,
+   "texto": "Ela, 76."
+  },
+  {
+   "inicio": 16.0,
+   "fim": 16.7,
+   "texto": "Fralda."
+  },
+  {
+   "inicio": 16.76,
+   "fim": 18.14,
+   "texto": "Eu, 197."
+  },
+  {
+   "inicio": 18.96,
+   "fim": 20.42,
+   "texto": "Ela, 120."
+  },
+  {
+   "inicio": 21.1,
+   "fim": 23.56,
+   "texto": "Aí eu perguntei, qual é o segredo?"
+  },
+  {
+   "inicio": 23.62,
+   "fim": 25.02,
+   "texto": "Ela me mostrou o celular."
+  },
+  {
+   "inicio": 25.38,
+   "fim": 28.76,
+   "texto": "Um grupo de achadinhos de mãe com tudo mais barato."
+  },
+  {
+   "inicio": 28.76,
+   "fim": 30.78,
+   "texto": "180 reais de diferença."
+  },
+  {
+   "inicio": 31.18,
+   "fim": 32.34,
+   "texto": "Agora eu tô no grupo."
+  },
+  {
+   "inicio": 32.56,
+   "fim": 34.1,
+   "texto": "E o segredo é seu também."
+  },
+  {
+   "inicio": 34.4,
+   "fim": 36.24,
+   "texto": "Comenta grupo que eu te mando o link."
+  },
+  {
+   "inicio": 36.46,
+   "fim": 38.66,
+   "texto": "E marca a amiga que sempre paga menos."
+  }
+ ]
+}
