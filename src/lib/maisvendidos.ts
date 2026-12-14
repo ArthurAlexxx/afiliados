@@ -1,3 +1,4 @@
+import { sistemaPausado } from "./pausa";
 /**
  * Mineração dos Mais vendidos do ML pela Railway (Arthur, 06/dez): a mesma lista que a coleta
  * puxava no Chrome dele, agora pelo servidor, com o cookie da sessão de afiliado do painel.
@@ -380,6 +381,7 @@ export const MV = {
 
 let rodando = false;
 async function tick() {
+  if (sistemaPausado()) return;
   if (rodando || !mvLigado() || !getSettings().meliCookie) return;
   // pausa (CAPTCHA) barra o hub e as páginas; a API oficial não sofre CAPTCHA e segue
   if (mvPausa()) {

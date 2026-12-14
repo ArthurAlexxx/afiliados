@@ -1,3 +1,4 @@
+import { sistemaPausado } from "./pausa";
 import fs from "node:fs";
 import path from "node:path";
 import { db, log, MEDIA_DIR } from "./db.ts";
@@ -191,6 +192,7 @@ export function extractText(m?: WAMessage): string {
 }
 
 export async function handleWebhook(payload: unknown): Promise<{ ok: boolean; info: string }> {
+  if (sistemaPausado()) return { ok: true, info: "evento ignorado (sistema pausado)" };
   const p = payload as { event?: string; instance?: string; data?: UpsertData | UpsertData[] };
   const event = String(p.event || "").toLowerCase().replace(/[_-]/g, ".");
   const papel = papelDaInstancia(p.instance);
@@ -603,6 +605,7 @@ export function startWorker() {
   else log("info", "Perfumes desligados: só Mamãe & Bebê (curadoria, ofertas boas, agente de nomes e Pinterest parados)");
   import("./telegram.ts").then((m) => m.startTelegram());
   w.__afiliadosWorker = setInterval(() => {
+    if (sistemaPausado()) return;
     processQueue().catch((e) => log("error", `Worker: ${(e as Error).message}`));
     if (PERFUME_ATIVO) processDeals().catch((e) => log("error", `Ofertas boas: ${(e as Error).message}`));
     import("./daily.ts").then((m) => m.dailyTick()).catch((e) => log("error", `Mensagens do dia: ${(e as Error).message}`));

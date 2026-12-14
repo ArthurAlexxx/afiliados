@@ -1,3 +1,4 @@
+import { sistemaPausado } from "./pausa";
 import { trackClaude, claudeErro } from "./costs.ts";
 import { motivoNacional } from "./origemperfume.ts";
 import crypto from "node:crypto";
@@ -646,6 +647,7 @@ let busy = false;
 
 /** Chamado pelo worker a cada 15 s. */
 export async function igTick() {
+  if (sistemaPausado()) return;
   if (busy) return;
   busy = true;
   try {

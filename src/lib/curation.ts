@@ -1,3 +1,4 @@
+import { sistemaPausado } from "./pausa";
 import sharp from "sharp";
 import fs from "node:fs";
 import path from "node:path";
@@ -1234,7 +1235,7 @@ export function startCuration() {
   merge();
   setInterval(merge, 6 * 3600e3);
   w.__afiliadosCuration = setInterval(async () => {
-    if (w.__afiliadosCurationBusy) return;
+    if (w.__afiliadosCurationBusy || sistemaPausado()) return;
     w.__afiliadosCurationBusy = true;
     try {
       const s = getSettings();
