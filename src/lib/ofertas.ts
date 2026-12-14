@@ -1,3 +1,4 @@
+import { sistemaPausado } from "./pausa";
 /**
  * Ofertas do dia (Arthur, 07/dez: "ofertas do dia é praticamente o que nosso grupo foi feito").
  *
@@ -474,6 +475,7 @@ export function startOfertas() {
   const g = globalThis as { __ofertasTimer?: NodeJS.Timeout };
   if (g.__ofertasTimer) return;
   const tick = async () => {
+    if (sistemaPausado()) return;
     if (!hubLigado()) return;
     const h = horaLocal();
     if (h < HUB.janela[0] || h > HUB.janela[1]) return;

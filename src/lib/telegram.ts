@@ -1,3 +1,4 @@
+import { sistemaPausado } from "./pausa";
 /**
  * Grupo geral de ofertas (Arthur, 04/dez): copia os maiores canais de ofertas do Telegram.
  *
@@ -367,6 +368,7 @@ type G = typeof globalThis & { __tgRunning?: boolean };
 
 /** Uma rodada: olha todos os canais e põe os posts novos na fila do grupo geral e do Mamãe & Bebê. */
 export async function pollTelegram(): Promise<string> {
+  if (sistemaPausado()) return "sistema pausado";
   const g = globalThis as G;
   if (g.__tgRunning) return "ocupado";
   g.__tgRunning = true;

@@ -1,3 +1,4 @@
+import { sistemaPausado } from "./pausa";
 import { db } from "./db.ts";
 import { getSettings, type Settings } from "./settings.ts";
 
@@ -13,6 +14,9 @@ const ROTAS_DO_LEITOR =
 export const AJUSTES_LEITOR = { rejectCall: false, groupsIgnore: false, alwaysOnline: false, readMessages: false, readStatus: false, syncFullHistory: false };
 
 /** Cliente mínimo da Evolution API v2. */
+/** Rotas que enviam ou mudam algo no WhatsApp: ficam bloqueadas com o sistema pausado (leitura e conexão continuam). */
+const ESCRITA_PAUSAVEL = /^\/(message\/send|group\/(create|update|leave)|chat\/(update|archive|markMessage|deleteMessage))/;
+
 export class Evolution {
   constructor(
     private s: Pick<Settings, "evolutionUrl" | "evolutionApiKey" | "evolutionInstance">,
@@ -26,6 +30,7 @@ export class Evolution {
 
   private async call<T = unknown>(method: string, path: string, body?: unknown, timeoutMs = 60000): Promise<T> {
     if (!this.configured) throw new Error("Evolution API não configurada (URL, API key e instância).");
+    if (ESCRITA_PAUSAVEL.test(path) && sistemaPausado()) throw new Error(`Sistema pausado: ${method} ${path.split("?")[0]} não enviado.`);
     if (this.somenteLeitura && !ROTAS_DO_LEITOR.test(path)) throw new Error(`O número leitor só lê: ${method} ${path.split("?")[0]} bloqueado.`);
     const base = this.s.evolutionUrl.replace(/\/+$/, "");
     const res = await fetch(`${base}${path}`, {
